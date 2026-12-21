@@ -23,7 +23,7 @@ Architecture walkthrough and clickable prototype approved by Muzi.
 
 1. ADRs 0002, 0003, 0004, 0008 and 0012 **accepted**.
 2. Cloud provider: **DigitalOcean for now** (ADR-0010, interim); final choice once the platform is built.
-3. Workshops and baseline: **deferred**, to be run with Muzi before the pilot (Sprint 18).
+3. Workshops and baseline: **deferred**, to be run with Muzi before the acceptance reviews (Sprint 18); the live pilot follows Sprint 47.
 4. One team or two: open.
 
 ## Competitor review (Sprint 1)

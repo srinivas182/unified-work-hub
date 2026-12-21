@@ -1,16 +1,22 @@
 # Sprint plan
 
-> Source of truth for sprint scope. Mirrors `Unified Work Hub - Sprint plan.pdf` in [`docs/product`](../product/). Two-week sprints, one team of ~9–10 people. Estimates are re-checked after Sprint 2 and at each phase gate.
+> Source of truth for sprint scope. Two-week sprints, one team of ~9–10 people. Estimates are re-checked at each phase gate.
+>
+> **Decided 2026-12-22:** all 47 build sprints (every module and all 15 industries) are completed before anyone uses the platform for real work. The pilot with Muzi's three companies follows Sprint 47 (Sprints 48–50), then the public launch (Sprints 51–52). Sprints 18–20 are acceptance reviews on staging, and Sprint 31 is a security checkpoint. The PDF in [`docs/product`](../product/) predates this change and is regenerated at the next phase gate.
+>
+> Each sprint is delivered as sub-sprints. For every sub-sprint we review what the market leaders do, the gaps, and how to make it easier to use and to customise per group, company and person.
 
 | Milestone | When | Meaning |
 |---|---|---|
 | M1 | End of sprint 6 · week 12 | First production cell live; HQ console working |
 | M2 | End of sprint 12 · week 24 | The full journey works end to end |
 | M3 | End of sprint 17 · week 34 | Owners set up and change everything themselves |
-| M4 | End of sprint 19 · week 38 | Pilot live with Muzi's three companies |
-| M5 | End of sprint 31 · week 62 | Public launch in South Africa |
-| M6 | End of sprint 39 · week 78 | Accounting and payroll released |
-| M7 | End of sprint 47 · week 94 | Unified Work Hub v1.0 |
+| M4 | End of sprint 20 · week 40 | Muzi accepts the full journey on staging (no live use yet) |
+| M5 | End of sprint 31 · week 62 | Commercial features built; mid-way security checkpoint passed (not public) |
+| M6 | End of sprint 39 · week 78 | Accounting and payroll complete |
+| M7 | End of sprint 47 · week 94 | Unified Work Hub v1.0 complete (all modules, all 15 industries) |
+| M8 | End of sprint 50 · week 100 | Pilot live with Gatsheni, Ekasi and Julocode |
+| M9 | End of sprint 52 · week 104 | Public launch in South Africa |
 
 ## Phase 0: Foundations (sprints 1–2)
 
@@ -318,14 +324,14 @@ Let owners set up and change everything themselves: workflow builder, chat and v
 **Done when:** A new company goes from description to working in under a day, without help. Milestone M3.
 
 
-## Phase 4: Pilot (sprints 18–20)
+## Phase 4: Acceptance (sprints 18–20)
 
-Go live with Gatsheni Holdings, Ekasi iT Solutions and Julocode, learn fast and prove the value.
+Prove the full journey against Muzi's real workflows on staging, without anyone depending on it for real work yet.
 
-### Sprint 18: Pilot preparation
+### Sprint 18: Acceptance preparation
 
 - **Weeks:** 35–36
-- **Goal:** Get Muzi's companies ready to go live.
+- **Goal:** Muzi's companies modelled end to end on staging.
 - **Team focus:** Product, Backend, Web, QA
 - **Depends on:** Sprint 17
 
@@ -333,44 +339,42 @@ Go live with Gatsheni Holdings, Ekasi iT Solutions and Julocode, learn fast and 
 
 - [ ] IT services pack v1 from Ekasi's and Julocode's workflows
 - [ ] Gatsheni group rules and approval limits
-- [ ] Import contacts, clients and staff
-- [ ] Confirm baseline measures
+- [ ] Import tools for contacts, clients and staff (tested with sample data)
+- [ ] Baseline measures agreed for the later pilot
 - [ ] "Suggest an idea" and "Report an issue" buttons v1
 
-**Done when:** All three companies set up, data imported, staff invited, baseline recorded.
+**Done when:** All three companies set up on staging from the pack with sample data.
 
-### Sprint 19: Pilot go-live
+### Sprint 19: Acceptance walkthroughs
 
 - **Weeks:** 37–38
-- **Goal:** Live with real work.
+- **Goal:** Muzi and his teams walk through their real scenarios.
 - **Team focus:** All
 - **Depends on:** Sprint 18
 
 **Deliverables**
 
-- [ ] Go live with Gatsheni Holdings, Ekasi iT Solutions and Julocode
-- [ ] Daily support channel on WhatsApp
-- [ ] Fast fixes from pilot feedback
-- [ ] Weekly check-ins with each company
+- [ ] Guided walkthroughs with each company: enquiry to job to approval to close
+- [ ] Mobile walkthroughs for field staff
+- [ ] Feedback captured on the idea board
+- [ ] Fast fixes
 
-**Done when:** Real enquiries handled end to end in all three companies. Milestone M4.
+**Done when:** Each company has walked its main scenarios end to end on staging.
 
-### Sprint 20: Pilot learnings
+### Sprint 20: Acceptance learnings
 
 - **Weeks:** 39–40
-- **Goal:** Improve from real use and measure results.
+- **Goal:** Improve from the walkthroughs.
 - **Team focus:** All
 - **Depends on:** Sprint 19
 
 **Deliverables**
 
-- [ ] Fix and polish from pilot feedback
+- [ ] Fix and polish from walkthrough feedback
 - [ ] Performance improvements
-- [ ] Results against the baseline
-- [ ] Decide what changes before launch
+- [ ] Decide changes for the rest of the build
 
-**Done when:** Pilot results report shared with Muzi; launch scope confirmed.
-
+**Done when:** Muzi accepts the full journey on staging. Milestone M4.
 
 ## Phase 5: Business modules, wave 1 (sprints 21–26)
 
@@ -474,9 +478,9 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 **Done when:** Leave approved on a phone and shown in calendars; a new module installs without touching others.
 
 
-## Phase 6: Launch (sprints 27–31)
+## Phase 6: Industries and commercial build (sprints 27–31)
 
-Open to South African businesses: 5 industry packs, packages and billing, website, feedback portal and launch readiness.
+Five full industry packs, packages and billing, website and feedback portal, built and tested but not opened to the public, then a mid-way security checkpoint.
 
 ### Sprint 27: Industry packs: professional services and construction
 
@@ -504,7 +508,7 @@ Open to South African businesses: 5 industry packs, packages and billing, websit
 
 - [ ] Property pack: tenant repairs by WhatsApp, leases, inspections
 - [ ] Transport and logistics pack: dispatch, proof of delivery, fleet reminders
-- [ ] IT services pack v2 from pilot lessons
+- [ ] IT services pack v2 from acceptance lessons
 
 **Done when:** All five packs ready and approved by founding businesses.
 
@@ -518,11 +522,11 @@ Open to South African businesses: 5 industry packs, packages and billing, websit
 **Deliverables**
 
 - [ ] Packages and entitlements managed in HQ
-- [ ] Self sign-up and free trial
+- [ ] Self sign-up and free trial (built behind a feature flag; opened at launch)
 - [ ] Subscriptions in rand, by card or debit order; VAT invoices
 - [ ] WhatsApp credit wallet, split between companies
 
-**Done when:** A new group signs up, trials, subscribes and buys WhatsApp credits without help.
+**Done when:** On staging, a new group signs up, trials, subscribes and buys WhatsApp credits without help.
 
 ### Sprint 30: Website, onboarding and feedback portal
 
@@ -538,12 +542,12 @@ Open to South African businesses: 5 industry packs, packages and billing, websit
 - [ ] Idea board with voting and status updates
 - [ ] Rewards v1: credits for accepted ideas and confirmed bugs
 
-**Done when:** A visitor describes their business on the website and lands in a working hub.
+**Done when:** On staging, a visitor describes their business on the website and lands in a working hub.
 
-### Sprint 31: Launch readiness
+### Sprint 31: Security checkpoint
 
 - **Weeks:** 61–62
-- **Goal:** Safe, fast and ready for the public.
+- **Goal:** Check security and performance half-way, while fixes are still cheap.
 - **Team focus:** All
 - **Depends on:** Sprint 30
 
@@ -552,9 +556,9 @@ Open to South African businesses: 5 industry packs, packages and billing, websit
 - [ ] Independent penetration test and fixes
 - [ ] Load test to launch targets; disaster recovery drill
 - [ ] Quarantine tool for any group
-- [ ] POPIA review; help centre; support processes
+- [ ] POPIA review
 
-**Done when:** All launch checks passed; public launch. Milestone M5.
+**Done when:** Security test findings fixed; load and recovery tests passed. Milestone M5.
 
 
 ## Phase 7: Finance suite (sprints 32–39)
@@ -809,9 +813,90 @@ Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners
 - [ ] Multi-cell scale test against the 100,000-group design
 - [ ] ISO 27001 readiness review
 
-**Done when:** Scale test passed; enterprise cell created on demand; v1.0 released. Milestone M7.
+**Done when:** Scale test passed; enterprise cell created on demand; v1.0 complete. Milestone M7.
 
-## Phase 9: Africa (about 4 sprints per country)
+## Phase 9: Pilot (sprints 48–50)
+
+Go live with Gatsheni Holdings, Ekasi iT Solutions and Julocode on the finished product, learn fast and prove the value. Real personal information goes in for the first time, so the POPIA hosting safeguards ([ADR-0010](../adr/0010-cloud-provider.md)) must be in place first.
+
+### Sprint 48: Pilot preparation
+
+- **Weeks:** 95–96
+- **Goal:** Muzi's companies ready to go live.
+- **Team focus:** Product, Backend, Web, QA
+
+**Deliverables**
+
+- [ ] POPIA hosting safeguards in place for real personal information
+- [ ] Production set-up for all three companies from their staging set-up
+- [ ] Real data imported; staff invited
+- [ ] Baseline recorded
+
+**Done when:** All three companies set up in production, data imported, staff invited, baseline recorded.
+
+### Sprint 49: Pilot go-live
+
+- **Weeks:** 97–98
+- **Goal:** Live with real work.
+- **Team focus:** All
+
+**Deliverables**
+
+- [ ] Go live with Gatsheni Holdings, Ekasi iT Solutions and Julocode
+- [ ] Daily support channel on WhatsApp
+- [ ] Fast fixes from pilot feedback
+- [ ] Weekly check-ins with each company
+
+**Done when:** Real enquiries handled end to end in all three companies.
+
+### Sprint 50: Pilot learnings
+
+- **Weeks:** 99–100
+- **Goal:** Improve from real use and measure results.
+- **Team focus:** All
+
+**Deliverables**
+
+- [ ] Fix and polish from pilot feedback
+- [ ] Results against the baseline
+- [ ] Confirm launch scope
+
+**Done when:** Pilot results report shared with Muzi; launch scope confirmed. Milestone M8.
+
+## Phase 10: Public launch (sprints 51–52)
+
+Open to South African businesses.
+
+### Sprint 51: Launch readiness
+
+- **Weeks:** 101–102
+- **Goal:** Safe, fast and ready for the public.
+- **Team focus:** All
+
+**Deliverables**
+
+- [ ] Independent penetration test and fixes
+- [ ] Load test to launch targets; disaster recovery drill
+- [ ] POPIA review; help centre; support processes
+- [ ] Founding businesses confirm each of the 15 industries fits
+
+**Done when:** All launch checks passed.
+
+### Sprint 52: Public launch
+
+- **Weeks:** 103–104
+- **Goal:** Open the doors.
+- **Team focus:** All
+
+**Deliverables**
+
+- [ ] Self sign-up, trials and billing switched on
+- [ ] Website and WhatsApp sales channel public
+- [ ] Launch support rota and close monitoring
+
+**Done when:** Public launch in South Africa. Milestone M9.
+
+## Phase 11: Africa (about 4 sprints per country)
 
 1. **Country set-up:** currency, tax rules, holidays, formats, in-country cell.
 2. **Payments and messaging:** local payment providers, WhatsApp/SMS, local pricing.
