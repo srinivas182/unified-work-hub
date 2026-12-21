@@ -13,9 +13,10 @@ export interface paths {
         };
         /**
          * Service health
-         * @description Reports whether the API and its dependencies are healthy. Used by load balancers and monitoring.
+         * @description Reports whether the API and its dependencies are healthy. Returns 503 when
+         *     any dependency check fails, so load balancers stop routing traffic here.
          */
-        get: operations["health.show"];
+        get: operations["v1.health"];
         put?: never;
         post?: never;
         delete?: never;
@@ -27,26 +28,7 @@ export interface paths {
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: {
-        Health: {
-            /** @enum {string} */
-            status: "ok" | "degraded" | "down";
-            version: string;
-            checks: {
-                [key: string]: "ok" | "failed";
-            };
-        };
-        /** @description RFC 9457 problem details */
-        Problem: {
-            type: string;
-            title: string;
-            status: number;
-            detail?: string;
-            errors?: {
-                [key: string]: string[];
-            };
-        };
-    };
+    schemas: never;
     responses: never;
     parameters: never;
     requestBodies: never;
@@ -55,7 +37,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    "health.show": {
+    "v1.health": {
         parameters: {
             query?: never;
             header?: never;
@@ -64,22 +46,19 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Healthy */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Health"];
-                };
-            };
-            /** @description One or more dependencies are unhealthy */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Health"];
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ok" | "degraded";
+                        version: string;
+                        checks: {
+                            [key: string]: "ok" | "failed";
+                        };
+                    };
                 };
             };
         };

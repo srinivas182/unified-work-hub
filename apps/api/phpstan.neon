@@ -1,0 +1,16 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+    # Pest tests are closures bound at runtime; PHPStan cannot type them without
+    # a Pest extension, so tests are covered by Pest itself. Config files use
+    # env(), which is untyped by design.
+    paths:
+        - app
+        - bootstrap/app.php
+        - database
+        - routes
+        - tests/Fixtures
+    tmpDir: storage/framework/cache/phpstan
+    treatPhpDocTypesAsCertain: false

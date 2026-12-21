@@ -7,3 +7,4 @@ docs/product
 infra/**/.terraform
 packages/api-client/src/schema.ts
 **/node_modules
+packages/api-client/openapi.json

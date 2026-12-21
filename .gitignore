@@ -6,6 +6,8 @@ vendor/
 .env
 .env.*
 !.env.example
+# Throwaway CI database credentials only (see apps/api/.env.ci).
+!apps/api/.env.ci
 *.pem
 *.key
 

@@ -1,0 +1,11 @@
+{
+  "key": "platform",
+  "name": "Platform",
+  "description": "Cross-cutting platform services: health, versioning and diagnostics.",
+  "version": "0.1.0",
+  "core": true,
+  "providers": [],
+  "permissions": ["platform.health.view"],
+  "publishes": [],
+  "consumes": []
+}

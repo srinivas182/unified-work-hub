@@ -6,7 +6,7 @@ Unified Work Hub is a multi-tenant SaaS platform that brings WhatsApp, email, ch
 
 ## Status
 
-**Phase 0 — Sprint 2 (Repository, pipelines and design system).** Monorepo, shared packages, web and mobile apps, CI and infrastructure code are in place. The Laravel API is next.
+**Phase 0 — Sprint 2 (Repository, pipelines and design system).** Monorepo, Laravel API foundation (modules, tenancy with row-level security, health endpoint, OpenAPI), shared packages, web and mobile apps, CI and infrastructure code are in place. Next: Sprint 3, identity and sign-in.
 
 | | |
 |---|---|
@@ -35,7 +35,11 @@ docker compose up -d    # PostgreSQL, Valkey, Mailpit
 pnpm turbo run build typecheck lint test
 pnpm --filter @uwh/web dev        # web app on http://localhost:5173
 pnpm --filter @uwh/mobile start   # Expo dev server
+
+cd apps/api && composer setup && composer dev   # API on http://localhost:8000 (PHP 8.3+)
 ```
+
+API details: [apps/api/README.md](apps/api/README.md).
 
 ## Repository structure
 
