@@ -198,10 +198,10 @@ Make the everyday journey work end to end: inbox, jobs, WhatsApp, calendar, appr
 
 **Deliverables**
 
-- [ ] Built-in calendar with two-way Outlook and Google sync
-- [ ] Job deadlines and site visits appear in calendars
-- [ ] Meetings linked to jobs, with notes
-- [ ] Documents on jobs, templates and e-signature v1
+- [x] Built-in calendar with two-way Outlook and Google sync
+- [x] Job deadlines and site visits appear in calendars
+- [x] Meetings linked to jobs, with notes
+- [x] Documents on jobs, templates and e-signature v1
 
 **Done when:** A site visit booked on a job appears in the technician's Outlook; the client signs a document online.
 

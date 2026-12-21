@@ -24,7 +24,11 @@ import { PeoplePage } from './pages/settings/PeoplePage';
 import { RolesPage } from './pages/settings/RolesPage';
 import { SecurityPage } from './pages/settings/SecurityPage';
 import { TwoFactorSetupPage } from './pages/settings/TwoFactorSetupPage';
+import { CalendarPage } from './pages/calendar/CalendarPage';
+import { CalendarSettingsPage } from './pages/calendar/CalendarSettingsPage';
 import { ChatPage } from './pages/chat/ChatPage';
+import { SignPage } from './pages/documents/SignPage';
+import { TemplatesPage } from './pages/documents/TemplatesPage';
 import { InboxPage } from './pages/inbox/InboxPage';
 import { InboxSettingsPage } from './pages/inbox/InboxSettingsPage';
 
@@ -45,6 +49,7 @@ export const workspaceRoutes: RouteObject[] = [
   { path: '/reset-password', element: <ResetPasswordPage /> },
   { path: '/invitations/accept', element: <AcceptInvitationPage /> },
   { path: '/join', element: <JoinWithLinkPage /> },
+  { path: '/sign/:token', element: <SignPage /> },
   {
     element: <RequireAuth />,
     children: [
@@ -56,6 +61,9 @@ export const workspaceRoutes: RouteObject[] = [
           { index: true, element: <MyWorkPage /> },
           { path: 'jobs', element: <JobsPage /> },
           { path: 'jobs/:jobId', element: <JobPage /> },
+          { path: 'calendar', element: <CalendarPage /> },
+          { path: 'settings/calendar', element: <CalendarSettingsPage /> },
+          { path: 'settings/templates', element: <TemplatesPage /> },
           { path: 'chat', element: <ChatPage /> },
           { path: 'chat/:roomId', element: <ChatPage /> },
           { path: 'inbox', element: <InboxPage /> },
