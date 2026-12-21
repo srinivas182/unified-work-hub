@@ -1,0 +1,12 @@
+# Secret scanning rules: gitleaks defaults, plus known, published test values.
+# Add an entry only for values that are deliberately public, and say why.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Published test fixtures"
+regexes = [
+  # Edge tenant header test vector key, published in docs/architecture/edge-header.md
+  # and used by the API and edge tests to prove both sign the header identically.
+  '''uwh-test-vector-key-0123456789abcdef''',
+]
