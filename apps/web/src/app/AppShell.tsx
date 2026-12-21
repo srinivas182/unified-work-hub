@@ -11,12 +11,13 @@ import { useBranding, useCompanies } from '../lib/branding-context';
 const nav: { to: string; label: string; permission?: string }[] = [
   { to: '/', label: t('nav.myWork') },
   { to: '/jobs', label: 'Jobs' },
-  { to: '/inbox', label: t('nav.inbox') },
+  { to: '/inbox', label: t('nav.inbox'), permission: 'inbox.conversation.view' },
   { to: '/approvals', label: t('nav.approvals') },
   { to: '/settings/companies', label: 'Companies' },
   { to: '/settings/people', label: 'People', permission: 'identity.person.view' },
   { to: '/settings/roles', label: 'Roles', permission: 'identity.person.view' },
   { to: '/settings/audit', label: 'Audit log', permission: 'audit.event.view' },
+  { to: '/settings/inbox', label: 'Inbox settings', permission: 'inbox.mailbox.manage' },
   { to: '/settings/security', label: 'Security' },
   { to: '/design', label: 'Design system' },
 ];

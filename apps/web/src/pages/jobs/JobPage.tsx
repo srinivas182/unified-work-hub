@@ -29,6 +29,7 @@ const activityText: Record<string, (d: Record<string, unknown>) => string> = {
   shared: (d) => `shared it with ${String(d.name ?? d.invited ?? 'a guest')}`,
   unshared: (d) => `stopped sharing it with ${String(d.name ?? 'a guest')}`,
   archived: () => 'archived it',
+  email_received: (d) => `got a new email: ${String(d.subject ?? '')}`,
   restored: () => 'restored it',
 };
 
@@ -96,6 +97,11 @@ export function JobPage() {
           )}
         </div>
         <FormMessage message={action.message} />
+        {j.source?.module === 'inbox' ? (
+          <Link to={`/inbox/${j.source.id}`} className="text-sm underline">
+            From an email: {j.source.label}
+          </Link>
+        ) : null}
         {j.description ? (
           <Card title="Details">
             <p className="whitespace-pre-wrap text-sm">{j.description}</p>

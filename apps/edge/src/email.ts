@@ -43,9 +43,7 @@ export async function receiveEmail(
   }
   const slug = slugFor(message.to, env.PLATFORM_DOMAIN);
   const route =
-    slug === null
-      ? null
-      : await env.ROUTES.get<Route>(`${slug}.${env.PLATFORM_DOMAIN}`, 'json');
+    slug === null ? null : await env.ROUTES.get<Route>(`${slug}.${env.PLATFORM_DOMAIN}`, 'json');
   const cells = JSON.parse(env.CELLS) as Record<string, string>;
   const origin = route === null ? undefined : cells[route.cell];
   if (route === null || origin === undefined) {

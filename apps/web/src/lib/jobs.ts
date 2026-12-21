@@ -28,6 +28,8 @@ export interface JobDetail extends JobSummary {
   created_by: { id: string; name: string | null } | null;
   created_at: string | null;
   watching: boolean;
+  /** Where the job came from, e.g. an email in the inbox. */
+  source: { module: string; id: string; label: string | null } | null;
   guests: { id: string; name: string }[];
   can: {
     update: boolean;

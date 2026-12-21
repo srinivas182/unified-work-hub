@@ -24,6 +24,8 @@ import { PeoplePage } from './pages/settings/PeoplePage';
 import { RolesPage } from './pages/settings/RolesPage';
 import { SecurityPage } from './pages/settings/SecurityPage';
 import { TwoFactorSetupPage } from './pages/settings/TwoFactorSetupPage';
+import { InboxPage } from './pages/inbox/InboxPage';
+import { InboxSettingsPage } from './pages/inbox/InboxSettingsPage';
 
 /** The shared address (`app.<platform domain>`): sign-up and finding a workspace. */
 export const sharedRoutes: RouteObject[] = [
@@ -53,7 +55,9 @@ export const workspaceRoutes: RouteObject[] = [
           { index: true, element: <MyWorkPage /> },
           { path: 'jobs', element: <JobsPage /> },
           { path: 'jobs/:jobId', element: <JobPage /> },
-          { path: 'inbox', element: <PlaceholderPage title="Inbox" /> },
+          { path: 'inbox', element: <InboxPage /> },
+          { path: 'inbox/:conversationId', element: <InboxPage /> },
+          { path: 'settings/inbox', element: <InboxSettingsPage /> },
           { path: 'approvals', element: <PlaceholderPage title="Approvals" /> },
           { path: 'settings/companies', element: <CompaniesPage /> },
           { path: 'settings/companies/:companyId', element: <CompanyPage /> },
