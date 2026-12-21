@@ -3,12 +3,14 @@ import { t } from '@uwh/i18n';
 import { createCompanySchema } from '@uwh/validation';
 import { Button, Card, EmptyState, Field, StatusBadge } from '../components/ui';
 import { ThemeProvider } from '../theme/ThemeProvider';
+import { useBranding } from '../lib/branding-context';
 
 export function MyWorkPage() {
+  const { wording } = useBranding();
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <h1 className="text-2xl font-bold">{t('nav.myWork')}</h1>
-      <EmptyState title="You're all caught up" message={t('empty.myWork')} />
+      <EmptyState title="You're all caught up" message={t('empty.myWork', { wording })} />
     </div>
   );
 }

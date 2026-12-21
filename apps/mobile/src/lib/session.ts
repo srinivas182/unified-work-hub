@@ -28,6 +28,7 @@ const KEYS = {
   access: 'uwh.access_token',
   refresh: 'uwh.refresh_token',
   device: 'uwh.device_id',
+  company: 'uwh.active_company',
 } as const;
 
 export class Session {
@@ -57,6 +58,15 @@ export class Session {
   async clearTokens(): Promise<void> {
     await this.store.remove(KEYS.access);
     await this.store.remove(KEYS.refresh);
+  }
+
+  /** The company chosen in the switcher (mobile switches in place, ADR-0018). */
+  activeCompanyId(): Promise<string | null> {
+    return this.store.get(KEYS.company);
+  }
+
+  async setActiveCompanyId(id: string): Promise<void> {
+    await this.store.set(KEYS.company, id);
   }
 
   /** A random id for this installation, shown to the API as the device. */

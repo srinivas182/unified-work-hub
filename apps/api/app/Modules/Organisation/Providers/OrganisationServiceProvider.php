@@ -10,7 +10,10 @@ use App\Modules\Organisation\Listeners\QueueDirectorySync;
 use App\Modules\Organisation\Services\DomainTenantResolver;
 use App\Modules\Organisation\Services\OrganisationService;
 use App\Support\Tenancy\TenantResolver;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 final class OrganisationServiceProvider extends ServiceProvider
@@ -24,5 +27,8 @@ final class OrganisationServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(GroupCreated::class, QueueDirectorySync::class);
+
+        RateLimiter::for('uploads', fn (Request $r): Limit => Limit::perHour(30)->by('uploads:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
+        RateLimiter::for('domains', fn (Request $r): Limit => Limit::perMinute(10)->by('domains:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
     }
 }

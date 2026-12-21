@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { t } from '@uwh/i18n';
+import { CompanyMark } from '../../lib/branding';
+import { useBranding } from '../../lib/branding-context';
 
 /** Centred card for sign-in, sign-up and other account pages. */
 export function AuthLayout({
@@ -13,17 +15,14 @@ export function AuthLayout({
   children?: ReactNode;
   footer?: ReactNode;
 }) {
+  const { company } = useBranding();
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
+        {/* Clients see the company, not Unified Work Hub (UX principles). */}
         <p className="mb-6 flex items-center justify-center gap-2 font-bold">
-          <span
-            aria-hidden
-            className="grid size-8 place-items-center rounded-md bg-brand text-brand-contrast"
-          >
-            U
-          </span>
-          {t('app.name')}
+          <CompanyMark company={company} />
+          {company?.name ?? t('app.name')}
         </p>
         <main className="rounded-lg border border-border bg-surface p-6 shadow-sm">
           <h1 className="text-xl font-bold">{title}</h1>

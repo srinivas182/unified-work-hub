@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Identity\Http\Controllers\CompanySwitchController;
 use App\Modules\Identity\Http\Controllers\DeviceController;
 use App\Modules\Identity\Http\Controllers\GroupSecurityController;
 use App\Modules\Identity\Http\Controllers\InvitationController;
@@ -44,6 +45,7 @@ Route::middleware(['tenant'])->group(function (): void {
         Route::post('auth/mobile/sign-out', [MobileAuthController::class, 'signOut'])->name('auth.mobile.sign-out');
 
         Route::get('me', [MeController::class, 'show'])->name('me.show');
+        Route::post('auth/switch-company', CompanySwitchController::class)->name('auth.switch-company');
         Route::post('me/two-factor', [TwoFactorController::class, 'store'])->name('me.two-factor.store');
         Route::post('me/two-factor/confirm', [TwoFactorController::class, 'confirm'])->name('me.two-factor.confirm');
         // POST, not DELETE: some proxies drop DELETE bodies, and this needs the password.

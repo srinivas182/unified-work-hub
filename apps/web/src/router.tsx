@@ -12,6 +12,8 @@ import {
 import { ConfirmSignUpPage, WelcomePage } from './pages/auth/ConfirmSignUpPage';
 import { SignInPage } from './pages/auth/SignInPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
+import { CompaniesPage } from './pages/settings/CompaniesPage';
+import { CompanyPage } from './pages/settings/CompanyPage';
 import { PeoplePage } from './pages/settings/PeoplePage';
 import { SecurityPage } from './pages/settings/SecurityPage';
 import { TwoFactorSetupPage } from './pages/settings/TwoFactorSetupPage';
@@ -43,6 +45,8 @@ export const workspaceRoutes: RouteObject[] = [
           { index: true, element: <MyWorkPage /> },
           { path: 'inbox', element: <PlaceholderPage title="Inbox" /> },
           { path: 'approvals', element: <PlaceholderPage title="Approvals" /> },
+          { path: 'settings/companies', element: <CompaniesPage /> },
+          { path: 'settings/companies/:companyId', element: <CompanyPage /> },
           { path: 'settings/people', element: <PeoplePage /> },
           { path: 'settings/security', element: <SecurityPage /> },
           { path: 'settings/devices', element: <Navigate to="/settings/security" replace /> },

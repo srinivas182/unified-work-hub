@@ -34,4 +34,7 @@ interface Organisations
      * @return list<string>
      */
     public function companyIds(): array;
+
+    /** The main active web address of a company in the current group, or null if it has none of its own. */
+    public function companyHost(string $companyId): ?string;
 }

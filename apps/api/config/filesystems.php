@@ -49,6 +49,31 @@ return [
             'report' => false,
         ],
 
+        // Public brand assets (logos), ADR-0018. Production: a public-read prefix in
+        // object storage behind the CDN (set UWH_BRAND_DISK=brand_s3).
+        'brand' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/brand'),
+            'url' => env('UWH_BRAND_URL', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage/brand'),
+            'visibility' => 'public',
+            'throw' => true,
+            'report' => false,
+        ],
+
+        'brand_s3' => [
+            'driver' => 's3',
+            'key' => env('UWH_BRAND_S3_KEY'),
+            'secret' => env('UWH_BRAND_S3_SECRET'),
+            'region' => env('UWH_BRAND_S3_REGION', 'fra1'),
+            'bucket' => env('UWH_BRAND_S3_BUCKET'),
+            'endpoint' => env('UWH_BRAND_S3_ENDPOINT'),
+            'url' => env('UWH_BRAND_URL'),
+            'root' => 'brand',
+            'visibility' => 'public',
+            'throw' => true,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

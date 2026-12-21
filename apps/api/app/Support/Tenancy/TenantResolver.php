@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Support\Tenancy;
 
 /**
- * Maps a web address to the group it belongs to in this cell. Implemented by
- * the Organisation module (its `domains` table).
+ * Maps a web address to what it points at in this cell. Implemented by the
+ * Organisation module (its `domains` table). Only active addresses resolve.
  */
 interface TenantResolver
 {
-    /** The group id for a web address, or null if this cell does not serve it. */
-    public function groupForHost(string $host): ?string;
+    public function resolve(string $host): ?HostTarget;
+
+    /** Drops any cached answer for a web address (after it changes). */
+    public function forget(string $host): void;
 }

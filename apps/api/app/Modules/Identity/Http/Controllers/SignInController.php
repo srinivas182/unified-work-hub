@@ -65,10 +65,14 @@ final readonly class SignInController
     public function handoff(Request $request, HandoffService $handoffs, SignInService $signIn): JsonResponse
     {
         $request->validate(['code' => ['required', 'string', 'max:100']]);
-        $user = $handoffs->redeem($request->string('code')->value(), (string) $request->attributes->get('uwh.group_id'))
+        $handoff = $handoffs->redeem($request->string('code')->value(), (string) $request->attributes->get('uwh.group_id'))
             ?? throw new ProblemException(422, 'handoff-failed', 'Please sign in', 'This sign-in link has expired. Sign in with your email and password.');
+        $user = $handoff['user'];
 
-        return $this->continueWith($request, new SignInOutcome($user, $signIn->nextStep($user)));
+        // A company switch carries a session that already passed two-step sign-in.
+        $status = $handoff['two_factor_passed'] && $user->hasTwoFactor() ? SignInOutcome::SIGNED_IN : $signIn->nextStep($user);
+
+        return $this->continueWith($request, new SignInOutcome($user, $status));
     }
 
     /** Sign out (web). */

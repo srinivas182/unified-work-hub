@@ -46,6 +46,8 @@ return [
         // Control plane only: where web address routes are published (Workers KV).
         'cloudflare' => [
             'account_id' => env('CLOUDFLARE_ACCOUNT_ID'),
+            // Zone that holds customers' custom hostnames (Cloudflare for SaaS).
+            'zone_id' => env('CLOUDFLARE_ZONE_ID'),
             'kv_namespace_id' => env('CLOUDFLARE_ROUTES_KV_ID'),
             'api_token' => env('CLOUDFLARE_API_TOKEN'),
         ],
@@ -57,6 +59,35 @@ return [
         'key' => env('UWH_CONTROL_PLANE_KEY'),
         // Control plane only: key for hashing emails and cell numbers in the workspace finder.
         'finder_key' => env('UWH_FINDER_KEY'),
+    ],
+
+    /*
+     | Terms a company may rename (ADR-0008: wording is data). Keys match the
+     | web and mobile i18n keys in @uwh/i18n; values are the defaults.
+     */
+    'wording_terms' => [
+        'job.singular' => 'job',
+        'job.plural' => 'jobs',
+        'client.singular' => 'client',
+        'client.plural' => 'clients',
+        'supplier.singular' => 'supplier',
+        'supplier.plural' => 'suppliers',
+        'approval.singular' => 'approval',
+        'approval.plural' => 'approvals',
+        'team.singular' => 'team',
+        'team.plural' => 'teams',
+    ],
+
+    'branding' => [
+        // Brand assets (logos) are public by design (ADR-0018): this disk is public-read.
+        'disk' => env('UWH_BRAND_DISK', 'brand'),
+        'logo_max_kb' => 2048,
+        'logo_max_px' => 512,
+    ],
+
+    'custom_domains' => [
+        // Customers point their domain here with a CNAME (Cloudflare for SaaS fallback origin).
+        'cname_target' => env('UWH_CUSTOM_DOMAIN_TARGET', 'customers.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost')),
     ],
 
     'identity' => [

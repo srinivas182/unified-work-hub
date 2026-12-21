@@ -111,6 +111,7 @@ Build the structure everything sits on: accounts, groups, companies, branding, r
 - [ ] Free guests limited to their own job
 - [ ] Hidden fields by role (e.g. salaries)
 - [ ] Audit log v1: who did what, and when
+- [ ] Grace period before compulsory two-step sign-in, bulk invites and invite links (Sprint 3 competitor review)
 
 **Done when:** A technician sees only Ekasi's work; a guest sees only their job; every change is in the audit log.
 
@@ -165,6 +166,7 @@ Make the everyday journey work end to end: inbox, jobs, WhatsApp, calendar, appr
 - [ ] Shared inbox per company and for the group
 - [ ] One tap turns an email into a job, linked both ways
 - [ ] Reply from the hub; forwarding address as a fallback
+- [ ] Branded emails: company name and logo on invitations, resets and notifications (Sprint 4 competitor review)
 
 **Done when:** An email to info@ appears in the inbox, becomes a job, and the reply goes out from the hub.
 
@@ -231,6 +233,7 @@ Make the everyday journey work end to end: inbox, jobs, WhatsApp, calendar, appr
 - [ ] Search across jobs, messages and documents
 - [ ] Offline jobs on the phone, v1
 - [ ] Performance and security review
+- [ ] Group view across companies with a company filter (Sprint 4 competitor review)
 
 **Done when:** The full journey (enquiry to close, across companies) runs end to end. Milestone M2.
 
@@ -320,6 +323,7 @@ Let owners set up and change everything themselves: workflow builder, chat and v
 - [ ] Built-in guide: explain, "show me", "do it for me" with approval
 - [ ] Guided tours for each role
 - [ ] Template studio v1 for HQ
+- [ ] Favicon and app icon per company; personal preferences (light/dark, language) (Sprint 4 competitor review)
 
 **Done when:** A new company goes from description to working in under a day, without help. Milestone M3.
 
