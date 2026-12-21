@@ -93,9 +93,9 @@ it('needs the password to turn two-step sign-in off', function (): void {
     signInWeb($this->ws, $this->email);
     $this->withHeader('Origin', $this->origin)->postJson($this->ws->url('auth/two-factor-challenge'), ['code' => totp($secret, 1)]);
 
-    $this->withHeader('Origin', $this->origin)->deleteJson($this->ws->url('me/two-factor'), ['password' => 'not my password at all'])
+    $this->withHeader('Origin', $this->origin)->postJson($this->ws->url('me/two-factor/disable'), ['password' => 'not my password at all'])
         ->assertUnprocessable()->assertJsonPath('errors.password.0', 'That password isn’t right.');
-    $this->withHeader('Origin', $this->origin)->deleteJson($this->ws->url('me/two-factor'), ['password' => UserFactory::PASSWORD])->assertOk();
+    $this->withHeader('Origin', $this->origin)->postJson($this->ws->url('me/two-factor/disable'), ['password' => UserFactory::PASSWORD])->assertOk();
 });
 
 it('makes people set it up first when the group requires it', function (): void {

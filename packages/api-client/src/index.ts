@@ -16,7 +16,43 @@ export interface ApiClientOptions {
   getToken?: () => string | undefined | Promise<string | undefined>;
   /** Active company for the request; sent as `X-Company-Id`. */
   getCompanyId?: () => string | undefined;
+  /**
+   * Web only: send Laravel's CSRF token (`XSRF-TOKEN` cookie) as `X-XSRF-TOKEN`
+   * on changing requests, fetching the cookie first if needed (ADR-0014).
+   */
+  csrf?: { cookieUrl: string; readCookie?: () => string };
   fetch?: typeof fetch;
+}
+
+/** RFC 9457 problem details, as every API error is returned. */
+export interface ApiProblem {
+  type: string;
+  title: string;
+  status: number;
+  detail?: string;
+  errors?: Record<string, string[]>;
+  retry_after?: number;
+}
+
+/** Narrows an unknown error body to problem details. */
+export function asProblem(error: unknown): ApiProblem | undefined {
+  if (typeof error !== 'object' || error === null) return undefined;
+  const e = error as Partial<ApiProblem>;
+  return typeof e.title === 'string' && typeof e.status === 'number'
+    ? (e as ApiProblem)
+    : undefined;
+}
+
+/** The last path segment of a problem type, e.g. `two-factor-code-wrong`. */
+export function problemCode(problem: ApiProblem | undefined): string | undefined {
+  return problem?.type.split('/').pop();
+}
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+function readXsrfCookie(): string {
+  const match = (globalThis.document?.cookie ?? '').match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+  return match?.[1] ? decodeURIComponent(match[1]) : '';
 }
 
 /** Creates a typed API client with auth, company context and JSON defaults. */
@@ -25,7 +61,8 @@ export function createApiClient(options: ApiClientOptions) {
     baseUrl: options.baseUrl,
     credentials: 'include',
     headers: { Accept: 'application/json' },
-    ...(options.fetch ? { fetch: options.fetch } : {}),
+    // Resolve fetch at call time, so tests and polyfills that replace it later still apply.
+    fetch: (request: Request) => (options.fetch ?? globalThis.fetch)(request),
   });
 
   const context: Middleware = {
@@ -34,6 +71,16 @@ export function createApiClient(options: ApiClientOptions) {
       if (token) request.headers.set('Authorization', `Bearer ${token}`);
       const companyId = options.getCompanyId?.();
       if (companyId) request.headers.set('X-Company-Id', companyId);
+      if (options.csrf && !SAFE_METHODS.has(request.method)) {
+        const read = options.csrf.readCookie ?? readXsrfCookie;
+        if (!read()) {
+          await (options.fetch ?? globalThis.fetch)(options.csrf.cookieUrl, {
+            credentials: 'include',
+          });
+        }
+        const token = read();
+        if (token) request.headers.set('X-XSRF-TOKEN', token);
+      }
       return request;
     },
   };

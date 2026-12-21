@@ -24,9 +24,14 @@
       "favicon": "./assets/favicon.png"
     },
     "scheme": "unifiedworkhub",
-    "plugins": ["expo-router"],
+    "plugins": ["expo-router", "expo-secure-store"],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "platformDomain": "uwh.localhost",
+      "apiScheme": "http",
+      "apiPort": 8000
     }
   }
 }

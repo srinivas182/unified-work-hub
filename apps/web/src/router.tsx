@@ -1,18 +1,58 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { AppShell } from './app/AppShell';
+import { RequireAuth } from './app/RequireAuth';
+import { isSharedHost } from './lib/api';
 import { DesignSystemPage, MyWorkPage, PlaceholderPage } from './pages';
+import {
+  AcceptInvitationPage,
+  FindWorkspacePage,
+  ForgotPasswordPage,
+  ResetPasswordPage,
+} from './pages/auth/AccountPages';
+import { ConfirmSignUpPage, WelcomePage } from './pages/auth/ConfirmSignUpPage';
+import { SignInPage } from './pages/auth/SignInPage';
+import { SignUpPage } from './pages/auth/SignUpPage';
+import { PeoplePage } from './pages/settings/PeoplePage';
+import { SecurityPage } from './pages/settings/SecurityPage';
+import { TwoFactorSetupPage } from './pages/settings/TwoFactorSetupPage';
 
-export const routes = [
+/** The shared address (`app.<platform domain>`): sign-up and finding a workspace. */
+export const sharedRoutes: RouteObject[] = [
+  { path: '/', element: <Navigate to="/sign-up" replace /> },
+  { path: '/sign-up', element: <SignUpPage /> },
+  { path: '/sign-up/confirm', element: <ConfirmSignUpPage /> },
+  { path: '/find-workspace', element: <FindWorkspacePage /> },
+  { path: '*', element: <Navigate to="/sign-up" replace /> },
+];
+
+/** A workspace's own address. */
+export const workspaceRoutes: RouteObject[] = [
+  { path: '/sign-in', element: <SignInPage /> },
+  { path: '/welcome', element: <WelcomePage /> },
+  { path: '/forgot-password', element: <ForgotPasswordPage /> },
+  { path: '/reset-password', element: <ResetPasswordPage /> },
+  { path: '/invitations/accept', element: <AcceptInvitationPage /> },
   {
-    path: '/',
-    element: <AppShell />,
+    element: <RequireAuth />,
     children: [
-      { index: true, element: <MyWorkPage /> },
-      { path: 'inbox', element: <PlaceholderPage title="Inbox" /> },
-      { path: 'approvals', element: <PlaceholderPage title="Approvals" /> },
-      { path: 'design', element: <DesignSystemPage /> },
+      { path: '/two-factor/setup', element: <TwoFactorSetupPage /> },
+      {
+        path: '/',
+        element: <AppShell />,
+        children: [
+          { index: true, element: <MyWorkPage /> },
+          { path: 'inbox', element: <PlaceholderPage title="Inbox" /> },
+          { path: 'approvals', element: <PlaceholderPage title="Approvals" /> },
+          { path: 'settings/people', element: <PeoplePage /> },
+          { path: 'settings/security', element: <SecurityPage /> },
+          { path: 'settings/devices', element: <Navigate to="/settings/security" replace /> },
+          { path: 'design', element: <DesignSystemPage /> },
+        ],
+      },
     ],
   },
 ];
+
+export const routes = isSharedHost() ? sharedRoutes : workspaceRoutes;
 
 export const router = createBrowserRouter(routes);

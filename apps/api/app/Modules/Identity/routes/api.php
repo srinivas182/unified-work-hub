@@ -46,7 +46,8 @@ Route::middleware(['tenant'])->group(function (): void {
         Route::get('me', [MeController::class, 'show'])->name('me.show');
         Route::post('me/two-factor', [TwoFactorController::class, 'store'])->name('me.two-factor.store');
         Route::post('me/two-factor/confirm', [TwoFactorController::class, 'confirm'])->name('me.two-factor.confirm');
-        Route::delete('me/two-factor', [TwoFactorController::class, 'destroy'])->name('me.two-factor.destroy');
+        // POST, not DELETE: some proxies drop DELETE bodies, and this needs the password.
+        Route::post('me/two-factor/disable', [TwoFactorController::class, 'destroy'])->name('me.two-factor.destroy');
         Route::post('me/two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('me.two-factor.recovery-codes');
 
         Route::post('me/passkeys/options', [PasskeyController::class, 'options'])->name('me.passkeys.options');
