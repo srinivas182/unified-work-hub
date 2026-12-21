@@ -6,6 +6,7 @@ namespace App\Modules\Inbox\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Identity\Contracts\People;
+use App\Modules\Inbox\Broadcasts\InboxChanged;
 use App\Modules\Inbox\Models\Attachment;
 use App\Modules\Inbox\Models\Conversation;
 use App\Modules\Inbox\Models\Message;
@@ -108,6 +109,7 @@ final readonly class Conversations
         }
         $previous = $conversation->assignee_id;
         $conversation->forceFill(['assignee_id' => $userId])->save();
+        broadcast(new InboxChanged($conversation->company_id, $conversation->id));
 
         if ($userId !== null && $userId !== $me && $userId !== $previous) {
             $names = $this->people->names([$me]);
@@ -124,6 +126,7 @@ final readonly class Conversations
             throw new ProblemException(422, 'bad-status', 'Unknown status', 'Use open, waiting or closed.');
         }
         $conversation->forceFill(['status' => $status])->save();
+        broadcast(new InboxChanged($conversation->company_id, $conversation->id));
 
         return $conversation;
     }

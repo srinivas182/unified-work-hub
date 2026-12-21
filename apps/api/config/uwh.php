@@ -139,6 +139,11 @@ return [
         ],
     ],
 
+    // Push notifications to phones through Expo (optional access token for Expo's enhanced security).
+    'push' => [
+        'expo_access_token' => env('UWH_EXPO_ACCESS_TOKEN'),
+    ],
+
     'identity' => [
         'invitation_days' => 7,
         'mobile_access_minutes' => 15, // keep in step with sanctum.expiration

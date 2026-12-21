@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Work\Notifications;
 
+use App\Modules\Identity\Contracts\PushMessage;
 use App\Support\Mail\BrandsMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-final class JobAssignedToYou extends Notification implements ShouldQueue
+final class JobAssignedToYou extends Notification implements PushMessage, ShouldQueue
 {
     use BrandsMail;
     use Queueable;
@@ -20,7 +21,7 @@ final class JobAssignedToYou extends Notification implements ShouldQueue
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'push'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -33,5 +34,10 @@ final class JobAssignedToYou extends Notification implements ShouldQueue
         }
 
         return $mail->action('Open the job', $this->url);
+    }
+
+    public function toPush(object $notifiable): array
+    {
+        return ['title' => $this->reference, 'body' => "{$this->byName} gave you {$this->reference}", 'data' => ['type' => 'job', 'url' => $this->url]];
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Inbox\Services;
 
 use App\Modules\Identity\Contracts\People;
+use App\Modules\Inbox\Broadcasts\InboxChanged;
 use App\Modules\Inbox\Events\MessageReceived;
 use App\Modules\Inbox\Jobs\FetchWhatsAppMedia;
 use App\Modules\Inbox\Models\Conversation;
@@ -127,6 +128,7 @@ final readonly class WhatsAppInbound
         if ($media !== null) {
             FetchWhatsAppMedia::dispatch($mailbox->group_id, $mailbox->company_id, $message->id, $media['id'], $media['name'])->afterCommit();
         }
+        broadcast(new InboxChanged($conversation->company_id, $conversation->id));
         MessageReceived::dispatch($mailbox->group_id, $mailbox->company_id, $conversation->id, $message->id, $isNew, $conversation->job_id, $conversation->job_company_id, $conversation->subject, 'whatsapp');
 
         if ($notify && $conversation->assignee_id !== null) {
@@ -176,7 +178,10 @@ final readonly class WhatsAppInbound
             $message->forceFill(['delivery' => 'failed'])->save();
         } elseif (isset(self::DELIVERY_ORDER[$status]) && self::DELIVERY_ORDER[$status] > (self::DELIVERY_ORDER[$message->delivery] ?? -1)) {
             $message->forceFill(['delivery' => $status])->save(); // never go backwards (webhooks arrive out of order)
+        } else {
+            return;
         }
+        broadcast(new InboxChanged($message->company_id, $message->conversation_id));
     }
 
     private function subject(?string $text, string $who): string

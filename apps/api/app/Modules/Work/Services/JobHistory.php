@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Work\Services;
 
+use App\Modules\Work\Broadcasts\JobChanged;
 use App\Modules\Work\Models\Job;
 use App\Modules\Work\Models\JobActivity;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
@@ -30,5 +31,6 @@ final readonly class JobHistory
             'occurred_at' => now(),
         ]);
         Job::query()->whereKey($job->id)->update(['last_activity_at' => now()]);
+        broadcast(new JobChanged($job->id, $type));
     }
 }

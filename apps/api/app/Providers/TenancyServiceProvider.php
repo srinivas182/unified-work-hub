@@ -32,12 +32,28 @@ final class TenancyServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $clear = function (): void {
-            $this->app->make(TenantContextManager::class)->clear();
+        // Jobs start and end without a tenant context. A job run inline (the
+        // sync queue: tests, local development) gets the same clean start, and
+        // the request's context is put back afterwards so the request carries on.
+        $saved = [];
+        Event::listen(JobProcessing::class, function (JobProcessing $event) use (&$saved): void {
+            $tenancy = $this->app->make(TenantContextManager::class);
+            if ($event->connectionName === 'sync') {
+                $saved[] = $tenancy->current();
+            }
+            $tenancy->clear();
+        });
+        $finish = function (JobProcessed|JobExceptionOccurred $event) use (&$saved): void {
+            $tenancy = $this->app->make(TenantContextManager::class);
+            $tenancy->clear();
+            if ($event->connectionName === 'sync' && $saved !== []) {
+                $previous = array_pop($saved);
+                if ($previous !== null) {
+                    $tenancy->set($previous);
+                }
+            }
         };
-
-        Event::listen(JobProcessing::class, $clear);
-        Event::listen(JobProcessed::class, $clear);
-        Event::listen(JobExceptionOccurred::class, $clear);
+        Event::listen(JobProcessed::class, $finish);
+        Event::listen(JobExceptionOccurred::class, $finish);
     }
 }

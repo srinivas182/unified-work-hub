@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inbox\Jobs;
 
+use App\Modules\Inbox\Broadcasts\InboxChanged;
 use App\Modules\Inbox\Models\Message;
 use App\Modules\Inbox\Services\ReplySender;
 use App\Support\Tenancy\TenantContext;
@@ -40,6 +41,7 @@ final class SendReply implements ShouldQueue
             $message = Message::query()->find($this->messageId);
             if ($message !== null && $message->delivery !== 'sent') {
                 $sender->send($message, $this->senderName, $this->template);
+                broadcast(new InboxChanged($message->company_id, $message->conversation_id));
             }
         });
     }

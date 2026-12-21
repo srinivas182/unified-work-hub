@@ -17,7 +17,8 @@ use InvalidArgumentException;
  * For each module it registers the module's service providers, loads its
  * migrations, mounts its public routes under `/api/v1` (`api` middleware) and
  * its internal routes under `/internal/v1` (`internal` middleware: signed
- * requests from the edge, cells or the control plane only).
+ * requests from the edge, cells or the control plane only). Live-update
+ * channel rules come from each module's `routes/channels.php`.
  */
 final class ModuleServiceProvider extends ServiceProvider
 {
@@ -48,6 +49,8 @@ final class ModuleServiceProvider extends ServiceProvider
             }
         }
 
+        $this->registerChannels();
+
         foreach ($this->modules() as $module) {
             if ($this->app->routesAreCached()) {
                 continue;
@@ -59,6 +62,19 @@ final class ModuleServiceProvider extends ServiceProvider
 
             if (($internal = $module->internalRoutesFile()) !== null) {
                 Route::prefix(self::INTERNAL_PREFIX)->middleware('internal')->name('internal.v1.')->group($internal);
+            }
+        }
+    }
+
+    /**
+     * Defines who may join each live-update channel, on the current
+     * broadcaster. Public so tests can re-run it after switching broadcaster.
+     */
+    public function registerChannels(): void
+    {
+        foreach ($this->modules() as $module) {
+            if (($channels = $module->channelsFile()) !== null) {
+                require $channels;
             }
         }
     }

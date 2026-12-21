@@ -14,6 +14,7 @@ use App\Modules\Identity\Http\Middleware\EnsureSharedHost;
 use App\Modules\Identity\Jobs\ReportUsage;
 use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Notifications\Channels\ExpoPushChannel;
 use App\Modules\Identity\Roles\PermissionResolver;
 use App\Modules\Identity\Roles\RoleCatalogue;
 use App\Modules\Identity\Services\AccessGrantService;
@@ -25,8 +26,10 @@ use App\Support\Modules\ModuleRegistry;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\ChannelManager;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -50,6 +53,11 @@ final class IdentityServiceProvider extends ServiceProvider
         $router->aliasMiddleware('shared.host', EnsureSharedHost::class);
 
         $this->defineGates();
+
+        // 'push' in a notification's via(): phones, through Expo (Sprint 9).
+        Notification::resolved(static function (ChannelManager $channels): void {
+            $channels->extend('push', fn ($app) => $app->make(ExpoPushChannel::class));
+        });
 
         // Seat counts follow membership changes (debounced by ReportUsage being unique).
         $report = static fn (Membership $m) => ReportUsage::dispatch($m->group_id)->afterCommit();
