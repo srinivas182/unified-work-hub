@@ -130,6 +130,13 @@ return [
             'client_id' => env('UWH_GOOGLE_CLIENT_ID'),
             'client_secret' => env('UWH_GOOGLE_CLIENT_SECRET'),
         ],
+        // WhatsApp Business Platform, Cloud API (ADR-0024): our one Meta app.
+        'whatsapp' => [
+            'graph_version' => env('UWH_WHATSAPP_GRAPH_VERSION', 'v24.0'),
+            'app_secret' => env('UWH_WHATSAPP_APP_SECRET'),
+            'verify_token' => env('UWH_WHATSAPP_VERIFY_TOKEN'),
+            'window_hours' => 24,
+        ],
     ],
 
     'identity' => [

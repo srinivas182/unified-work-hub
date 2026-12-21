@@ -69,9 +69,15 @@ final readonly class Conversations
         $q = trim((string) ($filters['q'] ?? ''));
         if ($q !== '') {
             $like = '%'.addcslashes(mb_strtolower($q), '%_\\').'%';
-            $query->where(fn (Builder $w) => $w->whereRaw('lower(subject) like ?', [$like])
-                ->orWhereRaw('lower(contact_email) like ?', [$like])
-                ->orWhereRaw('lower(contact_name) like ?', [$like]));
+            $digits = (string) preg_replace('/\D/', '', $q);
+            $query->where(function (Builder $w) use ($like, $digits): void {
+                $w->whereRaw('lower(subject) like ?', [$like])
+                    ->orWhereRaw('lower(contact_email) like ?', [$like])
+                    ->orWhereRaw('lower(contact_name) like ?', [$like]);
+                if (strlen($digits) >= 4) {
+                    $w->orWhere('contact_phone', 'like', '%'.$digits.'%');
+                }
+            });
         }
 
         return $query->orderByDesc('last_message_at')->orderByDesc('id')->cursorPaginate($perPage);
@@ -137,7 +143,8 @@ final readonly class Conversations
         }
 
         $first = $conversation->messages()->where('direction', 'in')->orderBy('sent_at')->first();
-        $from = $conversation->contact_name !== null ? "{$conversation->contact_name} <{$conversation->contact_email}>" : (string) $conversation->contact_email;
+        $address = $conversation->contact_email ?? $conversation->contact_phone ?? '';
+        $from = $conversation->contact_name !== null ? "{$conversation->contact_name} <{$address}>" : $address;
         $body = trim((string) ($first->text_body ?? ''));
         $description = "From: {$from}\n\n".mb_substr($body, 0, 4000).(mb_strlen($body) > 4000 ? '…' : '');
 

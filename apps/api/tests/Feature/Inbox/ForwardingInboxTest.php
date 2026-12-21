@@ -64,7 +64,7 @@ it('takes email from the edge, cleans it and keeps attachments', function (): vo
     actAs($this->ws, $this->tech);
     $list = api('GET', 'inbox/conversations')->assertOk()->json('data');
     expect($list)->toHaveCount(1)->and($list[0])->toMatchArray(['subject' => 'Printer offline at reception', 'status' => 'open', 'assignee' => null])
-        ->and($list[0]['contact'])->toBe(['email' => 'thandi@client.co.za', 'name' => 'Thandi Mokoena']);
+        ->and($list[0]['contact'])->toBe(['email' => 'thandi@client.co.za', 'phone' => null, 'name' => 'Thandi Mokoena']);
 
     $c = api('GET', "inbox/conversations/{$list[0]['id']}")->assertOk()->json('data');
     $html = $c['messages'][0]['html'];

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Inbox\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Inbox\MailProviders\WhatsAppCloud;
 use App\Modules\Inbox\Models\InboxRoute;
 use App\Modules\Inbox\Models\Mailbox;
 use App\Modules\Inbox\Permissions;
@@ -28,6 +29,8 @@ final readonly class Mailboxes
         private Organisations $organisations,
         private TenantContextManager $tenancy,
         private AuditTrail $audit,
+        private WhatsAppCloud $whatsapp,
+        private InboxLinks $links,
     ) {}
 
     /** @return Collection<int, Mailbox> */
@@ -80,6 +83,57 @@ final readonly class Mailboxes
 
             return $mailbox;
         });
+    }
+
+    /**
+     * Connects a WhatsApp Business number (Cloud API). The token is checked
+     * with Meta, and the account's webhooks are pointed at this workspace.
+     */
+    public function connectWhatsApp(?string $companyId, string $name, string $phoneNumberId, string $accountId, string $token): Mailbox
+    {
+        $this->assertManage($companyId);
+        if (! $this->whatsapp->configured()) {
+            throw new ProblemException(422, 'provider-unavailable', 'Not available yet', 'WhatsApp isn’t switched on for this workspace yet.');
+        }
+        $number = $this->whatsapp->describe($phoneNumberId, $token);
+        $subscribed = $this->whatsapp->subscribe($accountId, $token, $this->links->api('whatsapp/webhook'));
+
+        return DB::transaction(function () use ($companyId, $name, $phoneNumberId, $accountId, $token, $number, $subscribed): Mailbox {
+            $mailbox = Mailbox::query()->where('kind', Mailbox::KIND_WHATSAPP)->where('external_id', $phoneNumberId)->first()
+                ?? new Mailbox(['company_id' => $companyId, 'kind' => Mailbox::KIND_WHATSAPP, 'external_id' => $phoneNumberId, 'created_by' => $this->access->userId()]);
+            if ($mailbox->exists && $mailbox->company_id !== $companyId) {
+                throw new ProblemException(409, 'already-connected', 'Already connected', 'This WhatsApp number is already connected to another inbox in this workspace.');
+            }
+            $mailbox->fill([
+                'name' => $name,
+                'address' => $number['display'],
+                'account_id' => $accountId,
+                'credentials' => ['access_token' => $token],
+                'status' => Mailbox::STATUS_ACTIVE,
+                'last_error' => $subscribed ? null : 'Messages may not arrive yet: WhatsApp didn’t accept our delivery address. Check the app’s webhook settings in Meta.',
+            ])->save();
+            $this->audit->record('inbox.mailbox.connected', 'mailbox', $mailbox->id, $companyId, ['after' => ['name' => $name, 'kind' => 'whatsapp', 'number' => $number['display']]]);
+
+            return $mailbox;
+        });
+    }
+
+    /**
+     * WhatsApp: which approved template tells clients about their job, and when.
+     *
+     * @param  array{template: string, language: string, when: string}|null  $jobUpdates
+     */
+    public function setJobUpdates(Mailbox $mailbox, ?array $jobUpdates): Mailbox
+    {
+        $this->assertManage($mailbox->company_id);
+        if (! $mailbox->isWhatsApp()) {
+            throw new ProblemException(422, 'not-whatsapp', 'Only for WhatsApp', 'Job updates by template are for WhatsApp numbers.');
+        }
+        $settings = $mailbox->settings;
+        $settings['job_updates'] = $jobUpdates;
+        $mailbox->forceFill(['settings' => $settings])->save();
+
+        return $mailbox;
     }
 
     public function update(Mailbox $mailbox, ?string $name, bool $publicAddressSet, ?string $publicAddress, ?bool $paused): Mailbox

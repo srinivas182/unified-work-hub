@@ -8,6 +8,7 @@ use App\Modules\Inbox\Http\Presenters\InboxPresenter;
 use App\Modules\Inbox\Services\Conversations;
 use App\Modules\Inbox\Services\InboxAccess;
 use App\Modules\Inbox\Services\Replies;
+use App\Modules\Inbox\Services\WhatsAppTemplates;
 use App\Support\Http\ProblemException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -90,6 +91,31 @@ final readonly class ConversationController
             (bool) ($data['send_anyway'] ?? false),
             $data['status'] ?? null,
         );
+
+        return response()->json(['data' => ['id' => $message->id, 'delivery' => $message->delivery]], 201);
+    }
+
+    /**
+     * WhatsApp: send an approved template, with values for its {{1}}, {{2}}…
+     * Works at any time, also after the 24-hour reply window.
+     */
+    public function template(Request $request, string $conversation, Replies $replies, InboxAccess $access, WhatsAppTemplates $templates): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:512'],
+            'language' => ['required', 'string', 'max:15'],
+            'parameters' => ['nullable', 'array', 'max:10'],
+            'parameters.*' => ['string', 'max:1000'],
+            'status' => ['nullable', 'in:open,waiting,closed'],
+        ]);
+        $c = $access->conversation($conversation);
+        $template = $templates->find($c, $data['name'], $data['language']);
+        $parameters = array_values($data['parameters'] ?? []);
+        if (count($parameters) !== $template['variables']) {
+            throw new ProblemException(422, 'validation', 'Some details need fixing', "This template needs {$template['variables']} values.",
+                ['errors' => ['parameters' => ["Fill in all {$template['variables']} values."]]]);
+        }
+        $message = $replies->template($c, $template['name'], $template['language'], $parameters, $template['body'], $data['status'] ?? null);
 
         return response()->json(['data' => ['id' => $message->id, 'delivery' => $message->delivery]], 201);
     }

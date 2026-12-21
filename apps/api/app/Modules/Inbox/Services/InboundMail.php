@@ -6,7 +6,7 @@ namespace App\Modules\Inbox\Services;
 
 use App\Modules\Identity\Contracts\People;
 use App\Modules\Inbox\Data\ParsedEmail;
-use App\Modules\Inbox\Events\EmailReceived;
+use App\Modules\Inbox\Events\MessageReceived;
 use App\Modules\Inbox\Models\Attachment;
 use App\Modules\Inbox\Models\Conversation;
 use App\Modules\Inbox\Models\Mailbox;
@@ -92,7 +92,7 @@ final readonly class InboundMail
             return [$message, $conversation, $isNew, ! $isNew && $conversation->assignee_id !== null && ! $email->automated];
         });
 
-        EmailReceived::dispatch($mailbox->group_id, $mailbox->company_id, $conversation->id, $message->id, $isNew, $conversation->job_id, $conversation->job_company_id, $conversation->subject);
+        MessageReceived::dispatch($mailbox->group_id, $mailbox->company_id, $conversation->id, $message->id, $isNew, $conversation->job_id, $conversation->job_company_id, $conversation->subject);
 
         if ($notify && $conversation->assignee_id !== null) {
             $this->people->notify([$conversation->assignee_id], (new NewEmailOnYourConversation(

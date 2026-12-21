@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Work\Providers;
 
 use App\Modules\Identity\Events\InvitationAccepted;
-use App\Modules\Inbox\Events\EmailReceived;
+use App\Modules\Inbox\Events\MessageReceived;
 use App\Modules\Work\Contracts\Jobs;
-use App\Modules\Work\Listeners\AddEmailToJobHistory;
+use App\Modules\Work\Listeners\AddMessageToJobHistory;
 use App\Modules\Work\Listeners\ShareJobsWithNewGuest;
 use App\Modules\Work\Services\JobDirectory;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -26,7 +26,7 @@ final class WorkServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(InvitationAccepted::class, ShareJobsWithNewGuest::class);
-        Event::listen(EmailReceived::class, AddEmailToJobHistory::class);
+        Event::listen(MessageReceived::class, AddMessageToJobHistory::class);
         RateLimiter::for('jobs', fn (Request $r): Limit => Limit::perMinute(60)->by('jobs:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
     }
 }

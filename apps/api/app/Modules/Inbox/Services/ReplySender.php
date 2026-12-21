@@ -6,6 +6,7 @@ namespace App\Modules\Inbox\Services;
 
 use App\Modules\Inbox\MailProviders\MailboxNeedsReconnect;
 use App\Modules\Inbox\MailProviders\MailProviders;
+use App\Modules\Inbox\MailProviders\WhatsAppCloud;
 use App\Modules\Inbox\Models\Conversation;
 use App\Modules\Inbox\Models\Mailbox;
 use App\Modules\Inbox\Models\Message;
@@ -17,12 +18,30 @@ use Symfony\Component\Mime\Email;
 /** Builds the reply as MIME (with threading headers) and hands it to the provider or our mailer. */
 final readonly class ReplySender
 {
-    public function __construct(private MailProviders $providers, private Mailer $mailer) {}
+    public function __construct(private MailProviders $providers, private Mailer $mailer, private WhatsAppCloud $whatsapp) {}
 
-    public function send(Message $message, ?string $senderName): void
+    /** @param array{name: string, language: string, parameters: list<string>}|null $template */
+    public function send(Message $message, ?string $senderName, ?array $template = null): void
     {
         $conversation = Conversation::query()->with('mailbox')->findOrFail($message->conversation_id);
         $mailbox = $conversation->mailbox ?? throw new \LogicException('Conversation without a mailbox.');
+
+        if ($mailbox->isWhatsApp()) {
+            $to = ltrim((string) $conversation->contact_phone, '+');
+            try {
+                $external = $template !== null
+                    ? $this->whatsapp->sendTemplate($mailbox, $to, $template['name'], $template['language'], $template['parameters'])
+                    : $this->whatsapp->sendText($mailbox, $to, (string) $message->text_body);
+            } catch (MailboxNeedsReconnect) {
+                $mailbox->forceFill(['status' => Mailbox::STATUS_NEEDS_RECONNECT, 'last_error' => 'WhatsApp stopped accepting our access. Connect the number again.'])->save();
+                $message->forceFill(['delivery' => 'failed'])->save();
+
+                return;
+            }
+            $message->forceFill(['delivery' => 'sent', 'external_id' => $external])->save();
+
+            return;
+        }
         $html = $this->html($message->text_body ?? '', $senderName);
 
         if ($mailbox->isConnected()) {

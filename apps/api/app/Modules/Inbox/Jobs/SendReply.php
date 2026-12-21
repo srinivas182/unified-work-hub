@@ -30,6 +30,8 @@ final class SendReply implements ShouldQueue
         public readonly ?string $companyId,
         public readonly string $messageId,
         public readonly ?string $senderName,
+        /** @var array{name: string, language: string, parameters: list<string>}|null */
+        public readonly ?array $template = null,
     ) {}
 
     public function handle(TenantContextManager $tenancy, ReplySender $sender): void
@@ -37,7 +39,7 @@ final class SendReply implements ShouldQueue
         $tenancy->run($this->context(), function () use ($sender): void {
             $message = Message::query()->find($this->messageId);
             if ($message !== null && $message->delivery !== 'sent') {
-                $sender->send($message, $this->senderName);
+                $sender->send($message, $this->senderName, $this->template);
             }
         });
     }
