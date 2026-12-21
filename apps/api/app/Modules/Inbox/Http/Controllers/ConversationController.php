@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Inbox\Http\Controllers;
+
+use App\Modules\Inbox\Http\Presenters\InboxPresenter;
+use App\Modules\Inbox\Services\Conversations;
+use App\Modules\Inbox\Services\InboxAccess;
+use App\Modules\Inbox\Services\Replies;
+use App\Support\Http\ProblemException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/** Working the shared inbox. */
+final readonly class ConversationController
+{
+    /**
+     * Conversations, newest first. `view`: all, mine or unassigned;
+     * `status`: open (default), waiting, closed or any.
+     *
+     * @response array{data: list<array<string, mixed>>, next_cursor: string|null}
+     */
+    public function index(Request $request, Conversations $conversations, InboxPresenter $presenter): JsonResponse
+    {
+        $filters = $request->validate([
+            'view' => ['nullable', 'in:all,mine,unassigned'],
+            'status' => ['nullable', 'in:open,waiting,closed,any'],
+            'mailbox_id' => ['nullable', 'uuid'],
+            'company_id' => ['nullable', 'string', 'max:36'],
+            'q' => ['nullable', 'string', 'max:100'],
+            'cursor' => ['nullable', 'string', 'max:500'],
+        ]);
+        $page = $conversations->list($filters);
+
+        return response()->json([
+            'data' => $presenter->list($page->items()),
+            'next_cursor' => $page->nextCursor()?->encode(),
+        ]);
+    }
+
+    /** @response array{data: array<string, mixed>} */
+    public function show(string $conversation, Conversations $conversations, InboxPresenter $presenter): JsonResponse
+    {
+        ['conversation' => $c, 'messages' => $messages, 'job' => $job] = $conversations->open($conversation);
+
+        return response()->json(['data' => $presenter->detail($c, $messages, $job)]);
+    }
+
+    /** Change status, or give the email to someone (`assignee_id`, null = nobody). */
+    public function update(Request $request, string $conversation, Conversations $conversations, InboxAccess $access, InboxPresenter $presenter): JsonResponse
+    {
+        $data = $request->validate([
+            'status' => ['sometimes', 'in:open,waiting,closed'],
+            'assignee_id' => ['sometimes', 'nullable', 'uuid'],
+        ]);
+        $c = $access->conversation($conversation);
+        if (array_key_exists('assignee_id', $data)) {
+            $c = $conversations->assign($c, $data['assignee_id']);
+        }
+        if (isset($data['status'])) {
+            $c = $conversations->setStatus($c, $data['status']);
+        }
+
+        return response()->json(['data' => $presenter->summary($c)]);
+    }
+
+    /**
+     * Reply to the customer. Pass `seen_message_id` (the newest message on
+     * screen): if something newer arrived, you get 409 `new-message` and can
+     * send again with `send_anyway`.
+     */
+    public function reply(Request $request, string $conversation, Replies $replies, InboxAccess $access): JsonResponse
+    {
+        $data = $request->validate([
+            'body' => ['required', 'string', 'max:50000'],
+            'cc' => ['nullable', 'array', 'max:10'],
+            'cc.*' => ['email:rfc', 'max:254'],
+            'seen_message_id' => ['nullable', 'uuid'],
+            'send_anyway' => ['boolean'],
+            'status' => ['nullable', 'in:open,waiting,closed'],
+        ]);
+        $message = $replies->reply(
+            $access->conversation($conversation),
+            $data['body'],
+            array_values($data['cc'] ?? []),
+            $data['seen_message_id'] ?? null,
+            (bool) ($data['send_anyway'] ?? false),
+            $data['status'] ?? null,
+        );
+
+        return response()->json(['data' => ['id' => $message->id, 'delivery' => $message->delivery]], 201);
+    }
+
+    /**
+     * Turn the email into a job, linked both ways. For the group's inbox,
+     * say which company the job belongs to.
+     *
+     * @response array{data: array{id: string, reference: string, title: string, status_name: string, status_category: string}}
+     */
+    public function createJob(Request $request, string $conversation, Conversations $conversations, InboxAccess $access): JsonResponse
+    {
+        $data = $request->validate([
+            'company_id' => ['nullable', 'uuid'],
+            'title' => ['nullable', 'string', 'max:200'],
+            'owner_id' => ['nullable', 'uuid'],
+        ]);
+        $job = $conversations->createJob($access->conversation($conversation), $data['company_id'] ?? null, $data['title'] ?? null, $data['owner_id'] ?? null);
+
+        return response()->json(['data' => $job->toArray()], 201);
+    }
+
+    /** @response array{url: string} */
+    public function attachmentLink(string $attachment, Conversations $conversations): JsonResponse
+    {
+        return response()->json(['url' => $conversations->attachmentLink($attachment)]);
+    }
+
+    /** Signed download (the signature is the permission). */
+    public function download(Request $request, string $attachment, Conversations $conversations): StreamedResponse
+    {
+        $model = $conversations->forDownload((string) $request->attributes->get('uwh.group_id'), $attachment)
+            ?? throw new ProblemException(404, 'not-found', 'Not found', 'This file is no longer available.');
+
+        return Storage::disk((string) config('uwh.inbox.attachments_disk'))->download($model->path, $model->name, [
+            'Content-Type' => 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+}

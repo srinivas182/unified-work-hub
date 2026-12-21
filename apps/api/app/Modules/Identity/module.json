@@ -134,6 +134,7 @@
     "identity.person.role_changed": "Changed someone’s role",
     "identity.person.removed": "Removed someone",
     "identity.person.approved": "Approved someone who asked to join",
+    "identity.person.auto_approved": "Joined by confirming a company email address",
     "identity.role.created": "Created a role",
     "identity.role.updated": "Changed a role",
     "identity.role.deleted": "Deleted a role",

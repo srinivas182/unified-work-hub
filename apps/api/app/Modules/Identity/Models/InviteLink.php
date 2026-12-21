@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $token_hash
  * @property string $created_by
  * @property string|null $allowed_domain
+ * @property bool $auto_approve
  * @property int|null $max_uses
  * @property int $uses
  * @property Carbon $expires_at
@@ -33,13 +34,13 @@ final class InviteLink extends Model
 
     protected bool $companyScoped = true;
 
-    protected $fillable = ['company_id', 'role', 'role_id', 'token_hash', 'created_by', 'allowed_domain', 'max_uses', 'expires_at'];
+    protected $fillable = ['company_id', 'role', 'role_id', 'token_hash', 'created_by', 'allowed_domain', 'auto_approve', 'max_uses', 'expires_at'];
 
     protected $hidden = ['token_hash'];
 
     protected function casts(): array
     {
-        return ['expires_at' => 'datetime', 'revoked_at' => 'datetime', 'max_uses' => 'integer', 'uses' => 'integer'];
+        return ['expires_at' => 'datetime', 'revoked_at' => 'datetime', 'max_uses' => 'integer', 'uses' => 'integer', 'auto_approve' => 'boolean'];
     }
 
     /** @param Builder<InviteLink> $query */

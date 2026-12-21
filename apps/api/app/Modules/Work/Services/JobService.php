@@ -224,7 +224,8 @@ final readonly class JobService
             return;
         }
         $by = $this->people->names([$this->access->userId()])[$this->access->userId()] ?? 'Someone';
-        $this->people->notify([$job->owner_id], new JobAssignedToYou($job->reference, $job->title, $by,
-            $this->links->job($job->company_id, $job->id), $job->due_at?->setTimezone('Africa/Johannesburg')->format('j M Y, H:i')));
+        $this->people->notify([$job->owner_id], (new JobAssignedToYou($job->reference, $job->title, $by,
+            $this->links->job($job->company_id, $job->id), $job->due_at?->setTimezone('Africa/Johannesburg')->format('j M Y, H:i')))
+            ->withBrand($this->organisations->mailBrand($job->company_id)));
     }
 }

@@ -6,6 +6,7 @@ namespace App\Modules\Organisation\Contracts;
 
 use App\Modules\Organisation\Data\GroupSummary;
 use App\Modules\Organisation\Data\NewGroup;
+use App\Support\Mail\MailBrand;
 
 /**
  * Published interface of the Organisation module. Other modules use this,
@@ -34,6 +35,12 @@ interface Organisations
      * @return list<string>
      */
     public function companyIds(): array;
+
+    /**
+     * Name, logo and colour for emails about a company (or, with null, the
+     * group). Falls back to the platform's look without a workspace.
+     */
+    public function mailBrand(?string $companyId = null): MailBrand;
 
     /** The main active web address of a company in the current group, or null if it has none of its own. */
     public function companyHost(string $companyId): ?string;
