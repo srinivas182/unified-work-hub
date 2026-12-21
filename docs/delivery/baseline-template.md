@@ -1,6 +1,6 @@
 # Pilot baseline template
 
-Record for **two weeks before the pilot** (Sprint 1–17 window, ideally weeks just before Sprint 18), per company. Repeat the same measures during and after the pilot (Sprints 19–20) to show results honestly.
+Record for **two weeks before the pilot** (just before Sprint 48), per company. Repeat the same measures during and after the pilot (Sprints 49–50) to show results honestly.
 
 **Company:** ____________________  **Recorded by:** ____________________  **Period:** ____ to ____
 

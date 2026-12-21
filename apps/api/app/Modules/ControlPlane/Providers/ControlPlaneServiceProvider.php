@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\ControlPlane\Providers;
 
 use App\Modules\ControlPlane\Console\RegisterCellCommand;
+use App\Modules\ControlPlane\Contracts\CustomHostnameProvider;
 use App\Modules\ControlPlane\Contracts\EdgeRoutePublisher;
 use App\Modules\ControlPlane\Services\CellSigningKeys;
+use App\Modules\ControlPlane\Services\CloudflareCustomHostnames;
 use App\Modules\ControlPlane\Services\CloudflareKvPublisher;
+use App\Modules\ControlPlane\Services\LocalCustomHostnames;
 use App\Modules\ControlPlane\Services\LogEdgeRoutePublisher;
 use App\Support\Security\SigningKeys;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -28,6 +31,23 @@ final class ControlPlaneServiceProvider extends ServiceProvider
             return is_array($cf) && ($cf['api_token'] ?? '') !== ''
                 ? new CloudflareKvPublisher((string) $cf['account_id'], (string) $cf['kv_namespace_id'], (string) $cf['api_token'])
                 : new LogEdgeRoutePublisher;
+        });
+
+        $this->registerCustomHostnames();
+    }
+
+    private function registerCustomHostnames(): void
+    {
+        $this->app->singleton(CustomHostnameProvider::class, function (): CustomHostnameProvider {
+            $cf = config('uwh.edge.cloudflare');
+            if (is_array($cf) && ($cf['api_token'] ?? '') !== '' && ($cf['zone_id'] ?? '') !== '') {
+                return new CloudflareCustomHostnames((string) $cf['zone_id'], (string) $cf['api_token']);
+            }
+            if ($this->app->isProduction()) {
+                throw new \RuntimeException('CLOUDFLARE_ZONE_ID and CLOUDFLARE_API_TOKEN are required in production.');
+            }
+
+            return new LocalCustomHostnames;
         });
     }
 

@@ -6,7 +6,7 @@ Unified Work Hub is a multi-tenant SaaS platform that brings WhatsApp, email, ch
 
 ## Status
 
-**Phase 0 — Sprint 3 (Identity and sign-in).** People can sign up, invite colleagues by email or cell number, and sign in on web and mobile with two-step security. The control plane directory and the Cloudflare edge Worker are in code. See [Sprint 3](docs/delivery/sprint-03.md).
+**Phase 1 — Sprint 4 (Groups, companies and branding).** Each company has its own logo, colours, wording and web address (including its own domain with automatic HTTPS), a branded sign-in page, and a switcher for people in several companies. See [Sprint 4](docs/delivery/sprint-04.md). Plan: all 47 build sprints, then the pilot (Sprints 48–50) and public launch (Sprints 51–52).
 
 | | |
 |---|---|

@@ -73,7 +73,7 @@ A few cell tables exist before any tenant is known, or belong to a person rather
 |---|---|---|
 | `users` | Identity | One person can belong to several groups in a cell. Lists of people always go through `memberships` (tenant-owned) |
 | `personal_access_tokens`, `refresh_tokens`, `known_devices`, `sign_in_handoffs`, `passkeys`, `password_reset_tokens`, `sign_up_requests` | Identity | Belong to a person, or exist before the group does |
-| `domains` | Organisation | Routing: read to find the tenant |
+| `domains` | Organisation | Routing: read to find the tenant. Every query in a request filters by the current group explicitly; only `active` addresses resolve |
 | `features` | Platform | Feature flags, scoped by group id in the flag store |
 
 Sessions and mobile tokens are bound to the group they were created for. A session cookie only works on the web address it came from, and a mobile token carries a `group:<id>` ability that the `member` middleware checks.

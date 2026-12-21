@@ -27,11 +27,12 @@ final readonly class ResolveTenantFromHost
     public function handle(Request $request, Closure $next): Response
     {
         $host = strtolower($request->getHost());
-        $groupId = $this->resolver->groupForHost($host);
+        $target = $this->resolver->resolve($host);
 
-        if ($groupId === null) {
+        if ($target === null) {
             throw new NotFoundHttpException('Unknown workspace address.');
         }
+        $groupId = $target->groupId;
 
         if ((bool) config('uwh.edge.require_signature')) {
             $this->assertSignedByEdge($request, $groupId, $host);
@@ -39,6 +40,8 @@ final readonly class ResolveTenantFromHost
 
         $this->tenancy->set(new TenantContext($groupId));
         $request->attributes->set('uwh.group_id', $groupId);
+        // Set when the address is a company's own; null for the group's address.
+        $request->attributes->set('uwh.company_id', $target->companyId);
 
         return $next($request);
     }

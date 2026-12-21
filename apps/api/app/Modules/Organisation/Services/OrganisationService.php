@@ -66,19 +66,32 @@ final readonly class OrganisationService implements Organisations
             return null;
         }
 
-        $host = Domain::query()->where('group_id', $group->id)->where('is_primary', true)->value('host');
+        $host = Domain::query()->where('group_id', $group->id)->whereNull('company_id')->where('is_primary', true)->value('host');
 
         return new GroupSummary(
             $group->id,
             $group->name,
             $group->slug,
             is_string($host) ? $host : $group->slug.'.'.config('uwh.platform_domain'),
-            Company::query()->orderBy('name')->pluck('name', 'id')->all(),
+            Company::query()->active()->orderBy('name')->pluck('name', 'id')->all(),
         );
+    }
+
+    public function companyHost(string $companyId): ?string
+    {
+        $groupId = $this->tenancy->current()?->groupId;
+        if ($groupId === null) {
+            return null;
+        }
+
+        $host = Domain::query()->where('group_id', $groupId)->where('company_id', $companyId)
+            ->where('status', Domain::STATUS_ACTIVE)->where('is_primary', true)->value('host');
+
+        return is_string($host) ? $host : null;
     }
 
     public function companyIds(): array
     {
-        return array_values(array_map(strval(...), Company::query()->orderBy('id')->pluck('id')->all()));
+        return array_values(array_map(strval(...), Company::query()->active()->orderBy('id')->pluck('id')->all()));
     }
 }

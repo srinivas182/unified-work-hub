@@ -4,6 +4,125 @@
  */
 
 export interface paths {
+    "/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Companies
+         * @description The companies you can see. Group owners and admins also see archived ones.
+         *     `wording_terms` lists the terms a company can rename, with their defaults.
+         */
+        get: operations["v1.companies.index"];
+        put?: never;
+        /** Add a company (group owners and admins) */
+        post: operations["v1.companies.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a company's name */
+        patch: operations["v1.companies.update"];
+        trace?: never;
+    };
+    "/companies/{company}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a company (group owners and admins). Its web addresses stop working */
+        post: operations["v1.companies.archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company}/branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change branding
+         * @description Brand colour and renamed terms. Leave a term blank to use the default.
+         */
+        put: operations["v1.companies.branding"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a logo
+         * @description PNG, JPEG or WebP up to 2 MB. Stored as a cleaned PNG up to 512 pixels.
+         */
+        post: operations["v1.companies.logo.store"];
+        /** Remove the logo */
+        delete: operations["v1.companies.logo.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/switch-company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch company
+         * @description When the company has its own web address, returns a link that opens it
+         *     already signed in (single-use, 2 minutes). Otherwise `url` is null and
+         *     the app switches in place. Mobile always switches in place.
+         */
+        post: operations["v1.auth.switch-company"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/devices": {
         parameters: {
             query?: never;
@@ -59,6 +178,78 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/companies/{company}/domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add your own domain
+         * @description Returns the DNS records to add at your domain provider. HTTPS is set up
+         *     automatically once they're in place.
+         */
+        post: operations["v1.domains.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/domains/{domain}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a domain again */
+        post: operations["v1.domains.check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/domains/{domain}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove your own domain. The company keeps its free address */
+        delete: operations["v1.domains.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename the group (group owners and admins) */
+        patch: operations["v1.group.update"];
         trace?: never;
     };
     "/group/security": {
@@ -553,8 +744,9 @@ export interface paths {
         };
         /**
          * Workspace for this web address
-         * @description Public details shown on the sign-in page. Company names are only shown
-         *     to signed-in people.
+         * @description Public details for the sign-in page: the workspace name and the branding
+         *     of the company this address belongs to (the group's first company on
+         *     the group's own address).
          */
         get: operations["v1.workspace.show"];
         put?: never;
@@ -581,6 +773,19 @@ export interface components {
              * @description Only used for cell-number invitations: an email address is optional.
              */
             email?: string | null;
+        };
+        /** BrandingInput */
+        BrandingInput: {
+            brand_color: string | null;
+            /** @description Renamed terms, keyed by term (see `wording_terms` on GET /companies). */
+            wording: {
+                [key: string]: string | null;
+            };
+        };
+        /** CompanyInput */
+        CompanyInput: {
+            name: string;
+            legal_name?: string | null;
         };
         /**
          * ConfirmSignUpInput
@@ -616,6 +821,14 @@ export interface components {
             phone?: string | null;
             /** @enum {string} */
             role: "group_admin" | "company_admin" | "staff";
+        };
+        /** LogoInput */
+        LogoInput: {
+            /**
+             * Format: binary
+             * @description Maximum file size: 2048 kilobytes.
+             */
+            logo: string;
         };
         /**
          * PasswordConfirmationInput
@@ -699,6 +912,18 @@ export interface components {
                 };
             };
         };
+        /** @description Authorization error */
+        AuthorizationException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
     };
     parameters: never;
     requestBodies: never;
@@ -707,6 +932,355 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "v1.companies.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        }[];
+                        wording_terms: {
+                            [key: string]: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.companies.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            brand_color: string | null;
+                            logo_url: string | null;
+                            wording: string;
+                            legal_name: string | null;
+                            archived: boolean;
+                            addresses: {
+                                id: string;
+                                host: string;
+                                kind: string;
+                                is_primary: boolean;
+                                status: string;
+                                dns_records: {
+                                    type: string;
+                                    name: string;
+                                    value: string;
+                                    purpose: string;
+                                }[];
+                                failure_reason: string | null;
+                                last_checked_at: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.companies.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            brand_color: string | null;
+                            logo_url: string | null;
+                            wording: string;
+                            legal_name: string | null;
+                            archived: boolean;
+                            addresses: {
+                                id: string;
+                                host: string;
+                                kind: string;
+                                is_primary: boolean;
+                                status: string;
+                                dns_records: {
+                                    type: string;
+                                    name: string;
+                                    value: string;
+                                    purpose: string;
+                                }[];
+                                failure_reason: string | null;
+                                last_checked_at: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.companies.archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "archived";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.companies.branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrandingInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            brand_color: string | null;
+                            logo_url: string | null;
+                            wording: string;
+                            legal_name: string | null;
+                            archived: boolean;
+                            addresses: {
+                                id: string;
+                                host: string;
+                                kind: string;
+                                is_primary: boolean;
+                                status: string;
+                                dns_records: {
+                                    type: string;
+                                    name: string;
+                                    value: string;
+                                    purpose: string;
+                                }[];
+                                failure_reason: string | null;
+                                last_checked_at: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.companies.logo.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["LogoInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            brand_color: string | null;
+                            logo_url: string | null;
+                            wording: string;
+                            legal_name: string | null;
+                            archived: boolean;
+                            addresses: {
+                                id: string;
+                                host: string;
+                                kind: string;
+                                is_primary: boolean;
+                                status: string;
+                                dns_records: {
+                                    type: string;
+                                    name: string;
+                                    value: string;
+                                    purpose: string;
+                                }[];
+                                failure_reason: string | null;
+                                last_checked_at: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.companies.logo.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            brand_color: string | null;
+                            logo_url: string | null;
+                            wording: string;
+                            legal_name: string | null;
+                            archived: boolean;
+                            addresses: {
+                                id: string;
+                                host: string;
+                                kind: string;
+                                is_primary: boolean;
+                                status: string;
+                                dns_records: {
+                                    type: string;
+                                    name: string;
+                                    value: string;
+                                    purpose: string;
+                                }[];
+                                failure_reason: string | null;
+                                last_checked_at: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.auth.switch-company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "v1.me.devices.index": {
         parameters: {
             query?: never;
@@ -783,6 +1357,171 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.domains.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    host: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            host: string;
+                            kind: string;
+                            is_primary: boolean;
+                            status: string;
+                            dns_records: {
+                                type: string;
+                                name: string;
+                                value: string;
+                                purpose: string;
+                            }[];
+                            failure_reason: string | null;
+                            last_checked_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.domains.check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            host: string;
+                            kind: string;
+                            is_primary: boolean;
+                            status: string;
+                            dns_records: {
+                                type: string;
+                                name: string;
+                                value: string;
+                                purpose: string;
+                            }[];
+                            failure_reason: string | null;
+                            last_checked_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.domains.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "removed";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.group.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            name: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -1423,10 +2162,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        status: "two_factor_setup_required" | "signed_in" | "two_factor_required";
+                        status: "signed_in" | "two_factor_setup_required" | "two_factor_required";
                     } | {
                         /** @enum {string} */
-                        status: "two_factor_setup_required" | "signed_in" | "two_factor_required";
+                        status: "signed_in" | "two_factor_setup_required" | "two_factor_required";
                         user: {
                             id: string;
                             name: string;
@@ -1693,6 +2432,13 @@ export interface operations {
                         data: {
                             name: string;
                             slug: string;
+                            company: {
+                                id: string;
+                                name: string;
+                                brand_color: string | null;
+                                logo_url: string | null;
+                                wording: string;
+                            } | null;
                         };
                     };
                 };

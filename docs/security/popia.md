@@ -48,7 +48,7 @@ Answers never reveal whether an email address or cell number has an account: sig
 
 ## Data residency
 
-> **Launch-blocking (before Sprint 18 pilot data):** interim hosting is DigitalOcean, which has no African datacenter. See [ADR-0010](../adr/0010-cloud-provider.md) for the safeguards or move required before real personal information is loaded.
+> **Pilot-blocking (before real personal information is loaded in Sprint 48):** interim hosting is DigitalOcean, which has no African datacenter. See [ADR-0010](../adr/0010-cloud-provider.md) for the safeguards or move required before real personal information is loaded.
 
 
 - Primary storage and backups for South African groups stay in South African regions.

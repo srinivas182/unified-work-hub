@@ -5,17 +5,24 @@ import { asProblem, problemCode } from '@uwh/api-client';
 import { t } from '@uwh/i18n';
 import { resolveTheme } from '@/lib/theme';
 import { StatusBadge } from '@/components/StatusBadge';
+import { CompanyHeader } from '@/components/CompanyHeader';
 import { clientFor, session } from '@/lib/api';
 import { signOut } from '@/lib/auth';
+import { companies as loadCompanies, type CompanyBranding } from '@/lib/branding';
 
 type State =
   | { kind: 'loading' }
   | { kind: 'signed-out'; to: '/workspace' | '/sign-in' | '/two-factor-setup' }
-  | { kind: 'ready'; name: string; workspace: string };
+  | {
+      kind: 'ready';
+      name: string;
+      workspace: string;
+      companies: CompanyBranding[];
+      active: CompanyBranding | null;
+    };
 
-/** "My work" home screen. Jobs arrive in Sprint 7; for now it shows the empty state. */
+/** "My work" home screen, branded with the active company. Jobs arrive in Sprint 7. */
 export default function MyWorkScreen() {
-  const theme = resolveTheme();
   const [state, setState] = useState<State>({ kind: 'loading' });
 
   useEffect(() => {
@@ -23,7 +30,8 @@ export default function MyWorkScreen() {
       const host = await session.workspaceHost();
       if (!host) return setState({ kind: 'signed-out', to: '/workspace' });
       if (!(await session.accessToken())) return setState({ kind: 'signed-out', to: '/sign-in' });
-      const { data, error } = await clientFor(host).GET('/me');
+      const api = clientFor(host);
+      const { data, error } = await api.GET('/me');
       if (!data) {
         const setup = problemCode(asProblem(error)) === 'two-factor-setup-required';
         return setState({ kind: 'signed-out', to: setup ? '/two-factor-setup' : '/sign-in' });
@@ -31,11 +39,24 @@ export default function MyWorkScreen() {
       const me = (
         data as unknown as { data: { user: { name: string }; workspace: { name: string } | null } }
       ).data;
-      setState({ kind: 'ready', name: me.user.name, workspace: me.workspace?.name ?? host });
+      const list = await loadCompanies(api);
+      const activeId = await session.activeCompanyId();
+      setState({
+        kind: 'ready',
+        name: me.user.name,
+        workspace: me.workspace?.name ?? host,
+        companies: list,
+        active: list.find((c) => c.id === activeId) ?? list[0] ?? null,
+      });
     })();
   }, []);
 
   if (state.kind === 'signed-out') return <Redirect href={state.to} />;
+
+  const active = state.kind === 'ready' ? state.active : null;
+  const theme = resolveTheme(
+    active?.brand_color ? { primaryColor: active.brand_color } : undefined,
+  );
 
   async function onSignOut() {
     const host = await session.workspaceHost();
@@ -43,13 +64,48 @@ export default function MyWorkScreen() {
     router.replace('/sign-in');
   }
 
+  async function choose(company: CompanyBranding) {
+    // Mobile switches in place: tokens belong to the group (ADR-0018).
+    await session.setActiveCompanyId(company.id);
+    setState((s) => (s.kind === 'ready' ? { ...s, active: company } : s));
+  }
+
   return (
     <View style={[css.screen, { backgroundColor: theme.colors.background }]}>
       <Stack.Screen options={{ title: t('nav.myWork') }} />
       {state.kind === 'ready' ? (
-        <Text style={[css.hello, { color: theme.colors.textMuted }]}>
-          {state.name} · {state.workspace}
-        </Text>
+        <>
+          <CompanyHeader company={active} fallbackName={state.workspace} theme={theme} />
+          <Text style={[css.hello, { color: theme.colors.textMuted }]}>
+            Signed in as {state.name}
+          </Text>
+          {state.companies.length > 1 ? (
+            <View style={css.switcher} accessibilityLabel="Company">
+              {state.companies.map((c) => (
+                <Pressable
+                  key={c.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: c.id === active?.id }}
+                  onPress={() => void choose(c)}
+                  style={[
+                    css.chip,
+                    { borderColor: theme.colors.border },
+                    c.id === active?.id ? { backgroundColor: theme.colors.brand } : null,
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: c.id === active?.id ? theme.colors.brandContrast : theme.colors.text,
+                      fontWeight: '600',
+                    }}
+                  >
+                    {c.name}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+        </>
       ) : null}
       <View
         style={[
@@ -58,7 +114,9 @@ export default function MyWorkScreen() {
         ]}
       >
         <Text style={[css.title, { color: theme.colors.text }]}>{"You're all caught up"}</Text>
-        <Text style={[css.body, { color: theme.colors.textMuted }]}>{t('empty.myWork')}</Text>
+        <Text style={[css.body, { color: theme.colors.textMuted }]}>
+          {t('empty.myWork', { wording: active?.wording ?? {} })}
+        </Text>
         <StatusBadge status="on_track" />
       </View>
       {state.kind === 'ready' ? (
@@ -73,6 +131,8 @@ export default function MyWorkScreen() {
 const css = StyleSheet.create({
   screen: { flex: 1, padding: 16, gap: 16 },
   hello: { fontSize: 14 },
+  switcher: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8 },
   card: { borderWidth: 1, borderRadius: 14, padding: 20, gap: 10 },
   title: { fontSize: 18, fontWeight: '700' },
   body: { fontSize: 15, lineHeight: 22 },

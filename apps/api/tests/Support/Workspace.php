@@ -11,7 +11,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Organisation\Data\GroupSummary;
 use App\Modules\Organisation\Data\NewGroup;
-use App\Modules\Organisation\Models\Company;
+use App\Modules\Organisation\Services\CompanyService;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
 
@@ -36,7 +36,8 @@ final class Workspace
             $workspace = new self($group);
             $workspace->companies = array_flip($group->companies);
             foreach ($moreCompanies as $company) {
-                $workspace->companies[$company] = Company::create(['name' => $company])->id;
+                // Through the real service, so each company gets its own web address.
+                $workspace->companies[$company] = app(CompanyService::class)->create($company)->id;
             }
             $workspace->owner = UserFactory::new()->create();
             Membership::create(['user_id' => $workspace->owner->id, 'company_id' => null, 'role' => Membership::ROLE_GROUP_OWNER]);
@@ -58,6 +59,17 @@ final class Workspace
     public function url(string $path): string
     {
         return 'http://'.$this->host().'/api/v1/'.ltrim($path, '/');
+    }
+
+    /** A company's own web address (`{slug}.uwh.test`). */
+    public function companyHost(string $name): string
+    {
+        return (string) $this->within(fn () => app(Organisations::class)->companyHost($this->companyId($name)));
+    }
+
+    public function companyUrl(string $name, string $path): string
+    {
+        return 'http://'.$this->companyHost($name).'/api/v1/'.ltrim($path, '/');
     }
 
     public function companyId(string $name): string

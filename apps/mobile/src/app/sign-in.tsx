@@ -5,6 +5,9 @@ import { problemCode, type ApiProblem } from '@uwh/api-client';
 import { Field, Message, PrimaryButton, screen } from '@/components/Form';
 import { clientFor, session } from '@/lib/api';
 import { completeTwoFactor, signIn } from '@/lib/auth';
+import { workspaceBranding, type CompanyBranding } from '@/lib/branding';
+import { CompanyHeader } from '@/components/CompanyHeader';
+import { resolveTheme } from '@/lib/theme';
 
 export default function SignInScreen() {
   const [host, setHost] = useState<string | null>(null);
@@ -14,10 +17,17 @@ export default function SignInScreen() {
   const [challenge, setChallenge] = useState<string>();
   const [problem, setProblem] = useState<ApiProblem>();
   const [busy, setBusy] = useState(false);
+  const [company, setCompany] = useState<CompanyBranding | null>(null);
 
   useEffect(() => {
-    void session.workspaceHost().then(setHost);
+    void session.workspaceHost().then(async (h) => {
+      setHost(h);
+      if (h) setCompany((await workspaceBranding(clientFor(h)))?.company ?? null);
+    });
   }, []);
+  const theme = resolveTheme(
+    company?.brand_color ? { primaryColor: company.brand_color } : undefined,
+  );
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -53,7 +63,7 @@ export default function SignInScreen() {
   return (
     <View style={screen.root}>
       <Stack.Screen options={{ title: 'Sign in' }} />
-      <Text style={screen.intro}>{host}</Text>
+      <CompanyHeader company={company} fallbackName={host ?? ''} theme={theme} />
       <Message text={problem?.errors ? Object.values(problem.errors)[0]?.[0] : problem?.detail} />
       {challenge ? (
         <>

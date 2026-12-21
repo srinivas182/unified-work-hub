@@ -19,6 +19,8 @@
 | 0015 | [Control plane runs from the same codebase](0015-control-plane-in-same-codebase.md) | Accepted |
 | 0016 | [Cloudflare for SaaS at the edge](0016-edge-cloudflare-for-saas.md) | Accepted |
 | 0017 | [Tenant context in session-level database settings](0017-tenant-context-session-settings.md) | Accepted (amends 0004) |
+| 0018 | [Company web addresses, branding and custom domains](0018-company-addresses-branding-and-custom-domains.md) | Accepted |
+| 0019 | [Supplier invoices, vendor API and e-invoicing](0019-supplier-invoices-vendor-api-and-e-invoicing.md) | Accepted |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

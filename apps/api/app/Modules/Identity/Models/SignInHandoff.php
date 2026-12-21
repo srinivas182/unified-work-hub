@@ -18,15 +18,16 @@ use Illuminate\Support\Carbon;
  * @property string $token_hash
  * @property Carbon $expires_at
  * @property Carbon|null $used_at
+ * @property bool $two_factor_passed
  */
 final class SignInHandoff extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['user_id', 'group_id', 'token_hash', 'expires_at'];
+    protected $fillable = ['user_id', 'group_id', 'token_hash', 'expires_at', 'two_factor_passed'];
 
     protected function casts(): array
     {
-        return ['expires_at' => 'datetime', 'used_at' => 'datetime'];
+        return ['expires_at' => 'datetime', 'used_at' => 'datetime', 'two_factor_passed' => 'boolean'];
     }
 }

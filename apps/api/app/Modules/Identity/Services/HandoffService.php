@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
 /** Single-use, 2-minute codes that carry a fresh sign-up to its new web address. */
 final class HandoffService
 {
-    public function create(User $user, string $groupId): string
+    /** @param bool $twoFactorPassed The source session already passed two-step sign-in (company switch). */
+    public function create(User $user, string $groupId, bool $twoFactorPassed = false): string
     {
         $code = SecretToken::generate();
 
@@ -20,14 +21,16 @@ final class HandoffService
             'group_id' => $groupId,
             'token_hash' => SecretToken::hash($code),
             'expires_at' => now()->addSeconds((int) config('uwh.identity.handoff_seconds', 120)),
+            'two_factor_passed' => $twoFactorPassed,
         ]);
 
         return $code;
     }
 
-    public function redeem(string $code, string $groupId): ?User
+    /** @return array{user: User, two_factor_passed: bool}|null */
+    public function redeem(string $code, string $groupId): ?array
     {
-        return DB::transaction(function () use ($code, $groupId): ?User {
+        return DB::transaction(function () use ($code, $groupId): ?array {
             $handoff = SignInHandoff::query()->where('token_hash', SecretToken::hash($code))->lockForUpdate()->first();
 
             if ($handoff === null || $handoff->used_at !== null || $handoff->expires_at->isPast() || $handoff->group_id !== $groupId) {
@@ -35,8 +38,9 @@ final class HandoffService
             }
 
             $handoff->forceFill(['used_at' => now()])->save();
+            $user = User::query()->find($handoff->user_id);
 
-            return User::query()->find($handoff->user_id);
+            return $user instanceof User ? ['user' => $user, 'two_factor_passed' => $handoff->two_factor_passed] : null;
         });
     }
 }
