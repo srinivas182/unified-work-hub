@@ -1,0 +1,200 @@
+import { useQuery } from '@tanstack/react-query';
+import { api, unwrap } from './api';
+
+export type Category = 'open' | 'active' | 'done' | 'cancelled';
+export type Priority = 'low' | 'normal' | 'high' | 'urgent';
+
+export interface JobSummary {
+  id: string;
+  reference: string;
+  company_id: string;
+  job_type_id: string;
+  title: string;
+  status: string;
+  status_name: string;
+  status_category: Category;
+  priority: Priority;
+  owner: { id: string; name: string | null } | null;
+  starts_at: string | null;
+  due_at: string | null;
+  overdue: boolean;
+  closed_at: string | null;
+  last_activity_at: string | null;
+  archived: boolean;
+}
+
+export interface JobDetail extends JobSummary {
+  description: string | null;
+  created_by: { id: string; name: string | null } | null;
+  created_at: string | null;
+  watching: boolean;
+  guests: { id: string; name: string }[];
+  can: {
+    update: boolean;
+    /** Title, description, priority (never guests). */
+    edit: boolean;
+    assign: boolean;
+    archive: boolean;
+    share: boolean;
+    comment: boolean;
+    internal: boolean;
+  };
+  comments: {
+    id: string;
+    author: { id: string | null; name: string | null };
+    body: string | null;
+    deleted: boolean;
+    internal: boolean;
+    edited: boolean;
+    created_at: string | null;
+  }[];
+  attachments: {
+    id: string;
+    name: string;
+    mime: string;
+    size: number;
+    internal: boolean;
+    uploaded_by: string | null;
+    created_at: string | null;
+  }[];
+  activity: {
+    type: string;
+    actor: string | null;
+    data: Record<string, unknown>;
+    occurred_at: string;
+  }[];
+}
+
+export interface JobType {
+  id: string;
+  key: string;
+  name: string;
+  company_id: string | null;
+  statuses: { key: string; name: string; category: Category }[];
+  default_status: string;
+  is_default: boolean;
+}
+
+export interface SavedView {
+  id: string;
+  name: string;
+  layout: 'list' | 'board' | 'timeline';
+  filters: Filters;
+  scope: 'me' | 'company' | 'group';
+  company_id: string | null;
+}
+
+export interface Filters {
+  company_id?: string;
+  type?: string;
+  category?: Category[];
+  priority?: Priority[];
+  owner?: string;
+  due?: 'overdue' | 'today' | 'week';
+  watching?: boolean;
+  q?: string;
+}
+
+export const priorityLabel: Record<Priority, string> = {
+  low: 'Low',
+  normal: 'Normal',
+  high: 'High',
+  urgent: 'Urgent',
+};
+export const categoryLabel: Record<Category, string> = {
+  open: 'To do',
+  active: 'In progress',
+  done: 'Done',
+  cancelled: 'Cancelled',
+};
+
+/** Query parameters as the API expects them (arrays as key[]). */
+export function toQuery(filters: Filters, extra: Record<string, string> = {}): string {
+  const params = new URLSearchParams(extra);
+  for (const [key, value] of Object.entries(filters)) {
+    if (value === undefined || value === '' || value === false) continue;
+    if (Array.isArray(value)) value.forEach((v) => params.append(`${key}[]`, v));
+    else params.set(key, value === true ? '1' : String(value));
+  }
+  return params.toString();
+}
+
+/** Untyped GET for query-string-heavy endpoints, through the same client. */
+export async function getJson<T>(path: string): Promise<T> {
+  const origin: string = import.meta.env.VITE_API_URL ?? globalThis.location?.origin ?? '';
+  const response = await fetch(`${origin}/api/v1/${path}`, {
+    credentials: 'include',
+    headers: { Accept: 'application/json' },
+  });
+  if (!response.ok) throw await response.json().catch(() => ({ status: response.status }));
+  return (await response.json()) as T;
+}
+
+export function useJobTypes(companyId: string | undefined) {
+  return useQuery({
+    queryKey: ['job-types', companyId],
+    queryFn: async () =>
+      (
+        unwrap(
+          await api.GET('/companies/{company}/job-types', {
+            params: { path: { company: companyId ?? '' } },
+          }),
+        ) as unknown as { data: JobType[] }
+      ).data,
+    enabled: Boolean(companyId),
+    staleTime: 60_000,
+  });
+}
+
+export function useAssignable(companyId: string | undefined) {
+  return useQuery({
+    queryKey: ['assignable', companyId],
+    queryFn: async () =>
+      (
+        unwrap(
+          await api.GET('/companies/{company}/assignable', {
+            params: { path: { company: companyId ?? '' } },
+          }),
+        ) as unknown as { data: { id: string; name: string }[] }
+      ).data,
+    enabled: Boolean(companyId),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+/** Mentions are stored as "@[Name](user-id)"; this turns them into plain text segments for display. */
+export function splitMentions(body: string): { text: string; mention?: string }[] {
+  const parts: { text: string; mention?: string }[] = [];
+  const re = /@\[([^\]\n]{1,120})\]\(([0-9a-f-]{36})\)/gi;
+  let last = 0;
+  for (const m of body.matchAll(re)) {
+    if (m.index > last) parts.push({ text: body.slice(last, m.index) });
+    parts.push({ text: `@${m[1]}`, mention: m[2] });
+    last = m.index + m[0].length;
+  }
+  if (last < body.length) parts.push({ text: body.slice(last) });
+  return parts;
+}
+
+export function formatDue(iso: string | null): string {
+  if (!iso) return 'No deadline';
+  return new Date(iso).toLocaleString('en-ZA', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/** The company's own word for jobs (Sprint 4 wording). */
+export function term(
+  wording: Record<string, string> | undefined,
+  key: 'job.singular' | 'job.plural',
+): string {
+  return wording?.[key] ?? (key === 'job.plural' ? 'jobs' : 'job');
+}
+
+export function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

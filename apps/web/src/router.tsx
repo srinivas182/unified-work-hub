@@ -15,6 +15,8 @@ import {
 import { ConfirmSignUpPage, WelcomePage } from './pages/auth/ConfirmSignUpPage';
 import { SignInPage } from './pages/auth/SignInPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
+import { JobPage } from './pages/jobs/JobPage';
+import { JobsPage } from './pages/jobs/JobsPage';
 import { CompaniesPage } from './pages/settings/CompaniesPage';
 import { CompanyPage } from './pages/settings/CompanyPage';
 import { AuditLogPage } from './pages/settings/AuditLogPage';
@@ -49,6 +51,8 @@ export const workspaceRoutes: RouteObject[] = [
         element: <AppShell />,
         children: [
           { index: true, element: <MyWorkPage /> },
+          { path: 'jobs', element: <JobsPage /> },
+          { path: 'jobs/:jobId', element: <JobPage /> },
           { path: 'inbox', element: <PlaceholderPage title="Inbox" /> },
           { path: 'approvals', element: <PlaceholderPage title="Approvals" /> },
           { path: 'settings/companies', element: <CompaniesPage /> },

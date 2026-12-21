@@ -19,7 +19,9 @@
     "identity.role.manage",
     "identity.policy.update"
   ],
-  "publishes": [],
+  "publishes": [
+    "App\\Modules\\Identity\\Events\\InvitationAccepted"
+  ],
   "consumes": [
     "App\\Modules\\Organisation\\Events\\GroupCreated"
   ],

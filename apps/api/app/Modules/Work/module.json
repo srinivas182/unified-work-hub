@@ -1,0 +1,179 @@
+{
+  "key": "work",
+  "name": "Jobs and tasks",
+  "description": "Every piece of work with an owner, a deadline and a status: jobs, comments, files, history and views (ADR-0022).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Work\\Providers\\WorkServiceProvider"
+  ],
+  "permissions": [
+    "work.job.view",
+    "work.job.view-own",
+    "work.job.create",
+    "work.job.update",
+    "work.job.update-own",
+    "work.job.assign",
+    "work.job.archive",
+    "work.job.share",
+    "work.comment.create",
+    "work.comment.internal",
+    "work.type.manage",
+    "work.view.share"
+  ],
+  "permission_details": {
+    "work.job.view": {
+      "label": "See all jobs in the company",
+      "scope": "company"
+    },
+    "work.job.view-own": {
+      "label": "See jobs they own, created or watch",
+      "scope": "company"
+    },
+    "work.job.create": {
+      "label": "Create jobs",
+      "scope": "company"
+    },
+    "work.job.update": {
+      "label": "Change any job",
+      "scope": "company"
+    },
+    "work.job.update-own": {
+      "label": "Change jobs they own or created",
+      "scope": "company"
+    },
+    "work.job.assign": {
+      "label": "Give jobs to people",
+      "scope": "company"
+    },
+    "work.job.archive": {
+      "label": "Archive jobs",
+      "scope": "company"
+    },
+    "work.job.share": {
+      "label": "Share jobs with clients and suppliers (guests)",
+      "scope": "company"
+    },
+    "work.comment.create": {
+      "label": "Comment and add files on jobs they can see",
+      "scope": "company"
+    },
+    "work.comment.internal": {
+      "label": "See and write internal notes (hidden from guests)",
+      "scope": "company",
+      "sensitive": true
+    },
+    "work.type.manage": {
+      "label": "Set up job types and statuses",
+      "scope": "company"
+    },
+    "work.view.share": {
+      "label": "Share saved views with the company",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_coordinator": [
+      "work.job.view",
+      "work.job.create",
+      "work.job.update",
+      "work.job.assign",
+      "work.comment.create",
+      "work.comment.internal",
+      "work.view.share"
+    ],
+    "group_executive": [
+      "work.job.view",
+      "work.comment.internal"
+    ],
+    "group_finance": [
+      "work.job.view"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "work.job.view",
+      "work.job.create",
+      "work.job.update",
+      "work.job.assign",
+      "work.job.archive",
+      "work.job.share",
+      "work.comment.create",
+      "work.comment.internal",
+      "work.view.share"
+    ],
+    "job_lead": [
+      "work.job.view",
+      "work.job.create",
+      "work.job.update",
+      "work.job.assign",
+      "work.job.share",
+      "work.comment.create",
+      "work.comment.internal"
+    ],
+    "staff": [
+      "work.job.view",
+      "work.job.view-own",
+      "work.job.create",
+      "work.job.update-own",
+      "work.comment.create",
+      "work.comment.internal"
+    ],
+    "finance": [
+      "work.job.view",
+      "work.comment.create",
+      "work.comment.internal"
+    ],
+    "hr": [
+      "work.job.view",
+      "work.comment.create",
+      "work.comment.internal"
+    ],
+    "auditor": [
+      "work.job.view",
+      "work.comment.internal"
+    ],
+    "guest_client": [
+      "work.job.view-own",
+      "work.comment.create"
+    ],
+    "guest_supplier": [
+      "work.job.view-own",
+      "work.comment.create",
+      "work.job.update-own"
+    ],
+    "guest_contributor": [
+      "work.job.view-own",
+      "work.comment.create",
+      "work.job.update-own"
+    ]
+  },
+  "audit_events": {
+    "work.job.created": "Created a job",
+    "work.job.archived": "Archived a job",
+    "work.job.restored": "Restored a job",
+    "work.job.shared": "Shared a job with a guest",
+    "work.job.unshared": "Stopped sharing a job",
+    "work.job.assigned": "Gave a job to someone",
+    "work.type.saved": "Changed a job type"
+  },
+  "publishes": [
+    "App\\Modules\\Work\\Events\\JobCreated",
+    "App\\Modules\\Work\\Events\\JobAssigned",
+    "App\\Modules\\Work\\Events\\JobStatusChanged",
+    "App\\Modules\\Work\\Events\\JobClosed"
+  ],
+  "consumes": [
+    "App\\Modules\\Identity\\Events\\InvitationAccepted"
+  ]
+}

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use App\Modules\Identity\Database\Factories\UserFactory;
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Services\MembershipContext;
 use App\Support\Security\RequestSignature;
+use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use PragmaRX\Google2FA\Google2FA;
@@ -69,4 +72,24 @@ function fromControlPlane(string $method, string $path, array $body = [], ?strin
     return test()->call($method, $path, [], [], [], collect($headers)
         ->mapWithKeys(fn (string $v, string $k): array => ['HTTP_'.strtoupper(str_replace('-', '_', $k)) => $v])
         ->merge(['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'])->all(), $json);
+}
+
+/** A JSON call to the current test's workspace, from its own origin. */
+function api(string $method, string $path, array $body = []): TestResponse
+{
+    return test()->withHeader('Origin', test()->origin)->json($method, test()->ws->url($path), $body);
+}
+
+/** Runs as a person, the way the `member` middleware sets the context. */
+function asPerson(Workspace $ws, string $userId, Closure $callback): mixed
+{
+    $tenancy = app(TenantContextManager::class);
+    $tenancy->set(new TenantContext($ws->group->id));
+    expect(app(MembershipContext::class)->applyFor($userId))->toBeTrue();
+
+    try {
+        return $callback();
+    } finally {
+        $tenancy->clear();
+    }
 }

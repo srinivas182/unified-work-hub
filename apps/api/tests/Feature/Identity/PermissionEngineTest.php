@@ -75,7 +75,7 @@ it('never gives company or guest roles group-wide permissions', function (): voi
 
 it('keeps permission constants in step with the module manifests', function (): void {
     $declared = array_keys(app(ModuleRegistry::class)->permissionDetails());
-    foreach ([Permissions::class, App\Modules\Organisation\Permissions::class] as $class) {
+    foreach ([Permissions::class, App\Modules\Organisation\Permissions::class, App\Modules\Work\Permissions::class] as $class) {
         foreach ((new ReflectionClass($class))->getConstants() as $value) {
             expect($declared)->toContain($value);
         }

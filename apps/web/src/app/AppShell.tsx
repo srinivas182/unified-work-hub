@@ -3,12 +3,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { t } from '@uwh/i18n';
 import { api, unwrap, useApiHealth, useMe } from '../lib/api';
 import { CompanyMark } from '../lib/branding';
+import { capitalise, term } from '../lib/jobs';
 import { can } from '../lib/permissions';
 import { useBranding, useCompanies } from '../lib/branding-context';
 
 /** Menu items; `permission` hides an item from people who can't use it (ADR-0020). */
 const nav: { to: string; label: string; permission?: string }[] = [
   { to: '/', label: t('nav.myWork') },
+  { to: '/jobs', label: 'Jobs' },
   { to: '/inbox', label: t('nav.inbox') },
   { to: '/approvals', label: t('nav.approvals') },
   { to: '/settings/companies', label: 'Companies' },
@@ -128,7 +130,7 @@ function ApiStatus() {
 
 /** Application frame: navigation, company identity and the routed page. */
 export function AppShell() {
-  const { company } = useBranding();
+  const { company, wording } = useBranding();
   const me = useMe();
   return (
     <div className="flex min-h-screen">
@@ -141,6 +143,11 @@ export function AppShell() {
         <nav aria-label="Main" className="flex flex-col gap-1">
           {nav
             .filter((item) => !item.permission || can(me.data, item.permission))
+            .map((item) =>
+              item.to === '/jobs'
+                ? { ...item, label: capitalise(term(wording, 'job.plural')) }
+                : item,
+            )
             .map((item) => (
               <NavLink
                 key={item.to}

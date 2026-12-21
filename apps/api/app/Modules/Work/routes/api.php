@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Work\Http\Controllers\JobController;
+use App\Modules\Work\Http\Controllers\JobConversationController;
+use App\Modules\Work\Http\Controllers\WorkSettingsController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('tenant')->group(function (): void {
+    // The signature is the permission (minted only for people who can see the file).
+    Route::get('work/attachments/{attachment}/download', [JobConversationController::class, 'download'])
+        ->whereUuid('attachment')->middleware(['signed', 'throttle:60,1'])->name('work.attachments.download');
+
+    Route::middleware(['auth:sanctum', 'member'])->group(function (): void {
+        Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');
+        Route::get('jobs/board', [JobController::class, 'board'])->name('jobs.board');
+        Route::post('jobs', [JobController::class, 'store'])->middleware('throttle:jobs')->name('jobs.store');
+        Route::get('jobs/{job}', [JobController::class, 'show'])->whereUuid('job')->name('jobs.show');
+        Route::patch('jobs/{job}', [JobController::class, 'update'])->whereUuid('job')->name('jobs.update');
+        Route::post('jobs/{job}/archive', [JobController::class, 'archive'])->whereUuid('job')->name('jobs.archive');
+        Route::post('jobs/{job}/restore', [JobController::class, 'restore'])->whereUuid('job')->name('jobs.restore');
+        Route::put('jobs/{job}/watch', [JobController::class, 'watch'])->whereUuid('job')->name('jobs.watch');
+
+        Route::post('jobs/{job}/comments', [JobConversationController::class, 'comment'])->whereUuid('job')->middleware('throttle:jobs')->name('jobs.comments.store');
+        Route::patch('job-comments/{comment}', [JobConversationController::class, 'editComment'])->whereUuid('comment')->name('job-comments.update');
+        Route::delete('job-comments/{comment}', [JobConversationController::class, 'deleteComment'])->whereUuid('comment')->name('job-comments.destroy');
+        Route::post('jobs/{job}/attachments', [JobConversationController::class, 'upload'])->whereUuid('job')->middleware('throttle:uploads')->name('jobs.attachments.store');
+        Route::get('job-attachments/{attachment}/link', [JobConversationController::class, 'link'])->whereUuid('attachment')->name('job-attachments.link');
+        Route::delete('job-attachments/{attachment}', [JobConversationController::class, 'deleteAttachment'])->whereUuid('attachment')->name('job-attachments.destroy');
+        Route::post('jobs/{job}/guests', [JobConversationController::class, 'share'])->whereUuid('job')->middleware('throttle:invitations')->name('jobs.guests.store');
+        Route::delete('jobs/{job}/guests/{user}', [JobConversationController::class, 'unshare'])->whereUuid('job')->whereUuid('user')->name('jobs.guests.destroy');
+
+        Route::get('companies/{company}/assignable', [JobController::class, 'assignable'])->whereUuid('company')->name('companies.assignable');
+        Route::get('companies/{company}/job-types', [WorkSettingsController::class, 'types'])->whereUuid('company')->name('job-types.index');
+        Route::post('job-types', [WorkSettingsController::class, 'saveType'])->name('job-types.store');
+        Route::put('job-types/{type}', [WorkSettingsController::class, 'saveType'])->whereUuid('type')->name('job-types.update');
+
+        Route::get('job-views', [WorkSettingsController::class, 'views'])->name('job-views.index');
+        Route::post('job-views', [WorkSettingsController::class, 'saveView'])->name('job-views.store');
+        Route::put('job-views/{view}', [WorkSettingsController::class, 'saveView'])->whereUuid('view')->name('job-views.update');
+        Route::delete('job-views/{view}', [WorkSettingsController::class, 'deleteView'])->whereUuid('view')->name('job-views.destroy');
+    });
+});

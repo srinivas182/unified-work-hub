@@ -3,9 +3,6 @@
 declare(strict_types=1);
 
 use App\Modules\Identity\Contracts\AccessGrants;
-use App\Modules\Identity\Services\MembershipContext;
-use App\Support\Tenancy\TenantContext;
-use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\Models\GuestProbe;
 use Tests\Support\Workspace;
@@ -24,20 +21,6 @@ beforeEach(function (): void {
     $this->guest = $this->ws->addMember('guest_client', 'Ekasi iT Solutions');
     $this->ws->within(fn () => app(AccessGrants::class)->grant($this->guest->id, $this->ekasi, 'test.probe', $this->shared));
 });
-
-/** Runs as a person, the way the `member` middleware sets the context. */
-function asPerson(Workspace $ws, string $userId, Closure $callback): mixed
-{
-    $tenancy = app(TenantContextManager::class);
-    $tenancy->set(new TenantContext($ws->group->id));
-    expect(app(MembershipContext::class)->applyFor($userId))->toBeTrue();
-
-    try {
-        return $callback();
-    } finally {
-        $tenancy->clear();
-    }
-}
 
 it('shows a guest only the records shared with them, in the app and the database', function (): void {
     asPerson($this->ws, $this->guest->id, function (): void {

@@ -1,0 +1,521 @@
+import { useRef, useState, type FormEvent } from 'react';
+import { Link, useParams } from 'react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button, Card, Field } from '../../components/ui';
+import { api, unwrap } from '../../lib/api';
+import { useSubmit } from '../../lib/forms';
+import {
+  categoryLabel,
+  formatDue,
+  priorityLabel,
+  splitMentions,
+  useAssignable,
+  useJobTypes,
+  type JobDetail,
+  type Priority,
+} from '../../lib/jobs';
+import { FormMessage } from '../auth/AuthLayout';
+
+const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
+
+const activityText: Record<string, (d: Record<string, unknown>) => string> = {
+  created: () => 'created it',
+  status: (d) => `moved it to ${String(d.to ?? '')}`,
+  owner: (d) => (d.to ? `gave it to ${String(d.to)}` : 'took the owner off'),
+  updated: (d) =>
+    `changed ${(d.fields as string[] | undefined)?.map((f) => f.replace('_at', '').replace('_', ' ')).join(', ') ?? 'details'}`,
+  comment: () => 'commented',
+  attachment: (d) => `added ${String(d.name ?? 'a file')}`,
+  shared: (d) => `shared it with ${String(d.name ?? d.invited ?? 'a guest')}`,
+  unshared: (d) => `stopped sharing it with ${String(d.name ?? 'a guest')}`,
+  archived: () => 'archived it',
+  restored: () => 'restored it',
+};
+
+/** One job: details, conversation, files, sharing and history. */
+export function JobPage() {
+  const { jobId = '' } = useParams();
+  const queryClient = useQueryClient();
+  const action = useSubmit();
+  const key = ['job', jobId];
+  const job = useQuery({
+    queryKey: key,
+    queryFn: async () =>
+      (
+        unwrap(await api.GET('/jobs/{job}', { params: { path: { job: jobId } } })) as unknown as {
+          data: JobDetail;
+        }
+      ).data,
+  });
+  const j = job.data;
+  const types = useJobTypes(j?.company_id);
+  const people = useAssignable(j?.can.assign ? j.company_id : undefined);
+
+  if (!j)
+    return (
+      <p className="text-sm text-text-muted">
+        {job.error ? 'This job doesn’t exist or you can’t see it.' : 'Loading…'}
+      </p>
+    );
+  const statuses = types.data?.find((t) => t.id === j.job_type_id)?.statuses ?? [
+    { key: j.status, name: j.status_name, category: j.status_category },
+  ];
+
+  async function patch(body: Record<string, unknown>) {
+    const result = await action.run(async () =>
+      unwrap(
+        await api.PATCH('/jobs/{job}', { params: { path: { job: jobId } }, body: body as never }),
+      ),
+    );
+    if (result) {
+      queryClient.setQueryData(key, (result as unknown as { data: JobDetail }).data);
+      await queryClient.invalidateQueries({ queryKey: ['jobs'] });
+    }
+  }
+
+  return (
+    <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className="flex flex-col gap-4">
+        <div>
+          <Link to="/jobs" className="text-sm underline">
+            All jobs
+          </Link>
+          <p className="font-mono text-xs text-text-muted">{j.reference}</p>
+          {j.can.edit ? (
+            <input
+              aria-label="Title"
+              className="w-full rounded-md border border-transparent bg-transparent text-2xl font-bold hover:border-border focus:border-border"
+              defaultValue={j.title}
+              onBlur={(e) => {
+                const v = e.currentTarget.value.trim();
+                if (v && v !== j.title) void patch({ title: v });
+              }}
+            />
+          ) : (
+            <h1 className="text-2xl font-bold">{j.title}</h1>
+          )}
+        </div>
+        <FormMessage message={action.message} />
+        {j.description ? (
+          <Card title="Details">
+            <p className="whitespace-pre-wrap text-sm">{j.description}</p>
+          </Card>
+        ) : null}
+        <Conversation
+          job={j}
+          onChanged={() => void queryClient.invalidateQueries({ queryKey: key })}
+        />
+        <Card title="History">
+          <ul className="flex flex-col gap-1 text-xs text-text-muted">
+            {j.activity.map((a, i) => (
+              <li key={`${a.occurred_at}-${i}`}>
+                <span className="font-semibold text-text">{a.actor ?? 'System'}</span>{' '}
+                {(activityText[a.type] ?? (() => a.type))(a.data)} ·{' '}
+                {new Date(a.occurred_at).toLocaleString('en-ZA')}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+
+      <aside className="flex flex-col gap-4">
+        <Card title="Status">
+          <dl className="flex flex-col gap-3 text-sm">
+            <div>
+              <dt className="text-xs text-text-muted">Status</dt>
+              <dd>
+                {j.can.update ? (
+                  <select
+                    aria-label="Status"
+                    className={selectClass}
+                    value={j.status}
+                    onChange={(e) => void patch({ status: e.currentTarget.value })}
+                  >
+                    {statuses.map((s) => (
+                      <option key={s.key} value={s.key}>
+                        {s.name} ({categoryLabel[s.category]})
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  j.status_name
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-text-muted">Owner</dt>
+              <dd>
+                {j.can.assign && people.data ? (
+                  <select
+                    aria-label="Owner"
+                    className={selectClass}
+                    value={j.owner?.id ?? ''}
+                    onChange={(e) => void patch({ owner_id: e.currentTarget.value || null })}
+                  >
+                    <option value="">Nobody yet</option>
+                    {people.data.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  (j.owner?.name ?? 'Nobody yet')
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-text-muted">Priority</dt>
+              <dd>
+                {j.can.edit ? (
+                  <select
+                    aria-label="Priority"
+                    className={selectClass}
+                    value={j.priority}
+                    onChange={(e) => void patch({ priority: e.currentTarget.value as Priority })}
+                  >
+                    {Object.entries(priorityLabel).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  priorityLabel[j.priority]
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-text-muted">Due</dt>
+              <dd className={j.overdue ? 'font-semibold text-danger' : ''}>
+                {j.can.update ? (
+                  <input
+                    aria-label="Due"
+                    type="datetime-local"
+                    className={selectClass}
+                    defaultValue={j.due_at ? j.due_at.slice(0, 16) : ''}
+                    onBlur={(e) => {
+                      const v = e.currentTarget.value;
+                      void patch({ due_at: v ? new Date(v).toISOString() : null });
+                    }}
+                  />
+                ) : (
+                  formatDue(j.due_at)
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-text-muted">Created by</dt>
+              <dd>{j.created_by?.name ?? '–'}</dd>
+            </div>
+          </dl>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() =>
+                void api
+                  .PUT('/jobs/{job}/watch', {
+                    params: { path: { job: jobId } },
+                    body: { watching: !j.watching },
+                  })
+                  .then(() => queryClient.invalidateQueries({ queryKey: key }))
+              }
+            >
+              {j.watching ? 'Stop watching' : 'Watch'}
+            </Button>
+            {j.can.archive ? (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() =>
+                  void action
+                    .run(async () =>
+                      unwrap(
+                        await api.POST(j.archived ? '/jobs/{job}/restore' : '/jobs/{job}/archive', {
+                          params: { path: { job: jobId } },
+                        }),
+                      ),
+                    )
+                    .then(() => queryClient.invalidateQueries({ queryKey: key }))
+                }
+              >
+                {j.archived ? 'Restore' : 'Archive'}
+              </Button>
+            ) : null}
+          </div>
+        </Card>
+        {j.can.share ? (
+          <Sharing
+            job={j}
+            onChanged={() => void queryClient.invalidateQueries({ queryKey: key })}
+          />
+        ) : null}
+      </aside>
+    </div>
+  );
+}
+
+function Conversation({ job, onChanged }: { job: JobDetail; onChanged: () => void }) {
+  const form = useSubmit();
+  const [internal, setInternal] = useState(false);
+  const [body, setBody] = useState('');
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  // Staff can mention colleagues and the job's guests; guests can't look up the team.
+  const people = useAssignable(job.can.internal ? job.company_id : undefined);
+  const candidates =
+    mentionQuery === null
+      ? []
+      : [...(people.data ?? []), ...job.guests]
+          .filter((p) => p.name.toLowerCase().includes(mentionQuery.toLowerCase()))
+          .slice(0, 6);
+
+  function onType(value: string) {
+    setBody(value);
+    const match = /@([\w ]{0,30})$/.exec(value);
+    setMentionQuery(match ? (match[1] ?? '') : null);
+  }
+
+  function pick(person: { id: string; name: string }) {
+    setBody((b) => b.replace(/@([\w ]{0,30})$/, `@[${person.name}](${person.id}) `));
+    setMentionQuery(null);
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (
+      await form.run(async () =>
+        unwrap(
+          await api.POST('/jobs/{job}/comments', {
+            params: { path: { job: job.id } },
+            body: { body, internal },
+          }),
+        ),
+      )
+    ) {
+      setBody('');
+      setInternal(false);
+      onChanged();
+    }
+  }
+
+  async function upload(file: File) {
+    const data = new FormData();
+    data.append('file', file);
+    data.append('internal', internal ? '1' : '0');
+    if (
+      await form.run(async () =>
+        unwrap(
+          await api.POST('/jobs/{job}/attachments', {
+            params: { path: { job: job.id } },
+            body: data as never,
+            bodySerializer: (b: unknown) => b as FormData,
+          }),
+        ),
+      )
+    )
+      onChanged();
+  }
+
+  async function open(id: string) {
+    const result = unwrap(
+      await api.GET('/job-attachments/{attachment}/link', { params: { path: { attachment: id } } }),
+    ) as unknown as { url: string };
+    window.location.assign(result.url);
+  }
+
+  return (
+    <Card title="Conversation">
+      <ul className="mb-4 flex flex-col gap-3">
+        {job.comments.map((c) => (
+          <li
+            key={c.id}
+            className={`rounded-md p-3 text-sm ${c.internal ? 'border border-amber-300 bg-amber-50' : 'bg-surface-muted'}`}
+          >
+            <p className="text-xs text-text-muted">
+              <span className="font-semibold text-text">{c.author.name ?? 'Someone'}</span> ·{' '}
+              {c.created_at ? new Date(c.created_at).toLocaleString('en-ZA') : ''}
+              {c.internal ? ' · Internal note' : ''}
+              {c.edited ? ' · edited' : ''}
+            </p>
+            {c.deleted ? (
+              <p className="italic text-text-muted">Removed</p>
+            ) : (
+              <p className="whitespace-pre-wrap">
+                {splitMentions(c.body ?? '').map((p, i) =>
+                  p.mention ? (
+                    <strong key={i} className="text-brand">
+                      {p.text}
+                    </strong>
+                  ) : (
+                    <span key={i}>{p.text}</span>
+                  ),
+                )}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+      {job.attachments.length > 0 ? (
+        <ul className="mb-4 flex flex-wrap gap-2 text-sm">
+          {job.attachments.map((a) => (
+            <li key={a.id}>
+              <button
+                type="button"
+                className="rounded-md border border-border px-2 py-1 hover:bg-surface-muted"
+                onClick={() => void open(a.id)}
+              >
+                📎 {a.name}
+                {a.internal ? ' (internal)' : ''}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {job.can.comment ? (
+        <form onSubmit={onSubmit} className="flex flex-col gap-2" noValidate>
+          <FormMessage message={form.message} />
+          <label className="sr-only" htmlFor="comment">
+            Comment
+          </label>
+          <textarea
+            id="comment"
+            rows={3}
+            value={body}
+            onChange={(e) => onType(e.currentTarget.value)}
+            placeholder="Write an update. Type @ to mention someone."
+            className="rounded-md border border-border bg-surface p-2 text-sm"
+          />
+          {candidates.length > 0 ? (
+            <ul
+              role="listbox"
+              aria-label="Mention someone"
+              className="rounded-md border border-border bg-surface text-sm shadow"
+            >
+              {candidates.map((p) => (
+                <li key={p.id} role="option" aria-selected={false}>
+                  <button
+                    type="button"
+                    className="w-full px-3 py-2 text-left hover:bg-surface-muted"
+                    onClick={() => pick(p)}
+                  >
+                    {p.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" loading={form.busy} disabled={body.trim() === ''}>
+              Send
+            </Button>
+            {job.can.internal ? (
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={internal}
+                  onChange={(e) => setInternal(e.currentTarget.checked)}
+                />{' '}
+                Internal note (team only)
+              </label>
+            ) : null}
+            <Button type="button" variant="ghost" onClick={() => fileRef.current?.click()}>
+              Add file
+            </Button>
+            <input
+              ref={fileRef}
+              type="file"
+              hidden
+              onChange={(e) => {
+                const f = e.currentTarget.files?.[0];
+                if (f) void upload(f);
+                e.currentTarget.value = '';
+              }}
+            />
+          </div>
+        </form>
+      ) : null}
+    </Card>
+  );
+}
+
+function Sharing({ job, onChanged }: { job: JobDetail; onChanged: () => void }) {
+  const form = useSubmit();
+  const [link, setLink] = useState<string>();
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const result = await form.run(async () =>
+      unwrap(
+        await api.POST('/jobs/{job}/guests', {
+          params: { path: { job: job.id } },
+          body: {
+            email: String(data.get('email') ?? ''),
+            role: String(data.get('role') ?? 'guest_client'),
+          } as never,
+        }),
+      ),
+    );
+    if (result) {
+      setLink((result as unknown as { link: string | null }).link ?? undefined);
+      onChanged();
+    }
+  }
+
+  return (
+    <Card title="Shared with">
+      {job.guests.length === 0 ? (
+        <p className="mb-2 text-sm text-text-muted">Only your team can see this.</p>
+      ) : null}
+      <ul className="mb-3 flex flex-col gap-1 text-sm">
+        {job.guests.map((g) => (
+          <li key={g.id} className="flex items-center justify-between">
+            {g.name}
+            <button
+              type="button"
+              className="text-xs underline"
+              onClick={() =>
+                void api
+                  .DELETE('/jobs/{job}/guests/{user}', {
+                    params: { path: { job: job.id, user: g.id } },
+                  })
+                  .then(onChanged)
+              }
+            >
+              Stop sharing
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={onSubmit} className="flex flex-col gap-2" noValidate>
+        <FormMessage message={form.message} />
+        <Field
+          name="email"
+          type="email"
+          label="Client or supplier email"
+          required
+          error={form.fieldErrors.email}
+        />
+        <select
+          name="role"
+          aria-label="They are a"
+          className={selectClass}
+          defaultValue="guest_client"
+        >
+          <option value="guest_client">Client</option>
+          <option value="guest_supplier">Supplier</option>
+          <option value="guest_contributor">Outside helper</option>
+        </select>
+        <Button type="submit" loading={form.busy}>
+          Share
+        </Button>
+        <p className="text-xs text-text-muted">
+          Guests are free. They see this job only, never internal notes.
+        </p>
+        {link ? <p className="break-all text-xs">Invitation link: {link}</p> : null}
+      </form>
+    </Card>
+  );
+}
