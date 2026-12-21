@@ -24,7 +24,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $in_reply_to
  * @property string|null $references
  * @property string|null $external_id
- * @property string $from_email
+ * @property string|null $from_email
+ * @property string|null $from_phone
+ * @property string $kind
  * @property string|null $from_name
  * @property list<array{email: string, name?: string|null}> $to
  * @property list<array{email: string, name?: string|null}> $cc
@@ -49,7 +51,7 @@ final class Message extends Model
 
     protected $fillable = [
         'company_id', 'conversation_id', 'mailbox_id', 'direction', 'message_id', 'in_reply_to', 'references', 'external_id',
-        'from_email', 'from_name', 'to', 'cc', 'subject', 'text_body', 'html_body', 'snippet', 'sent_by', 'delivery', 'sent_at',
+        'from_email', 'from_phone', 'kind', 'from_name', 'to', 'cc', 'subject', 'text_body', 'html_body', 'snippet', 'sent_by', 'delivery', 'sent_at',
     ];
 
     protected function casts(): array

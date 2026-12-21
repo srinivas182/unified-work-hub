@@ -32,7 +32,8 @@ final readonly class InboxPresenter
             'status' => $mailbox->status,
             'last_synced_at' => $mailbox->last_synced_at?->toIso8601String(),
             'problem' => $mailbox->last_error,
-            'sends_from' => $mailbox->isConnected() ? $mailbox->address : (string) config('mail.from.address'),
+            'sends_from' => $mailbox->isConnected() || $mailbox->isWhatsApp() ? $mailbox->address : (string) config('mail.from.address'),
+            'job_updates' => $mailbox->settings['job_updates'] ?? null,
         ];
     }
 
@@ -67,7 +68,8 @@ final readonly class InboxPresenter
             'mailbox_id' => $c->mailbox_id,
             'subject' => $c->subject,
             'status' => $c->status,
-            'contact' => ['email' => $c->contact_email, 'name' => $c->contact_name],
+            'channel' => $c->channel,
+            'contact' => ['email' => $c->contact_email, 'phone' => $c->contact_phone, 'name' => $c->contact_name],
             'assignee' => $c->assignee_id === null ? null : ['id' => $c->assignee_id, 'name' => $names[$c->assignee_id] ?? null],
             'job_id' => $c->job_id,
             'message_count' => $c->message_count,
@@ -89,6 +91,8 @@ final readonly class InboxPresenter
             ...$this->summary($c, $names),
             'mailbox' => $mailbox !== null ? $this->mailbox($mailbox) : null,
             'job' => $job?->toArray(),
+            // WhatsApp: free-form replies until then; after that, only templates.
+            'reply_window_closes_at' => $c->window_closes_at?->toIso8601String(),
             'can' => [
                 'reply' => $this->access->can(Permissions::REPLY, $c->company_id),
                 'assign' => $this->access->can(Permissions::ASSIGN, $c->company_id),
@@ -96,7 +100,8 @@ final readonly class InboxPresenter
             'messages' => $messages->map(fn (Message $m): array => [
                 'id' => $m->id,
                 'direction' => $m->direction,
-                'from' => ['email' => $m->from_email, 'name' => $m->from_name],
+                'kind' => $m->kind,
+                'from' => ['email' => $m->from_email, 'phone' => $m->from_phone, 'name' => $m->from_name],
                 'to' => $m->to,
                 'cc' => $m->cc,
                 'subject' => $m->subject,

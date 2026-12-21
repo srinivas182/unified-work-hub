@@ -12,6 +12,7 @@ use App\Modules\Identity\Http\Controllers\MobileAuthController;
 use App\Modules\Identity\Http\Controllers\PasskeyController;
 use App\Modules\Identity\Http\Controllers\PasswordResetController;
 use App\Modules\Identity\Http\Controllers\PeopleController;
+use App\Modules\Identity\Http\Controllers\PushTokenController;
 use App\Modules\Identity\Http\Controllers\RoleController;
 use App\Modules\Identity\Http\Controllers\SignInController;
 use App\Modules\Identity\Http\Controllers\SignUpController;
@@ -52,6 +53,8 @@ Route::middleware(['tenant'])->group(function (): void {
         Route::post('auth/mobile/sign-out', [MobileAuthController::class, 'signOut'])->name('auth.mobile.sign-out');
 
         Route::get('me', [MeController::class, 'show'])->name('me.show');
+        Route::post('me/push-tokens', [PushTokenController::class, 'store'])->middleware('throttle:20,1')->name('me.push-tokens.store');
+        Route::delete('me/push-tokens', [PushTokenController::class, 'destroy'])->name('me.push-tokens.destroy');
         Route::post('auth/switch-company', CompanySwitchController::class)->name('auth.switch-company');
         Route::post('me/two-factor', [TwoFactorController::class, 'store'])->name('me.two-factor.store');
         Route::post('me/two-factor/confirm', [TwoFactorController::class, 'confirm'])->name('me.two-factor.confirm');

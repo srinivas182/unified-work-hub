@@ -175,6 +175,6 @@
   ],
   "consumes": [
     "App\\Modules\\Identity\\Events\\InvitationAccepted",
-    "App\\Modules\\Inbox\\Events\\EmailReceived"
+    "App\\Modules\\Inbox\\Events\\MessageReceived"
   ]
 }

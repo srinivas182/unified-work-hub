@@ -1,0 +1,60 @@
+# Live updates (Laravel Reverb, ADR-0024). The web pods' Caddy forwards
+# /app/* (WebSockets) here. Several replicas share messages through Valkey
+# (REVERB_SCALING_ENABLED). Only ids travel over the socket.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uwh-reverb
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: uwh-reverb }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: uwh-reverb }
+    spec:
+      securityContext:
+        {
+          runAsNonRoot: true,
+          runAsUser: 10001,
+          fsGroup: 10001,
+          seccompProfile: { type: RuntimeDefault },
+        }
+      containers:
+        - name: reverb
+          image: uwh-app
+          command: ['php', 'artisan', 'reverb:start', '--host=0.0.0.0', '--port=8080']
+          ports: [{ containerPort: 8080, name: ws }]
+          envFrom:
+            - configMapRef: { name: uwh-config }
+            - secretRef: { name: uwh-secrets }
+          readinessProbe:
+            tcpSocket: { port: ws }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: ws }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { memory: 512Mi }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uwh-reverb
+spec:
+  selector: { app: uwh-reverb }
+  ports: [{ name: ws, port: 8080, targetPort: ws }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: uwh-reverb
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: uwh-reverb }

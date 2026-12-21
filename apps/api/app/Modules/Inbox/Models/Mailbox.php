@@ -27,6 +27,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $last_synced_at
  * @property string|null $last_error
  * @property string|null $created_by
+ * @property string|null $external_id
+ * @property string|null $account_id
+ * @property array<string, mixed> $settings
  * @property Carbon|null $created_at
  */
 final class Mailbox extends Model
@@ -39,6 +42,8 @@ final class Mailbox extends Model
     public const KIND_MICROSOFT = 'microsoft';
 
     public const KIND_GOOGLE = 'google';
+
+    public const KIND_WHATSAPP = 'whatsapp';
 
     public const STATUS_ACTIVE = 'active';
 
@@ -55,17 +60,23 @@ final class Mailbox extends Model
 
     protected $table = 'inbox_mailboxes';
 
-    protected $fillable = ['company_id', 'name', 'kind', 'address', 'public_address', 'status', 'credentials', 'sync_cursor', 'last_synced_at', 'last_error', 'created_by'];
+    protected $fillable = ['company_id', 'name', 'kind', 'address', 'public_address', 'status', 'credentials', 'sync_cursor', 'last_synced_at', 'last_error', 'created_by', 'external_id', 'account_id', 'settings'];
 
     protected $hidden = ['credentials', 'sync_cursor'];
 
     protected function casts(): array
     {
-        return ['credentials' => 'encrypted:array', 'sync_cursor' => 'encrypted', 'last_synced_at' => 'datetime'];
+        return ['credentials' => 'encrypted:array', 'sync_cursor' => 'encrypted', 'last_synced_at' => 'datetime', 'settings' => 'array'];
     }
 
+    /** A connected email mailbox (Microsoft 365 or Google): synced and sends as itself. */
     public function isConnected(): bool
     {
-        return $this->kind !== self::KIND_FORWARDING;
+        return in_array($this->kind, [self::KIND_MICROSOFT, self::KIND_GOOGLE], true);
+    }
+
+    public function isWhatsApp(): bool
+    {
+        return $this->kind === self::KIND_WHATSAPP;
     }
 }

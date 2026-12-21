@@ -11,6 +11,7 @@ use App\Modules\Inbox\Permissions;
 use App\Modules\Inbox\Services\InboxAccess;
 use App\Modules\Inbox\Services\MailboxConnections;
 use App\Modules\Inbox\Services\Mailboxes;
+use App\Modules\Inbox\Services\WhatsAppTemplates;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,6 +67,58 @@ final readonly class MailboxController
         ]);
 
         return response()->json(['url' => $connections->start($data['provider'], $data['company_id'], $data['name'])]);
+    }
+
+    /**
+     * Connect a WhatsApp Business number (Cloud API). From Meta Business
+     * Manager: the phone number id, the WhatsApp Business Account id and a
+     * permanent (system user) access token.
+     */
+    public function connectWhatsApp(Request $request, Mailboxes $mailboxes, InboxPresenter $presenter): JsonResponse
+    {
+        $data = $request->validate([
+            'company_id' => ['present', 'nullable', 'uuid'],
+            'name' => ['required', 'string', 'max:80'],
+            'phone_number_id' => ['required', 'string', 'regex:/^\d{5,30}$/'],
+            'account_id' => ['required', 'string', 'regex:/^\d{5,30}$/'],
+            'access_token' => ['required', 'string', 'min:20', 'max:1000'],
+        ]);
+        $mailbox = $mailboxes->connectWhatsApp($data['company_id'], $data['name'], $data['phone_number_id'], $data['account_id'], $data['access_token']);
+
+        return response()->json(['data' => $presenter->mailbox($mailbox)], 201);
+    }
+
+    /**
+     * Approved WhatsApp templates for a number (for messages after the
+     * 24-hour window, and job updates).
+     *
+     * @response array{data: list<array{name: string, language: string, category: string, body: string, variables: int}>}
+     */
+    public function templates(string $mailbox, InboxAccess $access, WhatsAppTemplates $templates): JsonResponse
+    {
+        return response()->json(['data' => $templates->for($access->mailbox($mailbox, Permissions::REPLY))]);
+    }
+
+    /**
+     * Tell WhatsApp clients when their job moves on, with an approved
+     * template ({{1}} = job number, {{2}} = status). `when`: done or every.
+     * Send null to switch off.
+     */
+    public function jobUpdates(Request $request, string $mailbox, Mailboxes $mailboxes, InboxAccess $access, InboxPresenter $presenter): JsonResponse
+    {
+        $data = $request->validate([
+            'job_updates' => ['present', 'nullable', 'array'],
+            'job_updates.template' => ['required_with:job_updates', 'string', 'max:512'],
+            'job_updates.language' => ['required_with:job_updates', 'string', 'max:15'],
+            'job_updates.when' => ['required_with:job_updates', 'in:done,every'],
+        ]);
+        $updates = $data['job_updates'] === null ? null : [
+            'template' => (string) $data['job_updates']['template'],
+            'language' => (string) $data['job_updates']['language'],
+            'when' => (string) $data['job_updates']['when'],
+        ];
+
+        return response()->json(['data' => $presenter->mailbox($mailboxes->setJobUpdates($access->mailbox($mailbox), $updates))]);
     }
 
     /** Microsoft and Google return here (shared app address); bounces to the workspace. */

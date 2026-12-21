@@ -7,22 +7,24 @@ export interface Mailbox {
   id: string;
   company_id: string | null;
   name: string;
-  kind: 'forwarding' | 'microsoft' | 'google';
+  kind: 'forwarding' | 'microsoft' | 'google' | 'whatsapp';
   address: string;
   public_address: string | null;
   status: 'active' | 'needs_reconnect' | 'paused' | 'disconnected';
   last_synced_at: string | null;
   problem: string | null;
   sends_from: string;
+  job_updates: { template: string; language: string; when: 'done' | 'every' } | null;
 }
 
 export interface ConversationSummary {
   id: string;
   company_id: string | null;
   mailbox_id: string;
+  channel: 'email' | 'whatsapp';
   subject: string;
   status: ConversationStatus;
-  contact: { email: string | null; name: string | null };
+  contact: { email: string | null; phone?: string | null; name: string | null };
   assignee: { id: string; name: string | null } | null;
   job_id: string | null;
   message_count: number;
@@ -32,14 +34,15 @@ export interface ConversationSummary {
 export interface InboxMessage {
   id: string;
   direction: 'in' | 'out';
-  from: { email: string; name: string | null };
+  kind?: string;
+  from: { email: string | null; phone?: string | null; name: string | null };
   to: { email: string; name?: string | null }[];
   cc: { email: string; name?: string | null }[];
   subject: string;
   text: string | null;
   html: string | null;
   sent_by: { id: string; name: string | null } | null;
-  delivery: 'received' | 'queued' | 'sent' | 'failed';
+  delivery: 'received' | 'queued' | 'sent' | 'delivered' | 'read' | 'failed';
   sent_at: string;
   attachments: { id: string; name: string; mime: string; size: number }[];
 }
@@ -54,6 +57,7 @@ export interface ConversationDetail extends ConversationSummary {
     status_category: string;
   } | null;
   can: { reply: boolean; assign: boolean };
+  reply_window_closes_at?: string | null;
   messages: InboxMessage[];
 }
 
@@ -74,7 +78,16 @@ export const kindLabel: Record<Mailbox['kind'], string> = {
   forwarding: 'Forwarding address',
   microsoft: 'Microsoft 365',
   google: 'Google',
+  whatsapp: 'WhatsApp',
 };
+
+export interface WhatsAppTemplate {
+  name: string;
+  language: string;
+  category: string;
+  body: string;
+  variables: number;
+}
 
 export function inboxQuery(f: InboxFilters): string {
   const params = new URLSearchParams({ view: f.view, status: f.status });
@@ -95,9 +108,23 @@ export function useMailboxes(manage = false) {
 }
 
 /** "Thandi Mokoena" or the address when there's no name. */
-export function who(p: { email: string | null; name: string | null }): string {
-  return p.name ?? p.email ?? 'Unknown sender';
+export function who(p: {
+  email: string | null;
+  phone?: string | null;
+  name: string | null;
+}): string {
+  return p.name ?? p.email ?? p.phone ?? 'Unknown sender';
 }
+
+/** Ticks for a WhatsApp reply, in words for screen readers. */
+export const deliveryLabel: Record<InboxMessage['delivery'], string> = {
+  received: '',
+  queued: 'Sending…',
+  sent: 'Sent',
+  delivered: 'Delivered',
+  read: 'Read',
+  failed: 'Not sent',
+};
 
 export function when(iso: string | null): string {
   if (!iso) return '';

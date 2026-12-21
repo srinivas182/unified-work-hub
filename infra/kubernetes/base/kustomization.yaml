@@ -11,6 +11,7 @@ resources:
   - config.yaml
   - web.yaml
   - worker.yaml
+  - reverb.yaml
   - scheduler.yaml
   - migrate.yaml
   - backup.yaml

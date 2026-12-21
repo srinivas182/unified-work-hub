@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, EmptyState } from '../../components/ui';
 import { getJson } from '../../lib/jobs';
 import {
@@ -12,7 +12,9 @@ import {
   type ConversationSummary,
   type InboxFilters,
 } from '../../lib/inbox';
-import { useCan } from '../../lib/permissions';
+import { companiesWhere, useCan } from '../../lib/permissions';
+import { useMe } from '../../lib/api';
+import { useLiveChannel } from '../../lib/realtime';
 import { ConversationView } from './ConversationView';
 
 const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
@@ -39,10 +41,26 @@ export function InboxPage() {
     refetchInterval: 30_000,
   });
   const items = list.data?.pages.flatMap((p) => p.data) ?? [];
+  const me = useMe();
+  const queryClient = useQueryClient();
+  const companies = companiesWhere(me.data, 'inbox.conversation.view');
+  const groupWide = Boolean(
+    me.data?.permissions?.owner || me.data?.permissions?.group.includes('inbox.conversation.view'),
+  );
   const noMailboxes = mailboxes.data?.data.length === 0;
+
+  const refresh = (payload: Record<string, string>) => {
+    void queryClient.invalidateQueries({ queryKey: ['inbox'] });
+    if (payload.conversation_id)
+      void queryClient.invalidateQueries({ queryKey: ['conversation', payload.conversation_id] });
+  };
 
   return (
     <div className="grid h-full gap-4 lg:grid-cols-[22rem_1fr]">
+      {companies.map((id) => (
+        <LiveInbox key={id} channel={`inbox.${id}`} onChange={refresh} />
+      ))}
+      {groupWide ? <LiveInbox channel="inbox.group" onChange={refresh} /> : null}
       <section
         aria-label="Emails"
         className={`flex flex-col gap-3 ${conversationId ? 'hidden lg:flex' : ''}`}
@@ -182,4 +200,16 @@ export function InboxPage() {
       </section>
     </div>
   );
+}
+
+/** Subscribes to one inbox's live updates (renders nothing). */
+function LiveInbox({
+  channel,
+  onChange,
+}: {
+  channel: string;
+  onChange: (p: Record<string, string>) => void;
+}) {
+  useLiveChannel(channel, 'conversation.changed', onChange);
+  return null;
 }

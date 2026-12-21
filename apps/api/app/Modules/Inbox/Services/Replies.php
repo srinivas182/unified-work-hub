@@ -41,18 +41,17 @@ final readonly class Replies
         if ($mailbox->status === Mailbox::STATUS_DISCONNECTED || $mailbox->status === Mailbox::STATUS_NEEDS_RECONNECT) {
             throw new ProblemException(409, 'mailbox-unavailable', 'Can’t send from this mailbox', 'This mailbox needs to be connected again before replies can go out.');
         }
-        if ($conversation->contact_email === null) {
+        if ($mailbox->isWhatsApp()) {
+            $this->assertWindowOpen($conversation);
+        } elseif ($conversation->contact_email === null) {
             throw new ProblemException(422, 'no-recipient', 'Nobody to reply to', 'This email has no sender address to reply to.');
         }
 
-        $latestIn = $conversation->messages()->where('direction', 'in')->orderByDesc('sent_at')->orderByDesc('created_at')->first();
-        $latest = $conversation->messages()->orderByDesc('sent_at')->orderByDesc('created_at')->first();
-        // Collision check: someone else replied, or the customer wrote, after the person opened the email.
-        if (! $sendAnyway && $seenMessageId !== null && $latest !== null && $latest->id !== $seenMessageId) {
-            throw new ProblemException(409, 'new-message', 'There’s something new', $latest->direction === 'in'
-                ? 'The customer wrote again while you were typing. Read it, then send.'
-                : 'Someone on your team replied while you were typing. Read it, then send.');
+        $this->assertNothingNew($conversation, $seenMessageId, $sendAnyway);
+        if ($mailbox->isWhatsApp()) {
+            return $this->queueWhatsApp($conversation, $mailbox, 'text', $body, null, $status);
         }
+        $latestIn = $conversation->messages()->where('direction', 'in')->orderByDesc('sent_at')->orderByDesc('created_at')->first();
 
         $group = $this->organisations->currentGroup() ?? throw new \LogicException('No workspace.');
         $brand = $conversation->company_id !== null ? ($group->companies[$conversation->company_id] ?? $group->name) : $group->name;
@@ -93,6 +92,92 @@ final readonly class Replies
         });
 
         SendReply::dispatch($conversation->group_id, $conversation->company_id, $message->id, $this->conversations->userName());
+
+        return $message;
+    }
+
+    /**
+     * WhatsApp: sends an approved template (any time, also after the 24-hour window).
+     *
+     * @param  list<string>  $parameters
+     */
+    public function template(Conversation $conversation, string $name, string $language, array $parameters, string $body, ?string $status, bool $checkAccess = true): Message
+    {
+        if ($checkAccess) {
+            $this->access->assert(Permissions::REPLY, $conversation->company_id, 'You can’t reply to these messages.');
+        }
+        $mailbox = $conversation->mailbox ?? throw new \LogicException('Conversation without a mailbox.');
+        if (! $mailbox->isWhatsApp()) {
+            throw new ProblemException(422, 'not-whatsapp', 'Only for WhatsApp', 'Templates are for WhatsApp conversations.');
+        }
+        if ($mailbox->status !== Mailbox::STATUS_ACTIVE) {
+            throw new ProblemException(409, 'mailbox-unavailable', 'Can’t send from this number', 'This WhatsApp number needs to be connected again before messages can go out.');
+        }
+
+        return $this->queueWhatsApp($conversation, $mailbox, 'template', self::render($body, $parameters), ['name' => $name, 'language' => $language, 'parameters' => $parameters], $status);
+    }
+
+    /**
+     * Fills {{1}}, {{2}}… with the values given.
+     *
+     * @param  list<string>  $parameters
+     */
+    public static function render(string $body, array $parameters): string
+    {
+        return (string) preg_replace_callback('/\{\{(\d+)\}\}/', fn (array $m): string => $parameters[(int) $m[1] - 1] ?? $m[0], $body);
+    }
+
+    private function assertWindowOpen(Conversation $conversation): void
+    {
+        if ($conversation->window_closes_at === null || $conversation->window_closes_at->isPast()) {
+            throw new ProblemException(409, 'window-closed', 'Use a template', 'It’s more than 24 hours since they last wrote, so WhatsApp only allows an approved template. Choose one to send.');
+        }
+    }
+
+    private function assertNothingNew(Conversation $conversation, ?string $seenMessageId, bool $sendAnyway): void
+    {
+        $latest = $conversation->messages()->orderByDesc('sent_at')->orderByDesc('created_at')->first();
+        // Collision check: someone else replied, or the customer wrote, after the person opened it.
+        if (! $sendAnyway && $seenMessageId !== null && $latest !== null && $latest->id !== $seenMessageId) {
+            throw new ProblemException(409, 'new-message', 'There’s something new', $latest->direction === 'in'
+                ? 'The customer wrote again while you were typing. Read it, then send.'
+                : 'Someone on your team replied while you were typing. Read it, then send.');
+        }
+    }
+
+    /** @param array{name: string, language: string, parameters: list<string>}|null $template */
+    private function queueWhatsApp(Conversation $conversation, Mailbox $mailbox, string $kind, string $body, ?array $template, ?string $status): Message
+    {
+        $userId = $this->access->userIdOrNull();
+        $message = DB::transaction(function () use ($conversation, $mailbox, $kind, $body, $status, $userId): Message {
+            $message = Message::create([
+                'company_id' => $conversation->company_id,
+                'conversation_id' => $conversation->id,
+                'mailbox_id' => $mailbox->id,
+                'direction' => 'out',
+                'kind' => $kind,
+                'from_phone' => $mailbox->address,
+                'from_name' => $mailbox->name,
+                'to' => [],
+                'cc' => [],
+                'subject' => $conversation->subject,
+                'text_body' => $body,
+                'snippet' => mb_substr(trim((string) preg_replace('/\s+/u', ' ', $body)), 0, 200),
+                'sent_by' => $userId,
+                'delivery' => 'queued',
+                'sent_at' => now(),
+            ]);
+            $conversation->forceFill([
+                'status' => $status ?? ($conversation->status === 'closed' ? 'closed' : 'waiting'),
+                'assignee_id' => $conversation->assignee_id ?? $userId,
+                'message_count' => $conversation->message_count + 1,
+                'last_message_at' => now(),
+            ])->save();
+            $this->audit->record('inbox.conversation.replied', 'conversation', $conversation->id, $conversation->company_id, ['after' => ['to' => $conversation->contact_phone, 'kind' => $kind]]);
+
+            return $message;
+        });
+        SendReply::dispatch($conversation->group_id, $conversation->company_id, $message->id, $this->conversations->userName(), $template);
 
         return $message;
     }

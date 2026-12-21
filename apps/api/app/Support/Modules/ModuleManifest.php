@@ -171,6 +171,14 @@ final readonly class ModuleManifest
         return is_file($file) ? $file : null;
     }
 
+    /** Absolute path to the module's live-update channel rules (routes/channels.php), if it has one. */
+    public function channelsFile(): ?string
+    {
+        $file = $this->path.'/routes/channels.php';
+
+        return is_file($file) ? $file : null;
+    }
+
     /** Absolute path to the module's migrations directory, if it has one. */
     public function migrationsPath(): ?string
     {

@@ -30,6 +30,16 @@ interface People
 
     public function isAssignable(string $userId, string $companyId): bool;
 
+    /**
+     * Active people with a paid (non-guest) role anywhere in the group:
+     * the people someone can chat with.
+     *
+     * @return list<array{id: string, name: string}>
+     */
+    public function colleagues(): array;
+
+    public function isColleague(string $userId): bool;
+
     /** Is this person an active guest in this company? */
     public function isGuest(string $userId, string $companyId): bool;
 

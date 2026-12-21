@@ -23,6 +23,14 @@ final readonly class InboxLinks
         return $this->base($companyId).'/settings/inbox'.($query === [] ? '' : '?'.http_build_query($query));
     }
 
+    /** The workspace's own API address (for provider webhooks). Always https: providers need it. */
+    public function api(string $path): string
+    {
+        $host = $this->organisations->currentGroup()->primaryHost ?? '';
+
+        return 'https://'.$host.'/api/v1/'.ltrim($path, '/');
+    }
+
     private function base(?string $companyId): string
     {
         $host = $companyId !== null ? $this->organisations->companyHost($companyId) : null;

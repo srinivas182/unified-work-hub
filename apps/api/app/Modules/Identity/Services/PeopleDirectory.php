@@ -56,6 +56,31 @@ final readonly class PeopleDirectory implements People
         return false;
     }
 
+    public function colleagues(): array
+    {
+        $people = [];
+        foreach (Membership::query()->active()->with(['user', 'customRole'])->get() as $m) {
+            if ($m->user === null || $this->resolver->roleGrants($m->role, $m->customRole)['level'] === SystemRole::LEVEL_GUEST) {
+                continue;
+            }
+            $people[$m->user_id] = ['id' => $m->user_id, 'name' => $m->user->name];
+        }
+        uasort($people, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
+
+        return array_values($people);
+    }
+
+    public function isColleague(string $userId): bool
+    {
+        foreach (Membership::query()->active()->with('customRole')->where('user_id', $userId)->get() as $m) {
+            if ($this->resolver->roleGrants($m->role, $m->customRole)['level'] !== SystemRole::LEVEL_GUEST) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function isGuest(string $userId, string $companyId): bool
     {
         $m = Membership::query()->active()->with('customRole')->where('user_id', $userId)->where('company_id', $companyId)->first();

@@ -25,6 +25,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $thread_key
  * @property string|null $contact_email
  * @property string|null $contact_name
+ * @property string $channel
+ * @property string|null $contact_phone
+ * @property Carbon|null $window_closes_at
  * @property string|null $job_id
  * @property string|null $job_company_id
  * @property int $message_count
@@ -45,11 +48,11 @@ final class Conversation extends Model
 
     protected $table = 'inbox_conversations';
 
-    protected $fillable = ['company_id', 'mailbox_id', 'subject', 'status', 'assignee_id', 'thread_key', 'contact_email', 'contact_name', 'job_id', 'job_company_id', 'message_count', 'last_message_at'];
+    protected $fillable = ['company_id', 'mailbox_id', 'subject', 'status', 'assignee_id', 'thread_key', 'contact_email', 'contact_name', 'channel', 'contact_phone', 'window_closes_at', 'job_id', 'job_company_id', 'message_count', 'last_message_at'];
 
     protected function casts(): array
     {
-        return ['last_message_at' => 'datetime', 'message_count' => 'integer'];
+        return ['last_message_at' => 'datetime', 'window_closes_at' => 'datetime', 'message_count' => 'integer'];
     }
 
     /** @return BelongsTo<Mailbox, $this> */

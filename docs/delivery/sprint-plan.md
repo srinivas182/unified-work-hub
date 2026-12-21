@@ -182,10 +182,10 @@ Make the everyday journey work end to end: inbox, jobs, WhatsApp, calendar, appr
 
 **Deliverables**
 
-- [ ] WhatsApp Business connection: messages into the inbox, replies out
-- [ ] Message templates for updates
-- [ ] Chat on the job, direct and group messages
-- [ ] Live updates on screen; push notifications on phones
+- [x] WhatsApp Business connection: messages into the inbox, replies out
+- [x] Message templates for updates
+- [x] Chat on the job, direct and group messages
+- [x] Live updates on screen; push notifications on phones
 
 **Done when:** A client's WhatsApp becomes a job; the team discusses it on the job; the client gets a reply.
 

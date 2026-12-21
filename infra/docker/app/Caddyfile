@@ -20,6 +20,12 @@
 		php_server
 	}
 
+	# Live updates (Laravel Reverb, ADR-0024): WebSockets on the workspace's own address.
+	@realtime path /app/* /apps/*
+	handle @realtime {
+		reverse_proxy {$REVERB_UPSTREAM:uwh-reverb:8080}
+	}
+
 	# Everything else is the single-page web app.
 	handle {
 		root * /app/spa

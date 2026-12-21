@@ -16,3 +16,25 @@ patches:
     patch: |
       - { op: replace, path: /spec/minReplicas, value: 1 }
       - { op: replace, path: /spec/maxReplicas, value: 2 }
+  # Live updates run in cells only.
+  - target: { kind: ConfigMap, name: uwh-config }
+    patch: |
+      - { op: replace, path: /data/BROADCAST_CONNECTION, value: "null" }
+  - target: { kind: Deployment, name: uwh-reverb }
+    patch: |
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: uwh-reverb }
+  - target: { kind: Service, name: uwh-reverb }
+    patch: |
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata: { name: uwh-reverb }
+  - target: { kind: PodDisruptionBudget, name: uwh-reverb }
+    patch: |
+      $patch: delete
+      apiVersion: policy/v1
+      kind: PodDisruptionBudget
+      metadata: { name: uwh-reverb }

@@ -28,6 +28,14 @@ final readonly class InboxAccess
         return $id === null ? throw new \LogicException('Not signed in.') : (string) $id;
     }
 
+    /** The signed-in person, or null when the system acts (e.g. a job update sent automatically). */
+    public function userIdOrNull(): ?string
+    {
+        $id = $this->auth->guard()->id();
+
+        return $id === null ? null : (string) $id;
+    }
+
     public function can(string $permission, ?string $companyId): bool
     {
         if ($companyId === null) {

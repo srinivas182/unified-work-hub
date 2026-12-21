@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, EmptyState, Field } from '../../components/ui';
 import { api, unwrap, useMe } from '../../lib/api';
 import { field, useSubmit } from '../../lib/forms';
-import { kindLabel, useMailboxes, type Mailbox } from '../../lib/inbox';
+import { kindLabel, useMailboxes, type Mailbox, type WhatsAppTemplate } from '../../lib/inbox';
+import { getJson } from '../../lib/jobs';
 import { can } from '../../lib/permissions';
 import { FormMessage } from '../auth/AuthLayout';
 
@@ -38,6 +39,7 @@ export function InboxSettingsPage() {
   const mailboxes = useMailboxes(true);
   const form = useSubmit();
   const actions = useSubmit();
+  const wa = useSubmit();
   const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
     can(me.data, 'inbox.mailbox.manage', c.id),
   );
@@ -69,6 +71,29 @@ export function InboxSettingsPage() {
       ),
     );
     if (ok) await refresh();
+  }
+
+  async function connectWhatsApp(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const target = e.currentTarget;
+    const data = new FormData(target);
+    const ok = await wa.run(async () =>
+      unwrap(
+        await api.POST('/inbox/mailboxes/whatsapp', {
+          body: {
+            company_id: companyId,
+            name: field(data, 'wa_name') || 'WhatsApp',
+            phone_number_id: field(data, 'phone_number_id'),
+            account_id: field(data, 'account_id'),
+            access_token: field(data, 'access_token'),
+          } as never,
+        }),
+      ),
+    );
+    if (ok) {
+      target.reset();
+      await refresh();
+    }
   }
 
   async function connect(provider: 'microsoft' | 'google', forCompany: string | null = companyId) {
@@ -175,6 +200,46 @@ export function InboxSettingsPage() {
             ) : null}
           </div>
 
+          <details className="border-t border-border pt-4">
+            <summary className="cursor-pointer text-sm font-semibold">
+              Connect a WhatsApp Business number
+            </summary>
+            <form onSubmit={(e) => void connectWhatsApp(e)} className="mt-3 flex flex-col gap-3">
+              <p className="text-sm text-text-muted">
+                From Meta Business Manager (WhatsApp Manager, API setup): the phone number ID, the
+                WhatsApp Business Account ID and a permanent access token from a system user.
+                Customer WhatsApps then arrive in this inbox.
+              </p>
+              <Field label="Name" name="wa_name" defaultValue="WhatsApp" />
+              <Field
+                label="Phone number ID"
+                name="phone_number_id"
+                inputMode="numeric"
+                required
+                error={wa.fieldErrors.phone_number_id}
+              />
+              <Field
+                label="WhatsApp Business Account ID"
+                name="account_id"
+                inputMode="numeric"
+                required
+                error={wa.fieldErrors.account_id}
+              />
+              <Field
+                label="Access token"
+                name="access_token"
+                type="password"
+                autoComplete="off"
+                required
+                error={wa.fieldErrors.access_token}
+              />
+              <FormMessage message={wa.message} />
+              <Button type="submit" variant="secondary" loading={wa.busy}>
+                Connect WhatsApp
+              </Button>
+            </form>
+          </details>
+
           <form
             onSubmit={(e) => void addForwarding(e)}
             className="flex flex-col gap-3 border-t border-border pt-4"
@@ -246,6 +311,9 @@ export function InboxSettingsPage() {
                   </p>
                 )}
                 {m.problem ? <p className="text-sm text-danger">{m.problem}</p> : null}
+                {m.kind === 'whatsapp' && m.status === 'active' ? (
+                  <JobUpdates mailbox={m} onSaved={refresh} />
+                ) : null}
                 {m.status !== 'disconnected' ? (
                   <div className="flex flex-wrap gap-2">
                     {m.status === 'needs_reconnect' && m.kind !== 'forwarding' ? (
@@ -274,6 +342,67 @@ export function InboxSettingsPage() {
           </ul>
         )}
       </Card>
+    </div>
+  );
+}
+
+/** WhatsApp: tell clients about their job with an approved template ({{1}} job number, {{2}} status). */
+function JobUpdates({ mailbox, onSaved }: { mailbox: Mailbox; onSaved: () => Promise<void> }) {
+  const form = useSubmit();
+  const templates = useQuery({
+    queryKey: ['wa-templates', mailbox.id],
+    queryFn: async () =>
+      (await getJson<{ data: WhatsAppTemplate[] }>(`inbox/mailboxes/${mailbox.id}/templates`)).data,
+  });
+  const current = mailbox.job_updates
+    ? `${mailbox.job_updates.template}|${mailbox.job_updates.language}`
+    : '';
+
+  async function save(value: string, when: 'done' | 'every') {
+    const [template, language] = value.split('|');
+    const ok = await form.run(async () =>
+      unwrap(
+        await api.PUT('/inbox/mailboxes/{mailbox}/job-updates', {
+          params: { path: { mailbox: mailbox.id } },
+          body: { job_updates: value ? { template, language, when } : null } as never,
+        }),
+      ),
+    );
+    if (ok) await onSaved();
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <label className="flex items-center gap-2">
+        Tell clients about their job with
+        <select
+          aria-label="Job update template"
+          className={selectClass}
+          value={current}
+          onChange={(e) => void save(e.currentTarget.value, mailbox.job_updates?.when ?? 'done')}
+        >
+          <option value="">Don’t send updates</option>
+          {templates.data
+            ?.filter((t) => t.variables <= 2)
+            .map((t) => (
+              <option key={`${t.name}|${t.language}`} value={`${t.name}|${t.language}`}>
+                {t.name} ({t.language})
+              </option>
+            ))}
+        </select>
+      </label>
+      {mailbox.job_updates ? (
+        <select
+          aria-label="When"
+          className={selectClass}
+          value={mailbox.job_updates.when}
+          onChange={(e) => void save(current, e.currentTarget.value as 'done' | 'every')}
+        >
+          <option value="done">when it’s done</option>
+          <option value="every">at every step</option>
+        </select>
+      ) : null}
+      <FormMessage message={form.message} />
     </div>
   );
 }
