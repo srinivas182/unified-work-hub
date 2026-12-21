@@ -7,13 +7,16 @@ namespace App\Modules\Identity\Services;
 use App\Modules\Identity\Models\KnownDevice;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Notifications\NewDeviceSignIn;
+use App\Modules\Organisation\Contracts\Organisations;
 
 /**
  * Remembers the browsers and phones a person signs in from, and emails them
  * when a new one appears (threat model T2).
  */
-final class DeviceService
+final readonly class DeviceService
 {
+    public function __construct(private Organisations $organisations) {}
+
     /** Records a sign-in. Returns the known device. */
     public function recordSignIn(User $user, string $deviceId, string $label, string $host): KnownDevice
     {
@@ -37,7 +40,7 @@ final class DeviceService
         ]);
 
         if ($hadDevices && $user->email !== null) {
-            $user->notify(new NewDeviceSignIn($label, WebUrl::to($host, 'settings/devices')));
+            $user->notify((new NewDeviceSignIn($label, WebUrl::to($host, 'settings/devices')))->withBrand($this->organisations->mailBrand()));
         }
 
         return $device;

@@ -12,6 +12,7 @@ use App\Modules\Identity\Services\MembershipContext;
 use App\Modules\Identity\Services\MobileTokenService;
 use App\Modules\Identity\Services\UserDirectory;
 use App\Modules\Identity\Services\WebUrl;
+use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Http\ProblemException;
 use App\Support\Identifiers\Identifier;
 use Illuminate\Auth\Passwords\PasswordBroker;
@@ -24,6 +25,7 @@ final readonly class PasswordResetController
     public function __construct(
         private UserDirectory $users,
         private MembershipContext $memberships,
+        private Organisations $organisations,
     ) {}
 
     /**
@@ -49,7 +51,8 @@ final readonly class PasswordResetController
                 /** @var PasswordBroker $broker */
                 $broker = Password::broker();
                 $token = $broker->createToken($user);
-                $user->notify(new ResetPassword(WebUrl::to($host, 'reset-password', ['token' => $token, 'email' => (string) $user->email])));
+                $user->notify((new ResetPassword(WebUrl::to($host, 'reset-password', ['token' => $token, 'email' => (string) $user->email])))
+                    ->withBrand($this->organisations->mailBrand()));
             }
         }
 

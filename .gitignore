@@ -1,6 +1,8 @@
 # Dependencies
 node_modules/
 vendor/
+# Published Laravel mail templates are ours (branded emails, ADR-0023).
+!apps/api/resources/views/vendor/
 
 # Environment and secrets
 .env

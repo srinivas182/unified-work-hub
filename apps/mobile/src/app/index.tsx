@@ -175,6 +175,21 @@ export default function MyWorkScreen() {
         </View>
       )}
       {state.kind === 'ready' ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/inbox')}
+          style={[
+            css.row,
+            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+          ]}
+        >
+          <Text style={[css.rowTitle, { color: theme.colors.text }]}>Inbox</Text>
+          <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
+            Customer emails that are yours or nobody’s yet
+          </Text>
+        </Pressable>
+      ) : null}
+      {state.kind === 'ready' ? (
         <Pressable accessibilityRole="button" onPress={() => void onSignOut()}>
           <Text style={[css.body, { color: theme.colors.text, fontWeight: '600' }]}>Sign out</Text>
         </Pressable>

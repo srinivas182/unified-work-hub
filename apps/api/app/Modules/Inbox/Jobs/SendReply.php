@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Inbox\Jobs;
+
+use App\Modules\Inbox\Models\Message;
+use App\Modules\Inbox\Services\ReplySender;
+use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\TenantContextManager;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+
+/** Sends a saved reply; marks it failed after the last try so the team can see and resend. */
+final class SendReply implements ShouldQueue
+{
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+
+    public int $tries = 4;
+
+    /** @var list<int> */
+    public array $backoff = [10, 60, 300];
+
+    public function __construct(
+        public readonly string $groupId,
+        public readonly ?string $companyId,
+        public readonly string $messageId,
+        public readonly ?string $senderName,
+    ) {}
+
+    public function handle(TenantContextManager $tenancy, ReplySender $sender): void
+    {
+        $tenancy->run($this->context(), function () use ($sender): void {
+            $message = Message::query()->find($this->messageId);
+            if ($message !== null && $message->delivery !== 'sent') {
+                $sender->send($message, $this->senderName);
+            }
+        });
+    }
+
+    public function failed(?\Throwable $e): void
+    {
+        $tenancy = app(TenantContextManager::class);
+        $tenancy->run($this->context(), fn () => Message::query()->whereKey($this->messageId)->update(['delivery' => 'failed']));
+    }
+
+    private function context(): TenantContext
+    {
+        return new TenantContext($this->groupId, $this->companyId !== null ? [$this->companyId] : []);
+    }
+}

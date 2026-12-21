@@ -1,0 +1,85 @@
+{
+  "key": "inbox",
+  "name": "Unified inbox",
+  "description": "Shared inboxes per company and for the group: connected Microsoft 365 and Google mailboxes, forwarding addresses, replies and email-to-job (ADR-0023).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Inbox\\Providers\\InboxServiceProvider"
+  ],
+  "permissions": [
+    "inbox.conversation.view",
+    "inbox.conversation.reply",
+    "inbox.conversation.assign",
+    "inbox.mailbox.manage"
+  ],
+  "permission_details": {
+    "inbox.conversation.view": {
+      "label": "See the company's shared inboxes",
+      "scope": "company"
+    },
+    "inbox.conversation.reply": {
+      "label": "Reply to emails",
+      "scope": "company"
+    },
+    "inbox.conversation.assign": {
+      "label": "Give emails to people",
+      "scope": "company"
+    },
+    "inbox.mailbox.manage": {
+      "label": "Connect and manage mailboxes",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_coordinator": [
+      "inbox.conversation.view",
+      "inbox.conversation.reply",
+      "inbox.conversation.assign"
+    ],
+    "group_executive": [
+      "inbox.conversation.view"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "inbox.conversation.view",
+      "inbox.conversation.reply",
+      "inbox.conversation.assign"
+    ],
+    "job_lead": [
+      "inbox.conversation.view",
+      "inbox.conversation.reply",
+      "inbox.conversation.assign"
+    ],
+    "staff": [
+      "inbox.conversation.view",
+      "inbox.conversation.reply"
+    ],
+    "finance": [
+      "inbox.conversation.view",
+      "inbox.conversation.reply"
+    ]
+  },
+  "audit_events": {
+    "inbox.mailbox.connected": "Connected a mailbox",
+    "inbox.mailbox.created": "Added a forwarding address",
+    "inbox.mailbox.disconnected": "Disconnected a mailbox",
+    "inbox.conversation.replied": "Replied to an email",
+    "inbox.conversation.job_created": "Turned an email into a job"
+  },
+  "publishes": [
+    "App\\Modules\\Inbox\\Events\\EmailReceived"
+  ],
+  "consumes": []
+}

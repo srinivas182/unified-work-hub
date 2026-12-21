@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Work\Contracts;
+
+/** A small, read-only view of a job for other modules. */
+final readonly class JobRef
+{
+    public function __construct(
+        public string $id,
+        public string $companyId,
+        public string $reference,
+        public string $title,
+        public string $statusName,
+        public string $statusCategory,
+    ) {}
+
+    public function isOpen(): bool
+    {
+        return in_array($this->statusCategory, ['open', 'active'], true);
+    }
+
+    /** @return array{id: string, reference: string, title: string, status_name: string, status_category: string} */
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'reference' => $this->reference,
+            'title' => $this->title,
+            'status_name' => $this->statusName,
+            'status_category' => $this->statusCategory,
+        ];
+    }
+}

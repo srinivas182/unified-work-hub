@@ -1,0 +1,191 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Inbox\Services;
+
+use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Identity\Contracts\People;
+use App\Modules\Inbox\Models\Attachment;
+use App\Modules\Inbox\Models\Conversation;
+use App\Modules\Inbox\Models\Message;
+use App\Modules\Inbox\Notifications\ConversationAssignedToYou;
+use App\Modules\Inbox\Permissions;
+use App\Modules\Organisation\Contracts\Organisations;
+use App\Modules\Work\Contracts\JobRef;
+use App\Modules\Work\Contracts\Jobs;
+use App\Support\Http\ProblemException;
+use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\TenantContextManager;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+
+/**
+ * Working the shared inbox: list, open, give to someone, change status and
+ * turn an email into a job (linked both ways through Work's Jobs contract).
+ */
+final readonly class Conversations
+{
+    public function __construct(
+        private InboxAccess $access,
+        private People $people,
+        private Jobs $jobs,
+        private InboxLinks $links,
+        private AuditTrail $audit,
+        private AuthFactory $auth,
+        private TenantContextManager $tenancy,
+        private Organisations $organisations,
+    ) {}
+
+    /**
+     * @param  array{view?: string|null, status?: string|null, mailbox_id?: string|null, company_id?: string|null, q?: string|null}  $filters
+     * @return CursorPaginator<int, Conversation>
+     */
+    public function list(array $filters, int $perPage = 30): CursorPaginator
+    {
+        $query = $this->access->visible(Conversation::query());
+        $me = $this->access->userId();
+
+        match ($filters['view'] ?? 'all') {
+            'mine' => $query->where('assignee_id', $me),
+            'unassigned' => $query->whereNull('assignee_id'),
+            default => null,
+        };
+        $status = $filters['status'] ?? 'open';
+        if ($status !== 'any') {
+            $query->where('status', $status);
+        }
+        if (($filters['mailbox_id'] ?? null) !== null) {
+            $query->where('mailbox_id', $filters['mailbox_id']);
+        }
+        if (($filters['company_id'] ?? null) !== null) {
+            $filters['company_id'] === 'group' ? $query->whereNull('company_id') : $query->where('company_id', $filters['company_id']);
+        }
+        $q = trim((string) ($filters['q'] ?? ''));
+        if ($q !== '') {
+            $like = '%'.addcslashes(mb_strtolower($q), '%_\\').'%';
+            $query->where(fn (Builder $w) => $w->whereRaw('lower(subject) like ?', [$like])
+                ->orWhereRaw('lower(contact_email) like ?', [$like])
+                ->orWhereRaw('lower(contact_name) like ?', [$like]));
+        }
+
+        return $query->orderByDesc('last_message_at')->orderByDesc('id')->cursorPaginate($perPage);
+    }
+
+    /** @return array{conversation: Conversation, messages: Collection<int, Message>, job: JobRef|null} */
+    public function open(string $id): array
+    {
+        $conversation = $this->access->conversation($id);
+        $messages = $conversation->messages()->with('attachments')->orderBy('sent_at')->orderBy('created_at')->get();
+        $job = $conversation->job_id !== null ? $this->jobs->find($conversation->job_id) : null;
+
+        return ['conversation' => $conversation, 'messages' => $messages, 'job' => $job];
+    }
+
+    public function assign(Conversation $conversation, ?string $userId): Conversation
+    {
+        $me = $this->access->userId();
+        $taking = $userId === $me && $conversation->assignee_id === null;
+        if (! $taking) {
+            // Taking an unassigned email needs only "reply"; giving or moving one needs "assign".
+            $this->access->assert(Permissions::ASSIGN, $conversation->company_id, 'You can’t give emails to other people.');
+        } else {
+            $this->access->assert(Permissions::REPLY, $conversation->company_id, 'You can’t work on these emails.');
+        }
+        if ($userId !== null && $conversation->company_id !== null && ! $this->people->isAssignable($userId, $conversation->company_id)) {
+            throw new ProblemException(422, 'not-assignable', 'Can’t give it to them', 'That person isn’t on the team for this company.');
+        }
+        $previous = $conversation->assignee_id;
+        $conversation->forceFill(['assignee_id' => $userId])->save();
+
+        if ($userId !== null && $userId !== $me && $userId !== $previous) {
+            $names = $this->people->names([$me]);
+            $this->people->notify([$userId], (new ConversationAssignedToYou($conversation->subject, $names[$me] ?? 'Someone', $this->links->conversation($conversation)))->withBrand($this->organisations->mailBrand($conversation->company_id)));
+        }
+
+        return $conversation;
+    }
+
+    public function setStatus(Conversation $conversation, string $status): Conversation
+    {
+        $this->access->assert(Permissions::REPLY, $conversation->company_id, 'You can’t work on these emails.');
+        if (! in_array($status, Conversation::STATUSES, true)) {
+            throw new ProblemException(422, 'bad-status', 'Unknown status', 'Use open, waiting or closed.');
+        }
+        $conversation->forceFill(['status' => $status])->save();
+
+        return $conversation;
+    }
+
+    /** Turns the email into a job in its company (or a chosen company, for the group's inbox). */
+    public function createJob(Conversation $conversation, ?string $companyId, ?string $title, ?string $ownerId): JobRef
+    {
+        $this->access->assert(Permissions::REPLY, $conversation->company_id, 'You can’t work on these emails.');
+        if ($conversation->job_id !== null) {
+            $existing = $this->jobs->find($conversation->job_id);
+            throw new ProblemException(409, 'already-a-job', 'Already a job', $existing !== null ? "This email is already {$existing->reference}." : 'This email is already a job.');
+        }
+        $target = $conversation->company_id ?? $companyId
+            ?? throw new ProblemException(422, 'company-required', 'Choose a company', 'Choose which company the job belongs to.');
+        if ($conversation->company_id !== null && $companyId !== null && $companyId !== $conversation->company_id) {
+            throw new ProblemException(422, 'wrong-company', 'Wrong company', 'Jobs from this inbox belong to its own company.');
+        }
+
+        $first = $conversation->messages()->where('direction', 'in')->orderBy('sent_at')->first();
+        $from = $conversation->contact_name !== null ? "{$conversation->contact_name} <{$conversation->contact_email}>" : (string) $conversation->contact_email;
+        $body = trim((string) ($first->text_body ?? ''));
+        $description = "From: {$from}\n\n".mb_substr($body, 0, 4000).(mb_strlen($body) > 4000 ? '…' : '');
+
+        return DB::transaction(function () use ($conversation, $target, $title, $ownerId, $description): JobRef {
+            $job = $this->jobs->createFromSource(
+                $target,
+                $title !== null && trim($title) !== '' ? trim($title) : $conversation->subject,
+                $description,
+                'inbox',
+                $conversation->id,
+                $conversation->subject,
+                $ownerId ?? $conversation->assignee_id,
+            );
+            $conversation->forceFill(['job_id' => $job->id, 'job_company_id' => $job->companyId])->save();
+            $this->audit->record('inbox.conversation.job_created', 'conversation', $conversation->id, $conversation->company_id, ['after' => ['job' => $job->reference]]);
+
+            return $job;
+        });
+    }
+
+    /** A 5-minute link to an email attachment (the signature is the permission). */
+    public function attachmentLink(string $attachmentId): string
+    {
+        $attachment = $this->access->visible(Attachment::query())->find($attachmentId)
+            ?? throw new ProblemException(404, 'not-found', 'Not found', 'This file doesn’t exist or you can’t see it.');
+        $this->access->conversation((string) Message::query()->whereKey($attachment->message_id)->value('conversation_id'));
+        $disk = (string) config('uwh.inbox.attachments_disk');
+        if (config("filesystems.disks.{$disk}.driver") === 's3') {
+            return Storage::disk($disk)->temporaryUrl($attachment->path, now()->addMinutes(5), [
+                'ResponseContentDisposition' => 'attachment; filename="'.addcslashes($attachment->name, '"\\').'"',
+                'ResponseContentType' => 'application/octet-stream',
+            ]);
+        }
+
+        return URL::temporarySignedRoute('api.v1.inbox.attachments.download', now()->addMinutes(5), ['attachment' => $attachment->id]);
+    }
+
+    /** Looks up a file for a signed download link. */
+    public function forDownload(string $groupId, string $attachmentId): ?Attachment
+    {
+        return $this->tenancy->run(new TenantContext($groupId, $this->organisations->companyIds()),
+            static fn (): ?Attachment => Attachment::query()->find($attachmentId));
+    }
+
+    public function userName(): ?string
+    {
+        $name = $this->auth->guard()->user()?->getAttribute('name');
+
+        return is_string($name) ? $name : null;
+    }
+}

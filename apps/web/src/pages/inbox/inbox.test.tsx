@@ -1,0 +1,201 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { at, json, mockApi, renderRoutes } from '../../test/render';
+import { emailDocument, inboxQuery } from '../../lib/inbox';
+import { InboxPage } from './InboxPage';
+import { InboxSettingsPage } from './InboxSettingsPage';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const me = {
+  user: {
+    id: 'u1',
+    name: 'Thandi',
+    email: 't@example.com',
+    phone: null,
+    email_verified: true,
+    two_factor_enabled: true,
+  },
+  workspace: { name: 'Gatsheni', host: 'g', companies: [{ id: 'c1', name: 'Ekasi iT Solutions' }] },
+  memberships: [{ company_id: 'c1', role: 'staff' }],
+  permissions: {
+    owner: false,
+    group: [],
+    companies: {
+      c1: ['inbox.conversation.view', 'inbox.conversation.reply', 'inbox.mailbox.manage'],
+    },
+    guest_company_ids: [],
+  },
+};
+
+const mailbox = {
+  id: 'm1',
+  company_id: 'c1',
+  name: 'Support',
+  kind: 'forwarding',
+  address: 'gatsheni.k7p2x9q4m1ab@in.uwh.test',
+  public_address: 'info@ekasi.co.za',
+  status: 'active',
+  last_synced_at: null,
+  problem: null,
+  sends_from: 'hello@uwh.test',
+};
+
+const summary = {
+  id: 'cv1',
+  company_id: 'c1',
+  mailbox_id: 'm1',
+  subject: 'Printer offline at reception',
+  status: 'open',
+  contact: { email: 'thandi@client.co.za', name: 'Thandi Mokoena' },
+  assignee: null,
+  job_id: null,
+  message_count: 1,
+  last_message_at: new Date().toISOString(),
+};
+
+const detail: Record<string, unknown> = {
+  ...summary,
+  mailbox,
+  job: null,
+  can: { reply: true, assign: false },
+  messages: [
+    {
+      id: 'msg1',
+      direction: 'in',
+      from: { email: 'thandi@client.co.za', name: 'Thandi Mokoena' },
+      to: [],
+      cc: [],
+      subject: 'Printer offline at reception',
+      text: 'The printer is offline again.',
+      html: null,
+      sent_by: null,
+      delivery: 'received',
+      sent_at: new Date().toISOString(),
+      attachments: [],
+    },
+  ],
+};
+
+describe('inbox helpers', () => {
+  it('builds list queries and a locked-down frame for email HTML', () => {
+    expect(inboxQuery({ view: 'mine', status: 'open', q: 'printer' })).toBe(
+      'view=mine&status=open&q=printer',
+    );
+    const doc = emailDocument('<p>Hi</p>');
+    expect(doc).toContain("default-src 'none'");
+    expect(doc).toContain('<p>Hi</p>');
+  });
+});
+
+describe('InboxPage', () => {
+  it('lists emails, opens one, takes it, makes a job and replies', async () => {
+    let current: Record<string, unknown> = { ...detail };
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /inbox/mailboxes': () =>
+        json({ data: [mailbox], providers: { microsoft: false, google: false } }),
+      'GET /inbox/conversations': () => json({ data: [summary], next_cursor: null }),
+      'GET /inbox/conversations/cv1': () => json({ data: current }),
+      'PATCH /inbox/conversations/cv1': () => {
+        current = { ...current, assignee: { id: 'u1', name: 'Thandi' } };
+        return json({ data: current });
+      },
+      'POST /inbox/conversations/cv1/job': () => {
+        current = {
+          ...current,
+          job: {
+            id: 'j1',
+            reference: 'EKA-1',
+            title: 'x',
+            status_name: 'To do',
+            status_category: 'open',
+          },
+        };
+        return json({ data: current.job }, 201);
+      },
+      'POST /inbox/conversations/cv1/replies': () =>
+        json({ data: { id: 'r1', delivery: 'queued' } }, 201),
+    });
+    const user = userEvent.setup();
+    renderRoutes(
+      [at('/inbox', <InboxPage />), at('/inbox/:conversationId', <InboxPage />)],
+      '/inbox',
+    );
+
+    await user.click(await screen.findByRole('link', { name: /Printer offline at reception/ }));
+    expect(await screen.findByText('The printer is offline again.')).toBeInTheDocument();
+
+    await user.click(await screen.findByRole('button', { name: 'I’ll take it' }));
+    await waitFor(() => expect(seen.some((r) => r.method === 'PATCH')).toBe(true));
+
+    await user.click(screen.getByRole('button', { name: 'Make a job' }));
+    expect(await screen.findByRole('link', { name: 'EKA-1 · To do' })).toHaveAttribute(
+      'href',
+      '/jobs/j1',
+    );
+
+    await user.type(screen.getByLabelText(/Reply to Thandi Mokoena/), 'On our way.');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => {
+      const reply = seen.find((r) => r.url.endsWith('/replies'));
+      expect(reply).toBeDefined();
+    });
+    const body = (await seen
+      .find((r) => r.url.endsWith('/replies'))!
+      .clone()
+      .json()) as Record<string, unknown>;
+    expect(body).toMatchObject({
+      body: 'On our way.',
+      seen_message_id: 'msg1',
+      status: 'waiting',
+      send_anyway: false,
+    });
+  });
+
+  it('teaches what to do when there are no mailboxes', async () => {
+    mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /inbox/mailboxes': () =>
+        json({ data: [], providers: { microsoft: false, google: false } }),
+      'GET /inbox/conversations': () => json({ data: [], next_cursor: null }),
+    });
+    renderRoutes([at('/inbox', <InboxPage />)], '/inbox');
+    expect(await screen.findByText('No mailboxes yet')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Add a mailbox' })).toBeInTheDocument();
+  });
+});
+
+describe('InboxSettingsPage', () => {
+  it('adds a forwarding address and shows how to forward to it', async () => {
+    let boxes: unknown[] = [];
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /inbox/mailboxes': () =>
+        json({ data: boxes, providers: { microsoft: true, google: false } }),
+      'POST /inbox/mailboxes': () => {
+        boxes = [mailbox];
+        return json({ data: mailbox }, 201);
+      },
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/settings/inbox', <InboxSettingsPage />)], '/settings/inbox?connect=done');
+
+    expect(await screen.findByText(/Mailbox connected/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Connect Google' })).toBeDisabled();
+    await user.type(screen.getByLabelText(/Address your customers write to/), 'info@ekasi.co.za');
+    await user.click(screen.getByRole('button', { name: 'Get a forwarding address' }));
+
+    expect(await screen.findByText(mailbox.address)).toBeInTheDocument();
+    const body = (await seen
+      .find((r) => r.method === 'POST' && r.url.endsWith('/inbox/mailboxes'))!
+      .clone()
+      .json()) as Record<string, unknown>;
+    expect(body).toMatchObject({
+      company_id: 'c1',
+      name: 'Support',
+      public_address: 'info@ekasi.co.za',
+    });
+  });
+});

@@ -24,6 +24,7 @@
 | 0020 | [Permission engine, guests, hidden fields and the audit log](0020-permission-engine-guests-and-audit-log.md) | Accepted |
 | 0021 | [HQ console, packages and the first production cell](0021-hq-console-packages-and-production-cell.md) | Accepted |
 | 0022 | [Jobs and tasks](0022-jobs-and-tasks.md) | Accepted |
+| 0023 | [Unified inbox (email)](0023-unified-inbox-email.md) | Accepted |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

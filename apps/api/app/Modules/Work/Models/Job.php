@@ -34,6 +34,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $closed_at
  * @property Carbon|null $last_activity_at
  * @property array<string, mixed> $custom_fields
+ * @property string|null $source_module
+ * @property string|null $source_id
+ * @property string|null $source_label
  * @property Carbon|null $archived_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

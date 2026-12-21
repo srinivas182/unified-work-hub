@@ -164,12 +164,12 @@ Make the everyday journey work end to end: inbox, jobs, WhatsApp, calendar, appr
 
 **Deliverables**
 
-- [ ] Connect Microsoft 365 and Google mailboxes
-- [ ] Shared inbox per company and for the group
-- [ ] One tap turns an email into a job, linked both ways
-- [ ] Reply from the hub; forwarding address as a fallback
-- [ ] Branded emails: company name and logo on invitations, resets and notifications (Sprint 4 competitor review)
-- [ ] Tell admins when someone asks to join; confirm email ownership so domain-limited invite links can approve automatically (Sprint 5)
+- [x] Connect Microsoft 365 and Google mailboxes
+- [x] Shared inbox per company and for the group
+- [x] One tap turns an email into a job, linked both ways
+- [x] Reply from the hub; forwarding address as a fallback
+- [x] Branded emails: company name and logo on invitations, resets and notifications (Sprint 4 competitor review)
+- [x] Tell admins when someone asks to join; confirm email ownership so domain-limited invite links can approve automatically (Sprint 5)
 
 **Done when:** An email to info@ appears in the inbox, becomes a job, and the reply goes out from the hub.
 

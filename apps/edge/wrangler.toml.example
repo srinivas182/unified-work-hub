@@ -14,3 +14,6 @@ WEB_ORIGIN = "https://web.unifiedworkhub.app"
 [[kv_namespaces]]
 binding = "ROUTES"
 id = "<routes namespace id>"
+
+# Inbound email (ADR-0023): in Cloudflare, turn on Email Routing for
+# in.<PLATFORM_DOMAIN> and send the catch-all address to this worker.

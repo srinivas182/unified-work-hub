@@ -33,11 +33,20 @@ final readonly class InviteLinkService
         private Organisations $organisations,
         private UserDirectory $users,
         private AuditTrail $audit,
+        private JoinRequests $joinRequests,
     ) {}
 
     /** @return array{link: InviteLink, url: string} */
-    public function create(User $actor, string $companyId, string $role, ?string $roleId, int $days, ?int $maxUses, ?string $allowedDomain): array
+    public function create(User $actor, string $companyId, string $role, ?string $roleId, int $days, ?int $maxUses, ?string $allowedDomain, bool $autoApprove = false): array
     {
+        if ($autoApprove && $allowedDomain === null) {
+            throw new ProblemException(422, 'validation', 'Some details need fixing', 'To let people in without approval, limit the link to your company’s email domain.',
+                ['errors' => ['auto_approve' => ['Limit the link to your company’s email domain first.']]]);
+        }
+        if ($autoApprove && in_array($allowedDomain, (array) config('uwh.identity.public_email_domains', []), true)) {
+            throw new ProblemException(422, 'validation', 'Some details need fixing', "Anyone can get an @{$allowedDomain} address, so people joining with it need approval.",
+                ['errors' => ['auto_approve' => ['Use your company’s own email domain to let people in without approval.']]]);
+        }
         $effective = $this->permissions->for($actor->id);
         if (! $effective->allows(Permissions::INVITATION_CREATE, $companyId)) {
             throw new ProblemException(403, 'forbidden', 'Not allowed', 'You don’t have permission to invite people to this company.');
@@ -49,7 +58,7 @@ final readonly class InviteLinkService
         }
 
         $token = SecretToken::generate();
-        $link = DB::transaction(function () use ($actor, $companyId, $assigned, $token, $days, $maxUses, $allowedDomain): InviteLink {
+        $link = DB::transaction(function () use ($actor, $companyId, $assigned, $token, $days, $maxUses, $allowedDomain, $autoApprove): InviteLink {
             $link = InviteLink::create([
                 'company_id' => $companyId,
                 'role' => $assigned->key,
@@ -57,11 +66,12 @@ final readonly class InviteLinkService
                 'token_hash' => SecretToken::hash($token),
                 'created_by' => $actor->id,
                 'allowed_domain' => $allowedDomain,
+                'auto_approve' => $autoApprove,
                 'max_uses' => $maxUses,
                 'expires_at' => now()->addDays($days),
             ]);
             $this->audit->record('identity.invite_link.created', 'invite_link', $link->id, $companyId,
-                ['after' => ['role' => $assigned->key, 'role_id' => $assigned->roleId, 'days' => $days, 'max_uses' => $maxUses, 'allowed_domain' => $allowedDomain]]);
+                ['after' => ['role' => $assigned->key, 'role_id' => $assigned->roleId, 'days' => $days, 'max_uses' => $maxUses, 'allowed_domain' => $allowedDomain, 'auto_approve' => $autoApprove]]);
 
             return $link;
         });
@@ -90,10 +100,15 @@ final readonly class InviteLinkService
         );
     }
 
-    /** A new person asks to join: creates their account and a membership waiting for approval. */
-    public function joinAsNew(string $token, string $name, string $email, string $password): User
+    /**
+     * A new person asks to join: creates their account and a membership
+     * waiting for approval (or for them to confirm their email).
+     *
+     * @return array{user: User, status: string}
+     */
+    public function joinAsNew(string $token, string $name, string $email, string $password): array
     {
-        return $this->memberships->withWholeGroup(fn (): User => DB::transaction(function () use ($token, $name, $email, $password): User {
+        return $this->memberships->withWholeGroup(fn (): array => DB::transaction(function () use ($token, $name, $email, $password): array {
             $link = $this->lockOpen($token);
             $email = mb_strtolower($email);
             $this->assertDomain($link, $email);
@@ -104,16 +119,15 @@ final readonly class InviteLinkService
             }
 
             $user = User::create(['name' => $name, 'email' => $email, 'password' => $password]);
-            $this->addPending($link, $user);
 
-            return $user;
+            return ['user' => $user, 'status' => $this->addPending($link, $user)];
         }));
     }
 
-    /** Someone already in the group asks to join another company with the link. */
-    public function joinAsExisting(string $token, User $user): void
+    /** Someone already in the group asks to join another company with the link. Returns what happens next. */
+    public function joinAsExisting(string $token, User $user): string
     {
-        $this->memberships->withWholeGroup(fn () => DB::transaction(function () use ($token, $user): void {
+        return $this->memberships->withWholeGroup(fn (): string => DB::transaction(function () use ($token, $user): string {
             $link = $this->lockOpen($token);
             $this->assertDomain($link, (string) $user->email);
 
@@ -123,13 +137,19 @@ final readonly class InviteLinkService
                 throw new ProblemException(409, 'already-member', 'You’re already in this company', 'You can already open this company.');
             }
 
-            $this->addPending($link, $user);
+            return $this->addPending($link, $user);
         }));
     }
 
-    private function addPending(InviteLink $link, User $user): void
+    /** The person confirmed their email from a domain-limited link. */
+    public function confirmEmail(string $token): string
     {
-        Membership::create([
+        return $this->memberships->withWholeGroup(fn (): string => DB::transaction(fn (): string => $this->joinRequests->confirm($token)));
+    }
+
+    private function addPending(InviteLink $link, User $user): string
+    {
+        $membership = Membership::create([
             'user_id' => $user->id,
             'company_id' => $link->company_id,
             'role' => $link->role,
@@ -141,6 +161,8 @@ final readonly class InviteLinkService
             ['after' => ['invite_link_id' => $link->id, 'status' => Membership::STATUS_PENDING]], $user->id, $user->name);
 
         SyncPersonToDirectory::dispatch($link->group_id, SyncPersonToDirectory::identifiersOf($user->email, $user->phone))->afterCommit();
+
+        return $this->joinRequests->afterJoin($link, $user, $membership);
     }
 
     private function lockOpen(string $token): InviteLink

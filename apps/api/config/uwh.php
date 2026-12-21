@@ -109,11 +109,40 @@ return [
         'attachments_disk' => env('UWH_ATTACHMENTS_DISK', 'local'),
     ],
 
+    // Unified inbox (ADR-0023). Provider app credentials come from the environment only.
+    'inbox' => [
+        // Forwarding addresses: {workspace slug}.{token}@{inbound_domain} (Cloudflare Email Routing -> edge -> cell).
+        'inbound_domain' => env('UWH_INBOUND_DOMAIN', 'in.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost')),
+        'attachments_disk' => env('UWH_INBOX_ATTACHMENTS_DISK', env('UWH_ATTACHMENTS_DISK', 'local')),
+        'max_message_mb' => 25,
+        // First sync of a newly connected mailbox brings in this many days of mail.
+        'initial_sync_days' => 3,
+        'sync_every_minutes' => 2,
+        // Registered with Microsoft and Google: one fixed address on the shared app host,
+        // which hands the browser back to the workspace that started the connection.
+        'oauth_redirect' => env('UWH_INBOX_OAUTH_REDIRECT', 'https://app.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost').'/api/v1/inbox/oauth/relay'),
+        'microsoft' => [
+            'client_id' => env('UWH_MICROSOFT_CLIENT_ID'),
+            'client_secret' => env('UWH_MICROSOFT_CLIENT_SECRET'),
+            'tenant' => env('UWH_MICROSOFT_TENANT', 'common'),
+        ],
+        'google' => [
+            'client_id' => env('UWH_GOOGLE_CLIENT_ID'),
+            'client_secret' => env('UWH_GOOGLE_CLIENT_SECRET'),
+        ],
+    ],
+
     'identity' => [
         'invitation_days' => 7,
         'mobile_access_minutes' => 15, // keep in step with sanctum.expiration
         'mobile_refresh_days' => 30,
         'handoff_seconds' => 120,
         'password_min_length' => 12,
+        // Invite links can't let people in automatically for these domains: anyone can get an address there.
+        'public_email_domains' => [
+            'gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'yahoo.com', 'ymail.com',
+            'icloud.com', 'me.com', 'aol.com', 'proton.me', 'protonmail.com', 'gmx.com', 'gmx.net', 'mail.com', 'zoho.com',
+            'yandex.com', 'webmail.co.za', 'mweb.co.za', 'telkomsa.net', 'vodamail.co.za', 'iafrica.com', 'lantic.net', 'afrihost.co.za',
+        ],
     ],
 ];

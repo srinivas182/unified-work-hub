@@ -17,6 +17,7 @@ final class InviteLinkInput extends FormRequest
             'role_id' => ['required_if:role,custom', 'nullable', 'uuid'],
             'expires_in_days' => ['sometimes', 'integer', 'min:1', 'max:90'],
             'max_uses' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000'],
+            'auto_approve' => ['sometimes', 'boolean'],
             'allowed_domain' => ['sometimes', 'nullable', 'string', 'max:190', 'regex:/^(?=.{3,190}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i'],
         ];
     }

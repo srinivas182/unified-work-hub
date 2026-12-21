@@ -11,8 +11,10 @@ use App\Modules\Organisation\Events\GroupCreated;
 use App\Modules\Organisation\Models\Company;
 use App\Modules\Organisation\Models\Domain;
 use App\Modules\Organisation\Models\Group;
+use App\Support\Mail\MailBrand;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -21,7 +23,25 @@ final readonly class OrganisationService implements Organisations
     public function __construct(
         private TenantContextManager $tenancy,
         private SlugGenerator $slugs,
+        private FilesystemFactory $files,
     ) {}
+
+    public function mailBrand(?string $companyId = null): MailBrand
+    {
+        $group = $this->tenancy->current() !== null ? Group::query()->first() : null;
+        if ($group === null) {
+            return MailBrand::platform();
+        }
+        // A company's own look; for the group, its name with the founding company's logo and colour.
+        $company = $companyId !== null ? Company::query()->find($companyId) : Company::query()->orderBy('created_at')->orderBy('id')->first();
+        $logo = $company?->logo_path !== null ? $this->files->disk((string) config('uwh.branding.disk', 'brand'))->url($company->logo_path) : null;
+
+        return new MailBrand(
+            $companyId !== null && $company !== null ? $company->name : $group->name,
+            $logo,
+            $company?->brand_color,
+        );
+    }
 
     public function createGroup(NewGroup $group, callable $within): mixed
     {

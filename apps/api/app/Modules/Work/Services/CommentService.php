@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Work\Services;
 
 use App\Modules\Identity\Contracts\People;
+use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Work\Models\Job;
 use App\Modules\Work\Models\JobComment;
 use App\Modules\Work\Models\JobWatcher;
@@ -31,6 +32,7 @@ final readonly class CommentService
         private People $people,
         private JobLinks $links,
         private JobSharing $sharing,
+        private Organisations $organisations,
     ) {}
 
     public function add(Job $job, string $body, bool $internal): JobComment
@@ -64,8 +66,9 @@ final readonly class CommentService
 
         $others = array_values(array_diff($mentioned, [$me]));
         if ($others !== []) {
-            $this->people->notify($others, new MentionedOnJob($job->reference, $job->title, $names[$me] ?? 'Someone',
-                mb_strimwidth(self::plain($body), 0, 200, '…'), $this->links->job($job->company_id, $job->id)));
+            $this->people->notify($others, (new MentionedOnJob($job->reference, $job->title, $names[$me] ?? 'Someone',
+                mb_strimwidth(self::plain($body), 0, 200, '…'), $this->links->job($job->company_id, $job->id)))
+                ->withBrand($this->organisations->mailBrand($job->company_id)));
         }
 
         return $comment;

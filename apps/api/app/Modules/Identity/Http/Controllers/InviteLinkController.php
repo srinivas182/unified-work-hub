@@ -52,6 +52,7 @@ final readonly class InviteLinkController
             $request->integer('expires_in_days', 14),
             $request->filled('max_uses') ? $request->integer('max_uses') : null,
             $request->allowedDomain(),
+            $request->boolean('auto_approve'),
         );
 
         return response()->json(['data' => $this->present($result['link']), 'url' => $result['url']], 201);
@@ -82,7 +83,9 @@ final readonly class InviteLinkController
             'workspace' => $group?->name,
             'role_name' => $this->people->roleName($link->role, $link->customRole),
             'allowed_domain' => $link->allowed_domain,
-            'needs_approval' => true,
+            // With an auto-approving link, confirming a company email is enough.
+            'needs_approval' => ! ($link->auto_approve && $link->allowed_domain !== null),
+            'auto_approve' => $link->auto_approve && $link->allowed_domain !== null,
         ]]);
     }
 
@@ -95,18 +98,30 @@ final readonly class InviteLinkController
      */
     public function join(JoinWithLinkInput $request, string $token): JsonResponse
     {
-        $user = $this->links->joinAsNew($token, $request->string('name')->trim()->value(),
+        $result = $this->links->joinAsNew($token, $request->string('name')->trim()->value(),
             $request->string('email')->trim()->value(), $request->string('password')->value());
 
-        return response()->json(['data' => AccountPresenter::user($user), 'status' => 'waiting_for_approval'], 201);
+        return response()->json(['data' => AccountPresenter::user($result['user']), 'status' => $result['status']], 201);
     }
 
     /** Ask to join another company as the signed-in person. */
     public function joinAsMe(Request $request, string $token): JsonResponse
     {
-        $this->links->joinAsExisting($token, self::actor($request));
+        return response()->json(['status' => $this->links->joinAsExisting($token, self::actor($request))]);
+    }
 
-        return response()->json(['status' => 'waiting_for_approval']);
+    /**
+     * Confirm your email from a domain-limited invite link. You're in.
+     *
+     * @unauthenticated
+     *
+     * @response array{status: 'joined'|'waiting_for_approval'}
+     */
+    public function confirmEmail(Request $request): JsonResponse
+    {
+        $data = $request->validate(['token' => ['required', 'string', 'max:200']]);
+
+        return response()->json(['status' => $this->links->confirmEmail($data['token'])]);
     }
 
     /** @return array<string, mixed> */
@@ -119,6 +134,7 @@ final readonly class InviteLinkController
             'role_id' => $link->role_id,
             'role_name' => $this->people->roleName($link->role, $link->customRole),
             'allowed_domain' => $link->allowed_domain,
+            'auto_approve' => $link->auto_approve,
             'max_uses' => $link->max_uses,
             'uses' => $link->uses,
             'status' => $link->status(),

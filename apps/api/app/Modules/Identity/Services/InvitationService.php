@@ -90,7 +90,7 @@ final readonly class InvitationService
         $companyName = $group->companies[$companyId] ?? $group->name;
 
         if ($email !== null) {
-            Notification::route('mail', $email)->notify(new InvitationToJoin($inviter->name, $companyName, $link));
+            Notification::route('mail', $email)->notify((new InvitationToJoin($inviter->name, $companyName, $link))->withBrand($this->organisations->mailBrand($companyId)));
         }
 
         $whatsapp = $phone !== null

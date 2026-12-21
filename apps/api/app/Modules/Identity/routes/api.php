@@ -42,6 +42,7 @@ Route::middleware(['tenant'])->group(function (): void {
 
     Route::get('invite-links/open/{token}', [InviteLinkController::class, 'show'])->middleware('throttle:invitation-open')->name('invite-links.open');
     Route::post('invite-links/open/{token}/join', [InviteLinkController::class, 'join'])->middleware('throttle:sign-up')->name('invite-links.join');
+    Route::post('invite-links/confirm-email', [InviteLinkController::class, 'confirmEmail'])->middleware('throttle:sign-up')->name('invite-links.confirm-email');
 
     Route::get('invitations/open/{token}', [InvitationController::class, 'show'])->middleware('throttle:invitation-open')->name('invitations.open');
     Route::post('invitations/open/{token}/accept', [InvitationController::class, 'acceptAsNew'])->middleware('throttle:invitation-open')->name('invitations.accept-new');

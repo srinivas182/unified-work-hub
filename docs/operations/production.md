@@ -27,7 +27,8 @@ terraform apply
 | `AWS_*`, `AWS_BUCKET`, `AWS_ENDPOINT` | Private files |
 | `UWH_BRAND_S3_*`, `UWH_BRAND_URL` | Public logos and CDN address |
 | `UWH_CONTROL_PLANE_URL`, `UWH_CONTROL_PLANE_KEY` | Cell ↔ control plane signing (cell) |
-| `UWH_EDGE_KEY` | Edge header signing (cell) |
+| `UWH_EDGE_KEY` | Edge header signing, and signed inbound email from the edge worker (cell) |
+| `UWH_MICROSOFT_CLIENT_ID`, `UWH_MICROSOFT_CLIENT_SECRET`, `UWH_GOOGLE_CLIENT_ID`, `UWH_GOOGLE_CLIENT_SECRET` | Connecting Microsoft 365 and Google mailboxes (cell, ADR-0023). Redirect address to register: `https://app.<domain>/api/v1/inbox/oauth/relay` |
 | `UWH_FINDER_KEY`, `CLOUDFLARE_*` | Control plane only |
 
 `uwh-backup` holds `BACKUP_DATABASE_URL` (a read-only role), `BACKUP_BUCKET`, `BACKUP_S3_ENDPOINT`, AWS keys for the backups bucket and `BACKUP_AGE_RECIPIENT` (public key only).

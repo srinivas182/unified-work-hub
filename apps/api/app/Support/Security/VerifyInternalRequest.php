@@ -16,6 +16,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 final readonly class VerifyInternalRequest
 {
+    public const EDGE_KEY_ID = 'edge';
+
     public function __construct(private SigningKeys $keys, private Cache $cache) {}
 
     /**
@@ -54,6 +56,12 @@ final readonly class VerifyInternalRequest
         // Single use: a captured request can't be replayed inside the time window.
         if (! $this->cache->add('internal-nonce:'.$keyId.':'.$nonce, true, RequestSignature::MAX_AGE_SECONDS * 2)) {
             throw new HttpException(401, 'Replayed internal request.');
+        }
+
+        // The edge may call only routes that opt in with ->defaults('edge', true)
+        // (e.g. inbound email), never the control plane's routes.
+        if ($keyId === self::EDGE_KEY_ID && ($request->route()?->defaults['edge'] ?? false) !== true) {
+            throw new HttpException(403, 'The edge may not call this route.');
         }
 
         $request->attributes->set('uwh.key_id', $keyId);
