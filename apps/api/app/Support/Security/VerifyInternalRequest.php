@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Security;
+
+use Closure;
+use Illuminate\Contracts\Cache\Repository as Cache;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+/**
+ * Accepts a request only if it is signed by a known party, is fresh, and has
+ * not been seen before. Applied to every `/internal/v1` route.
+ */
+final readonly class VerifyInternalRequest
+{
+    public function __construct(private SigningKeys $keys, private Cache $cache) {}
+
+    /**
+     * @param  Closure(Request): Response  $next
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $keyId = (string) $request->header(RequestSignature::HEADER_KEY_ID, '');
+        $timestamp = (string) $request->header(RequestSignature::HEADER_TIMESTAMP, '');
+        $nonce = (string) $request->header(RequestSignature::HEADER_NONCE, '');
+        $signature = (string) $request->header(RequestSignature::HEADER_SIGNATURE, '');
+
+        $key = $keyId !== '' ? $this->keys->keyFor($keyId) : null;
+
+        if ($key === null || ctype_digit($timestamp) === false || strlen($nonce) < 16 || $signature === '') {
+            throw new HttpException(401, 'Unsigned internal request.');
+        }
+
+        if (abs(time() - (int) $timestamp) > RequestSignature::MAX_AGE_SECONDS) {
+            throw new HttpException(401, 'Expired internal request.');
+        }
+
+        $expected = RequestSignature::compute(
+            $request->method(),
+            $request->getRequestUri(),
+            (string) $request->getContent(),
+            (int) $timestamp,
+            $nonce,
+            $key,
+        );
+
+        if (! hash_equals($expected, $signature)) {
+            throw new HttpException(401, 'Invalid internal request signature.');
+        }
+
+        // Single use: a captured request can't be replayed inside the time window.
+        if (! $this->cache->add('internal-nonce:'.$keyId.':'.$nonce, true, RequestSignature::MAX_AGE_SECONDS * 2)) {
+            throw new HttpException(401, 'Replayed internal request.');
+        }
+
+        $request->attributes->set('uwh.key_id', $keyId);
+
+        return $next($request);
+    }
+}

@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Unified Work Hub platform settings. Secrets come from the environment only.
+ */
+return [
+
+    /*
+     | What this deployment runs: `cell` (customer workloads) or `control-plane`
+     | (directory, billing, releases). See ADR-0015.
+     */
+    'role' => env('UWH_ROLE', 'cell'),
+
+    /*
+     | This cell's identifier, e.g. `za-1`. Must match the cell in the signed
+     | tenant header.
+     */
+    'cell' => env('UWH_CELL', 'local-1'),
+
+    /*
+     | Every group gets `{slug}.{platform_domain}`. The shared address for
+     | sign-up and "find my workspace" is `app.{platform_domain}`.
+     */
+    'platform_domain' => env('UWH_PLATFORM_DOMAIN', 'uwh.localhost'),
+
+    /*
+     | Links in emails point at the web app on each workspace's address.
+     | Local development: http and the Vite port.
+     */
+    'web' => [
+        'scheme' => env('UWH_WEB_SCHEME', 'https'),
+        'port' => env('UWH_WEB_PORT'),
+    ],
+
+    'edge' => [
+        // Production must require the signed tenant header from Cloudflare (ADR-0016).
+        'require_signature' => (bool) env('UWH_EDGE_REQUIRE_SIGNATURE', env('APP_ENV') === 'production'),
+        'key' => env('UWH_EDGE_KEY'),
+        'header' => 'X-UWH-Tenant',
+        'max_age_seconds' => 300,
+    ],
+
+    'control_plane' => [
+        'url' => env('UWH_CONTROL_PLANE_URL', 'http://localhost:8001'),
+        // Shared secret for signed requests between this cell and the control plane.
+        'key' => env('UWH_CONTROL_PLANE_KEY'),
+        // Control plane only: key for hashing emails and cell numbers in the workspace finder.
+        'finder_key' => env('UWH_FINDER_KEY'),
+    ],
+
+    'identity' => [
+        'invitation_days' => 7,
+        'mobile_access_minutes' => 15, // keep in step with sanctum.expiration
+        'mobile_refresh_days' => 30,
+        'handoff_seconds' => 120,
+        'password_min_length' => 12,
+    ],
+];

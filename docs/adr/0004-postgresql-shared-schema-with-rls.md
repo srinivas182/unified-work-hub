@@ -13,7 +13,7 @@ Within a cell, thousands of groups share infrastructure. A single coding mistake
 
 - **PostgreSQL** as the primary database.
 - **Shared schema** per cell; every tenant table has `group_id` (and `company_id` where applicable).
-- **Row-level security** on every tenant table, driven by transaction-local settings (`app.group_id`, `app.company_ids`, `app.user_id`). The application DB role cannot bypass RLS.
+- **Row-level security** on every tenant table, driven by settings `app.group_id`, `app.company_ids`, `app.user_id` (session-level; see [ADR-0017](0017-tenant-context-session-settings.md), which amends the original transaction-local design). The application DB role cannot bypass RLS.
 - Application-level global scopes as the first layer; RLS as the safety net.
 - **UUID v7** primary keys.
 - **JSONB** for custom fields, validated against field definitions, with indexes on frequently filtered paths.
@@ -29,5 +29,5 @@ Within a cell, thousands of groups share infrastructure. A single coding mistake
 ## Consequences
 
 - Every tenant model needs RLS policies and a cross-tenant test.
-- Connection handling must set tenant context per transaction (including in queue workers).
+- Connection handling must set and clear tenant context per request and per queued job (ADR-0017).
 - Reporting across groups happens only in the control plane's anonymised telemetry.

@@ -24,3 +24,17 @@ arch('shared support code does not depend on modules')
 
 arch('php preset')->preset()->php();
 arch('security preset')->preset()->security()->ignoring('App\Support\Tenancy\Rls');
+
+// Module boundaries: a module's models and services are private to it. Other
+// modules go through its Contracts (published interfaces) and events.
+foreach (['Identity', 'Organisation'] as $module) {
+    arch("{$module} models are used only inside the {$module} module")
+        ->expect("App\\Modules\\{$module}\\Models")
+        ->toOnlyBeUsedIn("App\\Modules\\{$module}")
+        ->ignoring('Tests');
+
+    arch("{$module} services are used only inside the {$module} module")
+        ->expect("App\\Modules\\{$module}\\Services")
+        ->toOnlyBeUsedIn("App\\Modules\\{$module}")
+        ->ignoring('Tests');
+}

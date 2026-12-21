@@ -1,0 +1,12 @@
+{
+  "key": "organisation",
+  "name": "Organisation",
+  "description": "Groups, companies and their web addresses. Branding arrives in Sprint 4.",
+  "version": "0.1.0",
+  "core": true,
+  "roles": ["cell"],
+  "providers": ["App\\Modules\\Organisation\\Providers\\OrganisationServiceProvider"],
+  "permissions": ["organisation.group.view", "organisation.company.view"],
+  "publishes": ["App\\Modules\\Organisation\\Events\\GroupCreated"],
+  "consumes": []
+}

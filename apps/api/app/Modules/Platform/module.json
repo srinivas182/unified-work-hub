@@ -5,7 +5,13 @@
   "version": "0.1.0",
   "core": true,
   "providers": [],
-  "permissions": ["platform.health.view"],
+  "permissions": [
+    "platform.health.view"
+  ],
   "publishes": [],
-  "consumes": []
+  "consumes": [],
+  "roles": [
+    "cell",
+    "control-plane"
+  ]
 }

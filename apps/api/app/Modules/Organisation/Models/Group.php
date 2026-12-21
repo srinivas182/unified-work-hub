@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Organisation\Models;
+
+use App\Support\Tenancy\TenantContextManager;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * The tenant. Scoped to the current tenant context by its own id, in the
+ * application and (via row-level security) in the database.
+ *
+ * @property string $id
+ * @property string $name
+ * @property string $slug
+ * @property string $status
+ * @property string $cell
+ * @property string $country_code
+ * @property string $timezone
+ * @property string $default_locale
+ */
+final class Group extends Model
+{
+    use HasUuids;
+
+    protected $fillable = ['id', 'name', 'slug', 'status', 'cell', 'country_code', 'timezone', 'default_locale'];
+
+    protected static function booted(): void
+    {
+        self::addGlobalScope('tenant', static function (Builder $query): void {
+            $groupId = app(TenantContextManager::class)->current()?->groupId;
+            $groupId === null ? $query->whereRaw('1 = 0') : $query->whereKey($groupId);
+        });
+    }
+
+    /** @return HasMany<Company, $this> */
+    public function companies(): HasMany
+    {
+        return $this->hasMany(Company::class);
+    }
+}
