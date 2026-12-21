@@ -19,7 +19,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class EnsureHqStaff
 {
-    private const SETUP_ROUTES = ['api.v1.hq.me', 'api.v1.hq.sign-out', 'api.v1.hq.two-factor.*'];
+    /** Route names (under api.v1.hq.) reachable before two-step is set up. */
+    private const SETUP_ROUTES = ['me', 'sign-out', 'two-factor.*'];
 
     /** @param Closure(Request): Response $next */
     public function handle(Request $request, Closure $next): Response
@@ -30,7 +31,7 @@ final class EnsureHqStaff
         }
         Auth::shouldUse('hq');
 
-        if ((bool) $request->session()->get(HqSignIn::SETUP_ONLY, false) && ! $request->routeIs(...self::SETUP_ROUTES)) {
+        if ((bool) $request->session()->get(HqSignIn::SETUP_ONLY, false) && ! $request->routeIs(...array_map(static fn (string $r): string => 'api.v1.hq.'.$r, self::SETUP_ROUTES))) {
             throw new ProblemException(403, 'two-factor-setup-required', 'Set up two-step sign-in first', 'HQ requires two-step sign-in. Set it up to continue.');
         }
 
