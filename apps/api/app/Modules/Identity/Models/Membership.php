@@ -13,14 +13,19 @@ use Illuminate\Support\Carbon;
 
 /**
  * A person's role in one company, or at group level when company_id is null.
- * Roles become full permission sets in Sprint 5.
+ * `role` is a system role key (RoleCatalogue), or `custom` with `role_id`
+ * pointing at a custom Role (ADR-0020). Status `pending` waits for an admin's
+ * approval (invite links).
  *
  * @property string $id
  * @property string $group_id
  * @property string|null $company_id
  * @property string $user_id
  * @property string $role
+ * @property string|null $role_id
  * @property string $status
+ * @property string|null $approved_by
+ * @property Carbon|null $created_at
  * @property Carbon|null $expires_at
  */
 final class Membership extends Model
@@ -36,15 +41,13 @@ final class Membership extends Model
 
     public const ROLE_STAFF = 'staff';
 
-    /** Roles that may invite people in Sprint 3 (permissions replace this in Sprint 5). */
-    public const CAN_INVITE = [self::ROLE_GROUP_OWNER, self::ROLE_GROUP_ADMIN, self::ROLE_COMPANY_ADMIN];
+    public const ROLE_CUSTOM = 'custom';
 
-    /** Roles that may be given through an invitation. */
-    public const INVITABLE = [self::ROLE_GROUP_ADMIN, self::ROLE_COMPANY_ADMIN, self::ROLE_STAFF];
+    public const STATUS_ACTIVE = 'active';
 
-    public const GROUP_LEVEL = [self::ROLE_GROUP_OWNER, self::ROLE_GROUP_ADMIN];
+    public const STATUS_PENDING = 'pending';
 
-    protected $fillable = ['company_id', 'user_id', 'role', 'status', 'expires_at'];
+    protected $fillable = ['company_id', 'user_id', 'role', 'role_id', 'status', 'expires_at', 'approved_by'];
 
     protected function casts(): array
     {
@@ -54,8 +57,14 @@ final class Membership extends Model
     /** @param Builder<Membership> $query */
     public function scopeActive(Builder $query): void
     {
-        $query->where('status', 'active')
+        $query->where('status', self::STATUS_ACTIVE)
             ->where(fn (Builder $q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()));
+    }
+
+    /** @return BelongsTo<Role, $this> */
+    public function customRole(): BelongsTo
+    {
+        return $this->belongsTo(Role::class, 'role_id');
     }
 
     /** @return BelongsTo<User, $this> */

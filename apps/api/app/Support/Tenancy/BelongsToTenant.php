@@ -17,6 +17,10 @@ use Illuminate\Database\Eloquent\Model;
  *   write without one.
  *
  * Models opt into company scoping by setting `protected bool $companyScoped = true;`.
+ * Company-scoped models whose rows may belong to the whole group (company_id
+ * null) also set `protected bool $groupWideRows = true;`. Records that can be
+ * shared with guests set `protected string $guestGrantColumn = 'id';` (or the
+ * parent id on child records) to match `Rls::guestAware()` (ADR-0020).
  *
  * @mixin Model
  */
@@ -37,7 +41,18 @@ trait BelongsToTenant
             $query->where($model->qualifyColumn('group_id'), $context->groupId);
 
             if (self::isCompanyScoped($model)) {
-                $query->whereIn($model->qualifyColumn('company_id'), $context->companyIds);
+                if (self::flag($model, 'groupWideRows')) {
+                    $query->where(fn (Builder $q) => $q->whereNull($model->qualifyColumn('company_id'))
+                        ->orWhereIn($model->qualifyColumn('company_id'), $context->companyIds));
+                } else {
+                    $query->whereIn($model->qualifyColumn('company_id'), $context->companyIds);
+                }
+            }
+
+            $grantColumn = self::guestGrantColumn($model);
+            if ($grantColumn !== null && $context->guestCompanyIds !== []) {
+                $query->where(fn (Builder $q) => $q->whereNotIn($model->qualifyColumn('company_id'), $context->guestCompanyIds)
+                    ->orWhereIn($model->qualifyColumn($grantColumn), $context->grantIds));
             }
         });
 
@@ -47,7 +62,8 @@ trait BelongsToTenant
 
             $model->setAttribute('group_id', $context->groupId);
 
-            if (self::isCompanyScoped($model) && $model->getAttribute('company_id') === null) {
+            // Group-wide rows are allowed: a null company_id is left as given.
+            if (self::isCompanyScoped($model) && ! self::flag($model, 'groupWideRows') && $model->getAttribute('company_id') === null) {
                 $model->setAttribute(
                     'company_id',
                     $context->activeCompanyId() ?? throw MissingTenantContext::forCompany($model::class),
@@ -58,6 +74,21 @@ trait BelongsToTenant
 
     private static function isCompanyScoped(Model $model): bool
     {
-        return property_exists($model, 'companyScoped') && (bool) (fn (): bool => $this->companyScoped)->call($model);
+        return self::flag($model, 'companyScoped');
+    }
+
+    private static function flag(Model $model, string $property): bool
+    {
+        return property_exists($model, $property) && (bool) (fn (): mixed => $this->{$property})->call($model);
+    }
+
+    private static function guestGrantColumn(Model $model): ?string
+    {
+        if (! property_exists($model, 'guestGrantColumn')) {
+            return null;
+        }
+        $column = (fn (): mixed => $this->guestGrantColumn)->call($model);
+
+        return is_string($column) ? $column : null;
     }
 }

@@ -9,6 +9,7 @@ import { CompanyHeader } from '@/components/CompanyHeader';
 import { clientFor, session } from '@/lib/api';
 import { signOut } from '@/lib/auth';
 import { companies as loadCompanies, type CompanyBranding } from '@/lib/branding';
+import { dueMessage } from '@/lib/twoFactor';
 
 type State =
   | { kind: 'loading' }
@@ -19,6 +20,7 @@ type State =
       workspace: string;
       companies: CompanyBranding[];
       active: CompanyBranding | null;
+      twoFactorDueAt: string | null;
     };
 
 /** "My work" home screen, branded with the active company. Jobs arrive in Sprint 7. */
@@ -37,7 +39,13 @@ export default function MyWorkScreen() {
         return setState({ kind: 'signed-out', to: setup ? '/two-factor-setup' : '/sign-in' });
       }
       const me = (
-        data as unknown as { data: { user: { name: string }; workspace: { name: string } | null } }
+        data as unknown as {
+          data: {
+            user: { name: string };
+            workspace: { name: string } | null;
+            two_factor_due_at?: string | null;
+          };
+        }
       ).data;
       const list = await loadCompanies(api);
       const activeId = await session.activeCompanyId();
@@ -47,6 +55,7 @@ export default function MyWorkScreen() {
         workspace: me.workspace?.name ?? host,
         companies: list,
         active: list.find((c) => c.id === activeId) ?? list[0] ?? null,
+        twoFactorDueAt: me.two_factor_due_at ?? null,
       });
     })();
   }, []);
@@ -79,6 +88,20 @@ export default function MyWorkScreen() {
           <Text style={[css.hello, { color: theme.colors.textMuted }]}>
             Signed in as {state.name}
           </Text>
+          {state.twoFactorDueAt ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/two-factor-setup')}
+              style={[css.notice, { borderColor: theme.colors.border }]}
+            >
+              <Text style={[css.body, { color: theme.colors.text }]}>
+                {dueMessage(state.twoFactorDueAt)}
+              </Text>
+              <Text style={[css.body, { color: theme.colors.text, fontWeight: '700' }]}>
+                Set it up now
+              </Text>
+            </Pressable>
+          ) : null}
           {state.companies.length > 1 ? (
             <View style={css.switcher} accessibilityLabel="Company">
               {state.companies.map((c) => (
@@ -133,6 +156,7 @@ const css = StyleSheet.create({
   hello: { fontSize: 14 },
   switcher: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8 },
+  notice: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 6, backgroundColor: '#FFFBEB' },
   card: { borderWidth: 1, borderRadius: 14, padding: 20, gap: 10 },
   title: { fontSize: 18, fontWeight: '700' },
   body: { fontSize: 15, lineHeight: 22 },

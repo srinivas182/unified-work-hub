@@ -278,3 +278,124 @@ export function AcceptInvitationPage() {
     </AuthLayout>
   );
 }
+
+interface InviteLinkDetails {
+  company: string | null;
+  workspace: string | null;
+  role_name: string;
+  allowed_domain: string | null;
+}
+
+/** Someone opened a shared invite link: they ask to join, and an admin approves them. */
+export function JoinWithLinkPage() {
+  const [params] = useSearchParams();
+  const token = params.get('token') ?? '';
+  const [details, setDetails] = useState<InviteLinkDetails>();
+  const [asked, setAsked] = useState(false);
+  const load = useSubmit();
+  const form = useSubmit();
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (!token || started.current) return;
+    started.current = true;
+    void load
+      .run(async () =>
+        unwrap(await api.GET('/invite-links/open/{token}', { params: { path: { token } } })),
+      )
+      .then((r) => {
+        if (r) setDetails((r as unknown as { data: InviteLinkDetails }).data);
+      });
+  }, [token, load]);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const ok = await form.run(async () =>
+      unwrap(
+        await api.POST('/invite-links/open/{token}/join', {
+          params: { path: { token } },
+          body: {
+            name: field(data, 'name'),
+            email: field(data, 'email'),
+            password: String(data.get('password') ?? ''),
+          },
+        }),
+      ),
+    );
+    if (ok) setAsked(true);
+  }
+
+  if (asked) {
+    return (
+      <AuthLayout
+        title="Request sent"
+        intro={`An admin at ${details?.company ?? 'the company'} will approve you. Then you can sign in with your email and password.`}
+      />
+    );
+  }
+
+  if (!details) {
+    return (
+      <AuthLayout title={load.message ? 'Link not found' : 'Opening the link…'}>
+        <FormMessage
+          message={
+            token
+              ? load.message
+              : 'This link is missing its code. Open the link you were sent again.'
+          }
+        />
+      </AuthLayout>
+    );
+  }
+
+  return (
+    <AuthLayout
+      title={`Join ${details.company ?? details.workspace ?? 'the team'}`}
+      intro={`You’ll join as ${details.role_name}. An admin approves everyone who uses this link.`}
+      footer={
+        <>
+          Already have an account here?{' '}
+          <Link to="/sign-in" className="font-semibold text-brand underline">
+            Sign in
+          </Link>
+          , then open the link again.
+        </>
+      }
+    >
+      <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
+        <FormMessage message={form.message} />
+        <Field
+          name="name"
+          label="Your name"
+          autoComplete="name"
+          required
+          error={form.fieldErrors.name}
+        />
+        <Field
+          name="email"
+          type="email"
+          label="Email"
+          autoComplete="email"
+          required
+          {...(details.allowed_domain
+            ? { hint: `Use your @${details.allowed_domain} address.` }
+            : {})}
+          error={form.fieldErrors.email}
+        />
+        <Field
+          name="password"
+          type="password"
+          label="Choose a password"
+          hint="At least 12 characters."
+          autoComplete="new-password"
+          required
+          error={form.fieldErrors.password}
+        />
+        <Button type="submit" loading={form.busy}>
+          Ask to join
+        </Button>
+      </form>
+    </AuthLayout>
+  );
+}

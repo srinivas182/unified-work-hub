@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Services;
 
+use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Identity\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,7 +28,7 @@ final readonly class WebSession
 
     private const PENDING_SECONDS = 300;
 
-    public function __construct(private DeviceService $devices) {}
+    public function __construct(private DeviceService $devices, private AuditTrail $audit) {}
 
     public function login(Request $request, User $user, string $groupId, bool $setupOnly = false): void
     {
@@ -39,6 +40,7 @@ final readonly class WebSession
         $session->put(self::SETUP_ONLY, $setupOnly);
 
         $this->devices->recordSignIn($user, $this->deviceId($request), DeviceService::labelFromUserAgent($request->userAgent()), $request->getHost());
+        $this->audit->record('identity.sign_in.succeeded', 'person', $user->id, changes: ['via' => 'web'], actorId: $user->id, actorName: $user->name);
     }
 
     public function startTwoFactor(Request $request, User $user, string $groupId): void

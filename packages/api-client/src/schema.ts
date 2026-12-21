@@ -4,6 +4,49 @@
  */
 
 export interface paths {
+    "/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit log
+         * @description Who did what, and when, newest first. Shows events for companies where
+         *     you may see the audit log; group-wide events (sign-ins, group settings)
+         *     need a group-level role. Page through with `next_cursor`.
+         */
+        get: operations["v1.audit-events.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit log settings
+         * @description How long events are kept (90 days to 7 years).
+         */
+        get: operations["v1.audit-settings.show"];
+        /** Change how long audit events are kept */
+        put: operations["v1.audit-settings.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies": {
         parameters: {
             query?: never;
@@ -261,10 +304,11 @@ export interface paths {
         };
         /**
          * Sign-in rules for the group
-         * @description Group owners can make two-step sign-in compulsory for everyone.
+         * @description Group owners can make two-step sign-in compulsory. People then get
+         *     `two_factor_grace_days` to set it up before they are locked to set-up.
          */
         get: operations["v1.group.security.show"];
-        /** Change sign-in rules for the group (group owners only) */
+        /** Change sign-in rules for the group */
         put: operations["v1.group.security.update"];
         post?: never;
         delete?: never;
@@ -343,7 +387,8 @@ export interface paths {
         };
         /**
          * Invitations
-         * @description Invitations for the companies you can see, newest first.
+         * @description Invitations for the companies where you may see them, newest first.
+         *     Addresses are hidden unless you may see contact details.
          */
         get: operations["v1.invitations.index"];
         put?: never;
@@ -353,6 +398,28 @@ export interface paths {
          *     to share it in one tap.
          */
         post: operations["v1.invitations.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invitations/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite many people
+         * @description Up to 100 email addresses or cell numbers with the same company and
+         *     role, e.g. pasted from a spreadsheet. Each row succeeds or fails on its
+         *     own; cell-number rows come back with a WhatsApp link to share.
+         */
+        post: operations["v1.invitations.bulk"];
         delete?: never;
         options?: never;
         head?: never;
@@ -393,6 +460,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/invite-links/open/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open an invite link
+         * @description Shows the company and role. The link itself is the secret.
+         */
+        get: operations["v1.invite-links.open"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invite-links/open/{token}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to join as a new person
+         * @description Creates your account. An admin approves you before you can sign in.
+         */
+        post: operations["v1.invite-links.join"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invite-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invite links
+         * @description Links for the companies where you may see invitations, newest first.
+         */
+        get: operations["v1.invite-links.index"];
+        put?: never;
+        /**
+         * Create an invite link
+         * @description Share it in a team chat. People who use it wait for approval under
+         *     People. Only company roles. The link is shown once.
+         */
+        post: operations["v1.invite-links.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invite-links/{link}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Turn off an invite link */
+        delete: operations["v1.invite-links.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invite-links/open/{token}/join-as-me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask to join another company as the signed-in person */
+        post: operations["v1.invite-links.join-me"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -402,7 +568,8 @@ export interface paths {
         };
         /**
          * The signed-in person
-         * @description Their account, this workspace, and their roles in it.
+         * @description Their account, this workspace, their roles and permissions, and when
+         *     two-step sign-in must be set up by (if the group requires it).
          */
         get: operations["v1.me.show"];
         put?: never;
@@ -539,6 +706,108 @@ export interface paths {
          */
         post: operations["v1.auth.reset-password"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People
+         * @description Everyone in the companies where you may see people, and everyone with
+         *     a group-wide role. Filter by `company_id`, `status` or a name (`q`).
+         *     Contact details show only if you may see them (`hidden_fields`).
+         */
+        get: operations["v1.people.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{membership}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change someone's role */
+        put: operations["v1.people.update"];
+        post?: never;
+        /** Remove someone from a company (or from the group, for group-wide roles) */
+        delete: operations["v1.people.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{membership}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve someone who asked to join with an invite link */
+        post: operations["v1.people.approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Roles
+         * @description Built-in roles and this group's custom roles, plus every permission
+         *     with a plain-language label. `sensitive` permissions show hidden
+         *     fields (e.g. contact details, later salaries).
+         */
+        get: operations["v1.roles.index"];
+        put?: never;
+        /**
+         * Create a custom role
+         * @description Start from a built-in role (`base`) and choose its permissions. Leave
+         *     `company_id` empty to use the role in every company.
+         */
+        post: operations["v1.roles.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/roles/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a custom role. People with the role get the change straight away */
+        put: operations["v1.roles.update"];
+        post?: never;
+        /** Delete a custom role nobody has */
+        delete: operations["v1.roles.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -774,6 +1043,10 @@ export interface components {
              */
             email?: string | null;
         };
+        /** AuditSettingsInput */
+        AuditSettingsInput: {
+            retention_days: number;
+        };
         /** BrandingInput */
         BrandingInput: {
             brand_color: string | null;
@@ -781,6 +1054,19 @@ export interface components {
             wording: {
                 [key: string]: string | null;
             };
+        };
+        /**
+         * BulkInviteInput
+         * @description Up to 100 people with the same company and role. Each row is an email
+         *     address or a cell number; each row succeeds or fails on its own.
+         */
+        BulkInviteInput: {
+            /** Format: uuid */
+            company_id: string;
+            role: string;
+            /** Format: uuid */
+            role_id?: string | null;
+            people: string[];
         };
         /** CompanyInput */
         CompanyInput: {
@@ -808,6 +1094,7 @@ export interface components {
         /** GroupSecurityInput */
         GroupSecurityInput: {
             require_two_factor: boolean;
+            two_factor_grace_days?: number;
         };
         /**
          * InviteInput
@@ -819,8 +1106,31 @@ export interface components {
             /** Format: email */
             email?: string | null;
             phone?: string | null;
-            /** @enum {string} */
-            role: "group_admin" | "company_admin" | "staff";
+            /** @description System role key, or "custom" with role_id. Who may give what is checked by RoleAssignment. */
+            role: string;
+            /** Format: uuid */
+            role_id?: string | null;
+        };
+        /** InviteLinkInput */
+        InviteLinkInput: {
+            /** Format: uuid */
+            company_id: string;
+            role: string;
+            /** Format: uuid */
+            role_id?: string | null;
+            expires_in_days?: number;
+            max_uses?: number | null;
+            allowed_domain?: string | null;
+        };
+        /**
+         * JoinWithLinkInput
+         * @description A new person asking to join with an invite link.
+         */
+        JoinWithLinkInput: {
+            name: string;
+            /** Format: email */
+            email: string;
+            password: string;
         };
         /** LogoInput */
         LogoInput: {
@@ -837,12 +1147,30 @@ export interface components {
         PasswordConfirmationInput: {
             password: string;
         };
+        /** PersonRoleInput */
+        PersonRoleInput: {
+            role: string;
+            /** Format: uuid */
+            role_id?: string | null;
+        };
         /** ResetPasswordInput */
         ResetPasswordInput: {
             token: string;
             /** Format: email */
             email: string;
             password: string;
+        };
+        /**
+         * RoleInput
+         * @description A custom role: a name, a built-in role to start from, and its permissions.
+         */
+        RoleInput: {
+            name: string;
+            description?: string | null;
+            base: string;
+            /** Format: uuid */
+            company_id?: string | null;
+            permissions: string[];
         };
         /** SignInInput */
         SignInInput: {
@@ -872,6 +1200,18 @@ export interface components {
         };
     };
     responses: {
+        /** @description Unauthenticated */
+        AuthenticationException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
         /** @description Validation error */
         ValidationException: {
             headers: {
@@ -888,8 +1228,8 @@ export interface components {
                 };
             };
         };
-        /** @description Unauthenticated */
-        AuthenticationException: {
+        /** @description Authorization error */
+        AuthorizationException: {
             headers: {
                 [name: string]: unknown;
             };
@@ -912,8 +1252,8 @@ export interface components {
                 };
             };
         };
-        /** @description Authorization error */
-        AuthorizationException: {
+        /** @description Not found */
+        ModelNotFoundException: {
             headers: {
                 [name: string]: unknown;
             };
@@ -932,6 +1272,123 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "v1.audit-events.index": {
+        parameters: {
+            query?: {
+                company_id?: string;
+                actor_id?: string;
+                subject_id?: string;
+                action?: string;
+                from?: string;
+                to?: string;
+                per_page?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            occurred_at: string;
+                            action: string;
+                            label: string;
+                            actor: {
+                                id: string | null;
+                                name: string | null;
+                                type: string;
+                            };
+                            company_id: string | null;
+                            subject_type: string | null;
+                            subject_id: string | null;
+                            changes: {
+                                [key: string]: unknown;
+                            };
+                            ip: string | null;
+                            device: string | null;
+                        }[];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.audit-settings.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            retention_days: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.audit-settings.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditSettingsInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            retention_days: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "v1.companies.index": {
         parameters: {
             query?: never;
@@ -1542,6 +1999,8 @@ export interface operations {
                     "application/json": {
                         data: {
                             require_two_factor: boolean;
+                            two_factor_grace_days: number;
+                            two_factor_required_at: string | null;
                         };
                     };
                 };
@@ -1570,11 +2029,14 @@ export interface operations {
                     "application/json": {
                         data: {
                             require_two_factor: boolean;
+                            two_factor_grace_days: number;
+                            two_factor_required_at: string | null;
                         };
                     };
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -1755,6 +2217,55 @@ export interface operations {
             };
         };
     };
+    "v1.invitations.bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkInviteInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            row: number;
+                            value: string;
+                            /** @enum {string} */
+                            status: "invited" | "failed";
+                            error: string | null;
+                            link: string | null;
+                            whatsapp_url: string | null;
+                        }[];
+                        invited: number;
+                        failed: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.invitations.destroy": {
         parameters: {
             query?: never;
@@ -1778,6 +2289,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
         };
     };
     "v1.invitations.accept-me": {
@@ -1799,6 +2311,207 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         status: "joined";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.invite-links.open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            company: string | null;
+                            workspace: string | null;
+                            role_name: string;
+                            allowed_domain: string | null;
+                            needs_approval: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.invite-links.join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinWithLinkInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            email: string | null;
+                            phone: string | null;
+                            email_verified: boolean;
+                            two_factor_enabled: boolean;
+                            locale: string;
+                        };
+                        /** @constant */
+                        status: "waiting_for_approval";
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.invite-links.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.invite-links.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteLinkInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.invite-links.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "off";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.invite-links.join-me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "waiting_for_approval";
                     };
                 };
             };
@@ -1839,6 +2552,14 @@ export interface operations {
                                 }[];
                             } | null;
                             memberships: string[];
+                            /** @description What the person may do, so screens can hide what they can't (the API still checks every call). */
+                            permissions: {
+                                owner: boolean;
+                                group: unknown[];
+                                companies: string;
+                                guest_company_ids: string[];
+                            };
+                            two_factor_due_at: null;
                         };
                     };
                 };
@@ -2072,6 +2793,287 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "v1.people.index": {
+        parameters: {
+            query?: {
+                company_id?: string;
+                status?: "active" | "pending";
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        }[];
+                        meta: {
+                            current_page: number;
+                            last_page: number;
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.people.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membership: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonRoleInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            user_id: string;
+                            name: string;
+                            email: string | null;
+                            phone: string | null;
+                            hidden_fields: string[] | [
+                                "email",
+                                "phone"
+                            ];
+                            company_id: string | null;
+                            role: string;
+                            role_id: string | null;
+                            role_name: string;
+                            status: string;
+                            two_factor_enabled: boolean;
+                            joined_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.people.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membership: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "removed";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.people.approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membership: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            user_id: string;
+                            name: string;
+                            email: string | null;
+                            phone: string | null;
+                            hidden_fields: string[] | [
+                                "email",
+                                "phone"
+                            ];
+                            company_id: string | null;
+                            role: string;
+                            role_id: string | null;
+                            role_name: string;
+                            status: string;
+                            two_factor_enabled: boolean;
+                            joined_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.roles.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            system: {
+                                [key: string]: unknown;
+                            }[];
+                            custom: {
+                                [key: string]: unknown;
+                            }[];
+                        };
+                        permissions: {
+                            key: string;
+                            label: string;
+                            scope: string;
+                            sensitive: boolean;
+                            module: string;
+                            module_name: string;
+                        }[];
+                        ceilings: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.roles.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.roles.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            /** @constant */
+                            key: "custom";
+                            name: string;
+                            description: string | null;
+                            base: string;
+                            /** @enum {string} */
+                            level: "group" | "company" | "guest";
+                            company_id: string | null;
+                            permissions: string[];
+                            member_count: number;
+                            editable: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.roles.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "deleted";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "v1.auth.sign-in": {

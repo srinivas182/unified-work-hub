@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Http\Controllers;
 
+use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Identity\Http\Requests\PasswordConfirmationInput;
 use App\Modules\Identity\Models\KnownDevice;
 use App\Modules\Identity\Models\RefreshToken;
@@ -82,6 +83,7 @@ final readonly class DeviceController
             ->when(is_string($keepFamily), fn ($q) => $q->where('family_id', '!=', $keepFamily))
             ->pluck('family_id')->unique()
             ->each(fn (string $family) => $this->tokens->revokeFamily($family));
+        app(AuditTrail::class)->record('identity.devices.signed_out', 'person', $user->id);
 
         return response()->json(['status' => 'signed_out_elsewhere']);
     }

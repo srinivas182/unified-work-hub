@@ -38,7 +38,8 @@ How Sprint 3 meets "collect the minimum" and "security safeguards" for sign-in d
 |---|---|---|---|
 | Name, email address, cell number, password | The group's cell (`users`) | Sign-in | Passwords hashed (bcrypt); unique per cell; never sent elsewhere |
 | Two-step secret, recovery codes | The cell | Two-step sign-in | Secret encrypted with the app key; recovery codes stored only as hashes |
-| Devices | The cell (`known_devices`) | "New sign-in" emails, "Your devices" | A hash of a random device id and a label such as "Chrome on Windows". **No IP addresses are stored.** |
+| Devices | The cell (`known_devices`) | "New sign-in" emails, "Your devices" | A hash of a random device id and a label such as "Chrome on Windows". **No IP addresses are stored here.** |
+| Audit log | The cell (`audit_events`) | Security investigations, accountability (threat model T9) | Who did what and when, with IP address and browser. Kept for the group's retention period (90 days to 7 years, default 1 year), then removed by `audit:prune`. Passwords, tokens and secrets are never recorded. Visible only to people with `audit.event.view` (ADR-0020). |
 | Email address and cell number for "find my workspace" | Control plane | Emailing people their workspace links | Stored only as a keyed hash (HMAC-SHA-256). The key never leaves the control plane ([ADR-0013](../adr/0013-identity-per-cell.md)) |
 | Queued jobs that carry email addresses or cell numbers | Valkey (briefly) | Updating the workspace finder | Job payloads are encrypted |
 | Breached-password check | Have I Been Pwned (operator) | Refusing leaked passwords | Only the first 5 characters of a SHA-1 hash are sent (k-anonymity). Production egress must allow `api.pwnedpasswords.com`; the check **fails open** if the service can't be reached |

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Organisation\Services;
 
+use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Organisation\Jobs\SyncGroupToDirectory;
 use App\Modules\Organisation\Models\Company;
 use App\Modules\Organisation\Models\Domain;
@@ -25,6 +26,7 @@ final readonly class CompanyService
         private LogoProcessor $logos,
         private Filesystems $files,
         private TenantResolver $resolver,
+        private AuditTrail $audit,
     ) {}
 
     /** Adds a company with its own platform address (`{slug}.<platform domain>`). */
@@ -46,6 +48,8 @@ final readonly class CompanyService
                 'verified_at' => now(),
             ]);
             SyncGroupToDirectory::dispatch($groupId)->afterCommit();
+            // Group-wide event: the new company isn't in the current context yet.
+            $this->audit->record('organisation.company.created', 'company', $company->id, changes: ['after' => ['name' => $name]]);
 
             return $company;
         });
@@ -53,7 +57,12 @@ final readonly class CompanyService
 
     public function rename(Company $company, string $name, ?string $legalName): Company
     {
-        $company->fill(['name' => $name, 'legal_name' => $legalName])->save();
+        $before = ['name' => $company->name, 'legal_name' => $company->legal_name];
+        DB::transaction(function () use ($company, $name, $legalName, $before): void {
+            $company->fill(['name' => $name, 'legal_name' => $legalName])->save();
+            $this->audit->record('organisation.company.renamed', 'company', $company->id, $company->id,
+                ['before' => $before, 'after' => ['name' => $name, 'legal_name' => $legalName]]);
+        });
 
         return $company;
     }
@@ -68,6 +77,7 @@ final readonly class CompanyService
 
         DB::transaction(function () use ($company): void {
             $company->forceFill(['archived_at' => now()])->save();
+            $this->audit->record('organisation.company.archived', 'company', $company->id, $company->id);
             $domains = Domain::query()->where('group_id', $this->groupId())->where('company_id', $company->id)->get();
             foreach ($domains as $domain) {
                 $domain->forceFill(['status' => Domain::STATUS_FAILED, 'failure_reason' => 'Company archived'])->save();
@@ -91,7 +101,12 @@ final readonly class CompanyService
             }
         }
 
-        $company->forceFill(['brand_color' => $brandColor === null ? null : strtoupper($brandColor), 'wording' => $clean])->save();
+        $before = ['brand_color' => $company->brand_color, 'wording' => $company->wording];
+        DB::transaction(function () use ($company, $brandColor, $clean, $before): void {
+            $company->forceFill(['brand_color' => $brandColor === null ? null : strtoupper($brandColor), 'wording' => $clean])->save();
+            $this->audit->record('organisation.branding.updated', 'company', $company->id, $company->id,
+                ['before' => $before, 'after' => ['brand_color' => $company->brand_color, 'wording' => $clean]]);
+        });
 
         return $company;
     }
@@ -105,7 +120,10 @@ final readonly class CompanyService
         $disk->put($path, $png, ['visibility' => 'public']);
 
         $old = $company->logo_path;
-        $company->forceFill(['logo_path' => $path])->save();
+        DB::transaction(function () use ($company, $path): void {
+            $company->forceFill(['logo_path' => $path])->save();
+            $this->audit->record('organisation.logo.updated', 'company', $company->id, $company->id);
+        });
         if ($old !== null && $old !== $path) {
             $disk->delete($old);
         }
@@ -117,7 +135,10 @@ final readonly class CompanyService
     {
         if ($company->logo_path !== null) {
             $this->disk()->delete($company->logo_path);
-            $company->forceFill(['logo_path' => null])->save();
+            DB::transaction(function () use ($company): void {
+                $company->forceFill(['logo_path' => null])->save();
+                $this->audit->record('organisation.logo.removed', 'company', $company->id, $company->id);
+            });
         }
 
         return $company;
@@ -130,7 +151,13 @@ final readonly class CompanyService
 
     public function renameGroup(string $name): void
     {
-        Group::query()->firstOrFail()->fill(['name' => $name])->save();
+        $group = Group::query()->firstOrFail();
+        $before = $group->name;
+        DB::transaction(function () use ($group, $name, $before): void {
+            $group->fill(['name' => $name])->save();
+            $this->audit->record('organisation.group.renamed', 'group', $group->id,
+                changes: ['before' => ['name' => $before], 'after' => ['name' => $name]]);
+        });
     }
 
     private function disk(): Cloud

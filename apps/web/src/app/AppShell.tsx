@@ -3,17 +3,47 @@ import { useQueryClient } from '@tanstack/react-query';
 import { t } from '@uwh/i18n';
 import { api, unwrap, useApiHealth, useMe } from '../lib/api';
 import { CompanyMark } from '../lib/branding';
+import { can } from '../lib/permissions';
 import { useBranding, useCompanies } from '../lib/branding-context';
 
-const nav = [
+/** Menu items; `permission` hides an item from people who can't use it (ADR-0020). */
+const nav: { to: string; label: string; permission?: string }[] = [
   { to: '/', label: t('nav.myWork') },
   { to: '/inbox', label: t('nav.inbox') },
   { to: '/approvals', label: t('nav.approvals') },
   { to: '/settings/companies', label: 'Companies' },
-  { to: '/settings/people', label: 'People' },
+  { to: '/settings/people', label: 'People', permission: 'identity.person.view' },
+  { to: '/settings/roles', label: 'Roles', permission: 'identity.person.view' },
+  { to: '/settings/audit', label: 'Audit log', permission: 'audit.event.view' },
   { to: '/settings/security', label: 'Security' },
   { to: '/design', label: 'Design system' },
 ];
+
+function daysUntil(iso: string): number {
+  return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
+}
+
+/** Reminder during the grace period before two-step sign-in becomes compulsory. */
+function TwoFactorDue() {
+  const me = useMe();
+  const due = me.data?.two_factor_due_at;
+  if (!due) return null;
+  const days = daysUntil(due);
+  return (
+    <div
+      role="status"
+      className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md bg-amber-50 p-3 text-sm text-amber-900"
+    >
+      <span>
+        Your workspace requires two-step sign-in. Set it up{' '}
+        {days === 0 ? 'today' : `within ${days} ${days === 1 ? 'day' : 'days'}`} to keep access.
+      </span>
+      <NavLink to="/two-factor/setup" className="font-semibold underline">
+        Set it up now
+      </NavLink>
+    </div>
+  );
+}
 
 /**
  * Company switcher. A company with its own web address opens there, already
@@ -99,6 +129,7 @@ function ApiStatus() {
 /** Application frame: navigation, company identity and the routed page. */
 export function AppShell() {
   const { company } = useBranding();
+  const me = useMe();
   return (
     <div className="flex min-h-screen">
       <aside className="hidden w-60 flex-col gap-6 bg-[#0A1424] p-4 text-slate-200 md:flex">
@@ -108,18 +139,20 @@ export function AppShell() {
         </div>
         <CompanySwitcher />
         <nav aria-label="Main" className="flex flex-col gap-1">
-          {nav.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end
-              className={({ isActive }) =>
-                `rounded-md px-3 py-2 text-sm ${isActive ? 'bg-white/10 font-semibold text-white' : 'hover:bg-white/5'}`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
+          {nav
+            .filter((item) => !item.permission || can(me.data, item.permission))
+            .map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end
+                className={({ isActive }) =>
+                  `rounded-md px-3 py-2 text-sm ${isActive ? 'bg-white/10 font-semibold text-white' : 'hover:bg-white/5'}`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
         </nav>
         <div className="mt-auto flex flex-col gap-4">
           <Account />
@@ -127,6 +160,7 @@ export function AppShell() {
         </div>
       </aside>
       <main className="flex-1 p-6 md:p-10">
+        <TwoFactorDue />
         <Outlet />
       </main>
     </div>

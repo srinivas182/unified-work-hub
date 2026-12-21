@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Services;
 
 use App\Modules\Identity\Data\SignInOutcome;
-use App\Modules\Identity\Models\GroupPolicy;
+use App\Modules\Identity\Jobs\RecordFailedSignIn;
 use App\Modules\Identity\Models\User;
 use App\Support\Http\ProblemException;
 use App\Support\Identifiers\Identifier;
+use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -46,9 +47,21 @@ final readonly class SignInService
         // Hash something even when there is no account, so timing reveals nothing.
         $passwordOk = Hash::check($password, $user->password ?? self::dummyHash());
 
+        // Only after the right password: telling someone they're waiting reveals nothing new.
+        if ($user !== null && $passwordOk && ! $this->memberships->isMember($user->id) && $this->memberships->isPending($user->id)) {
+            throw new ProblemException(403, 'waiting-for-approval', 'Waiting for approval',
+                'An admin still needs to approve your request to join. You’ll be able to sign in once they do.');
+        }
+
         if ($user === null || ! $passwordOk || ! $this->memberships->isMember($user->id)) {
             RateLimiter::hit($idKey, 60);
             RateLimiter::hit($ipKey, 600);
+
+            $groupId = app(TenantContextManager::class)->current()?->groupId;
+            if ($user !== null && ! $passwordOk && $groupId !== null) {
+                // Recorded after the response is sent, so timing can't reveal that the account exists.
+                RecordFailedSignIn::dispatchAfterResponse($groupId, $user->id, $user->name);
+            }
 
             throw new ProblemException(422, 'sign-in-failed', 'Sign-in didn’t work',
                 'That email or cell number and password don’t match an account in this workspace.');
@@ -69,9 +82,9 @@ final readonly class SignInService
             return SignInOutcome::TWO_FACTOR_REQUIRED;
         }
 
-        $required = GroupPolicy::query()->value('require_two_factor') === true;
-
-        return $required ? SignInOutcome::TWO_FACTOR_SETUP_REQUIRED : SignInOutcome::SIGNED_IN;
+        return app(TwoFactorPolicy::class)->setupRequiredNow($user)
+            ? SignInOutcome::TWO_FACTOR_SETUP_REQUIRED
+            : SignInOutcome::SIGNED_IN;
     }
 
     private static function dummyHash(): string

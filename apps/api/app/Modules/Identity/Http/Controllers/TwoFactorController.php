@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Http\Controllers;
 
+use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Identity\Http\Requests\PasswordConfirmationInput;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\MobileTokenService;
@@ -53,6 +54,7 @@ final readonly class TwoFactorController
             ?? throw new ProblemException(422, 'two-factor-code-wrong', 'That code didn’t work', 'Check your authenticator app and enter the newest code.');
 
         $this->liftSetupRestriction($request, $user);
+        app(AuditTrail::class)->record('identity.two_factor.enabled', 'person', $user->id);
 
         return response()->json(['data' => ['recovery_codes' => $codes]]);
     }
@@ -60,7 +62,9 @@ final readonly class TwoFactorController
     /** Turn off two-step sign-in. */
     public function destroy(PasswordConfirmationInput $request): JsonResponse
     {
-        $this->twoFactor->disable(self::user($request));
+        $user = self::user($request);
+        $this->twoFactor->disable($user);
+        app(AuditTrail::class)->record('identity.two_factor.disabled', 'person', $user->id);
 
         return response()->json(['status' => 'two_factor_off']);
     }

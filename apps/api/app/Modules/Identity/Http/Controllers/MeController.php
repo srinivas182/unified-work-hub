@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Http\Controllers;
 
 use App\Modules\Identity\Http\Presenters\AccountPresenter;
+use App\Modules\Identity\Http\Presenters\PeoplePresenter;
 use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Roles\PermissionResolver;
+use App\Modules\Identity\Services\TwoFactorPolicy;
 use App\Modules\Organisation\Contracts\Organisations;
+use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,17 +20,31 @@ final class MeController
     /**
      * The signed-in person.
      *
-     * Their account, this workspace, and their roles in it.
+     * Their account, this workspace, their roles and permissions, and when
+     * two-step sign-in must be set up by (if the group requires it).
      */
-    public function show(Request $request, Organisations $organisations): JsonResponse
-    {
+    public function show(
+        Request $request,
+        Organisations $organisations,
+        PermissionResolver $permissions,
+        PeoplePresenter $presenter,
+        TwoFactorPolicy $twoFactor,
+        TenantContextManager $tenancy,
+    ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
         $group = $organisations->currentGroup();
 
-        $memberships = Membership::query()->active()->where('user_id', $user->id)->get()
-            ->map(fn (Membership $m): array => ['company_id' => $m->company_id, 'role' => $m->role])
-            ->values()->all();
+        $memberships = Membership::query()->active()->where('user_id', $user->id)->with('customRole')->get()
+            ->map(fn (Membership $m): array => [
+                'company_id' => $m->company_id,
+                'role' => $m->role,
+                'role_id' => $m->role_id,
+                'role_name' => $presenter->roleName($m->role, $m->customRole),
+            ])->values()->all();
+
+        $effective = $permissions->for($user->id);
+        $due = $twoFactor->dueAt($user);
 
         return response()->json(['data' => [
             'user' => AccountPresenter::user($user),
@@ -36,6 +54,15 @@ final class MeController
                 'companies' => collect($group->companies)->map(fn (string $name, string $id): array => ['id' => $id, 'name' => $name])->values()->all(),
             ],
             'memberships' => $memberships,
+            // What the person may do, so screens can hide what they can't (the API still checks every call).
+            'permissions' => [
+                'owner' => $effective->owner,
+                'group' => array_values(array_unique([...$effective->groupScoped, ...$effective->everywhere])),
+                'companies' => (object) collect($tenancy->current()->companyIds ?? [])
+                    ->mapWithKeys(fn (string $id): array => [$id => $effective->inCompany($id)])->all(),
+                'guest_company_ids' => $effective->guestCompanyIds,
+            ],
+            'two_factor_due_at' => $due?->toIso8601String(),
         ]]);
     }
 }

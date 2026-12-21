@@ -1,0 +1,49 @@
+{
+  "key": "audit",
+  "name": "Audit log",
+  "description": "Append-only record of who did what, and when (threat model T9).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Audit\\Providers\\AuditServiceProvider"
+  ],
+  "permissions": [
+    "audit.event.view",
+    "audit.settings.manage"
+  ],
+  "permission_details": {
+    "audit.event.view": {
+      "label": "See the audit log",
+      "scope": "company"
+    },
+    "audit.settings.manage": {
+      "label": "Change how long the audit log is kept",
+      "scope": "group"
+    }
+  },
+  "publishes": [],
+  "consumes": [],
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_executive": [
+      "audit.event.view"
+    ],
+    "company_owner": [
+      "audit.event.view"
+    ],
+    "company_admin": [
+      "audit.event.view"
+    ],
+    "auditor": [
+      "audit.event.view"
+    ]
+  },
+  "audit_events": {
+    "audit.settings.updated": "Changed how long the audit log is kept"
+  }
+}

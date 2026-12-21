@@ -1,12 +1,119 @@
 {
   "key": "organisation",
   "name": "Organisation",
-  "description": "Groups, companies and their web addresses. Branding arrives in Sprint 4.",
+  "description": "Groups, companies, branding and their web addresses.",
   "version": "0.1.0",
   "core": true,
-  "roles": ["cell"],
-  "providers": ["App\\Modules\\Organisation\\Providers\\OrganisationServiceProvider"],
-  "permissions": ["organisation.group.view", "organisation.company.view"],
-  "publishes": ["App\\Modules\\Organisation\\Events\\GroupCreated"],
-  "consumes": []
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Organisation\\Providers\\OrganisationServiceProvider"
+  ],
+  "permissions": [
+    "organisation.group.view",
+    "organisation.group.manage",
+    "organisation.company.view",
+    "organisation.company.manage",
+    "organisation.branding.manage",
+    "organisation.domain.manage"
+  ],
+  "publishes": [
+    "App\\Modules\\Organisation\\Events\\GroupCreated"
+  ],
+  "consumes": [],
+  "permission_details": {
+    "organisation.group.view": {
+      "label": "See the group",
+      "scope": "group"
+    },
+    "organisation.group.manage": {
+      "label": "Rename the group, add and archive companies",
+      "scope": "group"
+    },
+    "organisation.company.view": {
+      "label": "See the company",
+      "scope": "company"
+    },
+    "organisation.company.manage": {
+      "label": "Change company details",
+      "scope": "company"
+    },
+    "organisation.branding.manage": {
+      "label": "Change logo, colours and wording",
+      "scope": "company"
+    },
+    "organisation.domain.manage": {
+      "label": "Manage web addresses and own domains",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_finance": [
+      "organisation.group.view",
+      "organisation.company.view"
+    ],
+    "group_coordinator": [
+      "organisation.group.view",
+      "organisation.company.view"
+    ],
+    "group_executive": [
+      "organisation.group.view",
+      "organisation.company.view"
+    ],
+    "company_owner": [
+      "organisation.company.view",
+      "organisation.company.manage",
+      "organisation.branding.manage",
+      "organisation.domain.manage"
+    ],
+    "company_admin": [
+      "organisation.company.view",
+      "organisation.company.manage",
+      "organisation.branding.manage",
+      "organisation.domain.manage"
+    ],
+    "supervisor": [
+      "organisation.company.view"
+    ],
+    "job_lead": [
+      "organisation.company.view"
+    ],
+    "staff": [
+      "organisation.company.view"
+    ],
+    "finance": [
+      "organisation.company.view"
+    ],
+    "hr": [
+      "organisation.company.view"
+    ],
+    "auditor": [
+      "organisation.company.view"
+    ],
+    "guest_client": [
+      "organisation.company.view"
+    ],
+    "guest_supplier": [
+      "organisation.company.view"
+    ],
+    "guest_contributor": [
+      "organisation.company.view"
+    ]
+  },
+  "audit_events": {
+    "organisation.group.renamed": "Renamed the group",
+    "organisation.company.created": "Added a company",
+    "organisation.company.renamed": "Renamed a company",
+    "organisation.company.archived": "Archived a company",
+    "organisation.branding.updated": "Changed branding",
+    "organisation.logo.updated": "Changed the logo",
+    "organisation.logo.removed": "Removed the logo",
+    "organisation.domain.added": "Added a web address",
+    "organisation.domain.activated": "A web address went live",
+    "organisation.domain.removed": "Removed a web address"
+  }
 }

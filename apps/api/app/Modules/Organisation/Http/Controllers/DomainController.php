@@ -7,8 +7,8 @@ namespace App\Modules\Organisation\Http\Controllers;
 use App\Modules\Organisation\Http\Presenters\CompanyPresenter;
 use App\Modules\Organisation\Models\Company;
 use App\Modules\Organisation\Models\Domain;
+use App\Modules\Organisation\Permissions;
 use App\Modules\Organisation\Services\CustomDomainService;
-use App\Support\Auth\Abilities;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,7 +34,7 @@ final readonly class DomainController
      */
     public function store(Request $request, string $company): JsonResponse
     {
-        Gate::authorize(Abilities::MANAGE_COMPANY, $company);
+        Gate::authorize(Permissions::DOMAIN_MANAGE, $company);
         $request->validate(['host' => ['required', 'string', 'max:253']]);
         $model = Company::query()->active()->findOrFail($company);
 
@@ -65,7 +65,7 @@ final readonly class DomainController
             ->where('group_id', $this->tenancy->current()?->groupId)
             ->whereNotNull('company_id')
             ->findOrFail($id);
-        Gate::authorize(Abilities::MANAGE_COMPANY, (string) $domain->company_id);
+        Gate::authorize(Permissions::DOMAIN_MANAGE, (string) $domain->company_id);
 
         return $domain;
     }

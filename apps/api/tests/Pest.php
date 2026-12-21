@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Identity\Database\Factories\UserFactory;
+use App\Modules\Identity\Models\User;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use PragmaRX\Google2FA\Google2FA;
@@ -47,4 +48,13 @@ function signInWeb(Workspace $ws, string $identifier, string $password = UserFac
 {
     return test()->withHeader('Origin', 'http://'.$ws->host())
         ->postJson($ws->url('auth/sign-in'), ['identifier' => $identifier, 'password' => $password]);
+}
+
+/** Signs in as someone else in the same test (fresh session). */
+function actAs(Workspace $ws, User $user): TestResponse
+{
+    test()->flushSession();
+    app('auth')->forgetGuards();
+
+    return signInWeb($ws, (string) $user->email)->assertOk();
 }

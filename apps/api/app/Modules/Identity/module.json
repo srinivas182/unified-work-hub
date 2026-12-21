@@ -4,9 +4,137 @@
   "description": "Sign-up, sign-in, two-step sign-in, sessions, devices, memberships and invitations (ADR-0013, ADR-0014).",
   "version": "0.1.0",
   "core": true,
-  "roles": ["cell"],
-  "providers": ["App\\Modules\\Identity\\Providers\\IdentityServiceProvider"],
-  "permissions": ["identity.invitation.create", "identity.invitation.view", "identity.policy.update"],
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Identity\\Providers\\IdentityServiceProvider"
+  ],
+  "permissions": [
+    "identity.person.view",
+    "identity.person.view-contact",
+    "identity.person.manage",
+    "identity.invitation.view",
+    "identity.invitation.create",
+    "identity.role.manage",
+    "identity.policy.update"
+  ],
   "publishes": [],
-  "consumes": ["App\\Modules\\Organisation\\Events\\GroupCreated"]
+  "consumes": [
+    "App\\Modules\\Organisation\\Events\\GroupCreated"
+  ],
+  "permission_details": {
+    "identity.person.view": {
+      "label": "See people in the company",
+      "scope": "company"
+    },
+    "identity.person.view-contact": {
+      "label": "See people’s email addresses and cell numbers",
+      "scope": "company",
+      "sensitive": true
+    },
+    "identity.person.manage": {
+      "label": "Change people’s roles and remove people",
+      "scope": "company"
+    },
+    "identity.invitation.view": {
+      "label": "See invitations",
+      "scope": "company"
+    },
+    "identity.invitation.create": {
+      "label": "Invite people",
+      "scope": "company"
+    },
+    "identity.role.manage": {
+      "label": "Create and change roles",
+      "scope": "company"
+    },
+    "identity.policy.update": {
+      "label": "Change sign-in rules for the group",
+      "scope": "group"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "identity.person.view",
+      "identity.person.view-contact",
+      "identity.person.manage",
+      "identity.invitation.view",
+      "identity.invitation.create",
+      "identity.role.manage"
+    ],
+    "group_finance": [
+      "identity.person.view"
+    ],
+    "group_coordinator": [
+      "identity.person.view",
+      "identity.person.view-contact",
+      "identity.invitation.view"
+    ],
+    "group_executive": [
+      "identity.person.view"
+    ],
+    "company_owner": [
+      "identity.person.view",
+      "identity.person.view-contact",
+      "identity.person.manage",
+      "identity.invitation.view",
+      "identity.invitation.create",
+      "identity.role.manage"
+    ],
+    "company_admin": [
+      "identity.person.view",
+      "identity.person.view-contact",
+      "identity.person.manage",
+      "identity.invitation.view",
+      "identity.invitation.create",
+      "identity.role.manage"
+    ],
+    "supervisor": [
+      "identity.person.view",
+      "identity.person.view-contact",
+      "identity.invitation.view",
+      "identity.invitation.create"
+    ],
+    "hr": [
+      "identity.person.view",
+      "identity.person.view-contact",
+      "identity.person.manage",
+      "identity.invitation.view",
+      "identity.invitation.create"
+    ],
+    "auditor": [
+      "identity.person.view",
+      "identity.invitation.view"
+    ],
+    "job_lead": [
+      "identity.person.view"
+    ],
+    "staff": [
+      "identity.person.view"
+    ],
+    "finance": [
+      "identity.person.view"
+    ]
+  },
+  "audit_events": {
+    "identity.sign_in.succeeded": "Signed in",
+    "identity.sign_in.failed": "Failed to sign in",
+    "identity.two_factor.enabled": "Turned on two-step sign-in",
+    "identity.two_factor.disabled": "Turned off two-step sign-in",
+    "identity.devices.signed_out": "Signed out other devices",
+    "identity.invitation.created": "Invited someone",
+    "identity.invitation.cancelled": "Cancelled an invitation",
+    "identity.invitation.accepted": "Accepted an invitation",
+    "identity.invite_link.created": "Created an invite link",
+    "identity.invite_link.revoked": "Turned off an invite link",
+    "identity.invite_link.joined": "Joined with an invite link",
+    "identity.person.role_changed": "Changed someone’s role",
+    "identity.person.removed": "Removed someone",
+    "identity.person.approved": "Approved someone who asked to join",
+    "identity.role.created": "Created a role",
+    "identity.role.updated": "Changed a role",
+    "identity.role.deleted": "Deleted a role",
+    "identity.policy.updated": "Changed sign-in rules"
+  }
 }

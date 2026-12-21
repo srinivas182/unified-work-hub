@@ -21,6 +21,9 @@ final readonly class ModuleManifest
      * @param  list<string>  $publishes  Domain event class names this module emits.
      * @param  list<string>  $consumes  Domain event class names this module listens to.
      * @param  list<string>  $roles  Deployment roles that load this module (`cell`, `control-plane`).
+     * @param  array<string, array{label: string, scope: 'group'|'company', sensitive: bool}>  $permissionDetails  Plain-language label and scope per permission.
+     * @param  array<string, list<string>>  $roleDefaults  Permissions this module gives each system role, keyed by role key (ADR-0020).
+     * @param  array<string, string>  $auditEvents  Audit log actions this module records, with plain-language labels.
      */
     public function __construct(
         public string $key,
@@ -34,6 +37,9 @@ final readonly class ModuleManifest
         public array $publishes = [],
         public array $consumes = [],
         public array $roles = [self::ROLE_CELL],
+        public array $permissionDetails = [],
+        public array $roleDefaults = [],
+        public array $auditEvents = [],
     ) {}
 
     public const ROLE_CELL = 'cell';
@@ -74,6 +80,58 @@ final readonly class ModuleManifest
             }
         }
 
+        $details = [];
+        $rawDetails = $data['permission_details'] ?? [];
+        if (! is_array($rawDetails)) {
+            throw new InvalidArgumentException("\"permission_details\" in {$path} must be an object.");
+        }
+        foreach ($permissions as $permission) {
+            $d = is_array($rawDetails[$permission] ?? null) ? $rawDetails[$permission] : [];
+            $scope = ($d['scope'] ?? 'company') === 'group' ? 'group' : 'company';
+            $details[$permission] = [
+                'label' => is_string($d['label'] ?? null) ? $d['label'] : $permission,
+                'scope' => $scope,
+                'sensitive' => (bool) ($d['sensitive'] ?? false),
+            ];
+        }
+        foreach (array_keys($rawDetails) as $key) {
+            if (! in_array($key, $permissions, true)) {
+                throw new InvalidArgumentException("permission_details in {$path} describes unknown permission \"{$key}\".");
+            }
+        }
+
+        $roleDefaults = [];
+        $rawDefaults = $data['role_defaults'] ?? [];
+        if (! is_array($rawDefaults)) {
+            throw new InvalidArgumentException("\"role_defaults\" in {$path} must be an object.");
+        }
+        foreach ($rawDefaults as $roleKey => $granted) {
+            if (! is_string($roleKey) || ! is_array($granted)) {
+                throw new InvalidArgumentException("\"role_defaults\" in {$path} must map role keys to lists.");
+            }
+            $list = [];
+            foreach ($granted as $permission) {
+                if ($permission === '*') {
+                    array_push($list, ...$permissions);
+
+                    continue;
+                }
+                if (! is_string($permission) || ! in_array($permission, $permissions, true)) {
+                    throw new InvalidArgumentException("role_defaults.{$roleKey} in {$path} lists a permission the module does not declare.");
+                }
+                $list[] = $permission;
+            }
+            $roleDefaults[$roleKey] = array_values(array_unique($list));
+        }
+
+        $auditEvents = [];
+        foreach ((is_array($data['audit_events'] ?? null) ? $data['audit_events'] : []) as $action => $label) {
+            if (! is_string($action) || ! is_string($label) || ! str_starts_with($action, $data['key'].'.')) {
+                throw new InvalidArgumentException("audit_events in {$path} must map \"{$data['key']}.…\" actions to labels.");
+            }
+            $auditEvents[$action] = $label;
+        }
+
         $roles = array_key_exists('roles', $data) ? self::stringList($data, 'roles', $path) : [self::ROLE_CELL];
         if ($roles === [] || array_diff($roles, self::ROLES) !== []) {
             throw new InvalidArgumentException('"roles" in '.$path.' must list one or more of: '.implode(', ', self::ROLES).'.');
@@ -91,6 +149,9 @@ final readonly class ModuleManifest
             publishes: self::stringList($data, 'publishes', $path),
             consumes: self::stringList($data, 'consumes', $path),
             roles: $roles,
+            permissionDetails: $details,
+            roleDefaults: $roleDefaults,
+            auditEvents: $auditEvents,
         );
     }
 

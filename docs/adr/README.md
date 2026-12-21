@@ -21,6 +21,7 @@
 | 0017 | [Tenant context in session-level database settings](0017-tenant-context-session-settings.md) | Accepted (amends 0004) |
 | 0018 | [Company web addresses, branding and custom domains](0018-company-addresses-branding-and-custom-domains.md) | Accepted |
 | 0019 | [Supplier invoices, vendor API and e-invoicing](0019-supplier-invoices-vendor-api-and-e-invoicing.md) | Accepted |
+| 0020 | [Permission engine, guests, hidden fields and the audit log](0020-permission-engine-guests-and-audit-log.md) | Accepted |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 
