@@ -1,0 +1,47 @@
+# POPIA requirements
+
+> Status: **Proposed** (Sprint 1). This is an engineering requirements list, not legal advice. It must be reviewed by a qualified privacy/legal adviser before launch (Sprint 31).
+
+The Protection of Personal Information Act (POPIA) governs how personal information is processed in South Africa.
+
+## Our roles
+
+| Data | Unified Work Hub's role | Customer's role |
+|---|---|---|
+| Customer business data (their staff, clients, suppliers, messages) | **Operator** (processes on the customer's instructions) | **Responsible party** |
+| Our own customers' account and billing data | **Responsible party** | Data subject / contact |
+
+Each customer signs a data processing agreement defining these roles.
+
+## Requirements mapped to product features
+
+| POPIA condition | What the platform must do | Sprint |
+|---|---|---|
+| Accountability | Information officer role and register in HQ; per-group privacy settings; records of processing | 6, 31 |
+| Processing limitation | Collect only fields needed; consent captured for marketing messages and WhatsApp opt-in | 9, 29 |
+| Purpose specification | Purpose recorded for each data category; retention periods configurable per company | 5, 44 |
+| Further processing limitation | No customer data used for AI model training; AI prompts minimised | 15 (ADR-0011) |
+| Information quality | Data subjects (guests, staff) can view and correct their profile | 5 |
+| Openness | In-app privacy notice; guest-facing notice on portal and WhatsApp first contact | 9, 30 |
+| Security safeguards | See [threat model](threat-model.md): encryption, RLS, MFA, audit, backups | All |
+| Data subject participation | Export a person's data; deletion/anonymisation on request, respecting legal retention (e.g. tax records) | 31, 44 |
+| Special personal information | Health data (healthcare practices pack) stored with extra controls and explicit purpose | 44 |
+| Direct marketing | WhatsApp/SMS marketing only with opt-in; opt-out honoured immediately | 9, 29 |
+| Cross-border transfers | South African customer data stored in South African cells; sub-processors outside SA listed and covered by adequate safeguards | 6, 31 |
+| Security compromise notification | Incident process supports notifying the Information Regulator and affected parties | 31 |
+
+## Data residency
+
+- Primary storage and backups for South African groups stay in South African regions.
+- Disaster recovery to a second South African location where the chosen provider allows ([ADR-0010](../adr/0010-cloud-provider.md)).
+- Sub-processors (e.g. WhatsApp, AI provider, email providers) are listed publicly with the data they receive.
+
+## Retention defaults (configurable)
+
+| Data | Default |
+|---|---|
+| Audit events | 7 years |
+| Financial and payroll records | 5 years minimum (per tax law; confirm with accountant) |
+| Messages and jobs | Life of subscription + 90 days, then deleted |
+| Deleted users' personal data | Anonymised within 30 days unless legally retained |
+| Backups | 35 days rolling |

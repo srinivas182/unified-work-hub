@@ -1,0 +1,812 @@
+# Sprint plan
+
+> Source of truth for sprint scope. Mirrors `Unified Work Hub - Sprint plan.pdf` in [`docs/product`](../product/). Two-week sprints, one team of ~9–10 people. Estimates are re-checked after Sprint 2 and at each phase gate.
+
+| Milestone | When | Meaning |
+|---|---|---|
+| M1 | End of sprint 6 · week 12 | First production cell live; HQ console working |
+| M2 | End of sprint 12 · week 24 | The full journey works end to end |
+| M3 | End of sprint 17 · week 34 | Owners set up and change everything themselves |
+| M4 | End of sprint 19 · week 38 | Pilot live with Muzi's three companies |
+| M5 | End of sprint 31 · week 62 | Public launch in South Africa |
+| M6 | End of sprint 39 · week 78 | Accounting and payroll released |
+| M7 | End of sprint 47 · week 94 | Unified Work Hub v1.0 |
+
+## Phase 0: Foundations (sprints 1–2)
+
+Agree the blueprint and set up the way we build, so every later sprint moves fast and safely.
+
+### Sprint 1: Discovery and architecture
+
+- **Weeks:** 1–2
+- **Goal:** Agree what we build and how.
+- **Team focus:** Product, Design, Backend, DevOps
+- **Depends on:** None
+
+**Deliverables**
+
+- [ ] Workshops with Gatsheni, Ekasi and Julocode to map today's workflows
+- [ ] Record a baseline of how each company works today (for pilot results)
+- [ ] Domain model: group, company, user, role, job, workflow, approval
+- [ ] Architecture decisions written down: cells, tenancy, stack, cloud provider
+- [ ] Security design and threat model; POPIA requirements list
+- [ ] UX principles and first clickable prototype of the key screens
+
+**Done when:** Architecture walkthrough and clickable prototype approved by Muzi.
+
+### Sprint 2: Repository, pipelines and design system
+
+- **Weeks:** 3–4
+- **Goal:** Set up the engine room.
+- **Team focus:** DevOps, Backend, Web, Mobile, Design
+- **Depends on:** Sprint 1
+
+**Deliverables**
+
+- [ ] One repository: api, web, mobile, site and shared packages
+- [ ] Automated build, tests and security scans on every change
+- [ ] Development and staging environments; cell defined as code
+- [ ] Monitoring, logging and error tracking baseline
+- [ ] Design system v1: colours, type, spacing, core components (web and mobile)
+- [ ] API conventions and automatic API client generation
+
+**Done when:** A test feature goes from code to a test cell automatically, with tests and scans passing.
+
+
+## Phase 1: Platform core (sprints 3–6)
+
+Build the structure everything sits on: accounts, groups, companies, branding, roles and the first live cell.
+
+### Sprint 3: Identity and sign-in
+
+- **Weeks:** 5–6
+- **Goal:** Let people create accounts and sign in securely.
+- **Team focus:** Backend, Web, Mobile, DevOps
+- **Depends on:** Sprint 2
+
+**Deliverables**
+
+- [ ] Sign-up, sign-in, password reset
+- [ ] Two-step sign-in; passkeys groundwork
+- [ ] Invite people by email or cell number
+- [ ] Customer directory in the control plane
+- [ ] Edge routing: each address finds its cell
+
+**Done when:** A new group signs up, invites a colleague, and both sign in with two-step security.
+
+### Sprint 4: Groups, companies and branding
+
+- **Weeks:** 7–8
+- **Goal:** Model groups and companies with their own identity.
+- **Team focus:** Backend, Web, Design, DevOps
+- **Depends on:** Sprint 3
+
+**Deliverables**
+
+- [ ] Create a group and add companies
+- [ ] Logo, colours and wording per company
+- [ ] Custom web address per company, with automatic HTTPS
+- [ ] Branded sign-in page per company
+- [ ] Company switcher for people in several companies
+
+**Done when:** Gatsheni, Ekasi and Julocode each have their own branded sign-in page and web address.
+
+### Sprint 5: Roles, permissions and audit
+
+- **Weeks:** 9–10
+- **Goal:** Make sure everyone sees exactly what they should.
+- **Team focus:** Backend, Web, QA
+- **Depends on:** Sprint 4
+
+**Deliverables**
+
+- [ ] Roles given per company; custom roles
+- [ ] Permission engine in the app and in the database (row-level security)
+- [ ] Free guests limited to their own job
+- [ ] Hidden fields by role (e.g. salaries)
+- [ ] Audit log v1: who did what, and when
+
+**Done when:** A technician sees only Ekasi's work; a guest sees only their job; every change is in the audit log.
+
+### Sprint 6: HQ console and first live cell
+
+- **Weeks:** 11–12
+- **Goal:** Give HQ control and switch on production.
+- **Team focus:** DevOps, Backend, Web
+- **Depends on:** Sprint 5
+
+**Deliverables**
+
+- [ ] HQ console: customers, draft packages, feature switches
+- [ ] Module and template registry (skeleton)
+- [ ] First production cell in a South African region
+- [ ] Backups, alerts, uptime monitoring
+- [ ] Baseline load test
+
+**Done when:** HQ console working; first production cell live and monitored. Milestone M1.
+
+
+## Phase 2: Work hub (sprints 7–12)
+
+Make the everyday journey work end to end: inbox, jobs, WhatsApp, calendar, approvals, escalation and dashboards.
+
+### Sprint 7: Jobs and tasks
+
+- **Weeks:** 13–14
+- **Goal:** Every piece of work gets an owner and a deadline.
+- **Team focus:** Backend, Web, Mobile
+- **Depends on:** Sprint 6
+
+**Deliverables**
+
+- [ ] Jobs with owner, deadline, status, priority and history
+- [ ] Comments, mentions and attachments
+- [ ] List, board and timeline views
+- [ ] Mobile app shell: sign-in, "My work", job details
+
+**Done when:** Staff create and update jobs on web and phone; supervisors see their team's board.
+
+### Sprint 8: Unified inbox: email
+
+- **Weeks:** 15–16
+- **Goal:** Bring email into one shared inbox.
+- **Team focus:** Backend, Web, AI
+- **Depends on:** Sprint 7
+
+**Deliverables**
+
+- [ ] Connect Microsoft 365 and Google mailboxes
+- [ ] Shared inbox per company and for the group
+- [ ] One tap turns an email into a job, linked both ways
+- [ ] Reply from the hub; forwarding address as a fallback
+
+**Done when:** An email to info@ appears in the inbox, becomes a job, and the reply goes out from the hub.
+
+### Sprint 9: WhatsApp and team chat
+
+- **Weeks:** 17–18
+- **Goal:** Bring WhatsApp and chat into the work.
+- **Team focus:** Backend, Web, Mobile
+- **Depends on:** Sprint 8
+
+**Deliverables**
+
+- [ ] WhatsApp Business connection: messages into the inbox, replies out
+- [ ] Message templates for updates
+- [ ] Chat on the job, direct and group messages
+- [ ] Live updates on screen; push notifications on phones
+
+**Done when:** A client's WhatsApp becomes a job; the team discusses it on the job; the client gets a reply.
+
+### Sprint 10: Calendar and documents
+
+- **Weeks:** 19–20
+- **Goal:** Dates and documents in the same place as the work.
+- **Team focus:** Backend, Web, Mobile
+- **Depends on:** Sprint 9
+
+**Deliverables**
+
+- [ ] Built-in calendar with two-way Outlook and Google sync
+- [ ] Job deadlines and site visits appear in calendars
+- [ ] Meetings linked to jobs, with notes
+- [ ] Documents on jobs, templates and e-signature v1
+
+**Done when:** A site visit booked on a job appears in the technician's Outlook; the client signs a document online.
+
+### Sprint 11: Approvals, time targets and escalation
+
+- **Weeks:** 21–22
+- **Goal:** Decisions in minutes; nobody has to chase.
+- **Team focus:** Backend, Web, Mobile, AI
+- **Depends on:** Sprint 10
+
+**Deliverables**
+
+- [ ] Approval chains by amount, type or company
+- [ ] Approve in the app, by email or from WhatsApp
+- [ ] Time targets counted in working hours and SA public holidays
+- [ ] Reminders at 50% and warnings at 75% of time
+- [ ] Escalation chain with an automatic summary
+
+**Done when:** A R185,000 quote reaches Muzi on WhatsApp and is approved; a stalled job escalates on its own.
+
+### Sprint 12: Dashboards and end-to-end hardening
+
+- **Weeks:** 23–24
+- **Goal:** Everyone sees what matters; the journey works end to end.
+- **Team focus:** Web, Mobile, Backend, QA
+- **Depends on:** Sprint 11
+
+**Deliverables**
+
+- [ ] Dashboards for staff, supervisor, company owner and group owner
+- [ ] Morning summary on WhatsApp
+- [ ] Search across jobs, messages and documents
+- [ ] Offline jobs on the phone, v1
+- [ ] Performance and security review
+
+**Done when:** The full journey (enquiry to close, across companies) runs end to end. Milestone M2.
+
+
+## Phase 3: Self-service (sprints 13–17)
+
+Let owners set up and change everything themselves: workflow builder, chat and voice, routing and the guide.
+
+### Sprint 13: Workflow engine
+
+- **Weeks:** 25–26
+- **Goal:** Workflows run as data that businesses can change.
+- **Team focus:** Backend, QA
+- **Depends on:** Sprint 12
+
+**Deliverables**
+
+- [ ] Workflow definitions stored as data, with versions
+- [ ] Running work stays on the version it started on
+- [ ] Steps: trigger, task, condition, approval, message, escalation, handover
+- [ ] Test-run mode with sample requests
+
+**Done when:** A workflow is changed and tested without any code change; running jobs are unaffected.
+
+### Sprint 14: Visual workflow builder
+
+- **Weeks:** 27–28
+- **Goal:** Owners see and edit workflows as a simple flow.
+- **Team focus:** Web, Design, Backend
+- **Depends on:** Sprint 13
+
+**Deliverables**
+
+- [ ] Drag-and-drop canvas with step palette
+- [ ] Step settings panel
+- [ ] Plain-English summary of every workflow
+- [ ] Undo and version history
+- [ ] Only admins can switch workflows on; staff can suggest
+- [ ] Locked group-rule steps inside company workflows
+
+**Done when:** A company owner builds a quote workflow by dragging steps, tests it and switches it on.
+
+### Sprint 15: Build by chat and voice; custom forms
+
+- **Weeks:** 29–30
+- **Goal:** Owners describe changes in their own words.
+- **Team focus:** AI, Backend, Web, Mobile
+- **Depends on:** Sprint 14
+
+**Deliverables**
+
+- [ ] Chat and voice note (including WhatsApp voice notes) turned into draft workflows
+- [ ] Draft always opens in the builder for review
+- [ ] Custom forms and fields
+- [ ] Company wording (e.g. "matter" instead of "job")
+
+**Done when:** A 30-second voice note becomes a correct draft workflow that the owner checks and switches on.
+
+### Sprint 16: Routing and work between companies
+
+- **Weeks:** 31–32
+- **Goal:** Every request finds the right company and person.
+- **Team focus:** Backend, AI, Web
+- **Depends on:** Sprint 15
+
+**Deliverables**
+
+- [ ] Front-door routing: channel, known client, request type, split, not sure
+- [ ] Requests needing two companies become linked jobs
+- [ ] Triage queue with a time limit and escalation
+- [ ] Company assignment by skill, workload or turns
+- [ ] Work orders between companies; transfer with full history; shared client list
+
+**Done when:** "App and Wi-Fi" is split between Julocode and Ekasi automatically; Julocode sends Ekasi a work order.
+
+### Sprint 17: Setup from a description; the guide
+
+- **Weeks:** 33–34
+- **Goal:** A company sets itself up from a few sentences.
+- **Team focus:** AI, Web, Mobile, Design
+- **Depends on:** Sprint 16
+
+**Deliverables**
+
+- [ ] Company description suggests industry, modules, roles, workflows and dashboard
+- [ ] Draft routing rules for the group owner to approve
+- [ ] Built-in guide: explain, "show me", "do it for me" with approval
+- [ ] Guided tours for each role
+- [ ] Template studio v1 for HQ
+
+**Done when:** A new company goes from description to working in under a day, without help. Milestone M3.
+
+
+## Phase 4: Pilot (sprints 18–20)
+
+Go live with Gatsheni Holdings, Ekasi iT Solutions and Julocode, learn fast and prove the value.
+
+### Sprint 18: Pilot preparation
+
+- **Weeks:** 35–36
+- **Goal:** Get Muzi's companies ready to go live.
+- **Team focus:** Product, Backend, Web, QA
+- **Depends on:** Sprint 17
+
+**Deliverables**
+
+- [ ] IT services pack v1 from Ekasi's and Julocode's workflows
+- [ ] Gatsheni group rules and approval limits
+- [ ] Import contacts, clients and staff
+- [ ] Confirm baseline measures
+- [ ] "Suggest an idea" and "Report an issue" buttons v1
+
+**Done when:** All three companies set up, data imported, staff invited, baseline recorded.
+
+### Sprint 19: Pilot go-live
+
+- **Weeks:** 37–38
+- **Goal:** Live with real work.
+- **Team focus:** All
+- **Depends on:** Sprint 18
+
+**Deliverables**
+
+- [ ] Go live with Gatsheni Holdings, Ekasi iT Solutions and Julocode
+- [ ] Daily support channel on WhatsApp
+- [ ] Fast fixes from pilot feedback
+- [ ] Weekly check-ins with each company
+
+**Done when:** Real enquiries handled end to end in all three companies. Milestone M4.
+
+### Sprint 20: Pilot learnings
+
+- **Weeks:** 39–40
+- **Goal:** Improve from real use and measure results.
+- **Team focus:** All
+- **Depends on:** Sprint 19
+
+**Deliverables**
+
+- [ ] Fix and polish from pilot feedback
+- [ ] Performance improvements
+- [ ] Results against the baseline
+- [ ] Decide what changes before launch
+
+**Done when:** Pilot results report shared with Muzi; launch scope confirmed.
+
+
+## Phase 5: Business modules, wave 1 (sprints 21–26)
+
+Add the modules businesses need most: CRM, quotes and invoicing, purchasing, projects, service desk, timesheets and HR.
+
+### Sprint 21: CRM and sales
+
+- **Weeks:** 41–42
+- **Goal:** Track leads, clients and deals.
+- **Team focus:** Backend, Web, Mobile
+- **Depends on:** Sprint 20
+
+**Deliverables**
+
+- [ ] Leads, clients and contacts (shared across the group if chosen)
+- [ ] Sales pipeline and follow-up reminders
+- [ ] Linked to inbox, jobs and quotes
+
+**Done when:** An enquiry becomes a lead, moves through the pipeline and becomes a client.
+
+### Sprint 22: Quotes and invoicing
+
+- **Weeks:** 43–44
+- **Goal:** From quote to payment in one flow.
+- **Team focus:** Backend, Web
+- **Depends on:** Sprint 21
+
+**Deliverables**
+
+- [ ] Quotes with approval, sent and signed online
+- [ ] Invoices with 15% VAT; credit notes
+- [ ] Online payment links (e.g. Paystack, PayFast)
+- [ ] Payment reminders
+
+**Done when:** A quote is approved, accepted, invoiced and paid online.
+
+### Sprint 23: Purchasing and suppliers
+
+- **Weeks:** 45–46
+- **Goal:** Control spending.
+- **Team focus:** Backend, Web, Mobile
+- **Depends on:** Sprint 22
+
+**Deliverables**
+
+- [ ] Purchase requests and approvals
+- [ ] Purchase orders and goods received
+- [ ] Supplier records; suppliers join free as guests
+
+**Done when:** A technician requests parts, the supervisor approves, the order goes to the supplier.
+
+### Sprint 24: Projects, job costing and timesheets
+
+- **Weeks:** 47–48
+- **Goal:** Know where time and money go.
+- **Team focus:** Backend, Web, Mobile
+- **Depends on:** Sprint 23
+
+**Deliverables**
+
+- [ ] Projects with milestones and budgets
+- [ ] Actual cost against budget
+- [ ] Timesheets on web and phone, against jobs and clients
+- [ ] Billable hours to invoices
+
+**Done when:** A project shows live cost against budget from timesheets and purchases.
+
+### Sprint 25: Service desk and HR basics
+
+- **Weeks:** 49–50
+- **Goal:** Support targets and staff records.
+- **Team focus:** Backend, Web
+- **Depends on:** Sprint 24
+
+**Deliverables**
+
+- [ ] Support tickets with response and fix targets
+- [ ] Client portal for tickets
+- [ ] Staff records and onboarding checklists
+
+**Done when:** A client logs a ticket in the portal; it's fixed within target; a new hire's onboarding is tracked.
+
+### Sprint 26: HR and leave; module framework
+
+- **Weeks:** 51–52
+- **Goal:** Finish wave 1 and lock the plug-in model.
+- **Team focus:** Backend, Web, QA
+- **Depends on:** Sprint 25
+
+**Deliverables**
+
+- [ ] Leave requests, approvals and team calendars
+- [ ] Module plug-in framework finalised (description file, events, settings)
+- [ ] Regression testing and performance across modules
+
+**Done when:** Leave approved on a phone and shown in calendars; a new module installs without touching others.
+
+
+## Phase 6: Launch (sprints 27–31)
+
+Open to South African businesses: 5 industry packs, packages and billing, website, feedback portal and launch readiness.
+
+### Sprint 27: Industry packs: professional services and construction
+
+- **Weeks:** 53–54
+- **Goal:** Two more launch industries.
+- **Team focus:** Product, Backend, Web, Design
+- **Depends on:** Sprint 26
+
+**Deliverables**
+
+- [ ] Professional services pack: onboarding, matters, deadlines, time to invoice
+- [ ] Construction pack: variations, site logs, snags, safety inspections
+- [ ] Built and tested with founding businesses
+
+**Done when:** Founding businesses in both industries set up from the pack and confirm it fits.
+
+### Sprint 28: Industry packs: property and logistics
+
+- **Weeks:** 55–56
+- **Goal:** Complete the five launch packs.
+- **Team focus:** Product, Backend, Web, Mobile
+- **Depends on:** Sprint 27
+
+**Deliverables**
+
+- [ ] Property pack: tenant repairs by WhatsApp, leases, inspections
+- [ ] Transport and logistics pack: dispatch, proof of delivery, fleet reminders
+- [ ] IT services pack v2 from pilot lessons
+
+**Done when:** All five packs ready and approved by founding businesses.
+
+### Sprint 29: Packages, billing and WhatsApp credits
+
+- **Weeks:** 57–58
+- **Goal:** Customers can buy and pay.
+- **Team focus:** Backend, Web
+- **Depends on:** Sprint 28
+
+**Deliverables**
+
+- [ ] Packages and entitlements managed in HQ
+- [ ] Self sign-up and free trial
+- [ ] Subscriptions in rand, by card or debit order; VAT invoices
+- [ ] WhatsApp credit wallet, split between companies
+
+**Done when:** A new group signs up, trials, subscribes and buys WhatsApp credits without help.
+
+### Sprint 30: Website, onboarding and feedback portal
+
+- **Weeks:** 59–60
+- **Goal:** Customers find us, try us and help shape us.
+- **Team focus:** Web, Design, AI
+- **Depends on:** Sprint 29
+
+**Deliverables**
+
+- [ ] Marketing website with the "build my hub" demo
+- [ ] WhatsApp sales and support channel
+- [ ] Idea board with voting and status updates
+- [ ] Rewards v1: credits for accepted ideas and confirmed bugs
+
+**Done when:** A visitor describes their business on the website and lands in a working hub.
+
+### Sprint 31: Launch readiness
+
+- **Weeks:** 61–62
+- **Goal:** Safe, fast and ready for the public.
+- **Team focus:** All
+- **Depends on:** Sprint 30
+
+**Deliverables**
+
+- [ ] Independent penetration test and fixes
+- [ ] Load test to launch targets; disaster recovery drill
+- [ ] Quarantine tool for any group
+- [ ] POPIA review; help centre; support processes
+
+**Done when:** All launch checks passed; public launch. Milestone M5.
+
+
+## Phase 7: Finance suite (sprints 32–39)
+
+Build accounting and payroll into the platform, with optional sync to Sage, Xero, QuickBooks and SimplePay.
+
+### Sprint 32: Accounting foundations
+
+- **Weeks:** 63–64
+- **Goal:** The books, inside the platform.
+- **Team focus:** Backend, Web
+- **Depends on:** Sprint 31
+
+**Deliverables**
+
+- [ ] Chart of accounts per industry
+- [ ] Journals, general ledger, financial periods
+- [ ] Books per company, ready for the group
+
+**Done when:** Invoices and purchases post to the ledger automatically.
+
+### Sprint 33: Banking and reconciliation
+
+- **Weeks:** 65–66
+- **Goal:** Match money in and out.
+- **Team focus:** Backend, Web
+- **Depends on:** Sprint 32
+
+**Deliverables**
+
+- [ ] Bank feeds and statement import
+- [ ] Reconciliation rules and matching
+- [ ] Payments matched to invoices and bills
+
+**Done when:** A month of bank transactions reconciled with most matched automatically.
+
+### Sprint 34: Debtors, creditors and VAT
+
+- **Weeks:** 67–68
+- **Goal:** Who owes what, and VAT done right.
+- **Team focus:** Backend, Web
+- **Depends on:** Sprint 33
+
+**Deliverables**
+
+- [ ] Customer and supplier accounts, ageing
+- [ ] VAT reports for VAT returns
+- [ ] Statements and reminders
+
+**Done when:** Ageing reports and the VAT report agree with the accountant's check.
+
+### Sprint 35: Financial statements and consolidation
+
+- **Weeks:** 69–70
+- **Goal:** See the numbers for each company and the group.
+- **Team focus:** Backend, Web
+- **Depends on:** Sprint 34
+
+**Deliverables**
+
+- [ ] Profit and loss, balance sheet, cash flow
+- [ ] Budgets against actuals
+- [ ] Group consolidation with transactions between companies removed
+
+**Done when:** Muzi sees consolidated statements for the group and each company.
+
+### Sprint 36: Accounting sync
+
+- **Weeks:** 71–72
+- **Goal:** Keep your accounting tool if you prefer.
+- **Team focus:** Backend, AI
+- **Depends on:** Sprint 35
+
+**Deliverables**
+
+- [ ] Two-way sync with Sage, Xero and QuickBooks
+- [ ] Import tools for moving over
+- [ ] Side-by-side mode during migration
+
+**Done when:** A company on Xero syncs invoices and payments both ways without double capturing.
+
+### Sprint 37: Payroll foundations
+
+- **Weeks:** 73–74
+- **Goal:** Pay people correctly.
+- **Team focus:** Backend, Web, Mobile
+- **Depends on:** Sprint 36
+
+**Deliverables**
+
+- [ ] Employees, pay structures, deductions and overtime
+- [ ] PAYE, UIF and SDL with current tax tables
+- [ ] Payslips on web and phone
+- [ ] Checked by a payroll specialist
+
+**Done when:** A test payroll matches the payroll specialist's calculations.
+
+### Sprint 38: Payroll submissions and links
+
+- **Weeks:** 75–76
+- **Goal:** Payroll connected to the rest of the business.
+- **Team focus:** Backend, Web
+- **Depends on:** Sprint 37
+
+**Deliverables**
+
+- [ ] Monthly and annual SARS submission files
+- [ ] Leave and timesheets feed payroll
+- [ ] Payroll approvals
+- [ ] Sync with Sage Payroll and SimplePay
+
+**Done when:** A month's payroll runs from timesheets and leave, approved, with submission files ready.
+
+### Sprint 39: Finance hardening
+
+- **Weeks:** 77–78
+- **Goal:** Ready for real money.
+- **Team focus:** All
+- **Depends on:** Sprint 38
+
+**Deliverables**
+
+- [ ] Accountant and payroll specialist sign-off
+- [ ] Finance audit trail review
+- [ ] Finance dashboards
+- [ ] Performance testing
+
+**Done when:** Finance suite signed off by specialists and released. Milestone M6.
+
+
+## Phase 8: Grow (sprints 40–47)
+
+Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners, rewards and scale tooling.
+
+### Sprint 40: Stock and inventory
+
+- **Weeks:** 79–80
+- **Goal:** Know what you have and where.
+- **Team focus:** Backend, Web, Mobile
+- **Depends on:** Sprint 39
+
+**Deliverables**
+
+- [ ] Items, locations and stock movements
+- [ ] Reorder alerts
+- [ ] Linked to purchasing and jobs
+
+**Done when:** Using parts on a job reduces stock and triggers a reorder at the right level.
+
+### Sprint 41: Assets, maintenance and fleet
+
+- **Weeks:** 81–82
+- **Goal:** Look after equipment and vehicles.
+- **Team focus:** Backend, Web, Mobile
+- **Depends on:** Sprint 40
+
+**Deliverables**
+
+- [ ] Equipment register and planned maintenance
+- [ ] Vehicles, licence and service reminders, trips
+
+**Done when:** A vehicle's service is due and the job is created automatically.
+
+### Sprint 42: Field service and scheduling
+
+- **Weeks:** 83–84
+- **Goal:** Run teams in the field.
+- **Team focus:** Mobile, Backend, Web
+- **Depends on:** Sprint 41
+
+**Deliverables**
+
+- [ ] Dispatch board and routes
+- [ ] Mobile forms, photos and signatures
+- [ ] Full offline working with sync
+
+**Done when:** A technician completes a job with no signal; it syncs when back online.
+
+### Sprint 43: Bookings, contracts and expenses
+
+- **Weeks:** 85–86
+- **Goal:** Three everyday modules.
+- **Team focus:** Backend, Web, Mobile
+- **Depends on:** Sprint 42
+
+**Deliverables**
+
+- [ ] Online bookings with reminders
+- [ ] Contracts and renewal alerts
+- [ ] Expense claims with receipts and approvals
+
+**Done when:** A client books online; a contract renewal alert fires; an expense is claimed and approved.
+
+### Sprint 44: Compliance module; starter templates batch 1
+
+- **Weeks:** 87–88
+- **Goal:** Compliance plus five industries.
+- **Team focus:** Product, Backend, Web
+- **Depends on:** Sprint 43
+
+**Deliverables**
+
+- [ ] Checklists, inspections, POPIA records
+- [ ] Starter templates: retail, hospitality, healthcare practices, education, manufacturing
+
+**Done when:** Five new industries can set up from a starter template.
+
+### Sprint 45: Starter templates batch 2; more integrations
+
+- **Weeks:** 89–90
+- **Goal:** Five more industries and open connections.
+- **Team focus:** Product, Backend, AI
+- **Depends on:** Sprint 44
+
+**Deliverables**
+
+- [ ] Starter templates: wholesale, security, facilities, agriculture, solar
+- [ ] OneDrive and Google Drive; single sign-on
+- [ ] Public API and webhooks with documentation
+
+**Done when:** All 15 industries available; a partner connects through the public API.
+
+### Sprint 46: Partner programme and rewards v2
+
+- **Weeks:** 91–92
+- **Goal:** Grow through partners and the community.
+- **Team focus:** Backend, Web
+- **Depends on:** Sprint 45
+
+**Deliverables**
+
+- [ ] Partner portal for IT resellers, starting with Ekasi
+- [ ] Referral tracking
+- [ ] Rewards v2: badges and credit by name in the changelog
+- [ ] Security bug bounty
+
+**Done when:** A partner onboards a customer and is credited; contributors see their rewards.
+
+### Sprint 47: v1.0 hardening and scale
+
+- **Weeks:** 93–94
+- **Goal:** Ready for 100,000 groups.
+- **Team focus:** DevOps, Backend, QA
+- **Depends on:** Sprint 46
+
+**Deliverables**
+
+- [ ] Enterprise cell set-up in one step
+- [ ] Move a group between cells
+- [ ] Multi-cell scale test against the 100,000-group design
+- [ ] ISO 27001 readiness review
+
+**Done when:** Scale test passed; enterprise cell created on demand; v1.0 released. Milestone M7.
+
+## Phase 9: Africa (about 4 sprints per country)
+
+1. **Country set-up:** currency, tax rules, holidays, formats, in-country cell.
+2. **Payments and messaging:** local payment providers, WhatsApp/SMS, local pricing.
+3. **Finance and payroll rules:** local reports and payroll, or sync with a trusted local tool.
+4. **Language, templates and launch:** translations, template tweaks, partner onboarding, launch.
