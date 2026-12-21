@@ -65,6 +65,19 @@ Migrations don't write this SQL by hand: they call `Rls::enable('jobs', companyS
 
 Consequence: a connection pooler in front of PostgreSQL (for example DigitalOcean's PgBouncer pools) must run in **session** mode. Transaction mode would hand one request's settings to another request.
 
+### Tables that are not tenant-owned
+
+A few cell tables exist before any tenant is known, or belong to a person rather than a group. They are not under row-level security. Only their owning module may use them, and architecture tests enforce this (`tests/Arch`).
+
+| Table | Owner | Why it isn't tenant-owned |
+|---|---|---|
+| `users` | Identity | One person can belong to several groups in a cell. Lists of people always go through `memberships` (tenant-owned) |
+| `personal_access_tokens`, `refresh_tokens`, `known_devices`, `sign_in_handoffs`, `passkeys`, `password_reset_tokens`, `sign_up_requests` | Identity | Belong to a person, or exist before the group does |
+| `domains` | Organisation | Routing: read to find the tenant |
+| `features` | Platform | Feature flags, scoped by group id in the flag store |
+
+Sessions and mobile tokens are bound to the group they were created for. A session cookie only works on the web address it came from, and a mobile token carries a `group:<id>` ability that the `member` middleware checks.
+
 ## Isolating a group quickly
 
 | Action | Effect | Who |

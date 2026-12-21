@@ -37,7 +37,12 @@ function PasswordConfirm({
 
   if (!open) {
     return (
-      <Button type="button" variant={danger ? 'danger' : 'secondary'} onClick={() => setOpen(true)}>
+      <Button
+        type="button"
+        variant={danger ? 'danger' : 'secondary'}
+        className="self-start"
+        onClick={() => setOpen(true)}
+      >
         {label}
       </Button>
     );

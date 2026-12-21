@@ -49,7 +49,8 @@ export function PeoplePage() {
 
   async function onInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const data = new FormData(formElement);
     const contact = field(data, by);
     const result = await form.run(async () =>
       unwrap(
@@ -65,7 +66,7 @@ export function PeoplePage() {
     if (!result) return;
     const r = result as unknown as { link: string; whatsapp_url: string | null };
     setShared({ link: r.link, whatsapp: r.whatsapp_url, email: by === 'email' ? contact : null });
-    event.currentTarget?.reset();
+    formElement.reset();
     await queryClient.invalidateQueries({ queryKey: ['invitations'] });
   }
 

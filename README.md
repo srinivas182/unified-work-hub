@@ -6,7 +6,7 @@ Unified Work Hub is a multi-tenant SaaS platform that brings WhatsApp, email, ch
 
 ## Status
 
-**Phase 0 — Sprint 2 (Repository, pipelines and design system).** Monorepo, Laravel API foundation (modules, tenancy with row-level security, health endpoint, OpenAPI), shared packages, web and mobile apps, CI and infrastructure code are in place. Next: Sprint 3, identity and sign-in.
+**Phase 0 — Sprint 3 (Identity and sign-in).** People can sign up, invite colleagues by email or cell number, and sign in on web and mobile with two-step security. The control plane directory and the Cloudflare edge Worker are in code. See [Sprint 3](docs/delivery/sprint-03.md).
 
 | | |
 |---|---|
@@ -39,6 +39,8 @@ pnpm --filter @uwh/mobile start   # Expo dev server
 cd apps/api && composer setup && composer dev   # API on http://localhost:8000 (PHP 8.3+)
 ```
 
+Open http://app.uwh.localhost:5173 to sign up. Each workspace then lives at `http://<slug>.uwh.localhost:5173`, and emails land in Mailpit (http://localhost:8025).
+
 API details: [apps/api/README.md](apps/api/README.md).
 
 ## Repository structure
@@ -48,6 +50,7 @@ apps/
   api/        Laravel API (API-only, modular monolith)
   web/        React + TypeScript web app
   mobile/     React Native (Expo) app
+  edge/       Cloudflare Worker: routes web addresses to cells
   site/       Marketing website
 packages/     Shared: api-client, types, validation, design-tokens, i18n, workflow-core
 infra/        Terraform and Kubernetes (cells and control plane)
