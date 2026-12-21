@@ -1,0 +1,22 @@
+import { Navigate, type RouteObject } from 'react-router';
+import { CustomerPage, CustomersPage } from './CustomersPages';
+import { HqShell, HqSignInPage, HqTwoFactorPage } from './HqApp';
+import { PackagesPage } from './PackagesPage';
+import { HqAuditPage, RegistryPage } from './RegistryPages';
+
+export const hqRoutes: RouteObject[] = [
+  { path: '/sign-in', element: <HqSignInPage /> },
+  { path: '/two-factor', element: <HqTwoFactorPage /> },
+  {
+    path: '/',
+    element: <HqShell />,
+    children: [
+      { index: true, element: <Navigate to="/customers" replace /> },
+      { path: 'customers', element: <CustomersPage /> },
+      { path: 'customers/:groupId', element: <CustomerPage /> },
+      { path: 'packages', element: <PackagesPage /> },
+      { path: 'registry', element: <RegistryPage /> },
+      { path: 'audit', element: <HqAuditPage /> },
+    ],
+  },
+];

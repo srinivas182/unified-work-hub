@@ -1,0 +1,38 @@
+# One scheduler. Tasks also use onOneServer(), so a brief overlap during a
+# rollout can't run anything twice.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uwh-scheduler
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: uwh-scheduler }
+  template:
+    metadata:
+      labels: { app: uwh-scheduler }
+    spec:
+      securityContext:
+        {
+          runAsNonRoot: true,
+          runAsUser: 10001,
+          fsGroup: 10001,
+          seccompProfile: { type: RuntimeDefault },
+        }
+      containers:
+        - name: scheduler
+          image: uwh-app
+          command: [php, artisan, schedule:work]
+          envFrom:
+            - configMapRef: { name: uwh-config }
+            - secretRef: { name: uwh-secrets }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 256Mi }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          volumeMounts:
+            - { name: framework, mountPath: /app/storage/framework }
+      volumes:
+        - name: framework
+          emptyDir: {}

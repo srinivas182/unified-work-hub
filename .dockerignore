@@ -1,0 +1,21 @@
+# Keep the build context small and free of secrets.
+**/node_modules
+**/.turbo
+**/dist
+.git
+.github
+docs
+infra/terraform
+apps/mobile/*
+!apps/mobile/package.json
+apps/api/vendor
+apps/api/.env*
+apps/api/storage/logs/*
+apps/api/storage/framework/cache/*
+apps/api/storage/framework/sessions/*
+apps/api/storage/framework/views/*
+apps/api/storage/app/public/*
+apps/api/tests
+**/*.log
+**/.env
+**/.env.*

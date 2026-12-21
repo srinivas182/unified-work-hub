@@ -114,6 +114,8 @@
     "organisation.logo.removed": "Removed the logo",
     "organisation.domain.added": "Added a web address",
     "organisation.domain.activated": "A web address went live",
-    "organisation.domain.removed": "Removed a web address"
+    "organisation.domain.removed": "Removed a web address",
+    "organisation.group.suspended": "HQ paused the workspace",
+    "organisation.group.resumed": "HQ restored the workspace"
   }
 }

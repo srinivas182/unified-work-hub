@@ -1,0 +1,24 @@
+# Runs pending migrations as the schema owner before new pods take traffic.
+# The deploy pipeline replaces this Job for each release (Jobs are immutable).
+# Migrations are backward compatible (expand, migrate, contract), so old pods
+# keep working while this runs.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: uwh-migrate
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: migrate
+          image: uwh-app
+          command: [php, artisan, migrate, --force, --database=pgsql_owner]
+          envFrom:
+            - configMapRef: { name: uwh-config }
+            - secretRef: { name: uwh-secrets }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }

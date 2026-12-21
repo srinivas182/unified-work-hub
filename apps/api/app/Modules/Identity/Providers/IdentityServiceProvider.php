@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Providers;
 
+use App\Modules\Identity\Console\CreateLoadTestWorkspace;
 use App\Modules\Identity\Contracts\Access;
 use App\Modules\Identity\Contracts\AccessGrants;
 use App\Modules\Identity\Http\Middleware\EnsureMember;
 use App\Modules\Identity\Http\Middleware\EnsureSharedHost;
+use App\Modules\Identity\Jobs\ReportUsage;
+use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Roles\PermissionResolver;
 use App\Modules\Identity\Roles\RoleCatalogue;
@@ -41,6 +44,15 @@ final class IdentityServiceProvider extends ServiceProvider
         $router->aliasMiddleware('shared.host', EnsureSharedHost::class);
 
         $this->defineGates();
+
+        // Seat counts follow membership changes (debounced by ReportUsage being unique).
+        $report = static fn (Membership $m) => ReportUsage::dispatch($m->group_id)->afterCommit();
+        Membership::saved($report);
+        Membership::deleted($report);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([CreateLoadTestWorkspace::class]);
+        }
 
         RateLimiter::for('sign-up', fn (Request $r): Limit => Limit::perHour(5)->by('sign-up:'.$r->ip()));
         RateLimiter::for('sign-up-confirm', fn (Request $r): Limit => Limit::perMinutes(10, 10)->by('confirm:'.$r->ip()));

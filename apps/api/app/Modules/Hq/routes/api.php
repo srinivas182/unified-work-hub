@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Hq\Http\Controllers\CustomerController;
+use App\Modules\Hq\Http\Controllers\HqAuthController;
+use App\Modules\Hq\Http\Controllers\PackageController;
+use App\Modules\Hq\Http\Controllers\RegistryController;
+use Illuminate\Support\Facades\Route;
+
+// HQ console on the control plane (ADR-0021).
+Route::prefix('hq')->name('hq.')->group(function (): void {
+    Route::post('sign-in', [HqAuthController::class, 'store'])->middleware('throttle:hq-sign-in')->name('sign-in');
+
+    Route::middleware('hq')->group(function (): void {
+        Route::get('me', [HqAuthController::class, 'me'])->name('me');
+        Route::post('sign-out', [HqAuthController::class, 'destroy'])->name('sign-out');
+        Route::post('two-factor', [HqAuthController::class, 'beginTwoFactor'])->name('two-factor.begin');
+        Route::post('two-factor/confirm', [HqAuthController::class, 'confirmTwoFactor'])->name('two-factor.confirm');
+
+        Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
+        Route::get('customers/{group}', [CustomerController::class, 'show'])->whereUuid('group')->name('customers.show');
+        Route::post('customers/{group}/pause', [CustomerController::class, 'pause'])->whereUuid('group')->name('customers.pause');
+        Route::post('customers/{group}/resume', [CustomerController::class, 'resume'])->whereUuid('group')->name('customers.resume');
+        Route::put('customers/{group}/subscription', [CustomerController::class, 'subscription'])->whereUuid('group')->name('customers.subscription');
+        Route::put('customers/{group}/features/{feature}', [CustomerController::class, 'feature'])->whereUuid('group')->name('customers.feature');
+
+        Route::get('packages', [PackageController::class, 'index'])->name('packages.index');
+        Route::post('packages', [PackageController::class, 'store'])->name('packages.store');
+        Route::put('packages/{package}', [PackageController::class, 'update'])->whereUuid('package')->name('packages.update');
+        Route::post('packages/{package}/publish', [PackageController::class, 'publish'])->whereUuid('package')->name('packages.publish');
+        Route::post('packages/{package}/new-version', [PackageController::class, 'newVersion'])->whereUuid('package')->name('packages.new-version');
+        Route::post('packages/{package}/retire', [PackageController::class, 'retire'])->whereUuid('package')->name('packages.retire');
+
+        Route::get('modules', [RegistryController::class, 'modules'])->name('modules.index');
+        Route::get('templates', [RegistryController::class, 'templates'])->name('templates.index');
+        Route::put('templates', [RegistryController::class, 'saveTemplate'])->name('templates.save');
+        Route::get('audit-events', [RegistryController::class, 'audit'])->name('audit-events.index');
+    });
+});

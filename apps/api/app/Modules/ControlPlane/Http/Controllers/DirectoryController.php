@@ -22,11 +22,26 @@ final readonly class DirectoryController
             'hosts' => ['required', 'array', 'min:1', 'max:50'],
             'hosts.*.host' => ['required', 'string', 'max:253'],
             'hosts.*.is_primary' => ['required', 'boolean'],
+            'name' => ['sometimes', 'string', 'max:120'],
+            'companies' => ['sometimes', 'integer', 'min:0', 'max:10000'],
         ]);
 
         /** @var list<array{host: string, is_primary: bool}> $hosts */
         $hosts = $data['hosts'];
-        $this->directory->syncGroup((string) $request->attributes->get('uwh.key_id'), $group, $data['slug'], $data['status'], $hosts);
+        $this->directory->syncGroup((string) $request->attributes->get('uwh.key_id'), $group, $data['slug'], $data['status'], $hosts,
+            isset($data['name']) ? (string) $data['name'] : null, isset($data['companies']) ? (int) $data['companies'] : null);
+
+        return response()->json(['status' => 'synced']);
+    }
+
+    /** A cell reports seat counts (people with a paid role, and free guests). */
+    public function syncUsage(Request $request, string $group): JsonResponse
+    {
+        $data = $request->validate([
+            'paid_seats' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'guests' => ['required', 'integer', 'min:0', 'max:1000000'],
+        ]);
+        $this->directory->syncUsage((string) $request->attributes->get('uwh.key_id'), $group, (int) $data['paid_seats'], (int) $data['guests']);
 
         return response()->json(['status' => 'synced']);
     }

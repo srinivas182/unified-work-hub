@@ -1,0 +1,12 @@
+{
+  "key": "hq",
+  "name": "HQ console",
+  "description": "Our own staff console: customers, packages, feature switches and the module and template registry (ADR-0021). Runs on the control plane; holds no customer business data.",
+  "version": "0.1.0",
+  "core": true,
+  "roles": ["control-plane"],
+  "providers": ["App\\Modules\\Hq\\Providers\\HqServiceProvider"],
+  "permissions": [],
+  "publishes": [],
+  "consumes": []
+}

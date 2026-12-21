@@ -25,3 +25,15 @@ output "files_bucket" {
 output "files_endpoint" {
   value = digitalocean_spaces_bucket.files.bucket_domain_name
 }
+
+output "brand_bucket" {
+  value = digitalocean_spaces_bucket.brand.name
+}
+
+output "brand_cdn_endpoint" {
+  value = digitalocean_cdn.brand.endpoint
+}
+
+output "backups_bucket" {
+  value = digitalocean_spaces_bucket.backups.name
+}

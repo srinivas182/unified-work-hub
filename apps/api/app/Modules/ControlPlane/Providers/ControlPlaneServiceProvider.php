@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\ControlPlane\Providers;
 
 use App\Modules\ControlPlane\Console\RegisterCellCommand;
+use App\Modules\ControlPlane\Contracts\Customers;
 use App\Modules\ControlPlane\Contracts\CustomHostnameProvider;
 use App\Modules\ControlPlane\Contracts\EdgeRoutePublisher;
 use App\Modules\ControlPlane\Services\CellSigningKeys;
 use App\Modules\ControlPlane\Services\CloudflareCustomHostnames;
 use App\Modules\ControlPlane\Services\CloudflareKvPublisher;
+use App\Modules\ControlPlane\Services\CustomerDirectory;
 use App\Modules\ControlPlane\Services\LocalCustomHostnames;
 use App\Modules\ControlPlane\Services\LogEdgeRoutePublisher;
 use App\Support\Security\SigningKeys;
@@ -24,6 +26,7 @@ final class ControlPlaneServiceProvider extends ServiceProvider
     {
         // On the control plane, internal requests are signed by cells.
         $this->app->singleton(SigningKeys::class, CellSigningKeys::class);
+        $this->app->bind(Customers::class, CustomerDirectory::class);
 
         $this->app->singleton(EdgeRoutePublisher::class, function (): EdgeRoutePublisher {
             $cf = config('uwh.edge.cloudflare');

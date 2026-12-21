@@ -18,11 +18,21 @@ final class FeatureFlags
 
     public const ALL = [self::PASSKEYS];
 
+    /** Plain-language descriptions, shown in the HQ console (ADR-0021). */
+    public const DESCRIPTIONS = [
+        self::PASSKEYS => 'Sign in with a passkey (fingerprint, face or device PIN).',
+    ];
+
     public static function define(): void
     {
         foreach (self::ALL as $flag) {
             Feature::define($flag, static fn (): bool => false);
         }
+    }
+
+    public static function describe(string $flag): string
+    {
+        return self::DESCRIPTIONS[$flag] ?? $flag;
     }
 
     public static function activeForGroup(string $flag, string $groupId): bool
@@ -33,6 +43,32 @@ final class FeatureFlags
     public static function activateForGroup(string $flag, string $groupId): void
     {
         Feature::for(self::scope($groupId))->activate($flag);
+    }
+
+    public static function deactivateForGroup(string $flag, string $groupId): void
+    {
+        Feature::for(self::scope($groupId))->deactivate($flag);
+    }
+
+    /** Back to the default (off) by removing the group's stored value. */
+    public static function resetForGroup(string $flag, string $groupId): void
+    {
+        Feature::for(self::scope($groupId))->forget($flag);
+    }
+
+    /**
+     * Every flag's value for a group.
+     *
+     * @return array<string, bool>
+     */
+    public static function forGroup(string $groupId): array
+    {
+        $values = [];
+        foreach (self::ALL as $flag) {
+            $values[$flag] = self::activeForGroup($flag, $groupId);
+        }
+
+        return $values;
     }
 
     private static function scope(string $groupId): string

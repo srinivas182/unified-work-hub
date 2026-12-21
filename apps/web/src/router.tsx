@@ -2,6 +2,8 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { AppShell } from './app/AppShell';
 import { RequireAuth } from './app/RequireAuth';
 import { isSharedHost } from './lib/api';
+import { isHqHost } from './hq/client';
+import { hqRoutes } from './hq/routes';
 import { DesignSystemPage, MyWorkPage, PlaceholderPage } from './pages';
 import {
   AcceptInvitationPage,
@@ -63,6 +65,7 @@ export const workspaceRoutes: RouteObject[] = [
   },
 ];
 
-export const routes = isSharedHost() ? sharedRoutes : workspaceRoutes;
+// hq.<platform domain> is the HQ console on the control plane (ADR-0021).
+export const routes = isHqHost() ? hqRoutes : isSharedHost() ? sharedRoutes : workspaceRoutes;
 
 export const router = createBrowserRouter(routes);

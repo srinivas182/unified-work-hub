@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Organisation\Services;
 
 use App\Modules\Organisation\Models\Domain;
+use App\Modules\Organisation\Models\Group;
 use App\Support\Tenancy\HostTarget;
+use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\TenantContextManager;
 use App\Support\Tenancy\TenantResolver;
 use Illuminate\Contracts\Cache\Repository as Cache;
 
@@ -17,20 +20,25 @@ final readonly class DomainTenantResolver implements TenantResolver
 {
     private const TTL_SECONDS = 60;
 
-    public function __construct(private Cache $cache) {}
+    public function __construct(private Cache $cache, private TenantContextManager $tenancy) {}
 
     public function resolve(string $host): ?HostTarget
     {
         $host = strtolower($host);
 
-        /** @var array{g: string, c: string|null}|null $hit */
-        $hit = $this->cache->remember(self::key($host), self::TTL_SECONDS, static function () use ($host): ?array {
+        /** @var array{g: string, c: string|null, s?: bool}|null $hit */
+        $hit = $this->cache->remember(self::key($host), self::TTL_SECONDS, function () use ($host): ?array {
             $domain = Domain::query()->where('host', $host)->where('status', Domain::STATUS_ACTIVE)->first();
+            if ($domain === null) {
+                return null;
+            }
+            // groups has row-level security: read it as that group.
+            $status = $this->tenancy->run(new TenantContext($domain->group_id), static fn (): mixed => Group::query()->value('status'));
 
-            return $domain === null ? null : ['g' => $domain->group_id, 'c' => $domain->company_id];
+            return ['g' => $domain->group_id, 'c' => $domain->company_id, 's' => $status === Group::STATUS_SUSPENDED];
         });
 
-        return $hit === null ? null : new HostTarget($hit['g'], $hit['c']);
+        return $hit === null ? null : new HostTarget($hit['g'], $hit['c'], $hit['s'] ?? false);
     }
 
     public function forget(string $host): void

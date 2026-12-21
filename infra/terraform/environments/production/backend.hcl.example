@@ -1,0 +1,10 @@
+# Copy to backend.hcl (git-ignored) and fill in. Spaces is S3-compatible.
+bucket                      = "uwh-terraform-state"
+key                         = "production/terraform.tfstate"
+region                      = "us-east-1" # required by the S3 backend; ignored by Spaces
+endpoints                   = { s3 = "https://fra1.digitaloceanspaces.com" }
+skip_credentials_validation = true
+skip_requesting_account_id  = true
+skip_metadata_api_check     = true
+skip_region_validation      = true
+use_path_style              = true

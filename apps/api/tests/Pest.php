@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Identity\Database\Factories\UserFactory;
 use App\Modules\Identity\Models\User;
+use App\Support\Security\RequestSignature;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use PragmaRX\Google2FA\Google2FA;
@@ -57,4 +58,15 @@ function actAs(Workspace $ws, User $user): TestResponse
     app('auth')->forgetGuards();
 
     return signInWeb($ws, (string) $user->email)->assertOk();
+}
+
+/** A signed call from the control plane to this cell (ADR-0015). */
+function fromControlPlane(string $method, string $path, array $body = [], ?string $key = null): TestResponse
+{
+    $json = json_encode($body, JSON_THROW_ON_ERROR);
+    $headers = RequestSignature::headers('control-plane', $key ?? (string) config('uwh.control_plane.key'), $method, $path, $json);
+
+    return test()->call($method, $path, [], [], [], collect($headers)
+        ->mapWithKeys(fn (string $v, string $k): array => ['HTTP_'.strtoupper(str_replace('-', '_', $k)) => $v])
+        ->merge(['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'])->all(), $json);
 }

@@ -1,0 +1,60 @@
+# Production: control plane and cell za-1
+
+How production is built, deployed and watched ([ADR-0021](../adr/0021-hq-console-packages-and-production-cell.md)). Region is interim (`fra1`, ADR-0010). **No real personal information until the POPIA safeguards are in place (pilot, Sprint 48).**
+
+## 1. Create the infrastructure (HQ approval required)
+
+```bash
+export DIGITALOCEAN_TOKEN=…          # from the password manager; never commit
+export AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=…   # Spaces key for Terraform state
+cd infra/terraform/environments/production
+cp backend.hcl.example backend.hcl
+terraform init -backend-config=backend.hcl
+terraform plan -var 'alert_emails=["ops@…"]'   # review with a second person
+terraform apply
+```
+
+## 2. Secrets (Kubernetes, created out of band)
+
+`uwh-secrets` in each namespace:
+
+| Key | What |
+|---|---|
+| `APP_KEY` | `php artisan key:generate --show` |
+| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` (`uwh_app`), `DB_PASSWORD` | App role, no RLS bypass |
+| `DB_OWNER_USERNAME` (`uwh_owner`), `DB_OWNER_PASSWORD` | Migrations only |
+| `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT` | Valkey |
+| `AWS_*`, `AWS_BUCKET`, `AWS_ENDPOINT` | Private files |
+| `UWH_BRAND_S3_*`, `UWH_BRAND_URL` | Public logos and CDN address |
+| `UWH_CONTROL_PLANE_URL`, `UWH_CONTROL_PLANE_KEY` | Cell ↔ control plane signing (cell) |
+| `UWH_EDGE_KEY` | Edge header signing (cell) |
+| `UWH_FINDER_KEY`, `CLOUDFLARE_*` | Control plane only |
+
+`uwh-backup` holds `BACKUP_DATABASE_URL` (a read-only role), `BACKUP_BUCKET`, `BACKUP_S3_ENDPOINT`, AWS keys for the backups bucket and `BACKUP_AGE_RECIPIENT` (public key only).
+
+Register the cell with the control plane: `php artisan uwh:cell:register za-1 --region=fra1 --origin=https://…` on the control plane (prints the shared key once).
+
+## 3. Deploy a release
+
+1. CI builds `infra/docker/app` and pushes `registry.digitalocean.com/unified-work-hub/app:<git sha>`.
+2. Set the image in the overlay (`kustomize edit set image uwh-app=…:<sha>`).
+3. Delete the previous `uwh-migrate` Job, then apply. Migrations run first; they are backward compatible (expand → migrate → contract), so old pods keep working.
+4. `kubectl apply -k infra/kubernetes/overlays/production-cell-za-1` (and `production-control-plane`). Rolling update with no unavailable pods.
+5. Watch `/api/v1/health` and `/api/v1/health/background`; roll back with the previous image tag.
+
+## 4. Monitoring
+
+| Signal | Where | Alert |
+|---|---|---|
+| API and dependencies | Uptime check on `/api/v1/health` | Down 2 min; slower than 1.5 s for 5 min |
+| Scheduler and queue | Uptime check on `/api/v1/health/background` | Down 5 min |
+| Node CPU / memory / disk | DigitalOcean monitoring | > 85% / 90% / 85% |
+| Logs | stderr → cluster logging | (Sprint 17: central logs and traces) |
+
+## 5. Targets (pilot)
+
+99.9% monthly availability · p95 < 500 ms for reads · < 1% errors · recovery point ≤ 5 min · recovery time ≤ 4 h per cell.
+
+## 6. First HQ owner
+
+On the control plane: `php artisan hq:create-staff owner@… "Name" --role=owner` (asks for a password of 16+ characters). They set up two-step sign-in on first sign-in at `https://hq.<platform domain>`.

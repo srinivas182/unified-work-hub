@@ -1,0 +1,49 @@
+# Queue workers. Restarted hourly (--max-time) so memory never creeps.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uwh-worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: uwh-worker }
+  template:
+    metadata:
+      labels: { app: uwh-worker }
+    spec:
+      terminationGracePeriodSeconds: 90
+      securityContext:
+        {
+          runAsNonRoot: true,
+          runAsUser: 10001,
+          fsGroup: 10001,
+          seccompProfile: { type: RuntimeDefault },
+        }
+      containers:
+        - name: worker
+          image: uwh-app
+          command: [php, artisan, queue:work, --tries=3, --max-time=3600, --sleep=1]
+          envFrom:
+            - configMapRef: { name: uwh-config }
+            - secretRef: { name: uwh-secrets }
+          resources:
+            requests: { cpu: 200m, memory: 256Mi }
+            limits: { memory: 512Mi }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          volumeMounts:
+            - { name: framework, mountPath: /app/storage/framework }
+      volumes:
+        - name: framework
+          emptyDir: {}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: uwh-worker
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: uwh-worker }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 75 } }

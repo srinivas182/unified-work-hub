@@ -116,3 +116,41 @@ jobs:
         run: |
           terraform init -backend=false
           terraform validate
+      - name: Validate production environment
+        working-directory: infra/terraform/environments/production
+        run: |
+          terraform init -backend=false
+          terraform validate
+      - name: Kubernetes manifests build
+        run: |
+          for overlay in infra/kubernetes/overlays/*/; do
+            echo "== ${overlay}"
+            kubectl kustomize "${overlay}" > /dev/null
+          done
+
+  image:
+    name: Container image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the app image (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/app/Dockerfile
+          push: false
+          load: true
+          tags: uwh-app:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test the image
+        run: |
+          docker run --rm uwh-app:ci php artisan --version
+          docker run --rm uwh-app:ci sh -c 'test -f /app/spa/index.html && id -u | grep -qx 10001'
+      - name: Build the backup image (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: infra/docker/db-backup
+          push: false

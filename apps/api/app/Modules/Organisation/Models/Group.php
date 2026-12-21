@@ -25,6 +25,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 final class Group extends Model
 {
+    public const STATUS_TRIAL = 'trial';
+
+    public const STATUS_ACTIVE = 'active';
+
+    /** Paused by HQ (ADR-0021): only public branding answers. */
+    public const STATUS_SUSPENDED = 'suspended';
+
     use HasUuids;
 
     protected $fillable = ['id', 'name', 'slug', 'status', 'cell', 'country_code', 'timezone', 'default_locale'];

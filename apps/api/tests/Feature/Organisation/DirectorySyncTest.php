@@ -25,7 +25,7 @@ it('sends the group and its web addresses to the control plane, signed by this c
     $ws = Workspace::create();
 
     Http::assertSent(function (Request $request) use ($ws): bool {
-        if (! str_starts_with($request->url(), 'http://control.uwh.test/internal/v1/directory/groups/'.$ws->group->id)) {
+        if ($request->url() !== 'http://control.uwh.test/internal/v1/directory/groups/'.$ws->group->id) {
             return false;
         }
 
@@ -35,8 +35,20 @@ it('sends the group and its web addresses to the control plane, signed by this c
 
         return $request->header(RequestSignature::HEADER_KEY_ID)[0] === 'test-1'
             && hash_equals($expected, $request->header(RequestSignature::HEADER_SIGNATURE)[0])
-            && $request['hosts'][0]['host'] === $ws->host();
+            && $request['hosts'][0]['host'] === $ws->host()
+            && $request['name'] === 'Gatsheni Holdings';
     });
+});
+
+it('reports seat counts, with guests free and people counted once', function (): void {
+    Notification::fake();
+    $ws = Workspace::create('Gatsheni Holdings', ['Ekasi iT Solutions']);
+    $person = $ws->addMember('staff', 'Ekasi iT Solutions');
+    $ws->addMember('staff', 'Gatsheni Holdings', $person); // same person, second company
+    $ws->addMember('guest_client', 'Ekasi iT Solutions');
+
+    Http::assertSent(fn (Request $r): bool => $r->url() === 'http://control.uwh.test/internal/v1/directory/groups/'.$ws->group->id.'/usage'
+        && $r['paid_seats'] === 2 && $r['guests'] === 1);
 });
 
 it('encrypts queued personal information', function (): void {

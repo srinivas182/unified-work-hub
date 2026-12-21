@@ -2008,6 +2008,59 @@
                 "security": []
             }
         },
+        "/health/background": {
+            "get": {
+                "operationId": "v1.health.background",
+                "description": "Whether the scheduler is running and the queue is keeping up. For\nuptime monitoring, not load balancers.",
+                "summary": "Background work health",
+                "tags": [
+                    "Health"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "enum": [
+                                                "ok",
+                                                "degraded"
+                                            ]
+                                        },
+                                        "checks": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "ok",
+                                                    "failed"
+                                                ]
+                                            }
+                                        },
+                                        "queue_size": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "checks",
+                                        "queue_size"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
         "/invitations/open/{token}": {
             "get": {
                 "operationId": "v1.invitations.open",
@@ -4978,6 +5031,10 @@
                                                 "slug": {
                                                     "type": "string"
                                                 },
+                                                "suspended": {
+                                                    "type": "boolean",
+                                                    "description": "Paused by HQ: the sign-in page explains instead of showing the form."
+                                                },
                                                 "company": {
                                                     "type": [
                                                         "object",
@@ -5018,6 +5075,7 @@
                                             "required": [
                                                 "name",
                                                 "slug",
+                                                "suspended",
                                                 "company"
                                             ]
                                         }
