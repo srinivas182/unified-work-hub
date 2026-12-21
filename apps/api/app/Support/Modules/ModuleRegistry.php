@@ -31,6 +31,16 @@ final class ModuleRegistry
         return $this->modules ??= $this->discover();
     }
 
+    /**
+     * Modules loaded by a deployment role (`cell` or `control-plane`).
+     *
+     * @return array<string, ModuleManifest>
+     */
+    public function forRole(string $role): array
+    {
+        return array_filter($this->all(), static fn (ModuleManifest $module): bool => $module->runsIn($role));
+    }
+
     public function get(string $key): ?ModuleManifest
     {
         return $this->all()[$key] ?? null;

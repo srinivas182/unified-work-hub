@@ -20,6 +20,7 @@ final readonly class ModuleManifest
      * @param  list<string>  $permissions  Permission strings in `module.resource.action` form.
      * @param  list<string>  $publishes  Domain event class names this module emits.
      * @param  list<string>  $consumes  Domain event class names this module listens to.
+     * @param  list<string>  $roles  Deployment roles that load this module (`cell`, `control-plane`).
      */
     public function __construct(
         public string $key,
@@ -32,7 +33,19 @@ final readonly class ModuleManifest
         public array $permissions = [],
         public array $publishes = [],
         public array $consumes = [],
+        public array $roles = [self::ROLE_CELL],
     ) {}
+
+    public const ROLE_CELL = 'cell';
+
+    public const ROLE_CONTROL_PLANE = 'control-plane';
+
+    public const ROLES = [self::ROLE_CELL, self::ROLE_CONTROL_PLANE];
+
+    public function runsIn(string $role): bool
+    {
+        return in_array($role, $this->roles, true);
+    }
 
     /**
      * Builds a manifest from decoded JSON, validating required fields.
@@ -61,6 +74,11 @@ final readonly class ModuleManifest
             }
         }
 
+        $roles = array_key_exists('roles', $data) ? self::stringList($data, 'roles', $path) : [self::ROLE_CELL];
+        if ($roles === [] || array_diff($roles, self::ROLES) !== []) {
+            throw new InvalidArgumentException('"roles" in '.$path.' must list one or more of: '.implode(', ', self::ROLES).'.');
+        }
+
         return new self(
             key: $data['key'],
             name: $data['name'],
@@ -72,6 +90,7 @@ final readonly class ModuleManifest
             permissions: $permissions,
             publishes: self::stringList($data, 'publishes', $path),
             consumes: self::stringList($data, 'consumes', $path),
+            roles: $roles,
         );
     }
 
@@ -79,6 +98,14 @@ final readonly class ModuleManifest
     public function routesFile(): ?string
     {
         $file = $this->path.'/routes/api.php';
+
+        return is_file($file) ? $file : null;
+    }
+
+    /** Absolute path to the module's internal routes (cells, edge, control plane), if it has one. */
+    public function internalRoutesFile(): ?string
+    {
+        $file = $this->path.'/routes/internal.php';
 
         return is_file($file) ? $file : null;
     }

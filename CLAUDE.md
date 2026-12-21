@@ -16,12 +16,12 @@ Unified Work Hub is a multi-tenant SaaS platform (South Africa first, then Afric
 
 - **Tenant isolation:** every tenant-owned table has `group_id` (and `company_id` where applicable), an application global scope, and a PostgreSQL RLS policy. Every new tenant model or endpoint gets a cross-tenant test. Tenant context uses session-level PostgreSQL settings, so any connection pooler must run in session mode.
 - **API-first:** Laravel is API-only (`/api/v1`). Web and mobile use the same API. Update the OpenAPI spec and regenerate `packages/api-client`.
-- **Module boundaries:** code lives in `apps/api/app/Modules/{Module}`. Modules interact only via domain events and published interfaces. Never query another module's tables.
+- **Module boundaries:** code lives in `apps/api/app/Modules/{Module}`. Modules interact only via domain events and published interfaces (`Contracts/`). Never query another module's tables, models or services (enforced by `tests/Arch`). Each `module.json` declares its deployment roles (`cell`, `control-plane`; ADR-0015).
 - **Thin controllers:** business logic in services/domain classes; validation in form requests; authorisation in policies.
 - **Workflows, forms and industry packs are data** (ADR-0008). Don't hard-code customer-specific behaviour.
 - **AI drafts, humans approve** (ADR-0011). AI output never takes effect without a permitted person's confirmation.
 - **Backward-compatible migrations** (expand → migrate → contract). Feature flags for user-facing changes.
-- **Security:** validate input, encode output, parameterised queries only, no secrets in code, signed URLs for files, verify webhook signatures.
+- **Security:** validate input, encode output, parameterised queries only, no secrets in code, signed URLs for files, verify webhook signatures. Answers must never reveal whether an account exists. Internal calls between cells, the control plane and the edge are signed (`RequestSignature`, `EdgeTenantHeader`).
 - **POPIA:** collect the minimum personal data; never send customer personal data to AI providers for training; respect retention settings.
 
 ## Conventions

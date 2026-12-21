@@ -1,0 +1,177 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { at, json, mockApi, renderRoutes } from '../../test/render';
+import { SignInPage } from './SignInPage';
+import { SignUpPage } from './SignUpPage';
+import { AcceptInvitationPage } from './AccountPages';
+import { PeoplePage } from '../settings/PeoplePage';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const signedIn = {
+  user: {
+    id: 'u1',
+    name: 'Muzi',
+    email: 'muzi@example.co.za',
+    phone: null,
+    email_verified: true,
+    two_factor_enabled: true,
+  },
+};
+
+describe('sign-in', () => {
+  it('asks for the two-step code after the password, then goes to My work', async () => {
+    const seen = mockApi({
+      'POST /auth/sign-in': () => json({ status: 'two_factor_required' }),
+      'POST /auth/two-factor-challenge': () => json({ status: 'signed_in', ...signedIn }),
+    });
+    const { router } = renderRoutes(
+      [at('/sign-in', <SignInPage />), at('/', <p>My work</p>)],
+      '/sign-in',
+    );
+
+    await userEvent.type(screen.getByLabelText('Email or cell number'), 'muzi@example.co.za');
+    await userEvent.type(screen.getByLabelText('Password'), 'a long passphrase');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    await userEvent.type(await screen.findByLabelText('6-digit code'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    const challenge = seen.find((r) => r.url.endsWith('/two-factor-challenge'));
+    expect(challenge?.headers.get('X-XSRF-TOKEN')).toBe('test-token');
+  });
+
+  it('shows the API’s message when sign-in fails', async () => {
+    mockApi({
+      'POST /auth/sign-in': () =>
+        json(
+          {
+            type: 'https://docs.unifiedworkhub.app/problems/sign-in-failed',
+            title: 'Sign-in didn’t work',
+            status: 422,
+            detail:
+              'That email or cell number and password don’t match an account in this workspace.',
+          },
+          422,
+        ),
+    });
+    renderRoutes([at('/sign-in', <SignInPage />)], '/sign-in');
+
+    await userEvent.type(screen.getByLabelText('Email or cell number'), 'x@example.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'wrong');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('don’t match an account');
+  });
+
+  it('switches to a recovery code', async () => {
+    mockApi({ 'POST /auth/sign-in': () => json({ status: 'two_factor_required' }) });
+    renderRoutes([at('/sign-in', <SignInPage />)], '/sign-in');
+    await userEvent.type(screen.getByLabelText('Email or cell number'), 'a@b.co');
+    await userEvent.type(screen.getByLabelText('Password'), 'x');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'I can’t use my authenticator app' }),
+    );
+    expect(screen.getByLabelText('Recovery code')).toBeInTheDocument();
+  });
+});
+
+describe('sign-up', () => {
+  it('says to check email, and shows field messages from the API', async () => {
+    let attempt = 0;
+    mockApi({
+      'POST /sign-up': () =>
+        ++attempt === 1
+          ? json(
+              {
+                type: 'x/validation',
+                title: 'Some details need fixing',
+                status: 422,
+                errors: { password: ['The given password has appeared in a data leak.'] },
+              },
+              422,
+            )
+          : json({ status: 'check_email' }, 202),
+    });
+    renderRoutes([at('/sign-up', <SignUpPage />)], '/sign-up');
+
+    await userEvent.type(screen.getByLabelText('Your name'), 'Muzi');
+    await userEvent.type(screen.getByLabelText('Business name'), 'Ekasi iT Solutions');
+    await userEvent.type(screen.getByLabelText('Work email'), 'muzi@example.co.za');
+    await userEvent.type(screen.getByLabelText('Password'), 'password1234');
+    await userEvent.click(screen.getByRole('button', { name: 'Create my workspace' }));
+    expect(
+      await screen.findByText('The given password has appeared in a data leak.'),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Create my workspace' }));
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+    expect(screen.getByText('muzi@example.co.za')).toBeInTheDocument();
+  });
+});
+
+describe('invitations', () => {
+  it('shows who invited you and creates the account', async () => {
+    mockApi({
+      'GET /invitations/open/abc': () =>
+        json({
+          data: {
+            company: 'Julocode',
+            workspace: 'Gatsheni Holdings',
+            invited_by: 'Muzi',
+            email: null,
+            phone: '+2782••••234',
+          },
+        }),
+      'POST /invitations/open/abc/accept': () => json({ status: 'joined', data: {} }, 201),
+    });
+    renderRoutes(
+      [at('/invitations/accept', <AcceptInvitationPage />)],
+      '/invitations/accept?token=abc',
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Join Julocode' })).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Your name'), 'Sipho');
+    await userEvent.type(screen.getByLabelText('Choose a password'), 'another long passphrase');
+    await userEvent.click(screen.getByRole('button', { name: 'Create my account' }));
+
+    expect(await screen.findByRole('heading', { name: 'You’re in' })).toBeInTheDocument();
+  });
+
+  it('offers a WhatsApp share link for cell-number invitations', async () => {
+    mockApi({
+      'GET /me': () =>
+        json({
+          data: {
+            ...signedIn,
+            workspace: { name: 'Gatsheni', host: 'g', companies: [{ id: 'c1', name: 'Julocode' }] },
+            memberships: [],
+          },
+        }),
+      'GET /invitations': () => json({ data: [] }),
+      'POST /invitations': () =>
+        json(
+          {
+            data: {},
+            link: 'https://g/invitations/accept?token=t',
+            whatsapp_url: 'https://wa.me/27825551234?text=hi',
+          },
+          201,
+        ),
+    });
+    renderRoutes([at('/', <PeoplePage />)], '/');
+
+    await userEvent.click(await screen.findByLabelText('Cell number (WhatsApp)'));
+    await userEvent.type(screen.getByLabelText('Cell number'), '082 555 1234');
+    await userEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
+
+    expect(await screen.findByRole('link', { name: 'Share on WhatsApp' })).toHaveAttribute(
+      'href',
+      'https://wa.me/27825551234?text=hi',
+    );
+  });
+});

@@ -1,24 +1,69 @@
-import { createApiClient } from '@uwh/api-client';
+import { asProblem, createApiClient, type ApiProblem } from '@uwh/api-client';
 import { useQuery } from '@tanstack/react-query';
 
+// Absolute URL: the browser's own origin unless the API lives elsewhere (VITE_API_URL).
+const apiOrigin: string = import.meta.env.VITE_API_URL ?? globalThis.location?.origin ?? '';
+
 /**
- * Single API client for the web app. The web app uses same-origin cookie
- * sessions (Sanctum SPA auth), so no bearer token is attached.
+ * Single API client for the web app. The web app is served from each
+ * workspace's own address and uses same-origin cookie sessions with CSRF
+ * protection (ADR-0014), so no bearer token is attached.
  */
 export const api = createApiClient({
-  baseUrl: `${import.meta.env.VITE_API_URL ?? ''}/api/v1`,
+  baseUrl: `${apiOrigin}/api/v1`,
+  csrf: { cookieUrl: `${apiOrigin}/sanctum/csrf-cookie` },
 });
+
+/** True on the shared address (`app.<platform domain>`): sign-up and "find my workspace". */
+export function isSharedHost(hostname: string = window.location.hostname): boolean {
+  return hostname.startsWith('app.');
+}
+
+/** Throws the API's problem details so forms can show them. */
+export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
+  if (result.error !== undefined || result.data === undefined) {
+    throw (
+      asProblem(result.error) ??
+      ({
+        type: 'about:blank',
+        title: 'Something went wrong',
+        status: result.response.status,
+        detail: 'Please try again.',
+      } satisfies ApiProblem)
+    );
+  }
+  return result.data;
+}
 
 /** API health, used by the status indicator. Never throws into the UI. */
 export function useApiHealth() {
   return useQuery({
     queryKey: ['health'],
-    queryFn: async () => {
-      const { data, error } = await api.GET('/health');
-      if (error || !data) throw new Error('API unavailable');
-      return data;
-    },
+    queryFn: async () => unwrap(await api.GET('/health')),
     retry: false,
     refetchInterval: 60_000,
+  });
+}
+
+export interface Me {
+  user: {
+    id: string;
+    name: string;
+    email: string | null;
+    phone: string | null;
+    email_verified: boolean;
+    two_factor_enabled: boolean;
+  };
+  workspace: { name: string; host: string; companies: { id: string; name: string }[] } | null;
+  memberships: { company_id: string | null; role: string }[];
+}
+
+/** The signed-in person. A 401 means "not signed in" and is not retried. */
+export function useMe() {
+  return useQuery({
+    queryKey: ['me'],
+    queryFn: async () => unwrap(await api.GET('/me')).data as unknown as Me,
+    retry: false,
+    staleTime: 60_000,
   });
 }

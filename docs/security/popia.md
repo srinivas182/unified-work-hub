@@ -30,6 +30,22 @@ Each customer signs a data processing agreement defining these roles.
 | Cross-border transfers | South African customer data stored in South African cells; sub-processors outside SA listed and covered by adequate safeguards | 6, 31 |
 | Security compromise notification | Incident process supports notifying the Information Regulator and affected parties | 31 |
 
+## Sign-in and identity (Sprint 3)
+
+How Sprint 3 meets "collect the minimum" and "security safeguards" for sign-in data:
+
+| Data | Where it lives | Why | Safeguard |
+|---|---|---|---|
+| Name, email address, cell number, password | The group's cell (`users`) | Sign-in | Passwords hashed (bcrypt); unique per cell; never sent elsewhere |
+| Two-step secret, recovery codes | The cell | Two-step sign-in | Secret encrypted with the app key; recovery codes stored only as hashes |
+| Devices | The cell (`known_devices`) | "New sign-in" emails, "Your devices" | A hash of a random device id and a label such as "Chrome on Windows". **No IP addresses are stored.** |
+| Email address and cell number for "find my workspace" | Control plane | Emailing people their workspace links | Stored only as a keyed hash (HMAC-SHA-256). The key never leaves the control plane ([ADR-0013](../adr/0013-identity-per-cell.md)) |
+| Queued jobs that carry email addresses or cell numbers | Valkey (briefly) | Updating the workspace finder | Job payloads are encrypted |
+| Breached-password check | Have I Been Pwned (operator) | Refusing leaked passwords | Only the first 5 characters of a SHA-1 hash are sent (k-anonymity). Production egress must allow `api.pwnedpasswords.com`; the check **fails open** if the service can't be reached |
+| All web traffic | Cloudflare (operator) | Firewall, DDoS protection, routing ([ADR-0016](../adr/0016-edge-cloudflare-for-saas.md)) | Add to the operator register with its safeguards before pilot |
+
+Answers never reveal whether an email address or cell number has an account: sign-up, password reset, "find my workspace" and sign-in failures all give the same message.
+
 ## Data residency
 
 > **Launch-blocking (before Sprint 18 pilot data):** interim hosting is DigitalOcean, which has no African datacenter. See [ADR-0010](../adr/0010-cloud-provider.md) for the safeguards or move required before real personal information is loaded.

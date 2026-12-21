@@ -15,7 +15,11 @@ composer setup            # install, copy .env, app key, migrate as uwh_owner
 composer dev              # http://localhost:8000/api/v1/health
 ```
 
+Open http://app.uwh.localhost:5173 (the web dev server proxies `/api` here) to sign up. Workspaces live at `http://<slug>.uwh.localhost:5173`.
+
 API docs (local only): http://localhost:8000/docs/api
+
+To run the control plane locally, start a second server with `UWH_ROLE=control-plane` on port 8001 and register the cell: `php artisan uwh:cell:register local-1 --origin=http://localhost:8000` (needs its own database).
 
 ## Checks
 
@@ -34,7 +38,7 @@ Tests need a `uwh_test` database with both roles. With Docker running: `docker c
 
 ```
 app/
-  Modules/{Module}/        One folder per module (see Platform)
+  Modules/{Module}/        One folder per module: Platform, Organisation, Identity (cell), ControlPlane (control plane)
     module.json            Manifest: key, name, version, permissions, providers
     routes/api.php         Mounted under /api/v1 automatically
     Database/Migrations/   Loaded automatically
@@ -43,7 +47,10 @@ app/
   Support/
     Modules/               Module manifest and registry
     Tenancy/               Tenant context, scope, row-level security helpers
-    Http/                  Problem details (RFC 9457), security headers
+    Http/                  Problem details (RFC 9457), security headers, control plane client
+    Security/              Signed internal requests
+    Features/              Feature flags (Laravel Pennant, per group)
+    Identifiers/           Email and SA cell number parsing
 tests/
   Feature/  Unit/  Arch/   Pest suites
   Fixtures/                Test-only migrations and models (tenancy probe)

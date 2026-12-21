@@ -30,7 +30,7 @@ final class ProblemDetails
 
     public static function render(Throwable $e, Request $request): ?JsonResponse
     {
-        if (! $request->is('api/*')) {
+        if (! $request->is('api/*', 'internal/*')) {
             return null;
         }
 
@@ -53,6 +53,9 @@ final class ProblemDetails
         if ($e instanceof HttpExceptionInterface) {
             $headers = [...$e->getHeaders(), ...$headers];
         }
+        if ($e instanceof ProblemException) {
+            $headers = [...$e->headers, ...$headers];
+        }
 
         return new JsonResponse($body, $status, $headers);
     }
@@ -63,6 +66,7 @@ final class ProblemDetails
     private static function describe(Throwable $e): array
     {
         return match (true) {
+            $e instanceof ProblemException => [$e->status, $e->type, $e->title, $e->detail, $e->extra],
             $e instanceof ValidationException => [
                 422, 'validation', 'Some details need fixing', 'Check the highlighted fields and try again.',
                 ['errors' => $e->errors()],

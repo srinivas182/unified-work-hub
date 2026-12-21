@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Organisation\Contracts;
+
+use App\Modules\Organisation\Data\GroupSummary;
+use App\Modules\Organisation\Data\NewGroup;
+
+/**
+ * Published interface of the Organisation module. Other modules use this,
+ * never the module's tables.
+ */
+interface Organisations
+{
+    /**
+     * Creates a group, its first company and its platform web address. The
+     * caller's work in `$within` runs in the new group's tenant context, in the
+     * same database transaction, so everything is created together or not at all.
+     *
+     * @template T
+     *
+     * @param  callable(GroupSummary): T  $within
+     * @return T
+     */
+    public function createGroup(NewGroup $group, callable $within): mixed;
+
+    /** The current tenant's group, or null without a tenant context. */
+    public function currentGroup(): ?GroupSummary;
+
+    /**
+     * Ids of all companies in the current group.
+     *
+     * @return list<string>
+     */
+    public function companyIds(): array;
+}

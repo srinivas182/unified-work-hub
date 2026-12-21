@@ -20,12 +20,11 @@ return [
     |
     */
 
-    'stateful' => explode(',', env('SANCTUM_STATEFUL_DOMAINS', sprintf(
-        '%s%s',
-        'localhost,localhost:3000,127.0.0.1,127.0.0.1:8000,::1',
-        Sanctum::currentApplicationUrlWithPort(),
-        // Sanctum::currentRequestHost(),
-    ))),
+    'stateful' => [
+        // The web app is served from the same web address as the API (ADR-0014),
+        // so the only first-party origin is the request's own host.
+        Sanctum::$currentRequestHostPlaceholder,
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -52,7 +51,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Mobile access tokens last 15 minutes and are renewed with a refresh token (ADR-0014).
+    'expiration' => 15,
 
     /*
     |--------------------------------------------------------------------------

@@ -8,8 +8,15 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
-    // During local development the Laravel API runs on :8000.
-    proxy: { '/api': 'http://localhost:8000' },
+    // Local workspaces: http://app.uwh.localhost:5173 (sign-up) and
+    // http://<slug>.uwh.localhost:5173. *.localhost always resolves to this machine.
+    allowedHosts: ['.uwh.localhost'],
+    // The Laravel API runs on :8000. The Host header is kept, so the API sees
+    // the workspace address and cookies stay first-party (ADR-0014).
+    proxy: {
+      '/api': { target: 'http://localhost:8000', changeOrigin: false },
+      '/sanctum': { target: 'http://localhost:8000', changeOrigin: false },
+    },
   },
   test: {
     environment: 'jsdom',

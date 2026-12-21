@@ -11,6 +11,9 @@
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
+        <testsuite name="ControlPlane">
+            <directory>tests/ControlPlane</directory>
+        </testsuite>
         <testsuite name="Arch">
             <directory>tests/Arch</directory>
         </testsuite>
@@ -31,6 +34,15 @@
         <env name="DB_DATABASE" value="uwh_test"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
+        <env name="UWH_ROLE" value="cell"/>
+        <env name="UWH_LOAD_ALL_MIGRATIONS" value="true"/>
+        <env name="UWH_CONTROL_PLANE_URL" value="http://control.uwh.test"/>
+        <env name="UWH_CELL" value="test-1"/>
+        <env name="UWH_PLATFORM_DOMAIN" value="uwh.test"/>
+        <env name="UWH_EDGE_REQUIRE_SIGNATURE" value="false"/>
+        <env name="UWH_EDGE_KEY" value="test-edge-key-0123456789abcdef0123456789"/>
+        <env name="UWH_CONTROL_PLANE_KEY" value="test-control-plane-key-0123456789abcdef"/>
+        <env name="UWH_FINDER_KEY" value="test-finder-key-0123456789abcdef0123456789"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
     </php>

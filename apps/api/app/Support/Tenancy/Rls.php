@@ -18,16 +18,20 @@ use InvalidArgumentException;
  */
 final class Rls
 {
-    public static function enable(string $table, bool $companyScoped = false): void
+    /**
+     * @param  string  $groupColumn  Column holding the group id (`id` for the groups table itself).
+     */
+    public static function enable(string $table, bool $companyScoped = false, string $groupColumn = 'group_id'): void
     {
         self::assertIdentifier($table);
+        self::assertIdentifier($groupColumn);
 
         DB::statement("ALTER TABLE \"{$table}\" ENABLE ROW LEVEL SECURITY");
         DB::statement("ALTER TABLE \"{$table}\" FORCE ROW LEVEL SECURITY");
         DB::statement(<<<SQL
             CREATE POLICY tenant_isolation ON "{$table}"
-              USING (group_id = NULLIF(current_setting('app.group_id', true), '')::uuid)
-              WITH CHECK (group_id = NULLIF(current_setting('app.group_id', true), '')::uuid)
+              USING ("{$groupColumn}" = NULLIF(current_setting('app.group_id', true), '')::uuid)
+              WITH CHECK ("{$groupColumn}" = NULLIF(current_setting('app.group_id', true), '')::uuid)
             SQL);
 
         if ($companyScoped) {

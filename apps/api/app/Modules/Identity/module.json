@@ -1,0 +1,12 @@
+{
+  "key": "identity",
+  "name": "Identity and access",
+  "description": "Sign-up, sign-in, two-step sign-in, sessions, devices, memberships and invitations (ADR-0013, ADR-0014).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": ["cell"],
+  "providers": ["App\\Modules\\Identity\\Providers\\IdentityServiceProvider"],
+  "permissions": ["identity.invitation.create", "identity.invitation.view", "identity.policy.update"],
+  "publishes": [],
+  "consumes": ["App\\Modules\\Organisation\\Events\\GroupCreated"]
+}

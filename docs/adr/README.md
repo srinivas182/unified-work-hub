@@ -14,6 +14,11 @@
 | 0010 | [Cloud provider](0010-cloud-provider.md) | Accepted (interim: DigitalOcean) |
 | 0011 | [AI drafts, humans approve](0011-ai-drafts-humans-approve.md) | Accepted |
 | 0012 | [Zero-downtime release strategy](0012-zero-downtime-release-strategy.md) | Accepted |
+| 0013 | [Sign-in accounts live in each cell](0013-identity-per-cell.md) | Accepted |
+| 0014 | [Secure cookies for web, short-lived tokens for mobile](0014-web-cookie-sessions-mobile-tokens.md) | Accepted |
+| 0015 | [Control plane runs from the same codebase](0015-control-plane-in-same-codebase.md) | Accepted |
+| 0016 | [Cloudflare for SaaS at the edge](0016-edge-cloudflare-for-saas.md) | Accepted |
+| 0017 | [Tenant context in session-level database settings](0017-tenant-context-session-settings.md) | Accepted (amends 0004) |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

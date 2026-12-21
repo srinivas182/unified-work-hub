@@ -1,0 +1,120 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { handle, type Env } from './router';
+import { signTenantHeader } from './tenant-header';
+
+// Shared with apps/api (docs/architecture/edge-header.md).
+const VECTOR =
+  'v1.eyJnIjoiMDE5MGY1YTgtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDAxIiwiaCI6ImVrYXNpLnV3aC5leGFtcGxlIiwiYyI6InphLTEiLCJleHAiOjE4OTM0NTYwMDB9.82EbaTJ0OnzNxrbQYEfXJo0lAZTyBWMZlx0UciLuGZw';
+
+function env(routes: Record<string, unknown> = {}): Env {
+  return {
+    PLATFORM_DOMAIN: 'uwh.example',
+    EDGE_KEY: 'uwh-test-vector-key-0123456789abcdef',
+    ROUTES: {
+      get: async (key: string) => (routes[key] as never) ?? null,
+    } as unknown as KVNamespace,
+    CELLS: JSON.stringify({ 'za-1': 'https://za-1.cells.example' }),
+    DEFAULT_CELL: 'za-1',
+    CONTROL_PLANE_ORIGIN: 'https://control.example',
+    WEB_ORIGIN: 'https://web.example',
+  };
+}
+
+function captureFetch(): Request[] {
+  const seen: Request[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      seen.push(request);
+      return new Response('ok');
+    }),
+  );
+  return seen;
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('tenant header', () => {
+  it('matches the shared test vector', async () => {
+    await expect(
+      signTenantHeader(
+        {
+          group: '0190f5a8-0000-7000-8000-000000000001',
+          host: 'Ekasi.UWH.example',
+          cell: 'za-1',
+          expiresAt: 1893456000,
+        },
+        'uwh-test-vector-key-0123456789abcdef',
+      ),
+    ).resolves.toBe(VECTOR);
+  });
+});
+
+describe('routing', () => {
+  const group = '0190f5a8-0000-7000-8000-000000000001';
+
+  it('forwards workspace API calls to the right cell with a signed header', async () => {
+    const seen = captureFetch();
+    await handle(
+      new Request('https://ekasi.uwh.example/api/v1/me?x=1'),
+      env({ 'ekasi.uwh.example': { cell: 'za-1', group } }),
+      () => 1893456000_000 - 300_000,
+    );
+
+    expect(seen[0]?.url).toBe('https://za-1.cells.example/api/v1/me?x=1');
+    expect(seen[0]?.headers.get('X-Forwarded-Host')).toBe('ekasi.uwh.example');
+    expect(seen[0]?.headers.get('X-UWH-Tenant')).toBe(VECTOR);
+  });
+
+  it('removes tenant headers sent by the client', async () => {
+    const seen = captureFetch();
+    await handle(
+      new Request('https://ekasi.uwh.example/api/v1/me', {
+        headers: { 'X-UWH-Tenant': 'forged', 'X-UWH-Key-Id': 'za-1' },
+      }),
+      env({ 'ekasi.uwh.example': { cell: 'za-1', group } }),
+    );
+
+    expect(seen[0]?.headers.get('X-UWH-Tenant')).not.toBe('forged');
+    expect(seen[0]?.headers.has('X-UWH-Key-Id')).toBe(false);
+  });
+
+  it('answers 404 for unknown addresses without calling any cell', async () => {
+    const seen = captureFetch();
+    const response = await handle(new Request('https://nobody.uwh.example/api/v1/me'), env());
+
+    expect(response.status).toBe(404);
+    expect(seen).toHaveLength(0);
+  });
+
+  it('never exposes the internal API', async () => {
+    const seen = captureFetch();
+    const response = await handle(
+      new Request('https://ekasi.uwh.example/internal/v1/directory/groups/x', { method: 'PUT' }),
+      env({ 'ekasi.uwh.example': { cell: 'za-1', group } }),
+    );
+
+    expect(response.status).toBe(404);
+    expect(seen).toHaveLength(0);
+  });
+
+  it('sends sign-up to the default cell and the workspace finder to the control plane', async () => {
+    const seen = captureFetch();
+    await handle(new Request('https://app.uwh.example/api/v1/sign-up', { method: 'POST' }), env());
+    await handle(
+      new Request('https://app.uwh.example/api/v1/workspaces/find', { method: 'POST' }),
+      env(),
+    );
+
+    expect(seen[0]?.url).toBe('https://za-1.cells.example/api/v1/sign-up');
+    expect(seen[0]?.headers.has('X-UWH-Tenant')).toBe(false);
+    expect(seen[1]?.url).toBe('https://control.example/api/v1/workspaces/find');
+  });
+
+  it('serves the web app for every other path', async () => {
+    const seen = captureFetch();
+    await handle(new Request('https://ekasi.uwh.example/settings/devices'), env());
+
+    expect(seen[0]?.url).toBe('https://web.example/settings/devices');
+  });
+});
