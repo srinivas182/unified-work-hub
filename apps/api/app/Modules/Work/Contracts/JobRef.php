@@ -14,6 +14,8 @@ final readonly class JobRef
         public string $title,
         public string $statusName,
         public string $statusCategory,
+        public ?string $dueAt = null,
+        public ?string $ownerId = null,
     ) {}
 
     public function isOpen(): bool

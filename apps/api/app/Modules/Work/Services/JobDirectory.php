@@ -38,6 +38,24 @@ final readonly class JobDirectory implements Jobs
         return $job !== null && $this->access->canView($job) ? $this->ref($job) : null;
     }
 
+    public function deadlines(\DateTimeInterface $from, \DateTimeInterface $to, ?string $ownerId): array
+    {
+        $query = $this->access->visible(Job::query())->with('type')->whereNull('archived_at')
+            ->whereIn('status_category', ['open', 'active'])->whereBetween('due_at', [$from, $to]);
+        if ($ownerId !== null) {
+            $query->where('owner_id', $ownerId);
+        }
+
+        return array_values($query->orderBy('due_at')->limit(500)->get()->map(fn (Job $j): JobRef => $this->ref($j))->all());
+    }
+
+    public function deadlinesOwnedBy(string $userId, \DateTimeInterface $from, \DateTimeInterface $to): array
+    {
+        return array_values(Job::query()->with('type')->whereNull('archived_at')->where('owner_id', $userId)
+            ->whereIn('status_category', ['open', 'active'])->whereBetween('due_at', [$from, $to])
+            ->orderBy('due_at')->limit(200)->get()->map(fn (Job $j): JobRef => $this->ref($j))->all());
+    }
+
     public function note(string $jobId, string $type, array $data = [], bool $internal = true): void
     {
         $job = Job::query()->find($jobId);
@@ -50,6 +68,7 @@ final readonly class JobDirectory implements Jobs
     {
         $status = $job->type?->status($job->status);
 
-        return new JobRef($job->id, $job->company_id, $job->reference, $job->title, $status['name'] ?? $job->status, $job->status_category);
+        return new JobRef($job->id, $job->company_id, $job->reference, $job->title, $status['name'] ?? $job->status, $job->status_category,
+            $job->due_at?->toIso8601String(), $job->owner_id);
     }
 }

@@ -1,0 +1,67 @@
+{
+  "key": "calendar",
+  "name": "Calendar",
+  "description": "Meetings and site visits linked to jobs, job deadlines, and two-way sync with Outlook and Google calendars (ADR-0025).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Calendar\\Providers\\CalendarServiceProvider"
+  ],
+  "permissions": [
+    "calendar.event.view",
+    "calendar.event.schedule"
+  ],
+  "permission_details": {
+    "calendar.event.view": {
+      "label": "See colleagues’ calendars",
+      "scope": "company"
+    },
+    "calendar.event.schedule": {
+      "label": "Book meetings and site visits for others",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_coordinator": [
+      "*"
+    ],
+    "group_executive": [
+      "calendar.event.view"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "*"
+    ],
+    "job_lead": [
+      "*"
+    ],
+    "staff": [
+      "calendar.event.view"
+    ],
+    "finance": [
+      "calendar.event.view"
+    ],
+    "hr": [
+      "calendar.event.view"
+    ]
+  },
+  "audit_events": {
+    "calendar.connection.connected": "Connected a calendar",
+    "calendar.connection.disconnected": "Disconnected a calendar"
+  },
+  "publishes": [
+    "App\\Modules\\Calendar\\Events\\VisitScheduled"
+  ],
+  "consumes": []
+}
