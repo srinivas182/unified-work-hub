@@ -19,6 +19,9 @@ final class ModuleRegistry
     /** @var array<string, ModuleManifest>|null */
     private ?array $modules = null;
 
+    /** @var array<string, array{label: string, scope: 'group'|'company', sensitive: bool, module: string}>|null */
+    private ?array $details = null;
+
     public function __construct(private readonly string $modulesPath) {}
 
     /**
@@ -62,6 +65,65 @@ final class ModuleRegistry
         foreach ($this->all() as $module) {
             array_push($permissions, ...$module->permissions);
         }
+        sort($permissions);
+
+        return $permissions;
+    }
+
+    /**
+     * Label, scope and sensitivity for every permission, keyed by permission.
+     *
+     * @return array<string, array{label: string, scope: 'group'|'company', sensitive: bool, module: string}>
+     */
+    public function permissionDetails(): array
+    {
+        if ($this->details !== null) {
+            return $this->details;
+        }
+        $details = [];
+        foreach ($this->all() as $module) {
+            foreach ($module->permissionDetails as $permission => $detail) {
+                $details[$permission] = [...$detail, 'module' => $module->key];
+            }
+        }
+        ksort($details);
+
+        return $this->details = $details;
+    }
+
+    /**
+     * Plain-language labels for every audit log action.
+     *
+     * @return array<string, string>
+     */
+    public function auditEvents(): array
+    {
+        $events = [];
+        foreach ($this->all() as $module) {
+            $events = [...$events, ...$module->auditEvents];
+        }
+        ksort($events);
+
+        return $events;
+    }
+
+    public function hasPermission(string $permission): bool
+    {
+        return isset($this->permissionDetails()[$permission]);
+    }
+
+    /**
+     * Permissions all modules give a system role by default.
+     *
+     * @return list<string>
+     */
+    public function roleDefaults(string $roleKey): array
+    {
+        $permissions = [];
+        foreach ($this->all() as $module) {
+            array_push($permissions, ...($module->roleDefaults[$roleKey] ?? []));
+        }
+        $permissions = array_values(array_unique($permissions));
         sort($permissions);
 
         return $permissions;

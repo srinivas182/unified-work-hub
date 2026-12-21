@@ -7,6 +7,7 @@ import {
   AcceptInvitationPage,
   FindWorkspacePage,
   ForgotPasswordPage,
+  JoinWithLinkPage,
   ResetPasswordPage,
 } from './pages/auth/AccountPages';
 import { ConfirmSignUpPage, WelcomePage } from './pages/auth/ConfirmSignUpPage';
@@ -14,7 +15,9 @@ import { SignInPage } from './pages/auth/SignInPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
 import { CompaniesPage } from './pages/settings/CompaniesPage';
 import { CompanyPage } from './pages/settings/CompanyPage';
+import { AuditLogPage } from './pages/settings/AuditLogPage';
 import { PeoplePage } from './pages/settings/PeoplePage';
+import { RolesPage } from './pages/settings/RolesPage';
 import { SecurityPage } from './pages/settings/SecurityPage';
 import { TwoFactorSetupPage } from './pages/settings/TwoFactorSetupPage';
 
@@ -34,6 +37,7 @@ export const workspaceRoutes: RouteObject[] = [
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
   { path: '/invitations/accept', element: <AcceptInvitationPage /> },
+  { path: '/join', element: <JoinWithLinkPage /> },
   {
     element: <RequireAuth />,
     children: [
@@ -49,6 +53,8 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'settings/companies/:companyId', element: <CompanyPage /> },
           { path: 'settings/people', element: <PeoplePage /> },
           { path: 'settings/security', element: <SecurityPage /> },
+          { path: 'settings/roles', element: <RolesPage /> },
+          { path: 'settings/audit', element: <AuditLogPage /> },
           { path: 'settings/devices', element: <Navigate to="/settings/security" replace /> },
           { path: 'design', element: <DesignSystemPage /> },
         ],

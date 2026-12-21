@@ -20,8 +20,9 @@ final class Rls
 {
     /**
      * @param  string  $groupColumn  Column holding the group id (`id` for the groups table itself).
+     * @param  bool  $groupWideRows  With `$companyScoped`, rows with a null company_id belong to the whole group and stay visible.
      */
-    public static function enable(string $table, bool $companyScoped = false, string $groupColumn = 'group_id'): void
+    public static function enable(string $table, bool $companyScoped = false, string $groupColumn = 'group_id', bool $groupWideRows = false): void
     {
         self::assertIdentifier($table);
         self::assertIdentifier($groupColumn);
@@ -35,18 +36,42 @@ final class Rls
             SQL);
 
         if ($companyScoped) {
+            $match = "company_id = ANY (string_to_array(NULLIF(current_setting('app.company_ids', true), ''), ',')::uuid[])";
+            $condition = $groupWideRows ? "(company_id IS NULL OR {$match})" : $match;
             DB::statement(<<<SQL
                 CREATE POLICY company_isolation ON "{$table}" AS RESTRICTIVE
-                  USING (company_id = ANY (string_to_array(NULLIF(current_setting('app.company_ids', true), ''), ',')::uuid[]))
-                  WITH CHECK (company_id = ANY (string_to_array(NULLIF(current_setting('app.company_ids', true), ''), ',')::uuid[]))
+                  USING ({$condition})
+                  WITH CHECK ({$condition})
                 SQL);
         }
+    }
+
+    /**
+     * Guests (ADR-0020) see only the records shared with them. Adds a
+     * restrictive policy: in a company where the person is a guest, a row is
+     * visible only if `$grantColumn` is one of their granted resource ids.
+     * Use `id` on the shared table itself and the parent id (e.g. `job_id`)
+     * on its child tables. The table must have `company_id`.
+     */
+    public static function guestAware(string $table, string $grantColumn = 'id'): void
+    {
+        self::assertIdentifier($table);
+        self::assertIdentifier($grantColumn);
+
+        DB::statement(<<<SQL
+            CREATE POLICY guest_isolation ON "{$table}" AS RESTRICTIVE
+              USING (
+                NOT coalesce(company_id = ANY (string_to_array(NULLIF(current_setting('app.guest_company_ids', true), ''), ',')::uuid[]), false)
+                OR coalesce("{$grantColumn}" = ANY (string_to_array(NULLIF(current_setting('app.grant_ids', true), ''), ',')::uuid[]), false)
+              )
+            SQL);
     }
 
     public static function disable(string $table): void
     {
         self::assertIdentifier($table);
 
+        DB::statement("DROP POLICY IF EXISTS guest_isolation ON \"{$table}\"");
         DB::statement("DROP POLICY IF EXISTS company_isolation ON \"{$table}\"");
         DB::statement("DROP POLICY IF EXISTS tenant_isolation ON \"{$table}\"");
         DB::statement("ALTER TABLE \"{$table}\" NO FORCE ROW LEVEL SECURITY");

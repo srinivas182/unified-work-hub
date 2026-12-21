@@ -7,6 +7,7 @@ namespace App\Modules\Identity\Http\Middleware;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\MembershipContext;
 use App\Modules\Identity\Services\MobileTokenService;
+use App\Modules\Identity\Services\TwoFactorPolicy;
 use App\Modules\Identity\Services\WebSession;
 use App\Support\Http\ProblemException;
 use Closure;
@@ -34,7 +35,10 @@ final readonly class EnsureMember
         'api.v1.me.two-factor.*',
     ];
 
-    public function __construct(private MembershipContext $memberships) {}
+    public function __construct(
+        private MembershipContext $memberships,
+        private TwoFactorPolicy $twoFactor,
+    ) {}
 
     /**
      * @param  Closure(Request): Response  $next
@@ -65,6 +69,9 @@ final readonly class EnsureMember
             throw new ProblemException(403, 'not-a-member', 'No access to this workspace',
                 'Your account isn’t part of this workspace any more. Ask an admin to invite you again.');
         }
+
+        // A session started during the grace period loses access once it ends.
+        $setupOnly = $setupOnly || $this->twoFactor->setupRequiredNow($user);
 
         if ($setupOnly && ! $request->routeIs(...self::SETUP_ROUTES)) {
             throw new ProblemException(403, 'two-factor-setup-required', 'Set up two-step sign-in first',

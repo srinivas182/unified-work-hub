@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Organisation\Services;
 
+use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Organisation\Data\HostnameState;
 use App\Modules\Organisation\Jobs\SyncGroupToDirectory;
 use App\Modules\Organisation\Models\Company;
@@ -27,6 +28,7 @@ final readonly class CustomDomainService
         private TenantContextManager $tenancy,
         private ControlPlaneClient $controlPlane,
         private TenantResolver $resolver,
+        private AuditTrail $audit,
     ) {}
 
     public function add(Company $company, string $host): Domain
@@ -46,7 +48,7 @@ final readonly class CustomDomainService
 
         $state = $this->call(fn () => $this->controlPlane->post('custom-hostnames', ['host' => $host, 'group_id' => $this->groupId()]));
 
-        return Domain::create([
+        return DB::transaction(fn (): Domain => tap(Domain::create([
             'group_id' => $this->groupId(),
             'company_id' => $company->id,
             'host' => $host,
@@ -58,7 +60,7 @@ final readonly class CustomDomainService
             'failure_reason' => $state->failureReason,
             'last_checked_at' => now(),
             'verified_at' => $state->status === Domain::STATUS_ACTIVE ? now() : null,
-        ]);
+        ]), fn (Domain $d) => $this->audit->record('organisation.domain.added', 'domain', $d->id, $company->id, ['after' => ['host' => $host]])));
     }
 
     /** Asks again whether the DNS records are in place and HTTPS is ready. */
@@ -85,6 +87,7 @@ final readonly class CustomDomainService
                 Domain::query()->where('group_id', $domain->group_id)->where('company_id', $domain->company_id)
                     ->whereKeyNot($domain->id)->update(['is_primary' => false]);
                 $domain->forceFill(['is_primary' => true])->save();
+                $this->audit->record('organisation.domain.activated', 'domain', $domain->id, $domain->company_id, ['after' => ['host' => $domain->host]]);
                 SyncGroupToDirectory::dispatch($domain->group_id)->afterCommit();
             }
         });
@@ -108,6 +111,7 @@ final readonly class CustomDomainService
                     ->where('kind', Domain::KIND_PLATFORM)->update(['is_primary' => true]);
             }
             $domain->delete();
+            $this->audit->record('organisation.domain.removed', 'domain', $domain->id, $domain->company_id, ['before' => ['host' => $domain->host]]);
             SyncGroupToDirectory::dispatch($domain->group_id)->afterCommit();
         });
 

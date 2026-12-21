@@ -6,10 +6,13 @@ use App\Modules\Identity\Http\Controllers\CompanySwitchController;
 use App\Modules\Identity\Http\Controllers\DeviceController;
 use App\Modules\Identity\Http\Controllers\GroupSecurityController;
 use App\Modules\Identity\Http\Controllers\InvitationController;
+use App\Modules\Identity\Http\Controllers\InviteLinkController;
 use App\Modules\Identity\Http\Controllers\MeController;
 use App\Modules\Identity\Http\Controllers\MobileAuthController;
 use App\Modules\Identity\Http\Controllers\PasskeyController;
 use App\Modules\Identity\Http\Controllers\PasswordResetController;
+use App\Modules\Identity\Http\Controllers\PeopleController;
+use App\Modules\Identity\Http\Controllers\RoleController;
 use App\Modules\Identity\Http\Controllers\SignInController;
 use App\Modules\Identity\Http\Controllers\SignUpController;
 use App\Modules\Identity\Http\Controllers\TwoFactorController;
@@ -37,6 +40,9 @@ Route::middleware(['tenant'])->group(function (): void {
         });
     });
 
+    Route::get('invite-links/open/{token}', [InviteLinkController::class, 'show'])->middleware('throttle:invitation-open')->name('invite-links.open');
+    Route::post('invite-links/open/{token}/join', [InviteLinkController::class, 'join'])->middleware('throttle:sign-up')->name('invite-links.join');
+
     Route::get('invitations/open/{token}', [InvitationController::class, 'show'])->middleware('throttle:invitation-open')->name('invitations.open');
     Route::post('invitations/open/{token}/accept', [InvitationController::class, 'acceptAsNew'])->middleware('throttle:invitation-open')->name('invitations.accept-new');
 
@@ -60,8 +66,23 @@ Route::middleware(['tenant'])->group(function (): void {
 
         Route::get('invitations', [InvitationController::class, 'index'])->name('invitations.index');
         Route::post('invitations', [InvitationController::class, 'store'])->middleware('throttle:invitations')->name('invitations.store');
+        Route::post('invitations/bulk', [InvitationController::class, 'bulk'])->middleware('throttle:bulk-invitations')->name('invitations.bulk');
+        Route::get('invite-links', [InviteLinkController::class, 'index'])->name('invite-links.index');
+        Route::post('invite-links', [InviteLinkController::class, 'store'])->middleware('throttle:invitations')->name('invite-links.store');
+        Route::delete('invite-links/{link}', [InviteLinkController::class, 'destroy'])->whereUuid('link')->name('invite-links.destroy');
+        Route::post('invite-links/open/{token}/join-as-me', [InviteLinkController::class, 'joinAsMe'])->name('invite-links.join-me');
         Route::delete('invitations/{invitation}', [InvitationController::class, 'destroy'])->whereUuid('invitation')->name('invitations.destroy');
         Route::post('invitations/open/{token}/accept-as-me', [InvitationController::class, 'acceptAsMe'])->name('invitations.accept-me');
+
+        Route::get('people', [PeopleController::class, 'index'])->name('people.index');
+        Route::put('people/{membership}', [PeopleController::class, 'update'])->whereUuid('membership')->name('people.update');
+        Route::delete('people/{membership}', [PeopleController::class, 'destroy'])->whereUuid('membership')->name('people.destroy');
+        Route::post('people/{membership}/approve', [PeopleController::class, 'approve'])->whereUuid('membership')->name('people.approve');
+
+        Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
+        Route::put('roles/{role}', [RoleController::class, 'update'])->whereUuid('role')->name('roles.update');
+        Route::delete('roles/{role}', [RoleController::class, 'destroy'])->whereUuid('role')->name('roles.destroy');
 
         Route::get('group/security', [GroupSecurityController::class, 'show'])->name('group.security.show');
         Route::put('group/security', [GroupSecurityController::class, 'update'])->name('group.security.update');

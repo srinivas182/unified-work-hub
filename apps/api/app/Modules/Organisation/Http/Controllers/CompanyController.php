@@ -10,8 +10,8 @@ use App\Modules\Organisation\Http\Requests\CompanyInput;
 use App\Modules\Organisation\Http\Requests\LogoInput;
 use App\Modules\Organisation\Models\Company;
 use App\Modules\Organisation\Models\Domain;
+use App\Modules\Organisation\Permissions;
 use App\Modules\Organisation\Services\CompanyService;
-use App\Support\Auth\Abilities;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
@@ -39,7 +39,7 @@ final readonly class CompanyController
     {
         $context = $this->tenancy->current();
         $query = Company::query()->orderBy('name');
-        if (! Gate::allows(Abilities::MANAGE_GROUP)) {
+        if (! Gate::allows(Permissions::GROUP_MANAGE)) {
             $query->active()->whereIn('id', $context->companyIds ?? []);
         }
         $companies = $query->get();
@@ -56,7 +56,7 @@ final readonly class CompanyController
     /** Add a company (group owners and admins). */
     public function store(CompanyInput $request): JsonResponse
     {
-        Gate::authorize(Abilities::MANAGE_GROUP);
+        Gate::authorize(Permissions::GROUP_MANAGE);
         $company = $this->companies->create($request->string('name')->trim()->value());
 
         return response()->json(['data' => $this->presenter->company($company, $this->domains($company))], 201);
@@ -65,7 +65,7 @@ final readonly class CompanyController
     /** Change a company's name. */
     public function update(CompanyInput $request, string $company): JsonResponse
     {
-        $model = $this->authorised($company);
+        $model = $this->authorised($company, Permissions::COMPANY_MANAGE);
         $legal = $request->input('legal_name');
         $this->companies->rename($model, $request->string('name')->trim()->value(), is_string($legal) ? trim($legal) : null);
 
@@ -75,7 +75,7 @@ final readonly class CompanyController
     /** Archive a company (group owners and admins). Its web addresses stop working. */
     public function archive(string $company): JsonResponse
     {
-        Gate::authorize(Abilities::MANAGE_GROUP);
+        Gate::authorize(Permissions::GROUP_MANAGE);
         $model = Company::query()->active()->findOrFail($company);
         $this->companies->archive($model);
 
@@ -89,7 +89,7 @@ final readonly class CompanyController
      */
     public function branding(BrandingInput $request, string $company): JsonResponse
     {
-        $model = $this->companies->updateBranding($this->authorised($company), $request->brandColor(), $request->wording());
+        $model = $this->companies->updateBranding($this->authorised($company, Permissions::BRANDING_MANAGE), $request->brandColor(), $request->wording());
 
         return response()->json(['data' => $this->presenter->company($model, $this->domains($model))]);
     }
@@ -103,7 +103,7 @@ final readonly class CompanyController
     {
         /** @var UploadedFile $file */
         $file = $request->file('logo');
-        $model = $this->companies->storeLogo($this->authorised($company), $file);
+        $model = $this->companies->storeLogo($this->authorised($company, Permissions::BRANDING_MANAGE), $file);
 
         return response()->json(['data' => $this->presenter->company($model, $this->domains($model))]);
     }
@@ -111,14 +111,14 @@ final readonly class CompanyController
     /** Remove the logo. */
     public function destroyLogo(string $company): JsonResponse
     {
-        $model = $this->companies->removeLogo($this->authorised($company));
+        $model = $this->companies->removeLogo($this->authorised($company, Permissions::BRANDING_MANAGE));
 
         return response()->json(['data' => $this->presenter->company($model, $this->domains($model))]);
     }
 
-    private function authorised(string $id): Company
+    private function authorised(string $id, string $permission): Company
     {
-        Gate::authorize(Abilities::MANAGE_COMPANY, $id);
+        Gate::authorize($permission, $id);
 
         return Company::query()->active()->findOrFail($id);
     }

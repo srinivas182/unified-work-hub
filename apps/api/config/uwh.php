@@ -90,6 +90,14 @@ return [
         'cname_target' => env('UWH_CUSTOM_DOMAIN_TARGET', 'customers.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost')),
     ],
 
+    // Audit log (ADR-0020). Groups can choose 90 days to 7 years; IP addresses
+    // and devices are kept only as long as the event (POPIA, see docs/security/popia.md).
+    'audit' => [
+        'retention_days' => (int) env('UWH_AUDIT_RETENTION_DAYS', 365),
+        'min_retention_days' => 90,
+        'max_retention_days' => 2555,
+    ],
+
     'identity' => [
         'invitation_days' => 7,
         'mobile_access_minutes' => 15, // keep in step with sanctum.expiration

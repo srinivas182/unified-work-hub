@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Field } from '../../components/ui';
 import { api, unwrap, useMe } from '../../lib/api';
+import { can } from '../../lib/permissions';
 import { useSubmit } from '../../lib/forms';
 import { FormMessage } from '../auth/AuthLayout';
 import { RecoveryCodes } from './TwoFactorSetupPage';
@@ -81,7 +82,7 @@ export function SecurityPage() {
   const queryClient = useQueryClient();
   const [codes, setCodes] = useState<string[]>();
   const [notice, setNotice] = useState<string>();
-  const isOwner = me.data?.memberships.some((m) => m.role === 'group_owner') ?? false;
+  const isOwner = can(me.data, 'identity.policy.update');
 
   const devices = useQuery({
     queryKey: ['devices'],
@@ -93,7 +94,7 @@ export function SecurityPage() {
     queryFn: async () =>
       (
         unwrap(await api.GET('/group/security')) as unknown as {
-          data: { require_two_factor: boolean };
+          data: { require_two_factor: boolean; two_factor_grace_days: number };
         }
       ).data,
     enabled: isOwner,
@@ -170,15 +171,52 @@ export function SecurityPage() {
                 const require_two_factor = event.currentTarget.checked;
                 void policyForm
                   .run(async () =>
-                    unwrap(await api.PUT('/group/security', { body: { require_two_factor } })),
+                    unwrap(
+                      await api.PUT('/group/security', {
+                        body: {
+                          require_two_factor,
+                          two_factor_grace_days: policy.data?.two_factor_grace_days ?? 7,
+                        },
+                      }),
+                    ),
                   )
                   .then(() => queryClient.invalidateQueries({ queryKey: ['group-security'] }));
               }}
             />
             Everyone must use two-step sign-in
           </label>
+          <label className="mt-3 flex items-center gap-2 text-sm">
+            Time to set it up
+            <select
+              className="min-h-10 rounded-md border border-border bg-surface px-2"
+              value={policy.data?.two_factor_grace_days ?? 7}
+              disabled={policy.isLoading || policyForm.busy}
+              onChange={(event) => {
+                const two_factor_grace_days = Number(event.currentTarget.value);
+                void policyForm
+                  .run(async () =>
+                    unwrap(
+                      await api.PUT('/group/security', {
+                        body: {
+                          require_two_factor: policy.data?.require_two_factor ?? false,
+                          two_factor_grace_days,
+                        },
+                      }),
+                    ),
+                  )
+                  .then(() => queryClient.invalidateQueries({ queryKey: ['group-security'] }));
+              }}
+            >
+              {[0, 3, 7, 14, 30].map((d) => (
+                <option key={d} value={d}>
+                  {d === 0 ? 'Straight away' : `${d} days`}
+                </option>
+              ))}
+            </select>
+          </label>
           <p className="mt-2 text-xs text-text-muted">
-            People without it are asked to set it up the next time they sign in.
+            People without it see a reminder until the time is up, then must set it up before they
+            can carry on. New people get the same time from when they join.
           </p>
         </Card>
       ) : null}

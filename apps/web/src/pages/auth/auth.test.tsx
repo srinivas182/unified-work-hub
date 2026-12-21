@@ -150,9 +150,28 @@ describe('invitations', () => {
             ...signedIn,
             workspace: { name: 'Gatsheni', host: 'g', companies: [{ id: 'c1', name: 'Julocode' }] },
             memberships: [],
+            permissions: {
+              owner: false,
+              group: [],
+              companies: { c1: ['identity.person.view', 'identity.invitation.create'] },
+              guest_company_ids: [],
+            },
           },
         }),
       'GET /invitations': () => json({ data: [] }),
+      'GET /invite-links': () => json({ data: [] }),
+      'GET /people': () => json({ data: [], meta: { current_page: 1, last_page: 1, total: 0 } }),
+      'GET /roles': () =>
+        json({
+          data: {
+            system: [
+              { key: 'staff', name: 'Staff', description: '', level: 'company', permissions: [] },
+            ],
+            custom: [],
+          },
+          permissions: [],
+          ceilings: { group: [], company: [], guest: [] },
+        }),
       'POST /invitations': () =>
         json(
           {
@@ -169,7 +188,7 @@ describe('invitations', () => {
     await userEvent.type(screen.getByLabelText('Cell number'), '082 555 1234');
     await userEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
 
-    expect(await screen.findByRole('link', { name: 'Share on WhatsApp' })).toHaveAttribute(
+    expect((await screen.findAllByRole('link', { name: 'Share on WhatsApp' }))[0]).toHaveAttribute(
       'href',
       'https://wa.me/27825551234?text=hi',
     );

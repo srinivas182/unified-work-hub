@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Services;
 
+use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Identity\Models\RefreshToken;
 use App\Modules\Identity\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,11 @@ final class MobileTokenService
                 'device_name' => $deviceName,
                 'expires_at' => now()->addDays((int) config('uwh.identity.mobile_refresh_days', 30)),
             ]);
+
+            if ($familyId === null) {
+                app(AuditTrail::class)->record('identity.sign_in.succeeded', 'person', $user->id,
+                    changes: ['via' => 'mobile', 'device' => $deviceName], actorId: $user->id, actorName: $user->name);
+            }
 
             return ['access_token' => $access->plainTextToken, 'refresh_token' => $refresh, 'expires_in' => $minutes * 60];
         });

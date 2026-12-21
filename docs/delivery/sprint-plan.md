@@ -106,12 +106,12 @@ Build the structure everything sits on: accounts, groups, companies, branding, r
 
 **Deliverables**
 
-- [ ] Roles given per company; custom roles
-- [ ] Permission engine in the app and in the database (row-level security)
-- [ ] Free guests limited to their own job
-- [ ] Hidden fields by role (e.g. salaries)
-- [ ] Audit log v1: who did what, and when
-- [ ] Grace period before compulsory two-step sign-in, bulk invites and invite links (Sprint 3 competitor review)
+- [x] Roles given per company; custom roles
+- [x] Permission engine in the app and in the database (row-level security)
+- [x] Free guests limited to their own job
+- [x] Hidden fields by role (e.g. salaries)
+- [x] Audit log v1: who did what, and when
+- [x] Grace period before compulsory two-step sign-in, bulk invites and invite links (Sprint 3 competitor review)
 
 **Done when:** A technician sees only Ekasi's work; a guest sees only their job; every change is in the audit log.
 
@@ -129,6 +129,7 @@ Build the structure everything sits on: accounts, groups, companies, branding, r
 - [ ] First production cell in a South African region
 - [ ] Backups, alerts, uptime monitoring
 - [ ] Baseline load test
+- [ ] Guest roles don't count towards paid seats in packages (Sprint 5 competitor review)
 
 **Done when:** HQ console working; first production cell live and monitored. Milestone M1.
 
@@ -150,6 +151,7 @@ Make the everyday journey work end to end: inbox, jobs, WhatsApp, calendar, appr
 - [ ] Comments, mentions and attachments
 - [ ] List, board and timeline views
 - [ ] Mobile app shell: sign-in, "My work", job details
+- [ ] Share jobs with guests through access grants (ADR-0020); load-test guests with many grants
 
 **Done when:** Staff create and update jobs on web and phone; supervisors see their team's board.
 
@@ -167,6 +169,7 @@ Make the everyday journey work end to end: inbox, jobs, WhatsApp, calendar, appr
 - [ ] One tap turns an email into a job, linked both ways
 - [ ] Reply from the hub; forwarding address as a fallback
 - [ ] Branded emails: company name and logo on invitations, resets and notifications (Sprint 4 competitor review)
+- [ ] Tell admins when someone asks to join; confirm email ownership so domain-limited invite links can approve automatically (Sprint 5)
 
 **Done when:** An email to info@ appears in the inbox, becomes a job, and the reply goes out from the hub.
 

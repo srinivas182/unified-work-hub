@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Http\Requests;
 
-use App\Modules\Identity\Models\Membership;
 use App\Support\Identifiers\Identifier;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /** Invite by email address or by cell number (exactly one). */
@@ -20,7 +18,9 @@ final class InviteInput extends FormRequest
             'company_id' => ['required', 'uuid'],
             'email' => ['required_without:phone', 'prohibits:phone', 'nullable', 'string', 'email:rfc', 'max:254'],
             'phone' => ['required_without:email', 'nullable', 'string', 'max:20'],
-            'role' => ['required', Rule::in(Membership::INVITABLE)],
+            // System role key, or "custom" with role_id. Who may give what is checked by RoleAssignment.
+            'role' => ['required', 'string', 'max:40'],
+            'role_id' => ['required_if:role,custom', 'nullable', 'uuid'],
         ];
     }
 

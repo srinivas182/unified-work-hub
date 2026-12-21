@@ -1,0 +1,21 @@
+{
+  "_comment": "System roles (ADR-0020). Data, not code: each module's module.json says which of its permissions each role gets (role_defaults). Owners get everything. Custom roles start from one of these.",
+  "roles": [
+    { "key": "group_owner", "level": "group", "name": "Group owner", "description": "Full control of the group and every company. Can’t be limited." },
+    { "key": "group_admin", "level": "group", "name": "Group admin", "description": "Runs the group day to day: companies, people and settings." },
+    { "key": "group_finance", "level": "group", "name": "Group finance", "description": "Looks after money across all companies." },
+    { "key": "group_coordinator", "level": "group", "name": "Group coordinator", "description": "Coordinates work across companies." },
+    { "key": "group_executive", "level": "group", "name": "Group executive", "description": "Sees everything across companies, changes nothing." },
+    { "key": "company_owner", "level": "company", "name": "Company owner", "description": "Full control of one company." },
+    { "key": "company_admin", "level": "company", "name": "Company admin", "description": "Runs one company: people, branding and settings." },
+    { "key": "supervisor", "level": "company", "name": "Supervisor", "description": "Leads a team and assigns their work." },
+    { "key": "job_lead", "level": "company", "name": "Job lead", "description": "Leads jobs given to them." },
+    { "key": "staff", "level": "company", "name": "Staff", "description": "Does the work given to them." },
+    { "key": "finance", "level": "company", "name": "Finance", "description": "Handles money and approvals for one company." },
+    { "key": "hr", "level": "company", "name": "HR", "description": "Looks after people and their details for one company." },
+    { "key": "auditor", "level": "company", "name": "Auditor", "description": "Reviews records and the audit log; changes nothing." },
+    { "key": "guest_client", "level": "guest", "name": "Client (guest)", "description": "A client who sees only the jobs shared with them. Free." },
+    { "key": "guest_supplier", "level": "guest", "name": "Supplier (guest)", "description": "A supplier who sees only the jobs shared with them. Free." },
+    { "key": "guest_contributor", "level": "guest", "name": "Contributor (guest)", "description": "An outside helper who sees only the jobs shared with them. Free." }
+  ]
+}

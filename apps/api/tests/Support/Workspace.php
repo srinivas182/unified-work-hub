@@ -91,9 +91,29 @@ final class Workspace
         return $user;
     }
 
-    public function requireTwoFactor(bool $required = true): void
+    /** Turns compulsory two-step on (with no grace period unless given) or off. */
+    public function requireTwoFactor(bool $required = true, int $graceDays = 0): void
     {
-        $this->within(fn () => GroupPolicy::query()->update(['require_two_factor' => $required]));
+        $this->within(fn () => GroupPolicy::query()->update([
+            'require_two_factor' => $required,
+            'two_factor_grace_days' => $graceDays,
+            'two_factor_required_at' => $required ? now() : null,
+        ]));
+    }
+
+    /** Adds a person with a custom role (built on `$base`) in one company, or group-wide. */
+    public function addCustomMember(string $roleId, ?string $company = null, ?User $user = null): User
+    {
+        $user ??= UserFactory::new()->create();
+
+        $this->within(fn () => Membership::create([
+            'user_id' => $user->id,
+            'company_id' => $company === null ? null : $this->companyId($company),
+            'role' => Membership::ROLE_CUSTOM,
+            'role_id' => $roleId,
+        ]));
+
+        return $user;
     }
 
     /**

@@ -11,6 +11,320 @@
         }
     ],
     "paths": {
+        "/audit-events": {
+            "get": {
+                "operationId": "v1.audit-events.index",
+                "description": "Who did what, and when, newest first. Shows events for companies where\nyou may see the audit log; group-wide events (sign-ins, group settings)\nneed a group-level role. Page through with `next_cursor`.",
+                "summary": "Audit log",
+                "tags": [
+                    "AuditEvent"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "actor_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "subject_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "action",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9._-]+$",
+                            "maxLength": 80
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 500
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "occurred_at": {
+                                                        "type": "string"
+                                                    },
+                                                    "action": {
+                                                        "type": "string"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "actor": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "name": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "type": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "name",
+                                                            "type"
+                                                        ]
+                                                    },
+                                                    "company_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "subject_type": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "subject_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "changes": {
+                                                        "type": "object",
+                                                        "additionalProperties": {}
+                                                    },
+                                                    "ip": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "device": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "occurred_at",
+                                                    "action",
+                                                    "label",
+                                                    "actor",
+                                                    "company_id",
+                                                    "subject_type",
+                                                    "subject_id",
+                                                    "changes",
+                                                    "ip",
+                                                    "device"
+                                                ]
+                                            }
+                                        },
+                                        "next_cursor": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "next_cursor"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/audit-settings": {
+            "get": {
+                "operationId": "v1.audit-settings.show",
+                "description": "How long events are kept (90 days to 7 years).",
+                "summary": "Audit log settings",
+                "tags": [
+                    "AuditEvent"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "retention_days": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "retention_days"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.audit-settings.update",
+                "summary": "Change how long audit events are kept",
+                "tags": [
+                    "AuditEvent"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AuditSettingsInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "retention_days": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "retention_days"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/companies": {
             "get": {
                 "operationId": "v1.companies.index",
@@ -1530,7 +1844,7 @@
         "/group/security": {
             "get": {
                 "operationId": "v1.group.security.show",
-                "description": "Group owners can make two-step sign-in compulsory for everyone.",
+                "description": "Group owners can make two-step sign-in compulsory. People then get\n`two_factor_grace_days` to set it up before they are locked to set-up.",
                 "summary": "Sign-in rules for the group",
                 "tags": [
                     "GroupSecurity"
@@ -1548,10 +1862,21 @@
                                             "properties": {
                                                 "require_two_factor": {
                                                     "type": "boolean"
+                                                },
+                                                "two_factor_grace_days": {
+                                                    "type": "integer"
+                                                },
+                                                "two_factor_required_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
                                                 }
                                             },
                                             "required": [
-                                                "require_two_factor"
+                                                "require_two_factor",
+                                                "two_factor_grace_days",
+                                                "two_factor_required_at"
                                             ]
                                         }
                                     },
@@ -1569,7 +1894,7 @@
             },
             "put": {
                 "operationId": "v1.group.security.update",
-                "summary": "Change sign-in rules for the group (group owners only)",
+                "summary": "Change sign-in rules for the group",
                 "tags": [
                     "GroupSecurity"
                 ],
@@ -1596,10 +1921,21 @@
                                             "properties": {
                                                 "require_two_factor": {
                                                     "type": "boolean"
+                                                },
+                                                "two_factor_grace_days": {
+                                                    "type": "integer"
+                                                },
+                                                "two_factor_required_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
                                                 }
                                             },
                                             "required": [
-                                                "require_two_factor"
+                                                "require_two_factor",
+                                                "two_factor_grace_days",
+                                                "two_factor_required_at"
                                             ]
                                         }
                                     },
@@ -1609,6 +1945,9 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -1888,7 +2227,7 @@
         "/invitations": {
             "get": {
                 "operationId": "v1.invitations.index",
-                "description": "Invitations for the companies you can see, newest first.",
+                "description": "Invitations for the companies where you may see them, newest first.\nAddresses are hidden unless you may see contact details.",
                 "summary": "Invitations",
                 "tags": [
                     "Invitation"
@@ -1977,6 +2316,123 @@
                 }
             }
         },
+        "/invitations/bulk": {
+            "post": {
+                "operationId": "v1.invitations.bulk",
+                "description": "Up to 100 email addresses or cell numbers with the same company and\nrole, e.g. pasted from a spreadsheet. Each row succeeds or fails on its\nown; cell-number rows come back with a WhatsApp link to share.",
+                "summary": "Invite many people",
+                "tags": [
+                    "Invitation"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BulkInviteInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "row": {
+                                                        "type": "integer"
+                                                    },
+                                                    "value": {
+                                                        "type": "string"
+                                                    },
+                                                    "status": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "invited",
+                                                            "failed"
+                                                        ]
+                                                    },
+                                                    "error": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "link": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "whatsapp_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "row",
+                                                    "value",
+                                                    "status",
+                                                    "error",
+                                                    "link",
+                                                    "whatsapp_url"
+                                                ]
+                                            }
+                                        },
+                                        "invited": {
+                                            "type": "integer"
+                                        },
+                                        "failed": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "invited",
+                                        "failed"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/invitations/{invitation}": {
             "delete": {
                 "operationId": "v1.invitations.destroy",
@@ -2013,6 +2469,9 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -2063,10 +2522,400 @@
                 }
             }
         },
+        "/invite-links/open/{token}": {
+            "get": {
+                "operationId": "v1.invite-links.open",
+                "description": "Shows the company and role. The link itself is the secret.",
+                "summary": "Open an invite link",
+                "tags": [
+                    "InviteLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "company": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "workspace": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "role_name": {
+                                                    "type": "string"
+                                                },
+                                                "allowed_domain": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "needs_approval": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "company",
+                                                "workspace",
+                                                "role_name",
+                                                "allowed_domain",
+                                                "needs_approval"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/invite-links/open/{token}/join": {
+            "post": {
+                "operationId": "v1.invite-links.join",
+                "description": "Creates your account. An admin approves you before you can sign in.",
+                "summary": "Ask to join as a new person",
+                "tags": [
+                    "InviteLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/JoinWithLinkInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "phone": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "email_verified": {
+                                                    "type": "boolean"
+                                                },
+                                                "two_factor_enabled": {
+                                                    "type": "boolean"
+                                                },
+                                                "locale": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "name",
+                                                "email",
+                                                "phone",
+                                                "email_verified",
+                                                "two_factor_enabled",
+                                                "locale"
+                                            ]
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "const": "waiting_for_approval"
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "status"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/invite-links": {
+            "get": {
+                "operationId": "v1.invite-links.index",
+                "description": "Links for the companies where you may see invitations, newest first.",
+                "summary": "Invite links",
+                "tags": [
+                    "InviteLink"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.invite-links.store",
+                "description": "Share it in a team chat. People who use it wait for approval under\nPeople. Only company roles. The link is shown once.",
+                "summary": "Create an invite link",
+                "tags": [
+                    "InviteLink"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/InviteLinkInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "integer",
+                                    "const": 201
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/invite-links/{link}": {
+            "delete": {
+                "operationId": "v1.invite-links.destroy",
+                "summary": "Turn off an invite link",
+                "tags": [
+                    "InviteLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "link",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "off"
+                                        }
+                                    },
+                                    "required": [
+                                        "status"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/invite-links/open/{token}/join-as-me": {
+            "post": {
+                "operationId": "v1.invite-links.join-me",
+                "summary": "Ask to join another company as the signed-in person",
+                "tags": [
+                    "InviteLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "waiting_for_approval"
+                                        }
+                                    },
+                                    "required": [
+                                        "status"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/me": {
             "get": {
                 "operationId": "v1.me.show",
-                "description": "Their account, this workspace, and their roles in it.",
+                "description": "Their account, this workspace, their roles and permissions, and when\ntwo-step sign-in must be set up by (if the group requires it).",
                 "summary": "The signed-in person",
                 "tags": [
                     "Me"
@@ -2165,12 +3014,45 @@
                                                     "items": {
                                                         "type": "string"
                                                     }
+                                                },
+                                                "permissions": {
+                                                    "type": "object",
+                                                    "description": "What the person may do, so screens can hide what they can't (the API still checks every call).",
+                                                    "properties": {
+                                                        "owner": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "group": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "companies": {
+                                                            "type": "string"
+                                                        },
+                                                        "guest_company_ids": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "owner",
+                                                        "group",
+                                                        "companies",
+                                                        "guest_company_ids"
+                                                    ]
+                                                },
+                                                "two_factor_due_at": {
+                                                    "type": "null"
                                                 }
                                             },
                                             "required": [
                                                 "user",
                                                 "workspace",
-                                                "memberships"
+                                                "memberships",
+                                                "permissions",
+                                                "two_factor_due_at"
                                             ]
                                         }
                                     },
@@ -2662,6 +3544,728 @@
                     }
                 },
                 "security": []
+            }
+        },
+        "/people": {
+            "get": {
+                "operationId": "v1.people.index",
+                "description": "Everyone in the companies where you may see people, and everyone with\na group-wide role. Filter by `company_id`, `status` or a name (`q`).\nContact details show only if you may see them (`hidden_fields`).",
+                "summary": "People",
+                "tags": [
+                    "People"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "active",
+                                "pending"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 120
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "additionalProperties": {}
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "last_page",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/people/{membership}": {
+            "put": {
+                "operationId": "v1.people.update",
+                "summary": "Change someone's role",
+                "tags": [
+                    "People"
+                ],
+                "parameters": [
+                    {
+                        "name": "membership",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PersonRoleInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "user_id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "phone": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hidden_fields": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            },
+                                                            "minItems": 0,
+                                                            "maxItems": 0
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "prefixItems": [
+                                                                {
+                                                                    "type": "string",
+                                                                    "const": "email"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "const": "phone"
+                                                                }
+                                                            ],
+                                                            "minItems": 2,
+                                                            "maxItems": 2
+                                                        }
+                                                    ]
+                                                },
+                                                "company_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "role": {
+                                                    "type": "string"
+                                                },
+                                                "role_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "role_name": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "two_factor_enabled": {
+                                                    "type": "boolean"
+                                                },
+                                                "joined_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "user_id",
+                                                "name",
+                                                "email",
+                                                "phone",
+                                                "hidden_fields",
+                                                "company_id",
+                                                "role",
+                                                "role_id",
+                                                "role_name",
+                                                "status",
+                                                "two_factor_enabled",
+                                                "joined_at"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.people.destroy",
+                "summary": "Remove someone from a company (or from the group, for group-wide roles)",
+                "tags": [
+                    "People"
+                ],
+                "parameters": [
+                    {
+                        "name": "membership",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "removed"
+                                        }
+                                    },
+                                    "required": [
+                                        "status"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/people/{membership}/approve": {
+            "post": {
+                "operationId": "v1.people.approve",
+                "summary": "Approve someone who asked to join with an invite link",
+                "tags": [
+                    "People"
+                ],
+                "parameters": [
+                    {
+                        "name": "membership",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "user_id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "phone": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hidden_fields": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            },
+                                                            "minItems": 0,
+                                                            "maxItems": 0
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "prefixItems": [
+                                                                {
+                                                                    "type": "string",
+                                                                    "const": "email"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "const": "phone"
+                                                                }
+                                                            ],
+                                                            "minItems": 2,
+                                                            "maxItems": 2
+                                                        }
+                                                    ]
+                                                },
+                                                "company_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "role": {
+                                                    "type": "string"
+                                                },
+                                                "role_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "role_name": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "two_factor_enabled": {
+                                                    "type": "boolean"
+                                                },
+                                                "joined_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "user_id",
+                                                "name",
+                                                "email",
+                                                "phone",
+                                                "hidden_fields",
+                                                "company_id",
+                                                "role",
+                                                "role_id",
+                                                "role_name",
+                                                "status",
+                                                "two_factor_enabled",
+                                                "joined_at"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/roles": {
+            "get": {
+                "operationId": "v1.roles.index",
+                "description": "Built-in roles and this group's custom roles, plus every permission\nwith a plain-language label. `sensitive` permissions show hidden\nfields (e.g. contact details, later salaries).",
+                "summary": "Roles",
+                "tags": [
+                    "Role"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "system": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "additionalProperties": {}
+                                                    }
+                                                },
+                                                "custom": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "additionalProperties": {}
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "system",
+                                                "custom"
+                                            ]
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "scope": {
+                                                        "type": "string"
+                                                    },
+                                                    "sensitive": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "module": {
+                                                        "type": "string"
+                                                    },
+                                                    "module_name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "key",
+                                                    "label",
+                                                    "scope",
+                                                    "sensitive",
+                                                    "module",
+                                                    "module_name"
+                                                ]
+                                            }
+                                        },
+                                        "ceilings": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "permissions",
+                                        "ceilings"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.roles.store",
+                "description": "Start from a built-in role (`base`) and choose its permissions. Leave\n`company_id` empty to use the role in every company.",
+                "summary": "Create a custom role",
+                "tags": [
+                    "Role"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RoleInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "integer",
+                                    "const": 201
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/roles/{role}": {
+            "put": {
+                "operationId": "v1.roles.update",
+                "summary": "Change a custom role. People with the role get the change straight away",
+                "tags": [
+                    "Role"
+                ],
+                "parameters": [
+                    {
+                        "name": "role",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RoleInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "key": {
+                                                    "type": "string",
+                                                    "const": "custom"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "description": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "base": {
+                                                    "type": "string"
+                                                },
+                                                "level": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "group",
+                                                        "company",
+                                                        "guest"
+                                                    ]
+                                                },
+                                                "company_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "permissions": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "member_count": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "editable": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "key",
+                                                "name",
+                                                "description",
+                                                "base",
+                                                "level",
+                                                "company_id",
+                                                "permissions",
+                                                "member_count",
+                                                "editable"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.roles.destroy",
+                "summary": "Delete a custom role nobody has",
+                "tags": [
+                    "Role"
+                ],
+                "parameters": [
+                    {
+                        "name": "role",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "deleted"
+                                        }
+                                    },
+                                    "required": [
+                                        "status"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
             }
         },
         "/auth/sign-in": {
@@ -3463,6 +5067,20 @@
                 ],
                 "title": "AcceptInvitationInput"
             },
+            "AuditSettingsInput": {
+                "type": "object",
+                "properties": {
+                    "retention_days": {
+                        "type": "integer",
+                        "minimum": 90,
+                        "maximum": 2555
+                    }
+                },
+                "required": [
+                    "retention_days"
+                ],
+                "title": "AuditSettingsInput"
+            },
             "BrandingInput": {
                 "type": "object",
                 "properties": {
@@ -3489,6 +5107,42 @@
                     "wording"
                 ],
                 "title": "BrandingInput"
+            },
+            "BulkInviteInput": {
+                "type": "object",
+                "description": "Up to 100 people with the same company and role. Each row is an email\naddress or a cell number; each row succeeds or fails on its own.",
+                "properties": {
+                    "company_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "role": {
+                        "type": "string",
+                        "maxLength": 40
+                    },
+                    "role_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
+                    "people": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 254
+                        },
+                        "minItems": 1,
+                        "maxItems": 100
+                    }
+                },
+                "required": [
+                    "company_id",
+                    "role",
+                    "people"
+                ],
+                "title": "BulkInviteInput"
             },
             "CompanyInput": {
                 "type": "object",
@@ -3572,6 +5226,11 @@
                 "properties": {
                     "require_two_factor": {
                         "type": "boolean"
+                    },
+                    "two_factor_grace_days": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 30
                     }
                 },
                 "required": [
@@ -3604,11 +5263,15 @@
                     },
                     "role": {
                         "type": "string",
-                        "enum": [
-                            "group_admin",
-                            "company_admin",
-                            "staff"
-                        ]
+                        "description": "System role key, or \"custom\" with role_id. Who may give what is checked by RoleAssignment.",
+                        "maxLength": 40
+                    },
+                    "role_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
                     }
                 },
                 "required": [
@@ -3616,6 +5279,77 @@
                     "role"
                 ],
                 "title": "InviteInput"
+            },
+            "InviteLinkInput": {
+                "type": "object",
+                "properties": {
+                    "company_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "role": {
+                        "type": "string",
+                        "maxLength": 40
+                    },
+                    "role_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
+                    "expires_in_days": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 90
+                    },
+                    "max_uses": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 1000
+                    },
+                    "allowed_domain": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "pattern": "^(?=.{3,190}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$",
+                        "maxLength": 190
+                    }
+                },
+                "required": [
+                    "company_id",
+                    "role"
+                ],
+                "title": "InviteLinkInput"
+            },
+            "JoinWithLinkInput": {
+                "type": "object",
+                "description": "A new person asking to join with an invite link.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254
+                    },
+                    "password": {
+                        "type": "string",
+                        "maxLength": 128
+                    }
+                },
+                "required": [
+                    "name",
+                    "email",
+                    "password"
+                ],
+                "title": "JoinWithLinkInput"
             },
             "LogoInput": {
                 "type": "object",
@@ -3646,6 +5380,26 @@
                 ],
                 "title": "PasswordConfirmationInput"
             },
+            "PersonRoleInput": {
+                "type": "object",
+                "properties": {
+                    "role": {
+                        "type": "string",
+                        "maxLength": 40
+                    },
+                    "role_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    }
+                },
+                "required": [
+                    "role"
+                ],
+                "title": "PersonRoleInput"
+            },
             "ResetPasswordInput": {
                 "type": "object",
                 "properties": {
@@ -3669,6 +5423,50 @@
                     "password"
                 ],
                 "title": "ResetPasswordInput"
+            },
+            "RoleInput": {
+                "type": "object",
+                "description": "A custom role: a name, a built-in role to start from, and its permissions.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 60
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 200
+                    },
+                    "base": {
+                        "type": "string",
+                        "maxLength": 40
+                    },
+                    "company_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
+                    "permissions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 120
+                        },
+                        "maxItems": 500,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "name",
+                    "base",
+                    "permissions"
+                ],
+                "title": "RoleInput"
             },
             "SignInInput": {
                 "type": "object",
@@ -3757,6 +5555,25 @@
             }
         },
         "responses": {
+            "AuthenticationException": {
+                "description": "Unauthenticated",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ]
+                        }
+                    }
+                }
+            },
             "ValidationException": {
                 "description": "Validation error",
                 "content": {
@@ -3787,8 +5604,8 @@
                     }
                 }
             },
-            "AuthenticationException": {
-                "description": "Unauthenticated",
+            "AuthorizationException": {
+                "description": "Authorization error",
                 "content": {
                     "application/json": {
                         "schema": {
@@ -3825,8 +5642,8 @@
                     }
                 }
             },
-            "AuthorizationException": {
-                "description": "Authorization error",
+            "ModelNotFoundException": {
+                "description": "Not found",
                 "content": {
                     "application/json": {
                         "schema": {

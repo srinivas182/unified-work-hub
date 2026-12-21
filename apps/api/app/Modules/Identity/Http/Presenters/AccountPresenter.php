@@ -25,14 +25,16 @@ final class AccountPresenter
     }
 
     /** @return array<string, mixed> */
-    public static function invitation(Invitation $invitation): array
+    public static function invitation(Invitation $invitation, bool $showContact): array
     {
         return [
             'id' => $invitation->id,
             'company_id' => $invitation->company_id,
-            'email' => $invitation->email,
-            'phone' => $invitation->phone,
+            'email' => $showContact ? $invitation->email : null,
+            'phone' => $showContact ? $invitation->phone : null,
+            'hidden_fields' => $showContact ? [] : ['email', 'phone'],
             'role' => $invitation->role,
+            'role_id' => $invitation->role_id,
             'status' => match (true) {
                 $invitation->accepted_at !== null => 'accepted',
                 $invitation->revoked_at !== null => 'cancelled',

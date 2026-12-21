@@ -37,7 +37,7 @@ sequenceDiagram
 2. **Middleware** verifies the signature, authenticates the user, and loads the active membership. It rejects any request where the user has no membership in the target company.
 3. **Application scoping**: a global query scope adds `group_id` (and `company_id` where relevant) to every Eloquent query on tenant models. Writes set these columns automatically.
 4. **Authorisation policies** check permissions (`work.job.update`) and record-level rules (own job, own team, guest's own job).
-5. **PostgreSQL RLS** on every tenant table, reading the session settings `app.group_id`, `app.company_ids` and `app.user_id`. The application database role has `NOBYPASSRLS`. Even a missing scope in code cannot return another group's rows.
+5. **PostgreSQL RLS** on every tenant table, reading the session settings `app.group_id`, `app.company_ids` and `app.user_id` (plus `app.guest_company_ids` and `app.grant_ids` for guests on shareable tables, `Rls::guestAware()`, ADR-0020). The application database role has `NOBYPASSRLS`. Even a missing scope in code cannot return another group's rows.
 6. **Tests**: every tenant model has an automated cross-tenant test (user in group A cannot read, update or list group B data via API).
 
 ### Example RLS policy

@@ -55,7 +55,21 @@ export interface Me {
     two_factor_enabled: boolean;
   };
   workspace: { name: string; host: string; companies: { id: string; name: string }[] } | null;
-  memberships: { company_id: string | null; role: string }[];
+  memberships: {
+    company_id: string | null;
+    role: string;
+    role_id?: string | null;
+    role_name?: string;
+  }[];
+  /** What the person may do (ADR-0020). Screens hide what they can't; the API still checks. */
+  permissions?: {
+    owner: boolean;
+    group: string[];
+    companies: Record<string, string[]>;
+    guest_company_ids: string[];
+  };
+  /** When two-step sign-in must be set up by, if the group requires it. */
+  two_factor_due_at?: string | null;
 }
 
 /** The signed-in person. A 401 means "not signed in" and is not retried. */

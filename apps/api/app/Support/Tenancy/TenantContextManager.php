@@ -10,7 +10,8 @@ use Illuminate\Database\Connection;
 /**
  * Holds the current tenant context and mirrors it into PostgreSQL session
  * settings that row-level security policies read (`app.group_id`,
- * `app.company_ids`, `app.user_id`).
+ * `app.company_ids`, `app.user_id`, and for guests `app.guest_company_ids`
+ * and `app.grant_ids`).
  *
  * Settings are applied at session level so they cover every statement in the
  * request, and are always cleared at the end of a request or job
@@ -37,13 +38,19 @@ final class TenantContextManager
     public function set(TenantContext $context): void
     {
         $this->current = $context;
-        $this->apply($context->groupId, implode(',', $context->companyIds), $context->userId ?? '');
+        $this->apply(
+            $context->groupId,
+            implode(',', $context->companyIds),
+            $context->userId ?? '',
+            implode(',', $context->guestCompanyIds),
+            implode(',', $context->grantIds),
+        );
     }
 
     public function clear(): void
     {
         $this->current = null;
-        $this->apply('', '', '');
+        $this->apply('', '', '', '', '');
     }
 
     /**
@@ -66,7 +73,7 @@ final class TenantContextManager
         }
     }
 
-    private function apply(string $groupId, string $companyIds, string $userId): void
+    private function apply(string $groupId, string $companyIds, string $userId, string $guestCompanyIds, string $grantIds): void
     {
         if ($this->connection->getDriverName() !== 'pgsql') {
             return;
@@ -74,8 +81,9 @@ final class TenantContextManager
 
         // Parameterised set_config: values are never interpolated into SQL.
         $this->connection->select(
-            "select set_config('app.group_id', ?, false), set_config('app.company_ids', ?, false), set_config('app.user_id', ?, false)",
-            [$groupId, $companyIds, $userId],
+            'select set_config(\'app.group_id\', ?, false), set_config(\'app.company_ids\', ?, false), set_config(\'app.user_id\', ?, false),'
+            .' set_config(\'app.guest_company_ids\', ?, false), set_config(\'app.grant_ids\', ?, false)',
+            [$groupId, $companyIds, $userId, $guestCompanyIds, $grantIds],
         );
     }
 }

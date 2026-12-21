@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Providers;
 
+use App\Modules\Identity\Contracts\Access;
+use App\Modules\Identity\Contracts\AccessGrants;
 use App\Modules\Identity\Http\Middleware\EnsureMember;
 use App\Modules\Identity\Http\Middleware\EnsureSharedHost;
-use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\User;
-use App\Modules\Identity\Services\MembershipContext;
-use App\Support\Auth\Abilities;
+use App\Modules\Identity\Roles\PermissionResolver;
+use App\Modules\Identity\Roles\RoleCatalogue;
+use App\Modules\Identity\Services\AccessGrantService;
+use App\Modules\Identity\Services\AccessService;
+use App\Modules\Identity\Services\TwoFactorPolicy;
+use App\Support\Modules\ModuleRegistry;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -20,6 +25,16 @@ use Illuminate\Support\ServiceProvider;
 
 final class IdentityServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->singleton(RoleCatalogue::class);
+        // Once per request or job; Octane and queue workers reset scoped bindings.
+        $this->app->scoped(PermissionResolver::class);
+        $this->app->scoped(TwoFactorPolicy::class);
+        $this->app->bind(Access::class, AccessService::class);
+        $this->app->bind(AccessGrants::class, AccessGrantService::class);
+    }
+
     public function boot(Router $router): void
     {
         $router->aliasMiddleware('member', EnsureMember::class);
@@ -30,27 +45,32 @@ final class IdentityServiceProvider extends ServiceProvider
         RateLimiter::for('sign-up', fn (Request $r): Limit => Limit::perHour(5)->by('sign-up:'.$r->ip()));
         RateLimiter::for('sign-up-confirm', fn (Request $r): Limit => Limit::perMinutes(10, 10)->by('confirm:'.$r->ip()));
         RateLimiter::for('invitation-open', fn (Request $r): Limit => Limit::perMinute(30)->by('invite-open:'.$r->ip()));
+        RateLimiter::for('bulk-invitations', fn (Request $r): Limit => Limit::perHour(10)->by('bulk-invites:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
         RateLimiter::for('invitations', fn (Request $r): Limit => Limit::perHour(100)->by('invites:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
     }
 
     /**
-     * Access rules other modules ask through Laravel's gate, without reading
-     * memberships (ADR-0018). Sprint 5 replaces these with permissions.
+     * The permission engine behind Laravel's gate (ADR-0020). Any ability
+     * written as `module.resource.action` and declared in a module manifest
+     * is answered here, so other modules authorise with
+     * `Gate::authorize('organisation.company.manage', $companyId)` without
+     * reading memberships. A company id the person can't see is always denied.
      */
     private function defineGates(): void
     {
-        Gate::define(Abilities::MANAGE_GROUP, static function (User $user): bool {
-            return in_array(app(MembershipContext::class)->roleIn($user->id), Membership::GROUP_LEVEL, true);
-        });
-
-        Gate::define(Abilities::MANAGE_COMPANY, static function (User $user, string $companyId): bool {
-            $context = app(TenantContextManager::class)->current();
-            if ($context === null || ! $context->canSeeCompany($companyId)) {
+        Gate::before(static function (User $user, string $ability, array $arguments): ?bool {
+            if (! app(ModuleRegistry::class)->hasPermission($ability)) {
+                return null;
+            }
+            $companyId = $arguments[0] ?? null;
+            if ($companyId !== null && ! is_string($companyId)) {
                 return false;
             }
-            $role = app(MembershipContext::class)->roleIn($user->id, $companyId);
+            if ($companyId !== null && app(TenantContextManager::class)->current()?->canSeeCompany($companyId) !== true) {
+                return false;
+            }
 
-            return in_array($role, [...Membership::GROUP_LEVEL, Membership::ROLE_COMPANY_ADMIN], true);
+            return app(PermissionResolver::class)->for((string) $user->id)->allows($ability, $companyId);
         });
     }
 }
