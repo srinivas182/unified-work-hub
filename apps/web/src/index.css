@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens come from @uwh/design-tokens and are injected as CSS custom
+ * properties by ThemeProvider (company branding included). Tailwind utilities
+ * reference those variables, so `bg-brand` follows each company's colour.
+ */
+@theme inline {
+  --color-brand: var(--uwh-color-brand);
+  --color-brand-contrast: var(--uwh-color-brand-contrast);
+  --color-background: var(--uwh-color-background);
+  --color-surface: var(--uwh-color-surface);
+  --color-text: var(--uwh-color-text);
+  --color-text-muted: var(--uwh-color-text-muted);
+  --color-border: var(--uwh-color-border);
+  --color-success: var(--uwh-color-success);
+  --color-warning: var(--uwh-color-warning);
+  --color-danger: var(--uwh-color-danger);
+  --color-info: var(--uwh-color-info);
+  --radius-md: var(--uwh-radius-md);
+  --radius-lg: var(--uwh-radius-lg);
+  --font-sans: var(--uwh-font-sans);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--uwh-color-background);
+  color: var(--uwh-color-text);
+  font-family: var(--uwh-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--uwh-color-brand);
+  outline-offset: 2px;
+}

@@ -32,6 +32,9 @@ Each customer signs a data processing agreement defining these roles.
 
 ## Data residency
 
+> **Launch-blocking (before Sprint 18 pilot data):** interim hosting is DigitalOcean, which has no African datacenter. See [ADR-0010](../adr/0010-cloud-provider.md) for the safeguards or move required before real personal information is loaded.
+
+
 - Primary storage and backups for South African groups stay in South African regions.
 - Disaster recovery to a second South African location where the chosen provider allows ([ADR-0010](../adr/0010-cloud-provider.md)).
 - Sub-processors (e.g. WhatsApp, AI provider, email providers) are listed publicly with the data they receive.

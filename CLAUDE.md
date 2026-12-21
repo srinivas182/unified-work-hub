@@ -27,7 +27,8 @@ Unified Work Hub is a multi-tenant SaaS platform (South Africa first, then Afric
 ## Conventions
 
 - PHP: PSR-12, strict types, PHPStan at max practical level, Pest for tests.
-- TypeScript: strict mode, ESLint + Prettier, Vitest/Testing Library (web), Jest (mobile).
+- TypeScript 6.0, strict mode, Prettier. Lint: oxlint (web), ESLint 9 with Expo config (mobile). Tests: Vitest/Testing Library (web, packages), Jest (mobile).
+- React is pinned repo-wide to the version Expo requires (pnpm override). Add mobile dependencies with `npx expo install` (use `EXPO_OFFLINE=1` if Expo's API is unreachable).
 - IDs: UUID v7. Time: UTC in storage. Money: integer minor units + currency code.
 - UI text: plain language (see [UX principles](docs/ux/principles.md)); never "SLA" in the UI, say "time target".
 - Commits: Conventional Commits (`feat(work): add job board view`). Branches: `feature/`, `fix/`, `chore/`, `docs/`.

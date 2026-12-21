@@ -47,13 +47,15 @@ ALTER TABLE jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE jobs FORCE ROW LEVEL SECURITY;
 
 CREATE POLICY tenant_isolation ON jobs
-  USING (group_id = current_setting('app.group_id')::uuid)
-  WITH CHECK (group_id = current_setting('app.group_id')::uuid);
+  USING (group_id = current_setting('app.group_id', true)::uuid)
+  WITH CHECK (group_id = current_setting('app.group_id', true)::uuid);
 
 CREATE POLICY company_isolation ON jobs
   AS RESTRICTIVE
-  USING (company_id = ANY (string_to_array(current_setting('app.company_ids'), ',')::uuid[]));
+  USING (company_id = ANY (string_to_array(current_setting('app.company_ids', true), ',')::uuid[]));
 ```
+
+`current_setting(..., true)` returns NULL when no tenant context is set, so a request without context sees **no rows** instead of failing. Verified in Sprint 2 against PostgreSQL with the `uwh_app` role (no context → 0 rows; one company → that company's rows; cross-group insert → rejected).
 
 ## Isolating a group quickly
 

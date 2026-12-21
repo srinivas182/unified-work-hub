@@ -3,17 +3,17 @@
 | # | Decision | Status |
 |---|---|---|
 | 0001 | [Record architecture decisions](0001-record-architecture-decisions.md) | Accepted |
-| 0002 | [Cell-based architecture](0002-cell-based-architecture.md) | Proposed |
-| 0003 | [Modular monolith: Laravel, API-only](0003-modular-monolith-laravel-api.md) | Proposed |
-| 0004 | [PostgreSQL shared schema with row-level security](0004-postgresql-shared-schema-with-rls.md) | Proposed |
+| 0002 | [Cell-based architecture](0002-cell-based-architecture.md) | Accepted |
+| 0003 | [Modular monolith: Laravel, API-only](0003-modular-monolith-laravel-api.md) | Accepted |
+| 0004 | [PostgreSQL shared schema with row-level security](0004-postgresql-shared-schema-with-rls.md) | Accepted |
 | 0005 | [Monorepo with pnpm workspaces and Turborepo](0005-monorepo-structure.md) | Accepted |
 | 0006 | [React and TypeScript for the web app](0006-react-typescript-web-app.md) | Accepted |
 | 0007 | [React Native with Expo for the mobile app](0007-react-native-expo-mobile-app.md) | Accepted |
-| 0008 | [Workflows, forms and industry packs as data](0008-workflows-and-industry-packs-as-data.md) | Proposed |
+| 0008 | [Workflows, forms and industry packs as data](0008-workflows-and-industry-packs-as-data.md) | Accepted |
 | 0009 | [Built-in accounting and payroll, with optional sync](0009-built-in-accounting-and-payroll.md) | Accepted |
-| 0010 | [Cloud provider](0010-cloud-provider.md) | Open |
+| 0010 | [Cloud provider](0010-cloud-provider.md) | Accepted (interim: DigitalOcean) |
 | 0011 | [AI drafts, humans approve](0011-ai-drafts-humans-approve.md) | Accepted |
-| 0012 | [Zero-downtime release strategy](0012-zero-downtime-release-strategy.md) | Proposed |
+| 0012 | [Zero-downtime release strategy](0012-zero-downtime-release-strategy.md) | Accepted |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 
