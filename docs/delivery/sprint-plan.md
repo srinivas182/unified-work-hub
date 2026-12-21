@@ -407,10 +407,10 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 
 **Done when:** A quote is approved, accepted, invoiced and paid online.
 
-### Sprint 23: Purchasing and suppliers
+### Sprint 23: Purchasing, suppliers and supplier invoices
 
 - **Weeks:** 45–46
-- **Goal:** Control spending.
+- **Goal:** Control spending, and take in supplier invoices however suppliers send them ([ADR-0019](../adr/0019-supplier-invoices-vendor-api-and-e-invoicing.md)).
 - **Team focus:** Backend, Web, Mobile
 - **Depends on:** Sprint 22
 
@@ -418,9 +418,13 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 
 - [ ] Purchase requests and approvals
 - [ ] Purchase orders and goods received
-- [ ] Supplier records; suppliers join free as guests
+- [ ] Supplier records shared across the group; suppliers join free as guests (supplier portal)
+- [ ] Supplier invoice inbox: a hosted invoice address per company, plus forwarding or a connected mailbox; AI reads the invoice, a person confirms
+- [ ] Invoices routed to the right company (address, order number, VAT number, supplier rule) and into its invoice workflow
+- [ ] Two-way thread with the supplier on each invoice (email reply, portal message)
+- [ ] Bank-detail change verification and duplicate invoice checks
 
-**Done when:** A technician requests parts, the supervisor approves, the order goes to the supplier.
+**Done when:** A technician requests parts, the supervisor approves, the order goes to the supplier; and an MCS invoice sent to the group reaches Julocode's finance team, a query goes back to MCS, and the answer returns to the same thread.
 
 ### Sprint 24: Projects, job costing and timesheets
 
@@ -435,6 +439,7 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 - [ ] Actual cost against budget
 - [ ] Timesheets on web and phone, against jobs and clients
 - [ ] Billable hours to invoices
+- [ ] Vendor API and webhooks: supplier connection page per company, per-supplier keys the company approves, signed status updates back to the vendor's platform
 
 **Done when:** A project shows live cost against budget from timesheets and purchases.
 
@@ -568,6 +573,7 @@ Build accounting and payroll into the platform, with optional sync to Sage, Xero
 - [ ] Chart of accounts per industry
 - [ ] Journals, general ledger, financial periods
 - [ ] Books per company, ready for the group
+- [ ] Invoice data in the Peppol / EN 16931 structure, ready for SARS e-invoicing
 
 **Done when:** Invoices and purchases post to the ledger automatically.
 
@@ -768,7 +774,8 @@ Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners
 
 - [ ] Starter templates: wholesale, security, facilities, agriculture, solar
 - [ ] OneDrive and Google Drive; single sign-on
-- [ ] Public API and webhooks with documentation
+- [ ] Public API and webhooks with documentation (builds on the Sprint 24 vendor API)
+- [ ] SARS e-invoicing (Peppol) add-on through an accredited provider, once SARS rules are final
 
 **Done when:** All 15 industries available; a partner connects through the public API.
 
