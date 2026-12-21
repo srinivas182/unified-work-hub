@@ -9,6 +9,7 @@ import { CompanyHeader } from '@/components/CompanyHeader';
 import { clientFor, session } from '@/lib/api';
 import { signOut } from '@/lib/auth';
 import { companies as loadCompanies, type CompanyBranding } from '@/lib/branding';
+import { dueLabel, myJobs, type Job } from '@/lib/jobs';
 import { dueMessage } from '@/lib/twoFactor';
 
 type State =
@@ -21,6 +22,7 @@ type State =
       companies: CompanyBranding[];
       active: CompanyBranding | null;
       twoFactorDueAt: string | null;
+      jobs: Job[];
     };
 
 /** "My work" home screen, branded with the active company. Jobs arrive in Sprint 7. */
@@ -47,7 +49,7 @@ export default function MyWorkScreen() {
           };
         }
       ).data;
-      const list = await loadCompanies(api);
+      const [list, jobs] = await Promise.all([loadCompanies(api), myJobs(api)]);
       const activeId = await session.activeCompanyId();
       setState({
         kind: 'ready',
@@ -56,6 +58,7 @@ export default function MyWorkScreen() {
         companies: list,
         active: list.find((c) => c.id === activeId) ?? list[0] ?? null,
         twoFactorDueAt: me.two_factor_due_at ?? null,
+        jobs,
       });
     })();
   }, []);
@@ -130,18 +133,47 @@ export default function MyWorkScreen() {
           ) : null}
         </>
       ) : null}
-      <View
-        style={[
-          css.card,
-          { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-        ]}
-      >
-        <Text style={[css.title, { color: theme.colors.text }]}>{"You're all caught up"}</Text>
-        <Text style={[css.body, { color: theme.colors.textMuted }]}>
-          {t('empty.myWork', { wording: active?.wording ?? {} })}
-        </Text>
-        <StatusBadge status="on_track" />
-      </View>
+      {state.kind === 'ready' && state.jobs.length > 0 ? (
+        <View style={css.list} accessibilityLabel="My jobs">
+          {state.jobs.map((job) => (
+            <Pressable
+              key={job.id}
+              accessibilityRole="button"
+              onPress={() => router.push(`/jobs/${job.id}`)}
+              style={[
+                css.row,
+                { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+              ]}
+            >
+              <Text style={[css.rowTitle, { color: theme.colors.text }]}>{job.title}</Text>
+              <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
+                {job.reference} · {job.status_name}
+              </Text>
+              <Text
+                style={{
+                  color: job.overdue ? theme.colors.danger : theme.colors.textMuted,
+                  fontSize: 13,
+                }}
+              >
+                {dueLabel(job)}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : (
+        <View
+          style={[
+            css.card,
+            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+          ]}
+        >
+          <Text style={[css.title, { color: theme.colors.text }]}>{"You're all caught up"}</Text>
+          <Text style={[css.body, { color: theme.colors.textMuted }]}>
+            {t('empty.myWork', { wording: active?.wording ?? {} })}
+          </Text>
+          <StatusBadge status="on_track" />
+        </View>
+      )}
       {state.kind === 'ready' ? (
         <Pressable accessibilityRole="button" onPress={() => void onSignOut()}>
           <Text style={[css.body, { color: theme.colors.text, fontWeight: '600' }]}>Sign out</Text>
@@ -157,6 +189,9 @@ const css = StyleSheet.create({
   switcher: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8 },
   notice: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 6, backgroundColor: '#FFFBEB' },
+  list: { gap: 8 },
+  row: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 4, minHeight: 44 },
+  rowTitle: { fontSize: 16, fontWeight: '600' },
   card: { borderWidth: 1, borderRadius: 14, padding: 20, gap: 10 },
   title: { fontSize: 18, fontWeight: '700' },
   body: { fontSize: 15, lineHeight: 22 },

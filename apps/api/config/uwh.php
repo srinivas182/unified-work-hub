@@ -104,6 +104,11 @@ return [
         'queue_backlog_max' => (int) env('UWH_QUEUE_BACKLOG_MAX', 1000),
     ],
 
+    // Jobs (ADR-0022). Files are private; production uses object storage (s3).
+    'work' => [
+        'attachments_disk' => env('UWH_ATTACHMENTS_DISK', 'local'),
+    ],
+
     'identity' => [
         'invitation_days' => 7,
         'mobile_access_minutes' => 15, // keep in step with sanctum.expiration

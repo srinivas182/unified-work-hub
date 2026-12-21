@@ -1,16 +1,57 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import { t } from '@uwh/i18n';
 import { createCompanySchema } from '@uwh/validation';
 import { Button, Card, EmptyState, Field, StatusBadge } from '../components/ui';
 import { ThemeProvider } from '../theme/ThemeProvider';
 import { useBranding } from '../lib/branding-context';
+import { formatDue, getJson, toQuery, type JobSummary } from '../lib/jobs';
 
+/** My work: jobs I own that aren't finished, soonest deadline first. */
 export function MyWorkPage() {
   const { wording } = useBranding();
+  const mine = useQuery({
+    queryKey: ['jobs', 'mine'],
+    queryFn: () =>
+      getJson<{ data: JobSummary[] }>(
+        `jobs?${toQuery({ owner: 'me', category: ['open', 'active'] }, { sort: 'due' })}`,
+      ),
+  });
+  const jobs = mine.data?.data ?? [];
+
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <h1 className="text-2xl font-bold">{t('nav.myWork')}</h1>
-      <EmptyState title="You're all caught up" message={t('empty.myWork', { wording })} />
+      {mine.data && jobs.length === 0 ? (
+        <EmptyState title="You're all caught up" message={t('empty.myWork', { wording })} />
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {jobs.map((j) => (
+            <li
+              key={j.id}
+              className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface p-3 text-sm"
+            >
+              <span>
+                <Link to={`/jobs/${j.id}`} className="font-semibold hover:underline">
+                  {j.title}
+                </Link>
+                <span className="block text-xs text-text-muted">
+                  {j.reference} · {j.status_name}
+                </span>
+              </span>
+              <span
+                className={
+                  j.overdue ? 'text-xs font-semibold text-danger' : 'text-xs text-text-muted'
+                }
+              >
+                {j.overdue ? 'Overdue · ' : ''}
+                {formatDue(j.due_at)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

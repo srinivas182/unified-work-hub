@@ -7,6 +7,8 @@ namespace App\Modules\Identity\Providers;
 use App\Modules\Identity\Console\CreateLoadTestWorkspace;
 use App\Modules\Identity\Contracts\Access;
 use App\Modules\Identity\Contracts\AccessGrants;
+use App\Modules\Identity\Contracts\Invitations;
+use App\Modules\Identity\Contracts\People;
 use App\Modules\Identity\Http\Middleware\EnsureMember;
 use App\Modules\Identity\Http\Middleware\EnsureSharedHost;
 use App\Modules\Identity\Jobs\ReportUsage;
@@ -16,6 +18,8 @@ use App\Modules\Identity\Roles\PermissionResolver;
 use App\Modules\Identity\Roles\RoleCatalogue;
 use App\Modules\Identity\Services\AccessGrantService;
 use App\Modules\Identity\Services\AccessService;
+use App\Modules\Identity\Services\GuestInviter;
+use App\Modules\Identity\Services\PeopleDirectory;
 use App\Modules\Identity\Services\TwoFactorPolicy;
 use App\Support\Modules\ModuleRegistry;
 use App\Support\Tenancy\TenantContextManager;
@@ -36,6 +40,8 @@ final class IdentityServiceProvider extends ServiceProvider
         $this->app->scoped(TwoFactorPolicy::class);
         $this->app->bind(Access::class, AccessService::class);
         $this->app->bind(AccessGrants::class, AccessGrantService::class);
+        $this->app->bind(People::class, PeopleDirectory::class);
+        $this->app->bind(Invitations::class, GuestInviter::class);
     }
 
     public function boot(Router $router): void

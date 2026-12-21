@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Identity\Events\InvitationAccepted;
 use App\Modules\Identity\Jobs\SyncPersonToDirectory;
 use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Models\Membership;
@@ -41,7 +42,7 @@ final readonly class InvitationService
     /**
      * @return array{invitation: Invitation, link: string, whatsapp_url: string|null}
      */
-    public function invite(User $inviter, string $companyId, ?string $email, ?string $phone, string $role, ?string $roleId = null): array
+    public function invite(User $inviter, string $companyId, ?string $email, ?string $phone, string $role, ?string $roleId = null, bool $skipInvitePermission = false): array
     {
         $context = $this->tenancy->current() ?? throw new \LogicException('No tenant context.');
 
@@ -51,7 +52,7 @@ final readonly class InvitationService
         }
 
         $actor = $this->permissions->for($inviter->id);
-        if (! $actor->allows('identity.invitation.create', $companyId)) {
+        if (! $skipInvitePermission && ! $actor->allows('identity.invitation.create', $companyId)) {
             throw new ProblemException(403, 'forbidden', 'Not allowed', 'You don’t have permission to invite people to this company.');
         }
         if ($role === RoleCatalogue::OWNER) {
@@ -233,5 +234,7 @@ final readonly class InvitationService
             actorId: $user->id, actorName: $user->name);
 
         SyncPersonToDirectory::dispatch($invitation->group_id, SyncPersonToDirectory::identifiersOf($user->email, $user->phone))->afterCommit();
+        // Inside the transaction: listeners (e.g. sharing a job with a new guest) commit or fail with the join.
+        InvitationAccepted::dispatch($invitation->group_id, $invitation->company_id, $invitation->id, $user->id);
     }
 }

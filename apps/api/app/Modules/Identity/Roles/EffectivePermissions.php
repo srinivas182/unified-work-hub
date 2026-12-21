@@ -96,9 +96,14 @@ final readonly class EffectivePermissions
             return true;
         }
         foreach ($permissions as $permission) {
-            $ok = $companyId === null
-                ? (in_array($permission, $this->groupScoped, true) || in_array($permission, $this->everywhere, true))
-                : $this->allows($permission, $companyId);
+            // "x-own" is a narrower form of "x": holding "x" covers giving "x-own".
+            $candidates = str_ends_with($permission, '-own') ? [$permission, substr($permission, 0, -4)] : [$permission];
+            $ok = false;
+            foreach ($candidates as $candidate) {
+                $ok = $ok || ($companyId === null
+                    ? (in_array($candidate, $this->groupScoped, true) || in_array($candidate, $this->everywhere, true))
+                    : $this->allows($candidate, $companyId));
+            }
             if (! $ok) {
                 return false;
             }

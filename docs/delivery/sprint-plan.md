@@ -147,11 +147,11 @@ Make the everyday journey work end to end: inbox, jobs, WhatsApp, calendar, appr
 
 **Deliverables**
 
-- [ ] Jobs with owner, deadline, status, priority and history
-- [ ] Comments, mentions and attachments
-- [ ] List, board and timeline views
-- [ ] Mobile app shell: sign-in, "My work", job details
-- [ ] Share jobs with guests through access grants (ADR-0020); load-test guests with many grants
+- [x] Jobs with owner, deadline, status, priority and history
+- [x] Comments, mentions and attachments
+- [x] List, board and timeline views
+- [x] Mobile app shell: sign-in, "My work", job details
+- [x] Share jobs with guests through access grants (ADR-0020); load-test guests with many grants
 
 **Done when:** Staff create and update jobs on web and phone; supervisors see their team's board.
 
