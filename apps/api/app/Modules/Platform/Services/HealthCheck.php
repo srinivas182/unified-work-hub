@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Platform\Services;
 
 use Illuminate\Contracts\Cache\Repository as Cache;
+use Illuminate\Contracts\Queue\Factory as QueueFactory;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 use Throwable;
@@ -16,9 +17,12 @@ use Throwable;
  */
 final readonly class HealthCheck
 {
+    public const HEARTBEAT_KEY = 'uwh:scheduler:heartbeat';
+
     public function __construct(
         private ConnectionInterface $database,
         private Cache $cache,
+        private QueueFactory $queues,
     ) {}
 
     /**
@@ -43,6 +47,32 @@ final readonly class HealthCheck
             'version' => (string) config('app.version'),
             'checks' => $checks,
         ];
+    }
+
+    /**
+     * Background work: the scheduler is running and the queue isn't backing up.
+     * Kept apart from run() so a slow queue alerts us without taking the API
+     * out of the load balancer.
+     *
+     * @return array{status: 'ok'|'degraded', checks: array<string, 'ok'|'failed'>, queue_size: int|null}
+     */
+    public function background(): array
+    {
+        $size = null;
+        $checks = [
+            'scheduler' => $this->check(function (): bool {
+                $beat = $this->cache->get(self::HEARTBEAT_KEY);
+
+                return is_int($beat) && time() - $beat <= (int) config('uwh.health.scheduler_stale_seconds', 300);
+            }),
+            'queue' => $this->check(function () use (&$size): bool {
+                $size = $this->queues->connection()->size();
+
+                return $size <= (int) config('uwh.health.queue_backlog_max', 1000);
+            }),
+        ];
+
+        return ['status' => in_array('failed', $checks, true) ? 'degraded' : 'ok', 'checks' => $checks, 'queue_size' => $size];
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Tenancy;
 
+use App\Support\Http\ProblemException;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,7 +39,15 @@ final readonly class ResolveTenantFromHost
             $this->assertSignedByEdge($request, $groupId, $host);
         }
 
+        // A suspended workspace (HQ, ADR-0021) answers only its public branding,
+        // so the sign-in page can explain; everything else is refused.
+        if ($target->suspended && ! $request->routeIs('api.v1.workspace.show')) {
+            throw new ProblemException(423, 'workspace-suspended', 'This workspace is paused',
+                'Access to this workspace is paused. The workspace owner can contact support to restore it.');
+        }
+
         $this->tenancy->set(new TenantContext($groupId));
+        $request->attributes->set('uwh.workspace_suspended', $target->suspended);
         $request->attributes->set('uwh.group_id', $groupId);
         // Set when the address is a company's own; null for the group's address.
         $request->attributes->set('uwh.company_id', $target->companyId);

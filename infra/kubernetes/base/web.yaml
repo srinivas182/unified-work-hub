@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uwh-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: uwh-web }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: uwh-web }
+    spec:
+      securityContext:
+        {
+          runAsNonRoot: true,
+          runAsUser: 10001,
+          fsGroup: 10001,
+          seccompProfile: { type: RuntimeDefault },
+        }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: uwh-web } }
+      containers:
+        - name: web
+          image: uwh-app
+          ports: [{ containerPort: 8080, name: http }]
+          envFrom:
+            - configMapRef: { name: uwh-config }
+            - secretRef: { name: uwh-secrets }
+          readinessProbe:
+            httpGet: { path: /api/v1/health, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /api/v1/health, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            requests: { cpu: 250m, memory: 384Mi }
+            limits: { memory: 768Mi }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          volumeMounts:
+            - { name: framework, mountPath: /app/storage/framework }
+      volumes:
+        - name: framework
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uwh-web
+spec:
+  selector: { app: uwh-web }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: uwh-web
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: uwh-web }
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: uwh-web
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: uwh-web }

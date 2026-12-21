@@ -1,0 +1,20 @@
+# The app on Kubernetes (ADR-0002, ADR-0021). One image; the role and process
+# are set per Deployment. Secrets (database, keys) are created out of band as
+# the "uwh-secrets" Secret and are never stored in git.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: unified-work-hub
+    includeSelectors: false
+resources:
+  - config.yaml
+  - web.yaml
+  - worker.yaml
+  - scheduler.yaml
+  - migrate.yaml
+  - backup.yaml
+images:
+  - name: uwh-app
+    newName: registry.digitalocean.com/unified-work-hub/app
+    newTag: latest

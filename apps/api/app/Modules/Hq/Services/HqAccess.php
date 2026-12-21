@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Hq\Services;
+
+use App\Modules\Hq\Models\HqStaff;
+use App\Support\Http\ProblemException;
+
+/**
+ * What each HQ role may do. Deliberately small and fixed: HQ is our own team,
+ * and every action is in the HQ audit log.
+ */
+final class HqAccess
+{
+    public const CUSTOMERS_VIEW = 'customers.view';
+
+    public const CUSTOMERS_PAUSE = 'customers.pause';
+
+    public const FEATURES_MANAGE = 'features.manage';
+
+    public const PACKAGES_MANAGE = 'packages.manage';
+
+    public const SUBSCRIPTIONS_MANAGE = 'subscriptions.manage';
+
+    public const REGISTRY_MANAGE = 'registry.manage';
+
+    public const AUDIT_VIEW = 'audit.view';
+
+    public const STAFF_MANAGE = 'staff.manage';
+
+    /** @var array<string, list<string>> */
+    private const ROLES = [
+        HqStaff::ROLE_ADMIN => [self::CUSTOMERS_VIEW, self::CUSTOMERS_PAUSE, self::FEATURES_MANAGE, self::PACKAGES_MANAGE,
+            self::SUBSCRIPTIONS_MANAGE, self::REGISTRY_MANAGE, self::AUDIT_VIEW],
+        HqStaff::ROLE_SUPPORT => [self::CUSTOMERS_VIEW, self::CUSTOMERS_PAUSE, self::FEATURES_MANAGE, self::AUDIT_VIEW],
+        HqStaff::ROLE_FINANCE => [self::CUSTOMERS_VIEW, self::PACKAGES_MANAGE, self::SUBSCRIPTIONS_MANAGE, self::AUDIT_VIEW],
+    ];
+
+    public static function allows(HqStaff $staff, string $ability): bool
+    {
+        return $staff->role === HqStaff::ROLE_OWNER || in_array($ability, self::ROLES[$staff->role] ?? [], true);
+    }
+
+    /** @return list<string> */
+    public static function abilities(HqStaff $staff): array
+    {
+        if ($staff->role === HqStaff::ROLE_OWNER) {
+            return [self::CUSTOMERS_VIEW, self::CUSTOMERS_PAUSE, self::FEATURES_MANAGE, self::PACKAGES_MANAGE,
+                self::SUBSCRIPTIONS_MANAGE, self::REGISTRY_MANAGE, self::AUDIT_VIEW, self::STAFF_MANAGE];
+        }
+
+        return self::ROLES[$staff->role] ?? [];
+    }
+
+    public static function authorize(HqStaff $staff, string $ability): void
+    {
+        if (! self::allows($staff, $ability)) {
+            throw new ProblemException(403, 'forbidden', 'Not allowed', 'Your HQ role can’t do this.');
+        }
+    }
+}

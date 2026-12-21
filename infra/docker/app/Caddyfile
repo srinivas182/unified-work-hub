@@ -1,0 +1,31 @@
+# The API and the web app on one address. TLS ends at Cloudflare and the load
+# balancer, so Caddy listens on plain HTTP inside the cluster.
+{
+	frankenphp
+	admin off
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+{$SERVER_NAME::8080} {
+	encode zstd gzip
+	header -Server
+
+	# Laravel: the API, internal calls between cells and the control plane, and CSRF cookies.
+	@laravel path /api/* /internal/* /sanctum/* /storage/*
+	handle @laravel {
+		root * /app/public
+		php_server
+	}
+
+	# Everything else is the single-page web app.
+	handle {
+		root * /app/spa
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+}

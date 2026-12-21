@@ -338,6 +338,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/health/background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Background work health
+         * @description Whether the scheduler is running and the queue is keeping up. For
+         *     uptime monitoring, not load balancers.
+         */
+        get: operations["v1.health.background"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/invitations/open/{token}": {
         parameters: {
             query?: never;
@@ -2066,6 +2087,32 @@ export interface operations {
             };
         };
     };
+    "v1.health.background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ok" | "degraded";
+                        checks: {
+                            [key: string]: "ok" | "failed";
+                        };
+                        queue_size: number | null;
+                    };
+                };
+            };
+        };
+    };
     "v1.invitations.open": {
         parameters: {
             query?: never;
@@ -3434,6 +3481,8 @@ export interface operations {
                         data: {
                             name: string;
                             slug: string;
+                            /** @description Paused by HQ: the sign-in page explains instead of showing the form. */
+                            suspended: boolean;
                             company: {
                                 id: string;
                                 name: string;

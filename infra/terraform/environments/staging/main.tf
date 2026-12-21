@@ -30,5 +30,8 @@ module "cell" {
   name               = "staging-1"
   region             = var.region
   spaces_bucket_name = var.files_bucket_name
+  brand_bucket_name  = "${var.files_bucket_name}-brand"
+  backup_bucket_name = "${var.files_bucket_name}-backups"
+  alert_emails       = var.alert_emails
   tags               = ["staging"]
 }

@@ -14,3 +14,9 @@ variable "files_bucket_name" {
   type        = string
   default     = "uwh-staging-1-files"
 }
+
+variable "alert_emails" {
+  description = "Who gets staging alerts."
+  type        = list(string)
+  default     = []
+}

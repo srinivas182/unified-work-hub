@@ -1,0 +1,46 @@
+# Baseline load test against staging (synthetic data only). Run by hand.
+name: Load test
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Workspace address on staging (https://…)
+        required: true
+      prefix:
+        description: Account prefix printed by uwh:load-test-workspace (e.g. loadtest-20261222101500-)
+        required: true
+      people:
+        description: Number of synthetic people
+        default: '200'
+      vus:
+        description: Concurrent people
+        default: '50'
+      duration:
+        description: Steady-state duration
+        default: '10m'
+
+permissions:
+  contents: read
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - name: Run
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+          PREFIX: ${{ inputs.prefix }}
+          PEOPLE: ${{ inputs.people }}
+          VUS: ${{ inputs.vus }}
+          DURATION: ${{ inputs.duration }}
+          PASSWORD: ${{ secrets.LOAD_TEST_PASSWORD }}
+        run: k6 run --summary-export=summary.json tests/load/workspace.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k6-summary
+          path: summary.json

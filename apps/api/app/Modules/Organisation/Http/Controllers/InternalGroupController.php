@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Organisation\Http\Controllers;
+
+use App\Modules\Organisation\Models\Group;
+use App\Modules\Organisation\Services\GroupStatusService;
+use App\Support\Http\ProblemException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/** Calls from the control plane (signed, ADR-0015). */
+final readonly class InternalGroupController
+{
+    public function __construct(private GroupStatusService $status) {}
+
+    /** Pause or restore a workspace. */
+    public function status(Request $request, string $group): JsonResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', 'in:'.Group::STATUS_ACTIVE.','.Group::STATUS_SUSPENDED],
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+        $reason = isset($data['reason']) && is_string($data['reason']) ? $data['reason'] : null;
+
+        if (! $this->status->set($group, (string) $data['status'], $reason)) {
+            throw new ProblemException(404, 'not-found', 'Not found', 'This group isn’t hosted in this cell.');
+        }
+
+        return response()->json(['status' => $data['status']]);
+    }
+}

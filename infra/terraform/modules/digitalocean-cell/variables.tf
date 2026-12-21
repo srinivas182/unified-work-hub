@@ -66,3 +66,36 @@ variable "tags" {
   type    = list(string)
   default = []
 }
+
+variable "brand_bucket_name" {
+  description = "Globally unique name for the public brand assets bucket (logos)."
+  type        = string
+}
+
+variable "backup_bucket_name" {
+  description = "Globally unique name for the encrypted database backups bucket."
+  type        = string
+}
+
+variable "backup_region" {
+  description = "Region for backup copies; must differ from the cell's region."
+  type        = string
+  default     = "ams3"
+}
+
+variable "backup_retention_days" {
+  description = "How long our own nightly database copies are kept."
+  type        = number
+  default     = 35
+}
+
+variable "alert_emails" {
+  description = "Who gets alerts (node load, health checks)."
+  type        = list(string)
+}
+
+variable "health_url" {
+  description = "Public health endpoint, e.g. https://status-za-1.example/api/v1/health. Null skips uptime checks."
+  type        = string
+  default     = null
+}

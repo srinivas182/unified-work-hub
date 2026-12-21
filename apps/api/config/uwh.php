@@ -98,6 +98,12 @@ return [
         'max_retention_days' => 2555,
     ],
 
+    // Background health (GET /api/v1/health/background), for uptime alerts.
+    'health' => [
+        'scheduler_stale_seconds' => 300,
+        'queue_backlog_max' => (int) env('UWH_QUEUE_BACKLOG_MAX', 1000),
+    ],
+
     'identity' => [
         'invitation_days' => 7,
         'mobile_access_minutes' => 15, // keep in step with sanctum.expiration

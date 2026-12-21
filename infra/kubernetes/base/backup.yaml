@@ -1,0 +1,42 @@
+# Our own nightly copy of the database, on top of the provider's daily
+# backups and point-in-time recovery. Encrypted with age to a public key
+# (only HQ holds the private key) and stored in a bucket in another region.
+# See docs/operations/backups.md for restores and the monthly restore test.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: uwh-db-backup
+spec:
+  schedule: '15 0 * * *' # 02:15 in South Africa
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            { runAsNonRoot: true, runAsUser: 70, seccompProfile: { type: RuntimeDefault } }
+          containers:
+            - name: backup
+              image: registry.digitalocean.com/unified-work-hub/db-backup:17
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  name="${UWH_CELL}/$(date -u +%Y/%m/%d)/uwh-${UWH_CELL}-$(date -u +%Y%m%dT%H%M%SZ).dump.age"
+                  pg_dump --format=custom --no-owner "$BACKUP_DATABASE_URL" \
+                    | age --recipient "$BACKUP_AGE_RECIPIENT" \
+                    | aws s3 cp - "s3://${BACKUP_BUCKET}/${name}" --endpoint-url "$BACKUP_S3_ENDPOINT"
+                  echo "Backed up to ${name}"
+              env:
+                - name: UWH_CELL
+                  valueFrom: { configMapKeyRef: { name: uwh-config, key: UWH_CELL } }
+              envFrom:
+                - secretRef: { name: uwh-backup }
+              resources:
+                requests: { cpu: 100m, memory: 128Mi }
+                limits: { memory: 512Mi }
+              securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }

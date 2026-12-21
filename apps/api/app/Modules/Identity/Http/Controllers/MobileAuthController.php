@@ -92,7 +92,8 @@ final readonly class MobileAuthController
     /** Sign out (mobile). */
     public function signOut(Request $request): JsonResponse
     {
-        $token = $request->user()?->currentAccessToken();
+        $user = $request->user();
+        $token = $user instanceof User ? $user->currentAccessToken() : null;
         if ($token instanceof PersonalAccessToken) {
             $this->tokens->revokeForAccessToken($token);
         }

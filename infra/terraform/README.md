@@ -4,8 +4,13 @@ Infrastructure as code for Unified Work Hub cells (ADR-0002). Interim provider: 
 
 ```
 modules/digitalocean-cell/   One cell: VPC, Kubernetes, PostgreSQL, Valkey, Spaces
+                             (files, public brand + CDN, backups in another region),
+                             alerts and uptime checks
 environments/staging/        Staging cell + container registry
+environments/production/     Control plane cp-1 + first cell za-1 (ADR-0021)
 ```
+
+Kubernetes manifests are in `infra/kubernetes` and the app image in `infra/docker/app`. See [docs/operations/production.md](../../docs/operations/production.md).
 
 ## Usage
 

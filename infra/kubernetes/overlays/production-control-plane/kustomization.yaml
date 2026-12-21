@@ -1,0 +1,18 @@
+# The control plane: directory, edge routes, workspace finder and the HQ
+# console (ADR-0015, ADR-0021). No tenant data, so no tenant backups CronJob
+# beyond its own database.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: uwh-control
+resources:
+  - ../../base
+patches:
+  - target: { kind: ConfigMap, name: uwh-config }
+    patch: |
+      - { op: replace, path: /data/UWH_ROLE, value: control-plane }
+      - { op: replace, path: /data/UWH_CELL, value: control-plane }
+      - { op: replace, path: /data/UWH_EDGE_REQUIRE_SIGNATURE, value: "false" }
+  - target: { kind: HorizontalPodAutoscaler, name: uwh-worker }
+    patch: |
+      - { op: replace, path: /spec/minReplicas, value: 1 }
+      - { op: replace, path: /spec/maxReplicas, value: 2 }

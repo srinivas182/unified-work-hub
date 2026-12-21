@@ -1,0 +1,11 @@
+# First production cell. Interim region per ADR-0010 (no live use until the
+# pilot in Sprint 48, after the POPIA safeguards are in place).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: uwh
+resources:
+  - ../../base
+patches:
+  - target: { kind: ConfigMap, name: uwh-config }
+    patch: |
+      - { op: replace, path: /data/UWH_CELL, value: za-1 }

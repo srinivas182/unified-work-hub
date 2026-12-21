@@ -26,18 +26,18 @@ final readonly class Directory
      *
      * @param  list<array{host: string, is_primary: bool}>  $hosts
      */
-    public function syncGroup(string $cellKey, string $groupId, string $slug, string $status, array $hosts): DirectoryGroup
+    public function syncGroup(string $cellKey, string $groupId, string $slug, string $status, array $hosts, ?string $name = null, ?int $companies = null): DirectoryGroup
     {
         $cell = Cell::query()->where('key', $cellKey)->firstOrFail();
 
-        return DB::transaction(function () use ($cell, $groupId, $slug, $status, $hosts): DirectoryGroup {
+        return DB::transaction(function () use ($cell, $groupId, $slug, $status, $hosts, $name, $companies): DirectoryGroup {
             $group = DirectoryGroup::query()->lockForUpdate()->find($groupId);
             if ($group !== null && $group->cell_id !== $cell->id) {
                 throw new ProblemException(409, 'wrong-cell', 'Group lives in another cell', 'Only the cell hosting a group can update it.');
             }
 
             $group ??= new DirectoryGroup(['group_id' => $groupId, 'cell_id' => $cell->id]);
-            $group->fill(['slug' => $slug, 'status' => $status])->save();
+            $group->fill(array_filter(['slug' => $slug, 'status' => $status, 'name' => $name, 'companies' => $companies], static fn (mixed $v): bool => $v !== null))->save();
 
             $wanted = collect($hosts)->keyBy(fn (array $h): string => strtolower($h['host']));
             foreach ($wanted as $host => $data) {
@@ -57,6 +57,16 @@ final readonly class Directory
 
             return $group;
         });
+    }
+
+    /** Seat counts reported by the hosting cell (guests are counted apart: they're free). */
+    public function syncUsage(string $cellKey, string $groupId, int $paidSeats, int $guests): void
+    {
+        $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);
+        if ($group->cell?->key !== $cellKey) {
+            throw new ProblemException(409, 'wrong-cell', 'Group lives in another cell', 'Only the cell hosting a group can update it.');
+        }
+        $group->forceFill(['paid_seats' => $paidSeats, 'guests' => $guests, 'usage_reported_at' => now()])->save();
     }
 
     /**

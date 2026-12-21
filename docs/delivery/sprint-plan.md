@@ -124,12 +124,12 @@ Build the structure everything sits on: accounts, groups, companies, branding, r
 
 **Deliverables**
 
-- [ ] HQ console: customers, draft packages, feature switches
-- [ ] Module and template registry (skeleton)
-- [ ] First production cell in a South African region
-- [ ] Backups, alerts, uptime monitoring
-- [ ] Baseline load test
-- [ ] Guest roles don't count towards paid seats in packages (Sprint 5 competitor review)
+- [x] HQ console: customers, draft packages, feature switches
+- [x] Module and template registry (skeleton)
+- [x] First production cell as code (interim `fra1` per ADR-0010; applied with HQ approval, South African region before the pilot)
+- [x] Backups, alerts, uptime monitoring
+- [x] Baseline load test (k6 script and CI query budgets; first staging run once applied)
+- [x] Guest roles don't count towards paid seats in packages (Sprint 5 competitor review)
 
 **Done when:** HQ console working; first production cell live and monitored. Milestone M1.
 

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Identity\Models\User;
 
 return [
@@ -44,6 +45,11 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        // Our own staff in the HQ console, on the control plane only (ADR-0021).
+        'hq' => [
+            'driver' => 'session',
+            'provider' => 'hq_staff',
+        ],
     ],
 
     /*
@@ -67,6 +73,10 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+        'hq_staff' => [
+            'driver' => 'eloquent',
+            'model' => HqStaff::class,
         ],
 
         // 'users' => [

@@ -1,0 +1,221 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\ControlPlane\Models\Cell;
+use App\Modules\ControlPlane\Models\DirectoryGroup;
+use App\Modules\ControlPlane\Models\DirectoryHost;
+use App\Modules\Hq\Models\HqAuditEvent;
+use App\Modules\Hq\Models\HqStaff;
+use App\Support\Security\RequestSignature;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use PragmaRX\Google2FA\Google2FA;
+
+const HQ_PASSWORD = 'a-very-long-hq-password';
+
+beforeEach(function (): void {
+    $this->origin = 'http://hq.uwh.test';
+    $this->cellSecret = Str::random(64);
+    $cell = Cell::create(['key' => 'za-1', 'region' => 'fra1', 'origin_url' => 'https://za-1.example', 'signing_key' => $this->cellSecret]);
+    $this->group = (string) Str::uuid7();
+    DirectoryGroup::create(['group_id' => $this->group, 'cell_id' => $cell->id, 'slug' => 'gatsheni', 'status' => 'trial', 'name' => 'Gatsheni Holdings', 'companies' => 3]);
+    DirectoryHost::create(['host' => 'gatsheni.uwh.test', 'group_id' => $this->group, 'is_primary' => true]);
+    DirectoryGroup::query()->whereKey($this->group)->update(['paid_seats' => 12, 'guests' => 4]);
+
+    $this->cellCalls = [];
+    $this->cellDown = false;
+    Http::fake(['za-1.example/*' => function (Request $request) {
+        if ($this->cellDown) {
+            return Http::response(null, 500);
+        }
+        $this->cellCalls[] = $request;
+
+        return Http::response(['data' => ['passkeys' => true], 'status' => 'ok']);
+    }]);
+});
+
+function hqStaff(string $role = 'owner', bool $twoFactor = true): HqStaff
+{
+    $staff = HqStaff::create(['name' => ucfirst($role).' Person', 'email' => "{$role}@uwh.example", 'password' => HQ_PASSWORD, 'role' => $role]);
+    if ($twoFactor) {
+        $staff->forceFill(['two_factor_secret' => (new Google2FA)->generateSecretKey(32), 'two_factor_confirmed_at' => now()])->save();
+    }
+
+    return $staff;
+}
+
+function hqSignIn(HqStaff $staff, ?int $offset = 0): TestResponse
+{
+    test()->flushSession();
+    app('auth')->forgetGuards();
+    $code = $staff->two_factor_secret !== null && $offset !== null ? totp($staff->two_factor_secret, $offset) : null;
+
+    return test()->withHeader('Origin', test()->origin)->postJson('http://hq.uwh.test/api/v1/hq/sign-in',
+        ['email' => $staff->email, 'password' => HQ_PASSWORD, 'code' => $code]);
+}
+
+function hq(string $method, string $path, array $body = []): TestResponse
+{
+    return test()->withHeader('Origin', test()->origin)->json($method, 'http://hq.uwh.test/api/v1/hq/'.ltrim($path, '/'), $body);
+}
+
+function packageBody(array $extra = []): array
+{
+    return [...['key' => 'work-hub', 'name' => 'Work Hub', 'description' => 'Jobs, inbox and approvals', 'modules' => [], 'features' => ['passkeys'],
+        'price_per_seat_minor' => 19900, 'currency' => 'ZAR', 'min_seats' => 1], ...$extra];
+}
+
+it('requires email, password and an authenticator code, and each code works once', function (): void {
+    $staff = hqStaff();
+
+    hqSignIn($staff, null)->assertUnprocessable()->assertJsonPath('detail', 'Check your email, password and authenticator code.');
+    hqSignIn($staff)->assertOk()->assertJsonPath('data.role', 'owner')->assertJsonPath('two_factor_setup_required', false);
+    hqSignIn($staff->refresh())->assertUnprocessable(); // same code again
+
+    $this->withHeader('Origin', $this->origin)->postJson('http://hq.uwh.test/api/v1/hq/sign-in', ['email' => 'nobody@uwh.example', 'password' => HQ_PASSWORD])
+        ->assertUnprocessable()->assertJsonPath('detail', 'Check your email, password and authenticator code.');
+});
+
+it('makes new staff set up two-step sign-in before anything else', function (): void {
+    $staff = hqStaff('support', twoFactor: false);
+    hqSignIn($staff)->assertOk()->assertJsonPath('two_factor_setup_required', true);
+
+    hq('GET', 'customers')->assertForbidden()->assertJsonPath('type', 'https://docs.unifiedworkhub.app/problems/two-factor-setup-required');
+    $secret = hq('POST', 'two-factor')->assertOk()->json('data.secret');
+    hq('POST', 'two-factor/confirm', ['code' => totp($secret)])->assertOk();
+    hq('GET', 'customers')->assertOk();
+});
+
+it('keeps HQ closed to customers and to disabled staff', function (): void {
+    hq('GET', 'customers')->assertUnauthorized();
+    $staff = hqStaff();
+    hqSignIn($staff)->assertOk();
+    $staff->forceFill(['disabled_at' => now()])->save();
+    app('auth')->forgetGuards(); // each real request loads the staff member afresh
+    hq('GET', 'customers')->assertUnauthorized();
+});
+
+it('lists customers with seats used and guests, without business data', function (): void {
+    hqSignIn(hqStaff())->assertOk();
+
+    $customer = hq('GET', 'customers?q=gats')->assertOk()->json('data.0');
+    expect($customer)->toMatchArray(['name' => 'Gatsheni Holdings', 'host' => 'gatsheni.uwh.test', 'paid_seats_used' => 12, 'guests' => 4, 'companies' => 3, 'cell' => 'za-1'])
+        ->and($customer['subscription'])->toBeNull();
+    expect(hq('GET', 'customers?q=nothing-like-this')->json('data'))->toBe([]);
+});
+
+it('drafts, publishes and versions packages without ever changing a published one', function (): void {
+    hqSignIn(hqStaff('finance'))->assertOk();
+
+    $draft = hq('POST', 'packages', packageBody())->assertCreated()->json('data');
+    expect($draft['modules'])->toContain('identity', 'organisation', 'audit')->and($draft['guests_free'])->toBeTrue();
+    hq('POST', 'packages', packageBody(['features' => ['made-up']]))->assertUnprocessable();
+    hq('PUT', "packages/{$draft['id']}", [...packageBody(['price_per_seat_minor' => 17900]), 'key' => null])->assertUnprocessable();
+    hq('PUT', "packages/{$draft['id']}", array_diff_key(packageBody(['price_per_seat_minor' => 17900]), ['key' => 1]))->assertOk();
+    hq('POST', "packages/{$draft['id']}/publish")->assertOk()->assertJsonPath('data.status', 'published');
+
+    hq('PUT', "packages/{$draft['id']}", array_diff_key(packageBody(), ['key' => 1]))->assertStatus(409);
+    $v2 = hq('POST', "packages/{$draft['id']}/new-version")->assertCreated()->json('data');
+    expect($v2['version'])->toBe(2)->and($v2['status'])->toBe('draft');
+    hq('POST', "packages/{$v2['id']}/publish")->assertOk();
+
+    $statuses = collect(hq('GET', 'packages')->json('data'))->pluck('status', 'version')->all();
+    expect($statuses)->toBe([2 => 'published', 1 => 'superseded']);
+});
+
+it('sets a subscription, works out the monthly amount and pushes package features to the cell', function (): void {
+    hqSignIn(hqStaff())->assertOk();
+    $id = hq('POST', 'packages', packageBody(['min_seats' => 5]))->json('data.id');
+    hq('PUT', "customers/{$this->group}/subscription", ['package_id' => $id, 'seats' => 10, 'status' => 'active'])
+        ->assertUnprocessable()->assertJsonPath('errors.package_id.0', 'Choose a package that is on sale.');
+    hq('POST', "packages/{$id}/publish")->assertOk();
+    hq('PUT', "customers/{$this->group}/subscription", ['package_id' => $id, 'seats' => 3, 'status' => 'active'])->assertUnprocessable();
+
+    $customer = hq('PUT', "customers/{$this->group}/subscription", ['package_id' => $id, 'seats' => 10, 'status' => 'active'])->assertOk()->json('data');
+    expect($customer['subscription'])->toMatchArray(['seats' => 10, 'monthly_minor' => 199000, 'currency' => 'ZAR', 'over_by' => 2])
+        ->and(collect($customer['features'])->firstWhere('key', 'passkeys'))->toMatchArray(['enabled' => true, 'source' => 'package']);
+
+    $call = collect($this->cellCalls)->last();
+    expect($call->url())->toBe("https://za-1.example/internal/v1/groups/{$this->group}/features")
+        ->and($call['features'])->toBe(['passkeys' => true])
+        ->and($call->header(RequestSignature::HEADER_KEY_ID)[0])->toBe('control-plane');
+    $path = (string) parse_url($call->url(), PHP_URL_PATH);
+    expect(hash_equals(RequestSignature::compute('PUT', $path, $call->body(), (int) $call->header(RequestSignature::HEADER_TIMESTAMP)[0],
+        $call->header(RequestSignature::HEADER_NONCE)[0], $this->cellSecret), $call->header(RequestSignature::HEADER_SIGNATURE)[0]))->toBeTrue();
+});
+
+it('overrides a feature for one customer and can go back to the package', function (): void {
+    hqSignIn(hqStaff('support'))->assertOk();
+
+    $features = hq('PUT', "customers/{$this->group}/features/passkeys", ['enabled' => true])->assertOk()->json('data.features');
+    expect(collect($features)->firstWhere('key', 'passkeys'))->toMatchArray(['enabled' => true, 'source' => 'override']);
+    $features = hq('PUT', "customers/{$this->group}/features/passkeys", ['enabled' => null])->assertOk()->json('data.features');
+    expect(collect($features)->firstWhere('key', 'passkeys'))->toMatchArray(['enabled' => false, 'source' => 'default'])
+        ->and(collect($this->cellCalls)->last()['features'])->toBe(['passkeys' => null]);
+    hq('PUT', "customers/{$this->group}/features/unknown", ['enabled' => true])->assertUnprocessable();
+});
+
+it('pauses and restores a workspace in its cell, with a reason', function (): void {
+    hqSignIn(hqStaff('support'))->assertOk();
+
+    hq('POST', "customers/{$this->group}/pause")->assertUnprocessable();
+    hq('POST', "customers/{$this->group}/pause", ['reason' => 'Unpaid for 60 days'])->assertOk()->assertJsonPath('data.status', 'suspended');
+    expect(collect($this->cellCalls)->last()['status'])->toBe('suspended');
+    hq('POST', "customers/{$this->group}/resume")->assertOk()->assertJsonPath('data.status', 'active');
+});
+
+it('changes nothing when the cell can’t be reached', function (): void {
+    $this->cellDown = true;
+    hqSignIn(hqStaff())->assertOk();
+
+    hq('POST', "customers/{$this->group}/pause", ['reason' => 'Test'])->assertStatus(503);
+    expect(DirectoryGroup::query()->find($this->group)?->status)->toBe('trial');
+});
+
+it('limits each HQ role to its own work', function (): void {
+    hqSignIn(hqStaff('support'))->assertOk();
+    hq('POST', 'packages', packageBody())->assertForbidden();
+    hq('PUT', 'templates', ['key' => 'it-services', 'name' => 'IT services', 'kind' => 'industry-pack', 'status' => 'draft', 'requires_modules' => []])->assertForbidden();
+
+    hqSignIn(hqStaff('finance'))->assertOk();
+    hq('POST', "customers/{$this->group}/pause", ['reason' => 'x x x'])->assertForbidden();
+    hq('PUT', "customers/{$this->group}/features/passkeys", ['enabled' => true])->assertForbidden();
+});
+
+it('registers templates and lists every module from its manifest', function (): void {
+    hqSignIn(hqStaff('admin'))->assertOk();
+
+    $modules = hq('GET', 'modules')->assertOk()->json();
+    expect(collect($modules['data'])->pluck('key'))->toContain('identity', 'hq', 'control-plane')
+        ->and($modules['features'][0]['key'])->toBe('passkeys');
+
+    hq('PUT', 'templates', ['key' => 'it-services', 'name' => 'IT services', 'kind' => 'industry-pack', 'industry' => 'IT', 'status' => 'draft', 'requires_modules' => ['identity']])->assertOk();
+    hq('PUT', 'templates', ['key' => 'it-services', 'name' => 'IT services', 'kind' => 'industry-pack', 'status' => 'draft', 'requires_modules' => ['no-such-module']])->assertUnprocessable();
+    expect(hq('GET', 'templates')->json('data'))->toHaveCount(1);
+});
+
+it('records every HQ action in an append-only log', function (): void {
+    hqSignIn(hqStaff())->assertOk();
+    hq('POST', "customers/{$this->group}/pause", ['reason' => 'Unpaid'])->assertOk();
+
+    $actions = collect(hq('GET', 'audit-events')->assertOk()->json('data'))->pluck('action');
+    expect($actions)->toContain('hq.sign_in.succeeded', 'hq.customer.paused');
+
+    expect(fn () => DB::transaction(fn () => DB::update('update hq_audit_events set action = ?', ['tampered'])))->toThrow(QueryException::class);
+    expect(fn () => DB::transaction(fn () => DB::delete('delete from hq_audit_events')))->toThrow(QueryException::class);
+    expect(HqAuditEvent::query()->where('action', 'hq.customer.paused')->count())->toBe(1);
+});
+
+it('records usage reported by the hosting cell only', function (): void {
+    $other = Cell::create(['key' => 'za-2', 'region' => 'fra1', 'origin_url' => 'https://za-2.example', 'signing_key' => 'other-secret']);
+    expect($other->key)->toBe('za-2');
+
+    signedPut("/internal/v1/directory/groups/{$this->group}/usage", ['paid_seats' => 20, 'guests' => 7], 'za-1', $this->cellSecret)->assertOk();
+    signedPut("/internal/v1/directory/groups/{$this->group}/usage", ['paid_seats' => 1, 'guests' => 0], 'za-2', 'other-secret')->assertStatus(409);
+    expect(DirectoryGroup::query()->find($this->group))->paid_seats->toBe(20)->guests->toBe(7);
+});
