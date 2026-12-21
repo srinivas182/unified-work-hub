@@ -167,6 +167,55 @@ describe('InboxPage', () => {
   });
 });
 
+describe('WhatsApp after 24 hours', () => {
+  it('offers approved templates instead of free text, and sends one with its values', async () => {
+    const wa = {
+      ...detail,
+      channel: 'whatsapp',
+      contact: { email: null, phone: '+27821234567', name: 'Thandi Mokoena' },
+      reply_window_closes_at: new Date(Date.now() - 3600_000).toISOString(),
+    };
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /realtime': () =>
+        json({ enabled: false, key: null, host: 'g', port: 443, scheme: 'https' }),
+      'GET /inbox/mailboxes': () =>
+        json({ data: [mailbox], providers: { microsoft: false, google: false } }),
+      'GET /inbox/conversations': () => json({ data: [summary], next_cursor: null }),
+      'GET /inbox/conversations/cv1': () => json({ data: wa }),
+      'GET /inbox/mailboxes/m1/templates': () =>
+        json({
+          data: [
+            {
+              name: 'job_update',
+              language: 'en',
+              category: 'UTILITY',
+              body: 'Your job {{1}} is now {{2}}.',
+              variables: 2,
+            },
+          ],
+        }),
+      'POST /inbox/conversations/cv1/template': () =>
+        json({ data: { id: 't1', delivery: 'queued' } }, 201),
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/inbox/:conversationId', <InboxPage />)], '/inbox/cv1');
+
+    expect(await screen.findByText(/only allows an approved template/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Reply to/)).not.toBeInTheDocument();
+    await user.selectOptions(await screen.findByLabelText('Template'), 'job_update|en');
+    await user.type(screen.getByLabelText('Value 1'), 'EKA-1');
+    await user.type(screen.getByLabelText('Value 2'), 'Done');
+    await user.click(screen.getByRole('button', { name: 'Send template' }));
+    await waitFor(() => expect(seen.some((r) => r.url.endsWith('/template'))).toBe(true));
+    const body = (await seen
+      .find((r) => r.url.endsWith('/template'))!
+      .clone()
+      .json()) as Record<string, unknown>;
+    expect(body).toEqual({ name: 'job_update', language: 'en', parameters: ['EKA-1', 'Done'] });
+  });
+});
+
 describe('InboxSettingsPage', () => {
   it('adds a forwarding address and shows how to forward to it', async () => {
     let boxes: unknown[] = [];

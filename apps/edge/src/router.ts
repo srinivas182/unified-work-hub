@@ -23,9 +23,14 @@ export interface Route {
 
 const HEADER_LIFETIME_SECONDS = 300;
 
-/** Paths handled by the API rather than the web app. */
+/** Paths handled by the cell rather than the static web app: the API, CSRF cookies and live updates (Reverb, /app/*). */
 function isApiPath(path: string): boolean {
-  return path.startsWith('/api/') || path.startsWith('/sanctum/');
+  return (
+    path.startsWith('/api/') ||
+    path.startsWith('/sanctum/') ||
+    path.startsWith('/app/') ||
+    path.startsWith('/apps/')
+  );
 }
 
 function problem(status: number, title: string, detail: string): Response {

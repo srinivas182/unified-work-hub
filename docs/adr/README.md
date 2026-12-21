@@ -25,6 +25,7 @@
 | 0021 | [HQ console, packages and the first production cell](0021-hq-console-packages-and-production-cell.md) | Accepted |
 | 0022 | [Jobs and tasks](0022-jobs-and-tasks.md) | Accepted |
 | 0023 | [Unified inbox (email)](0023-unified-inbox-email.md) | Accepted |
+| 0024 | [WhatsApp, team chat, live updates and push](0024-whatsapp-team-chat-and-live-updates.md) | Accepted |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

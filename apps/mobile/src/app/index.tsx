@@ -10,6 +10,7 @@ import { clientFor, session } from '@/lib/api';
 import { signOut } from '@/lib/auth';
 import { companies as loadCompanies, type CompanyBranding } from '@/lib/branding';
 import { dueLabel, myJobs, type Job } from '@/lib/jobs';
+import { forgetPush, registerForPush } from '@/lib/push';
 import { dueMessage } from '@/lib/twoFactor';
 
 type State =
@@ -50,6 +51,7 @@ export default function MyWorkScreen() {
         }
       ).data;
       const [list, jobs] = await Promise.all([loadCompanies(api), myJobs(api)]);
+      void registerForPush(api).catch(() => null);
       const activeId = await session.activeCompanyId();
       setState({
         kind: 'ready',
@@ -72,7 +74,10 @@ export default function MyWorkScreen() {
 
   async function onSignOut() {
     const host = await session.workspaceHost();
-    if (host) await signOut(clientFor(host), session);
+    if (host) {
+      await forgetPush(clientFor(host));
+      await signOut(clientFor(host), session);
+    }
     router.replace('/sign-in');
   }
 
@@ -186,6 +191,21 @@ export default function MyWorkScreen() {
           <Text style={[css.rowTitle, { color: theme.colors.text }]}>Inbox</Text>
           <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
             Customer emails that are yours or nobody’s yet
+          </Text>
+        </Pressable>
+      ) : null}
+      {state.kind === 'ready' ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/chat')}
+          style={[
+            css.row,
+            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+          ]}
+        >
+          <Text style={[css.rowTitle, { color: theme.colors.text }]}>Chat</Text>
+          <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
+            Messages with your team
           </Text>
         </Pressable>
       ) : null}

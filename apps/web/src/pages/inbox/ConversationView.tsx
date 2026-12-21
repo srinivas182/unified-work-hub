@@ -6,14 +6,17 @@ import { api, unwrap, useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import { getJson, useAssignable } from '../../lib/jobs';
 import {
+  deliveryLabel,
   emailDocument,
   statusLabel,
   who,
   type ConversationDetail,
   type ConversationStatus,
   type InboxMessage,
+  type WhatsAppTemplate,
 } from '../../lib/inbox';
 import { FormMessage } from '../auth/AuthLayout';
+import { useTyping } from '../../lib/realtime';
 
 const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
 
@@ -80,8 +83,8 @@ export function ConversationView({ id }: { id: string }) {
         </Link>
         <h2 className="text-xl font-bold">{c.subject}</h2>
         <p className="text-sm text-text-muted">
-          {who(c.contact)} {c.contact.email && c.contact.name ? `<${c.contact.email}>` : ''} ·{' '}
-          {c.mailbox?.name}
+          {who(c.contact)} {c.contact.name ? (c.contact.email ?? c.contact.phone ?? '') : ''} ·{' '}
+          {c.channel === 'whatsapp' ? 'WhatsApp' : c.mailbox?.name}
         </p>
       </div>
 
@@ -163,7 +166,11 @@ export function ConversationView({ id }: { id: string }) {
         ))}
       </ol>
 
-      {c.can.reply ? <ReplyBox conversation={c} lastId={lastId} onSent={refresh} /> : null}
+      {c.can.reply && c.channel === 'whatsapp' && windowClosed(c) ? (
+        <TemplateBox conversation={c} onSent={refresh} />
+      ) : c.can.reply ? (
+        <ReplyBox conversation={c} lastId={lastId} onSent={refresh} />
+      ) : null}
     </div>
   );
 }
@@ -181,9 +188,7 @@ function MessageCard({ message: m }: { message: InboxMessage }) {
     <Card title={mine ? `${m.sent_by?.name ?? 'Your team'} replied` : who(m.from)}>
       <p className="mb-2 text-xs text-text-muted">
         {new Date(m.sent_at).toLocaleString('en-ZA')}
-        {mine && m.delivery !== 'sent'
-          ? ` · ${m.delivery === 'failed' ? 'Not sent' : 'Sending…'}`
-          : ''}
+        {mine && deliveryLabel[m.delivery] ? ` · ${deliveryLabel[m.delivery]}` : ''}
       </p>
       {m.html && !showText ? (
         <iframe
@@ -228,7 +233,18 @@ function ReplyBox({
   onSent: () => Promise<void>;
 }) {
   const form = useSubmit();
+  const me = useMe();
   const [body, setBody] = useState('');
+  const [typing, setTyping] = useState<{ name: string; at: number } | null>(null);
+  const [now, setNow] = useState(0);
+  const tellTyping = useTyping(c.id, (person) => {
+    if (person.id !== me.data?.user.id) {
+      setTyping({ name: person.name, at: Date.now() });
+      setNow(Date.now());
+      window.setTimeout(() => setNow(Date.now()), 5000);
+    }
+  });
+  const someoneTyping = typing !== null && now - typing.at < 5000 ? typing.name : null;
   const [after, setAfter] = useState<ConversationStatus>('waiting');
   const collision = form.code === 'new-message';
 
@@ -260,9 +276,17 @@ function ReplyBox({
         required
         rows={5}
         value={body}
-        onChange={(e) => setBody(e.currentTarget.value)}
+        onChange={(e) => {
+          setBody(e.currentTarget.value);
+          if (me.data) tellTyping({ id: me.data.user.id, name: me.data.user.name });
+        }}
         className="rounded-md border border-border bg-surface p-2 text-sm"
       />
+      {someoneTyping ? (
+        <p role="status" className="text-xs font-semibold text-warning">
+          {someoneTyping} is replying…
+        </p>
+      ) : null}
       <p className="text-xs text-text-muted">Sends from {c.mailbox?.sends_from}</p>
       <FormMessage message={form.message} />
       <div className="flex flex-wrap items-center gap-2">
@@ -288,6 +312,102 @@ function ReplyBox({
           </select>
         </label>
       </div>
+    </form>
+  );
+}
+
+function windowClosed(c: ConversationDetail): boolean {
+  return !c.reply_window_closes_at || new Date(c.reply_window_closes_at).getTime() < Date.now();
+}
+
+/** WhatsApp after 24 hours: only an approved template can be sent. */
+function TemplateBox({
+  conversation: c,
+  onSent,
+}: {
+  conversation: ConversationDetail;
+  onSent: () => Promise<void>;
+}) {
+  const form = useSubmit();
+  const [picked, setPicked] = useState('');
+  const [values, setValues] = useState<string[]>([]);
+  const templates = useQuery({
+    queryKey: ['wa-templates', c.mailbox_id],
+    queryFn: async () =>
+      (await getJson<{ data: WhatsAppTemplate[] }>(`inbox/mailboxes/${c.mailbox_id}/templates`))
+        .data,
+  });
+  const template = templates.data?.find((t) => `${t.name}|${t.language}` === picked);
+
+  async function send(e: FormEvent) {
+    e.preventDefault();
+    if (!template) return;
+    const ok = await form.run(async () =>
+      unwrap(
+        await api.POST('/inbox/conversations/{conversation}/template', {
+          params: { path: { conversation: c.id } },
+          body: {
+            name: template.name,
+            language: template.language,
+            parameters: values.slice(0, template.variables),
+          } as never,
+        }),
+      ),
+    );
+    if (ok) {
+      setPicked('');
+      setValues([]);
+      await onSent();
+    }
+  }
+
+  return (
+    <form
+      onSubmit={(e) => void send(e)}
+      className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3"
+    >
+      <p className="text-sm">
+        It’s more than 24 hours since {who(c.contact)} last wrote, so WhatsApp only allows an
+        approved template. When they reply, you can write freely again.
+      </p>
+      <select
+        aria-label="Template"
+        className={selectClass}
+        value={picked}
+        onChange={(e) => setPicked(e.currentTarget.value)}
+      >
+        <option value="">Choose a template…</option>
+        {templates.data?.map((t) => (
+          <option key={`${t.name}|${t.language}`} value={`${t.name}|${t.language}`}>
+            {t.name} ({t.language})
+          </option>
+        ))}
+      </select>
+      {template ? (
+        <>
+          <p className="whitespace-pre-wrap rounded-md bg-background p-2 text-sm">
+            {template.body}
+          </p>
+          {Array.from({ length: template.variables }, (_, i) => (
+            <input
+              key={i}
+              aria-label={`Value ${i + 1}`}
+              required
+              className="min-h-10 rounded-md border border-border bg-surface px-2 text-sm"
+              value={values[i] ?? ''}
+              onChange={(e) => {
+                const next = [...values];
+                next[i] = e.currentTarget.value;
+                setValues(next);
+              }}
+            />
+          ))}
+        </>
+      ) : null}
+      <FormMessage message={form.message} />
+      <Button type="submit" disabled={!template} loading={form.busy}>
+        Send template
+      </Button>
     </form>
   );
 }

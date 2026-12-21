@@ -15,6 +15,7 @@ import {
   type Priority,
 } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
+import { useLiveChannel } from '../../lib/realtime';
 
 const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
 
@@ -49,6 +50,11 @@ export function JobPage() {
       ).data,
   });
   const j = job.data;
+  useLiveChannel(
+    jobId ? `job.${jobId}` : null,
+    'job.changed',
+    () => void queryClient.invalidateQueries({ queryKey: key }),
+  );
   const types = useJobTypes(j?.company_id);
   const people = useAssignable(j?.can.assign ? j.company_id : undefined);
 

@@ -66,6 +66,23 @@ describe('routing', () => {
     expect(seen[0]?.headers.get('X-UWH-Tenant')).toBe(VECTOR);
   });
 
+  it('sends live-update sockets (/app/*) to the workspace cell, not the web app', async () => {
+    const seen = captureFetch();
+    await handle(
+      new Request('https://ekasi.uwh.example/app/test-key?protocol=7', {
+        headers: { Upgrade: 'websocket' },
+      }),
+      env({ 'ekasi.uwh.example': { cell: 'za-1', group } }),
+    );
+    expect(seen[0]?.url).toBe('https://za-1.cells.example/app/test-key?protocol=7');
+
+    await handle(
+      new Request('https://ekasi.uwh.example/approvals'),
+      env({ 'ekasi.uwh.example': { cell: 'za-1', group } }),
+    );
+    expect(seen[1]?.url).toBe('https://web.example/approvals');
+  });
+
   it('removes tenant headers sent by the client', async () => {
     const seen = captureFetch();
     await handle(

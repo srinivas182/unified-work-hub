@@ -24,6 +24,7 @@ import { PeoplePage } from './pages/settings/PeoplePage';
 import { RolesPage } from './pages/settings/RolesPage';
 import { SecurityPage } from './pages/settings/SecurityPage';
 import { TwoFactorSetupPage } from './pages/settings/TwoFactorSetupPage';
+import { ChatPage } from './pages/chat/ChatPage';
 import { InboxPage } from './pages/inbox/InboxPage';
 import { InboxSettingsPage } from './pages/inbox/InboxSettingsPage';
 
@@ -55,6 +56,8 @@ export const workspaceRoutes: RouteObject[] = [
           { index: true, element: <MyWorkPage /> },
           { path: 'jobs', element: <JobsPage /> },
           { path: 'jobs/:jobId', element: <JobPage /> },
+          { path: 'chat', element: <ChatPage /> },
+          { path: 'chat/:roomId', element: <ChatPage /> },
           { path: 'inbox', element: <InboxPage /> },
           { path: 'inbox/:conversationId', element: <InboxPage /> },
           { path: 'settings/inbox', element: <InboxSettingsPage /> },
