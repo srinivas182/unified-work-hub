@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\ControlPlane\Services;
+
+use App\Modules\ControlPlane\Contracts\EdgeRoutePublisher;
+use App\Modules\ControlPlane\Models\Cell;
+use App\Modules\ControlPlane\Models\DirectoryGroup;
+use App\Modules\ControlPlane\Models\DirectoryHost;
+use App\Modules\ControlPlane\Models\FinderEntry;
+use App\Support\Http\ProblemException;
+use Illuminate\Support\Facades\DB;
+
+/** The customer directory: which cell hosts which group, and at which web addresses. */
+final readonly class Directory
+{
+    public function __construct(
+        private EdgeRoutePublisher $edge,
+        private FinderHasher $hasher,
+    ) {}
+
+    /**
+     * Records a group as reported by its cell. A group can only be updated by
+     * the cell that hosts it.
+     *
+     * @param  list<array{host: string, is_primary: bool}>  $hosts
+     */
+    public function syncGroup(string $cellKey, string $groupId, string $slug, string $status, array $hosts): DirectoryGroup
+    {
+        $cell = Cell::query()->where('key', $cellKey)->firstOrFail();
+
+        return DB::transaction(function () use ($cell, $groupId, $slug, $status, $hosts): DirectoryGroup {
+            $group = DirectoryGroup::query()->lockForUpdate()->find($groupId);
+            if ($group !== null && $group->cell_id !== $cell->id) {
+                throw new ProblemException(409, 'wrong-cell', 'Group lives in another cell', 'Only the cell hosting a group can update it.');
+            }
+
+            $group ??= new DirectoryGroup(['group_id' => $groupId, 'cell_id' => $cell->id]);
+            $group->fill(['slug' => $slug, 'status' => $status])->save();
+
+            $wanted = collect($hosts)->keyBy(fn (array $h): string => strtolower($h['host']));
+            foreach ($wanted as $host => $data) {
+                $owner = DirectoryHost::query()->find($host);
+                if ($owner !== null && $owner->group_id !== $groupId) {
+                    throw new ProblemException(409, 'host-taken', 'Web address in use', "{$host} already belongs to another workspace.");
+                }
+                DirectoryHost::query()->updateOrCreate(['host' => $host], ['group_id' => $groupId, 'is_primary' => $data['is_primary']]);
+                DB::afterCommit(fn () => $this->edge->put($host, ['cell' => $cell->key, 'group' => $groupId]));
+            }
+
+            DirectoryHost::query()->where('group_id', $groupId)->whereNotIn('host', $wanted->keys()->all())->get()
+                ->each(function (DirectoryHost $stale): void {
+                    $stale->delete();
+                    DB::afterCommit(fn () => $this->edge->delete($stale->host));
+                });
+
+            return $group;
+        });
+    }
+
+    /**
+     * Adds or removes people (email addresses or cell numbers) for the
+     * workspace finder. Only hashes are stored.
+     *
+     * @param  list<string>  $add
+     * @param  list<string>  $remove
+     */
+    public function syncPeople(string $cellKey, string $groupId, array $add, array $remove): void
+    {
+        $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);
+        if ($group->cell?->key !== $cellKey) {
+            throw new ProblemException(409, 'wrong-cell', 'Group lives in another cell', 'Only the cell hosting a group can update it.');
+        }
+
+        foreach ($add as $identifier) {
+            $hash = $this->hasher->hash($identifier);
+            if ($hash !== null) {
+                FinderEntry::query()->firstOrCreate(['identifier_hash' => $hash, 'group_id' => $groupId]);
+            }
+        }
+
+        $removeHashes = array_values(array_filter(array_map($this->hasher->hash(...), $remove)));
+        if ($removeHashes !== []) {
+            FinderEntry::query()->where('group_id', $groupId)->whereIn('identifier_hash', $removeHashes)->delete();
+        }
+    }
+}

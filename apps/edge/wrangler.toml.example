@@ -1,0 +1,16 @@
+# Copy to wrangler.toml when the Cloudflare account exists (ADR-0016).
+# Secrets: wrangler secret put EDGE_KEY
+name = "uwh-edge"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+PLATFORM_DOMAIN = "unifiedworkhub.app"
+DEFAULT_CELL = "za-1"
+CELLS = '{"za-1":"https://za-1.cells.unifiedworkhub.app"}'
+CONTROL_PLANE_ORIGIN = "https://control.internal.unifiedworkhub.app"
+WEB_ORIGIN = "https://web.unifiedworkhub.app"
+
+[[kv_namespaces]]
+binding = "ROUTES"
+id = "<routes namespace id>"

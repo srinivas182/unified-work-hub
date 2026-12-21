@@ -8,6 +8,7 @@ use App\Modules\Identity\Data\SignInOutcome;
 use App\Modules\Identity\Models\GroupPolicy;
 use App\Modules\Identity\Models\User;
 use App\Support\Http\ProblemException;
+use App\Support\Identifiers\Identifier;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 

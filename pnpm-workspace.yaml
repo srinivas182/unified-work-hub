@@ -1,6 +1,7 @@
 packages:
   - 'apps/web'
   - 'apps/mobile'
+  - 'apps/edge'
   - 'packages/*'
 
 # One React for the whole repo. React Native (Expo SDK 58) pins React exactly,

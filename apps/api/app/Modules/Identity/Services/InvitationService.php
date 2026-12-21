@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Services;
 
+use App\Modules\Identity\Jobs\SyncPersonToDirectory;
 use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\User;
@@ -156,5 +157,7 @@ final readonly class InvitationService
         );
 
         $invitation->forceFill(['accepted_at' => now(), 'accepted_by' => $user->id])->save();
+
+        SyncPersonToDirectory::dispatch($invitation->group_id, SyncPersonToDirectory::identifiersOf($user->email, $user->phone))->afterCommit();
     }
 }

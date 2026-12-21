@@ -38,11 +38,17 @@ final class ModuleServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        foreach ($this->modules() as $module) {
+        // Tests use one database for both roles' tables; deployments only migrate their own role.
+        $migrating = (bool) config('uwh.load_all_migrations')
+            ? $this->app->make(ModuleRegistry::class)->all()
+            : $this->modules();
+        foreach ($migrating as $module) {
             if (($migrations = $module->migrationsPath()) !== null) {
                 $this->loadMigrationsFrom($migrations);
             }
+        }
 
+        foreach ($this->modules() as $module) {
             if ($this->app->routesAreCached()) {
                 continue;
             }

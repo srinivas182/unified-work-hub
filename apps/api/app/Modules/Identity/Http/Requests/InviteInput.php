@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Http\Requests;
 
 use App\Modules\Identity\Models\Membership;
-use App\Modules\Identity\Services\Identifier;
+use App\Support\Identifiers\Identifier;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Identity\Services;
+namespace App\Support\Identifiers;
 
 /**
  * Normalises what a person types to identify themselves: an email address or

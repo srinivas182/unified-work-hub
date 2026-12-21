@@ -6,6 +6,7 @@ use App\Modules\Identity\Database\Factories\UserFactory;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use PragmaRX\Google2FA\Google2FA;
+use Tests\ControlPlaneTestCase;
 use Tests\RefreshDatabaseAsOwner;
 use Tests\Support\Workspace;
 use Tests\TestCase;
@@ -15,8 +16,13 @@ pest()->extend(TestCase::class)->use(RefreshDatabaseAsOwner::class)->in('Feature
         // No real network calls in tests. The breached-password check knows one
         // breached password, BREACHED_PASSWORD; every other password is clean.
         Http::preventStrayRequests();
-        Http::fake(['api.pwnedpasswords.com/*' => Http::response(strtoupper(substr(sha1(BREACHED_PASSWORD), 5)).':12345')]);
+        Http::fake([
+            'api.pwnedpasswords.com/*' => Http::response(strtoupper(substr(sha1(BREACHED_PASSWORD), 5)).':12345'),
+            'control.uwh.test/*' => Http::response(['status' => 'synced']),
+        ]);
     });
+
+pest()->extend(ControlPlaneTestCase::class)->use(RefreshDatabaseAsOwner::class)->in('ControlPlane');
 
 pest()->extend(TestCase::class)->in('Unit');
 

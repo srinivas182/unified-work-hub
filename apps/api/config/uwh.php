@@ -13,6 +13,9 @@ return [
      */
     'role' => env('UWH_ROLE', 'cell'),
 
+    // Tests only: migrate every module's tables, whatever the role.
+    'load_all_migrations' => (bool) env('UWH_LOAD_ALL_MIGRATIONS', false),
+
     /*
      | This cell's identifier, e.g. `za-1`. Must match the cell in the signed
      | tenant header.
@@ -40,6 +43,12 @@ return [
         'key' => env('UWH_EDGE_KEY'),
         'header' => 'X-UWH-Tenant',
         'max_age_seconds' => 300,
+        // Control plane only: where web address routes are published (Workers KV).
+        'cloudflare' => [
+            'account_id' => env('CLOUDFLARE_ACCOUNT_ID'),
+            'kv_namespace_id' => env('CLOUDFLARE_ROUTES_KV_ID'),
+            'api_token' => env('CLOUDFLARE_API_TOKEN'),
+        ],
     ],
 
     'control_plane' => [

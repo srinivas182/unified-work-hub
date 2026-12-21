@@ -7,6 +7,7 @@ use App\Modules\Identity\Http\Controllers\GroupSecurityController;
 use App\Modules\Identity\Http\Controllers\InvitationController;
 use App\Modules\Identity\Http\Controllers\MeController;
 use App\Modules\Identity\Http\Controllers\MobileAuthController;
+use App\Modules\Identity\Http\Controllers\PasskeyController;
 use App\Modules\Identity\Http\Controllers\PasswordResetController;
 use App\Modules\Identity\Http\Controllers\SignInController;
 use App\Modules\Identity\Http\Controllers\SignUpController;
@@ -47,6 +48,8 @@ Route::middleware(['tenant'])->group(function (): void {
         Route::post('me/two-factor/confirm', [TwoFactorController::class, 'confirm'])->name('me.two-factor.confirm');
         Route::delete('me/two-factor', [TwoFactorController::class, 'destroy'])->name('me.two-factor.destroy');
         Route::post('me/two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('me.two-factor.recovery-codes');
+
+        Route::post('me/passkeys/options', [PasskeyController::class, 'options'])->name('me.passkeys.options');
 
         Route::get('me/devices', [DeviceController::class, 'index'])->name('me.devices.index');
         Route::delete('me/devices/phones/{family}', [DeviceController::class, 'destroyPhone'])->whereUuid('family')->name('me.devices.destroy-phone');

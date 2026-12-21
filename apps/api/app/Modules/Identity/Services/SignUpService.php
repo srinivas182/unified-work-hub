@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Services;
 
 use App\Modules\Identity\Data\SignUpResult;
+use App\Modules\Identity\Jobs\SyncPersonToDirectory;
 use App\Modules\Identity\Models\GroupPolicy;
 use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\SignUpRequest;
@@ -132,6 +133,7 @@ final readonly class SignUpService
                 GroupPolicy::create(['require_two_factor' => false]);
 
                 $request->forceFill(['completed_at' => now()])->save();
+                SyncPersonToDirectory::dispatch($group->id, [$request->email])->afterCommit();
 
                 return new SignUpResult($user, $group, $this->handoffs->create($user, $group->id));
             },

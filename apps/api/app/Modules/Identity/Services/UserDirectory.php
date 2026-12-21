@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Services;
 
 use App\Modules\Identity\Models\User;
+use App\Support\Identifiers\Identifier;
 use Illuminate\Support\Facades\DB;
 
 /** Finds people in this cell by email address or cell number. */

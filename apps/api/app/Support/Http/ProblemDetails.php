@@ -30,7 +30,7 @@ final class ProblemDetails
 
     public static function render(Throwable $e, Request $request): ?JsonResponse
     {
-        if (! $request->is('api/*')) {
+        if (! $request->is('api/*', 'internal/*')) {
             return null;
         }
 
