@@ -1,0 +1,82 @@
+{
+  "key": "documents",
+  "name": "Documents and e-signatures",
+  "description": "Documents on jobs, templates with merge fields, and e-signature v1 with an audit trail and certificate (ADR-0025).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Documents\\Providers\\DocumentsServiceProvider"
+  ],
+  "permissions": [
+    "documents.document.view",
+    "documents.document.manage",
+    "documents.template.manage"
+  ],
+  "permission_details": {
+    "documents.document.view": {
+      "label": "See documents",
+      "scope": "company"
+    },
+    "documents.document.manage": {
+      "label": "Create documents and send them for signing",
+      "scope": "company"
+    },
+    "documents.template.manage": {
+      "label": "Manage document templates",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_coordinator": [
+      "documents.document.view",
+      "documents.document.manage"
+    ],
+    "group_executive": [
+      "documents.document.view"
+    ],
+    "group_finance": [
+      "documents.document.view"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "documents.document.view",
+      "documents.document.manage"
+    ],
+    "job_lead": [
+      "documents.document.view",
+      "documents.document.manage"
+    ],
+    "staff": [
+      "documents.document.view"
+    ],
+    "finance": [
+      "documents.document.view",
+      "documents.document.manage"
+    ],
+    "hr": [
+      "documents.document.view",
+      "documents.document.manage"
+    ],
+    "auditor": [
+      "documents.document.view"
+    ]
+  },
+  "audit_events": {
+    "documents.template.saved": "Saved a document template",
+    "documents.document.sent": "Sent a document for signing",
+    "documents.document.voided": "Cancelled a document sent for signing"
+  },
+  "publishes": [],
+  "consumes": []
+}

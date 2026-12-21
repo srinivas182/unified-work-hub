@@ -28,7 +28,7 @@ terraform apply
 | `UWH_BRAND_S3_*`, `UWH_BRAND_URL` | Public logos and CDN address |
 | `UWH_CONTROL_PLANE_URL`, `UWH_CONTROL_PLANE_KEY` | Cell ↔ control plane signing (cell) |
 | `UWH_EDGE_KEY` | Edge header signing, and signed inbound email from the edge worker (cell) |
-| `UWH_MICROSOFT_CLIENT_ID`, `UWH_MICROSOFT_CLIENT_SECRET`, `UWH_GOOGLE_CLIENT_ID`, `UWH_GOOGLE_CLIENT_SECRET` | Connecting Microsoft 365 and Google mailboxes (cell, ADR-0023). Redirect address to register: `https://app.<domain>/api/v1/inbox/oauth/relay` |
+| `UWH_MICROSOFT_CLIENT_ID`, `UWH_MICROSOFT_CLIENT_SECRET`, `UWH_GOOGLE_CLIENT_ID`, `UWH_GOOGLE_CLIENT_SECRET` | Connecting Microsoft 365 and Google mailboxes (cell, ADR-0023). Redirect addresses to register: `https://app.<domain>/api/v1/inbox/oauth/relay` and, for calendars (ADR-0025), `https://app.<domain>/api/v1/calendar/oauth/relay`. Scopes: mail read/send and `Calendars.ReadWrite` (Microsoft) / `calendar.events` (Google) |
 | `UWH_WHATSAPP_APP_SECRET`, `UWH_WHATSAPP_VERIFY_TOKEN` | WhatsApp Cloud API webhooks (cell, ADR-0024) |
 | `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` | Live updates (cell); the same values for web pods and the `uwh-reverb` Deployment |
 | `UWH_EXPO_ACCESS_TOKEN` (optional) | Push notifications through Expo |

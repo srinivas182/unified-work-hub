@@ -139,6 +139,23 @@ return [
         ],
     ],
 
+    // Calendar (ADR-0025). Uses the same Microsoft and Google apps as the inbox.
+    'calendar' => [
+        'oauth_redirect' => env('UWH_CALENDAR_OAUTH_REDIRECT', 'https://app.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost').'/api/v1/calendar/oauth/relay'),
+        'sync_every_minutes' => 5,
+        // Busy times and changes are read this far around today.
+        'sync_past_days' => 7,
+        'sync_future_days' => 90,
+        'deadline_days' => 60,
+    ],
+
+    // Documents and e-signatures (ADR-0025). Files are private.
+    'documents' => [
+        'disk' => env('UWH_DOCUMENTS_DISK', env('UWH_ATTACHMENTS_DISK', 'local')),
+        'signing_days' => 14,
+        'code_minutes' => 10,
+    ],
+
     // Push notifications to phones through Expo (optional access token for Expo's enhanced security).
     'push' => [
         'expo_access_token' => env('UWH_EXPO_ACCESS_TOKEN'),

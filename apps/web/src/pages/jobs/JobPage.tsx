@@ -16,6 +16,9 @@ import {
 } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
 import { useLiveChannel } from '../../lib/realtime';
+import { useCan } from '../../lib/permissions';
+import { JobVisits } from '../calendar/JobVisits';
+import { JobDocuments } from '../documents/JobDocuments';
 
 const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
 
@@ -31,6 +34,19 @@ const activityText: Record<string, (d: Record<string, unknown>) => string> = {
   unshared: (d) => `stopped sharing it with ${String(d.name ?? 'a guest')}`,
   archived: () => 'archived it',
   email_received: (d) => `got a new email: ${String(d.subject ?? '')}`,
+  whatsapp_received: (d) => `got a new WhatsApp: ${String(d.subject ?? '')}`,
+  visit_booked: (d) =>
+    `booked a site visit for ${new Date(String(d.starts_at)).toLocaleString('en-ZA')}`,
+  visit_moved: (d) =>
+    `moved the site visit to ${new Date(String(d.starts_at)).toLocaleString('en-ZA')}`,
+  visit_cancelled: () => 'cancelled the site visit',
+  meeting_booked: (d) =>
+    `booked a meeting for ${new Date(String(d.starts_at)).toLocaleString('en-ZA')}`,
+  meeting_moved: (d) =>
+    `moved the meeting to ${new Date(String(d.starts_at)).toLocaleString('en-ZA')}`,
+  meeting_cancelled: () => 'cancelled the meeting',
+  document_sent: (d) => `sent “${String(d.title ?? '')}” for signing`,
+  document_signed: (d) => `got “${String(d.title ?? '')}” signed by everyone`,
   restored: () => 'restored it',
 };
 
@@ -56,6 +72,9 @@ export function JobPage() {
     () => void queryClient.invalidateQueries({ queryKey: key }),
   );
   const types = useJobTypes(j?.company_id);
+  const canSchedule = useCan('calendar.event.view', j?.company_id);
+  const canSeeDocs = useCan('documents.document.view', j?.company_id);
+  const canMakeDocs = useCan('documents.document.manage', j?.company_id);
   const people = useAssignable(j?.can.assign ? j.company_id : undefined);
 
   if (!j)
@@ -117,6 +136,10 @@ export function JobPage() {
           job={j}
           onChanged={() => void queryClient.invalidateQueries({ queryKey: key })}
         />
+        {canSchedule ? <JobVisits jobId={j.id} companyId={j.company_id} /> : null}
+        {canSeeDocs ? (
+          <JobDocuments jobId={j.id} companyId={j.company_id} canManage={canMakeDocs} />
+        ) : null}
         <Card title="History">
           <ul className="flex flex-col gap-1 text-xs text-text-muted">
             {j.activity.map((a, i) => (

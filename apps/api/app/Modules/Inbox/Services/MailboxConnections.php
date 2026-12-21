@@ -8,6 +8,7 @@ use App\Modules\Inbox\Jobs\SyncMailbox;
 use App\Modules\Inbox\MailProviders\MailProviders;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Http\ProblemException;
+use App\Support\OAuth\OAuthRelay;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Support\Str;
@@ -62,18 +63,7 @@ final readonly class MailboxConnections
      */
     public static function relayTarget(string $state, array $query): ?string
     {
-        if (preg_match('/^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)~[A-Za-z0-9]{40}$/', $state, $m) !== 1) {
-            return null;
-        }
-        $scheme = (string) config('uwh.web.scheme', 'https');
-        $port = config('uwh.web.port');
-        $host = $m[1].'.'.config('uwh.platform_domain');
-
-        return $scheme.'://'.$host.(is_numeric($port) ? ':'.$port : '').'/api/v1/inbox/oauth/callback?'.http_build_query(array_filter([
-            'state' => $state,
-            'code' => is_string($query['code'] ?? null) ? $query['code'] : null,
-            'error' => is_string($query['error'] ?? null) ? mb_substr($query['error'], 0, 100) : null,
-        ]));
+        return OAuthRelay::target($state, $query, 'inbox/oauth/callback');
     }
 
     /** Finishes the connection; returns the web page to show next. */

@@ -197,6 +197,21 @@ export default function MyWorkScreen() {
       {state.kind === 'ready' ? (
         <Pressable
           accessibilityRole="button"
+          onPress={() => router.push('/schedule')}
+          style={[
+            css.row,
+            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+          ]}
+        >
+          <Text style={[css.rowTitle, { color: theme.colors.text }]}>My schedule</Text>
+          <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
+            Site visits, meetings and deadlines this week
+          </Text>
+        </Pressable>
+      ) : null}
+      {state.kind === 'ready' ? (
+        <Pressable
+          accessibilityRole="button"
           onPress={() => router.push('/chat')}
           style={[
             css.row,

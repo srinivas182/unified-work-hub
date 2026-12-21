@@ -24,6 +24,22 @@ interface Jobs
     public function find(string $jobId): ?JobRef;
 
     /**
+     * Open jobs with a deadline in this period: the signed-in person's own
+     * (`$ownerId` = them) or, with null, every job they can see.
+     *
+     * @return list<JobRef>
+     */
+    public function deadlines(\DateTimeInterface $from, \DateTimeInterface $to, ?string $ownerId): array;
+
+    /**
+     * A person's own open jobs with a deadline in this period, without a
+     * signed-in person (for calendar sync running in the background).
+     *
+     * @return list<JobRef>
+     */
+    public function deadlinesOwnedBy(string $userId, \DateTimeInterface $from, \DateTimeInterface $to): array;
+
+    /**
      * Adds a line to a job's history (e.g. "email received") without a person
      * being signed in. Unknown jobs are ignored.
      *
