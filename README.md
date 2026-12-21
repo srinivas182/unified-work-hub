@@ -6,11 +6,11 @@ Unified Work Hub is a multi-tenant SaaS platform that brings WhatsApp, email, ch
 
 ## Status
 
-**Phase 0 — Sprint 1 (Discovery and architecture).** This repository currently holds the product and architecture documentation. Application code starts in Sprint 2.
+**Phase 0 — Sprint 2 (Repository, pipelines and design system).** Monorepo, Laravel API foundation (modules, tenancy with row-level security, health endpoint, OpenAPI), shared packages, web and mobile apps, CI and infrastructure code are in place. Next: Sprint 3, identity and sign-in.
 
 | | |
 |---|---|
-| Current sprint | [Sprint 1](docs/delivery/sprint-01.md) |
+| Current sprint | [Sprint 2](docs/delivery/sprint-02.md) (previous: [Sprint 1](docs/delivery/sprint-01.md)) |
 | Full plan | [Sprint plan](docs/delivery/sprint-plan.md) (47 sprints to v1.0) |
 | Pilot | Gatsheni Holdings, Ekasi iT Solutions, Julocode |
 
@@ -25,7 +25,23 @@ Unified Work Hub is a multi-tenant SaaS platform that brings WhatsApp, email, ch
 | UX | [Principles](docs/ux/principles.md) |
 | Delivery | [Sprint plan](docs/delivery/sprint-plan.md) · [Definition of done](docs/delivery/definition-of-done.md) · [Contributing](CONTRIBUTING.md) |
 
-## Planned repository structure
+## Getting started
+
+```bash
+nvm use                 # Node 22
+corepack enable         # pnpm
+pnpm install
+docker compose up -d    # PostgreSQL, Valkey, Mailpit
+pnpm turbo run build typecheck lint test
+pnpm --filter @uwh/web dev        # web app on http://localhost:5173
+pnpm --filter @uwh/mobile start   # Expo dev server
+
+cd apps/api && composer setup && composer dev   # API on http://localhost:8000 (PHP 8.3+)
+```
+
+API details: [apps/api/README.md](apps/api/README.md).
+
+## Repository structure
 
 ```
 apps/

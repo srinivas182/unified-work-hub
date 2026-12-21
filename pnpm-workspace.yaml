@@ -1,0 +1,10 @@
+packages:
+  - 'apps/web'
+  - 'apps/mobile'
+  - 'packages/*'
+
+# One React for the whole repo. React Native (Expo SDK 58) pins React exactly,
+# and web must match it so shared packages and tests use a single copy.
+overrides:
+  react: 19.3.0
+  react-dom: 19.3.0

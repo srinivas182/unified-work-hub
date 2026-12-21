@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  EXPO_NO_TELEMETRY: 1
+
+jobs:
+  javascript:
+    name: Web, mobile and shared packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build, typecheck, lint and test
+        run: pnpm turbo run build typecheck lint test
+      - name: Formatting
+        run: pnpm format:check
+      - name: API client is up to date with openapi.json
+        run: pnpm --filter @uwh/api-client check:fresh
+
+  api:
+    name: Laravel API
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: uwh_test
+          POSTGRES_USER: uwh_owner
+          POSTGRES_PASSWORD: ci-owner-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U uwh_owner -d uwh_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      valkey:
+        image: valkey/valkey:8-alpine
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect API
+        id: detect
+        working-directory: .
+        run: |
+          if [ -f apps/api/composer.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::Laravel API not scaffolded yet; skipping API checks."; fi
+      - uses: shivammathur/setup-php@v2
+        if: steps.detect.outputs.present == 'true'
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql, redis, intl, bcmath
+          coverage: none
+      - name: Create application database role (no RLS bypass)
+        if: steps.detect.outputs.present == 'true'
+        working-directory: .
+        env:
+          PGPASSWORD: ci-owner-password
+          POSTGRES_USER: uwh_owner
+          POSTGRES_DB: uwh_test
+          UWH_APP_PASSWORD: ci-app-password
+          PGHOST: localhost
+        run: sh infra/docker/postgres/init/01-roles.sh
+      - name: Install PHP dependencies
+        if: steps.detect.outputs.present == 'true'
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Prepare environment
+        if: steps.detect.outputs.present == 'true'
+        run: cp .env.ci .env && php artisan key:generate
+      - name: Code style
+        if: steps.detect.outputs.present == 'true'
+        run: vendor/bin/pint --test
+      - name: Static analysis
+        if: steps.detect.outputs.present == 'true'
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+      - name: Tests
+        if: steps.detect.outputs.present == 'true'
+        run: vendor/bin/pest --ci
+      - name: OpenAPI spec is up to date
+        if: steps.detect.outputs.present == 'true'
+        working-directory: .
+        run: |
+          (cd apps/api && php artisan scramble:export --path=../../packages/api-client/openapi.json)
+          git diff --exit-code -- packages/api-client/openapi.json
+
+  infrastructure:
+    name: Infrastructure code
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Format
+        run: terraform fmt -check -recursive infra/terraform
+      - name: Validate staging environment
+        working-directory: infra/terraform/environments/staging
+        run: |
+          terraform init -backend=false
+          terraform validate

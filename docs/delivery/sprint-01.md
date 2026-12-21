@@ -2,7 +2,7 @@
 
 - **Weeks:** 1–2
 - **Goal:** Agree what we build and how.
-- **Status:** In progress — documentation drafted; workshops with the pilot companies still to run.
+- **Status:** Architecture approved 2026-12-21. Workshops with the pilot companies deferred: to be run with Muzi before the pilot.
 
 ## Deliverables
 
@@ -19,12 +19,12 @@
 
 Architecture walkthrough and clickable prototype approved by Muzi.
 
-## Decisions needed from the product owner
+## Decisions (2026-12-21)
 
-1. Approve or amend ADRs marked **Proposed** (0002, 0003, 0004, 0008, 0012).
-2. Choose the cloud provider (ADR-0010), or approve the evaluation in Sprint 2.
-3. Confirm pilot leads in Gatsheni Holdings, Ekasi iT Solutions and Julocode, and workshop dates.
-4. Confirm one team or two (see the sprint plan PDF).
+1. ADRs 0002, 0003, 0004, 0008 and 0012 **accepted**.
+2. Cloud provider: **DigitalOcean for now** (ADR-0010, interim); final choice once the platform is built.
+3. Workshops and baseline: **deferred**, to be run with Muzi before the pilot (Sprint 18).
+4. One team or two: open.
 
 ## Competitor review (Sprint 1)
 

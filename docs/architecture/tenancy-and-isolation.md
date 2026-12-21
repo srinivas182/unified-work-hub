@@ -25,7 +25,7 @@ sequenceDiagram
     CP-->>E: group 01H..., cell za-1
     E->>API: Forward to cell za-1 (signed tenant header)
     API->>API: Authenticate user, load membership for company
-    API->>DB: SET LOCAL app.group_id, app.company_ids, app.user_id
+    API->>DB: set_config app.group_id, app.company_ids, app.user_id (session)
     API->>DB: SELECT ... FROM jobs (RLS filters rows)
     DB-->>API: Only permitted rows
     API-->>B: 200 OK
@@ -37,7 +37,7 @@ sequenceDiagram
 2. **Middleware** verifies the signature, authenticates the user, and loads the active membership. It rejects any request where the user has no membership in the target company.
 3. **Application scoping**: a global query scope adds `group_id` (and `company_id` where relevant) to every Eloquent query on tenant models. Writes set these columns automatically.
 4. **Authorisation policies** check permissions (`work.job.update`) and record-level rules (own job, own team, guest's own job).
-5. **PostgreSQL RLS** on every tenant table, using transaction-local settings (`SET LOCAL app.group_id = ...`). The application database role has `NOBYPASSRLS`. Even a missing scope in code cannot return another group's rows.
+5. **PostgreSQL RLS** on every tenant table, reading the session settings `app.group_id`, `app.company_ids` and `app.user_id`. The application database role has `NOBYPASSRLS`. Even a missing scope in code cannot return another group's rows.
 6. **Tests**: every tenant model has an automated cross-tenant test (user in group A cannot read, update or list group B data via API).
 
 ### Example RLS policy
@@ -47,13 +47,23 @@ ALTER TABLE jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE jobs FORCE ROW LEVEL SECURITY;
 
 CREATE POLICY tenant_isolation ON jobs
-  USING (group_id = current_setting('app.group_id')::uuid)
-  WITH CHECK (group_id = current_setting('app.group_id')::uuid);
+  USING (group_id = NULLIF(current_setting('app.group_id', true), '')::uuid)
+  WITH CHECK (group_id = NULLIF(current_setting('app.group_id', true), '')::uuid);
 
-CREATE POLICY company_isolation ON jobs
-  AS RESTRICTIVE
-  USING (company_id = ANY (string_to_array(current_setting('app.company_ids'), ',')::uuid[]));
+CREATE POLICY company_isolation ON jobs AS RESTRICTIVE
+  USING (company_id = ANY (string_to_array(NULLIF(current_setting('app.company_ids', true), ''), ',')::uuid[]))
+  WITH CHECK (company_id = ANY (string_to_array(NULLIF(current_setting('app.company_ids', true), ''), ',')::uuid[]));
 ```
+
+Migrations don't write this SQL by hand: they call `Rls::enable('jobs', companyScoped: true)` (`apps/api/app/Support/Tenancy/Rls.php`).
+
+`current_setting(..., true)` returns NULL when the setting was never set, and `NULLIF(..., '')` turns a cleared setting into NULL too, so a request without context sees **no rows** instead of failing. Verified in Sprint 2 by the API test suite, running as `uwh_app`, on every CI run.
+
+### How the context reaches PostgreSQL
+
+`TenantContextManager` sets the three settings with parameterised `set_config(..., false)` calls, so they last for the database session rather than one transaction. Laravel does not wrap every request in a transaction, so transaction-local settings (`SET LOCAL`) would have no effect for most statements. To make session settings safe on long-lived workers (Octane, queue workers), the context is cleared **before and after** every request (`ClearTenantContext` middleware) and every queued job.
+
+Consequence: a connection pooler in front of PostgreSQL (for example DigitalOcean's PgBouncer pools) must run in **session** mode. Transaction mode would hand one request's settings to another request.
 
 ## Isolating a group quickly
 
@@ -65,7 +75,7 @@ CREATE POLICY company_isolation ON jobs
 
 ## Background jobs and events
 
-- Every queued job carries `group_id` and `company_id`. The worker re-establishes tenant context (including `SET LOCAL`) before running.
+- Every queued job carries `group_id` and `company_id`. The worker clears any context before and after each job, and a tenant-aware job re-establishes its own context before running (job middleware arrives in Sprint 6).
 - Domain events include tenant identifiers. Listeners never cross tenants.
 
 ## Files

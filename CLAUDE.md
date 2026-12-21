@@ -14,7 +14,7 @@ Unified Work Hub is a multi-tenant SaaS platform (South Africa first, then Afric
 
 ## Non-negotiable rules
 
-- **Tenant isolation:** every tenant-owned table has `group_id` (and `company_id` where applicable), an application global scope, and a PostgreSQL RLS policy. Every new tenant model or endpoint gets a cross-tenant test.
+- **Tenant isolation:** every tenant-owned table has `group_id` (and `company_id` where applicable), an application global scope, and a PostgreSQL RLS policy. Every new tenant model or endpoint gets a cross-tenant test. Tenant context uses session-level PostgreSQL settings, so any connection pooler must run in session mode.
 - **API-first:** Laravel is API-only (`/api/v1`). Web and mobile use the same API. Update the OpenAPI spec and regenerate `packages/api-client`.
 - **Module boundaries:** code lives in `apps/api/app/Modules/{Module}`. Modules interact only via domain events and published interfaces. Never query another module's tables.
 - **Thin controllers:** business logic in services/domain classes; validation in form requests; authorisation in policies.
@@ -26,8 +26,9 @@ Unified Work Hub is a multi-tenant SaaS platform (South Africa first, then Afric
 
 ## Conventions
 
-- PHP: PSR-12, strict types, PHPStan at max practical level, Pest for tests.
-- TypeScript: strict mode, ESLint + Prettier, Vitest/Testing Library (web), Jest (mobile).
+- PHP: PSR-12 via Pint (laravel preset), strict types, PHPStan level 8 (Larastan), Pest for tests. Tests run against PostgreSQL as `uwh_app`; tenant tables use `BelongsToTenant` + `Rls::enable()`. API errors are RFC 9457 problem details.
+- TypeScript 6.0, strict mode, Prettier. Lint: oxlint (web), ESLint 9 with Expo config (mobile). Tests: Vitest/Testing Library (web, packages), Jest (mobile).
+- React is pinned repo-wide to the version Expo requires (pnpm override). Add mobile dependencies with `npx expo install` (use `EXPO_OFFLINE=1` if Expo's API is unreachable).
 - IDs: UUID v7. Time: UTC in storage. Money: integer minor units + currency code.
 - UI text: plain language (see [UX principles](docs/ux/principles.md)); never "SLA" in the UI, say "time target".
 - Commits: Conventional Commits (`feat(work): add job board view`). Branches: `feature/`, `fix/`, `chore/`, `docs/`.

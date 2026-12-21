@@ -1,6 +1,7 @@
 # ADR-0004: PostgreSQL shared schema with row-level security
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Accepted:** 2026-12-21 by product owner
 - **Date:** 2026-12-20
 - **Deciders:** Product owner, CTO/architect
 

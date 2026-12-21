@@ -1,6 +1,7 @@
 # ADR-0002: Cell-based architecture
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Accepted:** 2026-12-21 by product owner
 - **Date:** 2026-12-20
 - **Deciders:** Product owner, CTO/architect
 

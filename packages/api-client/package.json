@@ -1,0 +1,32 @@
+{
+  "name": "@uwh/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Typed API client generated from the OpenAPI specification",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "openapi.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "generate": "openapi-typescript openapi.json -o src/schema.ts",
+    "check:fresh": "openapi-typescript openapi.json -o src/schema.ts && git diff --exit-code -- src/schema.ts"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0"
+  }
+}

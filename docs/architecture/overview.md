@@ -1,6 +1,6 @@
 # Architecture overview
 
-> Status: **Proposed** (Sprint 1). Approved decisions are recorded as ADRs in [`docs/adr`](../adr/README.md).
+> Status: **Accepted** (Sprint 1, approved 2026-12-21). Approved decisions are recorded as ADRs in [`docs/adr`](../adr/README.md).
 
 Unified Work Hub is a multi-tenant SaaS platform that unifies email, WhatsApp, chat, jobs, calendars, approvals, escalation and business modules (including accounting and payroll) for single companies and groups of companies. It launches in South Africa and expands across Africa.
 
@@ -125,7 +125,7 @@ Rules:
 | Mobile | React Native + Expo + TypeScript, offline storage, OTA updates | [ADR-0007](../adr/0007-react-native-expo-mobile-app.md) |
 | Repository | Monorepo: pnpm workspaces + Turborepo; Laravel inside `apps/api` | [ADR-0005](../adr/0005-monorepo-structure.md) |
 | Runtime | Containers on Kubernetes; infrastructure as code (Terraform) | [ADR-0002](../adr/0002-cell-based-architecture.md) |
-| Cloud | Provider with South African regions | [ADR-0010](../adr/0010-cloud-provider.md) (open) |
+| Cloud | DigitalOcean for now (provider-neutral design); final choice later | [ADR-0010](../adr/0010-cloud-provider.md) |
 
 ## Related documents
 
