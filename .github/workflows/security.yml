@@ -44,6 +44,9 @@ jobs:
     name: Dependency review
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    # Needs "Dependency graph" enabled in the repository's security settings.
+    # Non-blocking until then, so pull requests aren't held up.
+    continue-on-error: true
     permissions:
       contents: read
       pull-requests: write
