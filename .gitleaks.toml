@@ -5,6 +5,9 @@ useDefault = true
 
 [allowlist]
 description = "Published test fixtures"
+# A route name list in the first Sprint 6 commit ('api.v1.hq.sign-out'),
+# reported as a generic API key. Not a secret; the code no longer has it.
+commits = ['7e938a7956df9b9f759ca1f3f5ccf6c25f517d3d']
 regexes = [
   # Edge tenant header test vector key, published in docs/architecture/edge-header.md
   # and used by the API and edge tests to prove both sign the header identically.
