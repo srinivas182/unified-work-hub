@@ -99,6 +99,23 @@ export const defaultTheme: Theme = {
   typography,
 };
 
+/** Dark colours (personal preference, ADR-0032). Brand colours stay the company's own. */
+export const darkTheme: Theme = {
+  ...defaultTheme,
+  colors: {
+    ...defaultTheme.colors,
+    background: palette.navy[900],
+    surface: palette.navy[800],
+    text: palette.slate[100],
+    textMuted: palette.slate[300],
+    border: palette.navy[700],
+    success: palette.green[500],
+    warning: palette.amber[500],
+    danger: '#F87171',
+    info: '#60A5FA',
+  },
+};
+
 const HEX = /^#([0-9a-fA-F]{6})$/;
 
 /** Returns true when `value` is a 6-digit hex colour. */

@@ -2,7 +2,7 @@ import { asProblem, createApiClient, type ApiProblem } from '@uwh/api-client';
 import { useQuery } from '@tanstack/react-query';
 
 // Absolute URL: the browser's own origin unless the API lives elsewhere (VITE_API_URL).
-const apiOrigin: string = import.meta.env.VITE_API_URL ?? globalThis.location?.origin ?? '';
+export const apiOrigin: string = import.meta.env.VITE_API_URL ?? globalThis.location?.origin ?? '';
 
 /**
  * Single API client for the web app. The web app is served from each

@@ -1,0 +1,39 @@
+{
+  "key": "setup",
+  "name": "Setup",
+  "description": "A company sets itself up from a few sentences: industry pack, words, job forms, starter workflows, suggested roles and routing words, all checked by the owner before anything changes (ADR-0032).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Setup\\Providers\\SetupServiceProvider"
+  ],
+  "permissions": [
+    "setup.company.run"
+  ],
+  "permission_details": {
+    "setup.company.run": {
+      "label": "Set up a company from a description",
+      "scope": "company",
+      "sensitive": true
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ]
+  },
+  "audit_events": {
+    "setup.company.applied": "Set up a company from an industry pack"
+  },
+  "publishes": [],
+  "consumes": []
+}

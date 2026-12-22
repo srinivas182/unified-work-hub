@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Field } from '../components/ui';
 import { field, useSubmit } from '../lib/forms';
@@ -34,7 +35,7 @@ interface HqEvent {
   ip: string | null;
 }
 
-/** Module registry (from manifests) and the template registry skeleton. */
+/** Module registry (from manifests) and the templates; industry packs open in the studio. */
 export function RegistryPage() {
   const queryClient = useQueryClient();
   const canManage = useHqCan('registry.manage');
@@ -70,13 +71,19 @@ export function RegistryPage() {
       <Card title="Templates">
         {(templates.data?.data ?? []).length === 0 ? (
           <p className="text-sm text-text-muted">
-            None yet. Industry packs arrive in Sprints 44–45.
+            None yet. Register an industry pack, then open it in the studio.
           </p>
         ) : null}
         <ul className="flex flex-col divide-y divide-border">
           {(templates.data?.data ?? []).map((t) => (
             <li key={t.id} className="py-2 text-sm">
-              {t.name}{' '}
+              {t.kind === 'industry-pack' ? (
+                <Link to={`/registry/templates/${t.key}`} className="font-semibold underline">
+                  {t.name}
+                </Link>
+              ) : (
+                t.name
+              )}{' '}
               <span className="text-xs text-text-muted">
                 {t.kind}
                 {t.industry ? ` · ${t.industry}` : ''} · v{t.version} · {t.status}

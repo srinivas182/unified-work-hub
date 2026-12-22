@@ -13,9 +13,19 @@ final readonly class RoutingLinks
 
     public function triage(): string
     {
+        return $this->to('/triage');
+    }
+
+    public function routing(): string
+    {
+        return $this->to('/settings/routing');
+    }
+
+    private function to(string $path): string
+    {
         $host = $this->organisations->currentGroup()->primaryHost ?? '';
         $port = config('uwh.web.port');
 
-        return (string) config('uwh.web.scheme', 'https').'://'.$host.(is_numeric($port) ? ':'.$port : '').'/triage';
+        return (string) config('uwh.web.scheme', 'https').'://'.$host.(is_numeric($port) ? ':'.$port : '').$path;
     }
 }

@@ -34,6 +34,7 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
 
         Route::get('modules', [RegistryController::class, 'modules'])->name('modules.index');
         Route::get('templates', [RegistryController::class, 'templates'])->name('templates.index');
+        Route::get('templates/starters', [RegistryController::class, 'starters'])->name('templates.starters');
         Route::put('templates', [RegistryController::class, 'saveTemplate'])->name('templates.save');
         Route::get('audit-events', [RegistryController::class, 'audit'])->name('audit-events.index');
     });

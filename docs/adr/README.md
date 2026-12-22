@@ -33,6 +33,7 @@
 | 0029 | [Visual builder, suggestions and group rules](0029-visual-builder.md) | Accepted |
 | 0030 | [Drafting workflows from words and voice, custom job fields and company wording](0030-ai-drafting-custom-fields-wording.md) | Accepted |
 | 0031 | [Request routing, linked jobs, work orders and a shared client list](0031-routing-and-work-between-companies.md) | Accepted |
+| 0032 | [Setup from a description, the built-in guide, template studio v1 and personal preferences](0032-setup-guide-template-studio.md) | Accepted |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

@@ -88,6 +88,16 @@ final readonly class RoutingSetup
         return $rule;
     }
 
+    /** Switches on a rule a company proposed. */
+    public function approve(RoutingRule $rule): RoutingRule
+    {
+        $this->access->assertGroupWide(Permissions::RULES, 'Only group admins can change how requests are sent to companies.');
+        $rule->forceFill(['active' => true, 'proposed_by' => null])->save();
+        $this->audit->record('routing.rule.saved', 'routing_rule', $rule->id, null, ['after' => ['name' => $rule->name, 'approved' => true]]);
+
+        return $rule;
+    }
+
     public function delete(RoutingRule $rule): void
     {
         $this->access->assertGroupWide(Permissions::RULES, 'Only group admins can change how requests are sent to companies.');

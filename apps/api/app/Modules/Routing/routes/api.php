@@ -11,6 +11,7 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::get('routing/rules', [RoutingController::class, 'index'])->name('routing.rules.index');
     Route::post('routing/rules', [RoutingController::class, 'store'])->name('routing.rules.store');
     Route::put('routing/rules/{rule}', [RoutingController::class, 'update'])->whereUuid('rule')->name('routing.rules.update');
+    Route::post('routing/rules/{rule}/approve', [RoutingController::class, 'approve'])->whereUuid('rule')->name('routing.rules.approve');
     Route::delete('routing/rules/{rule}', [RoutingController::class, 'destroy'])->whereUuid('rule')->name('routing.rules.destroy');
     Route::put('routing/settings', [RoutingController::class, 'settings'])->name('routing.settings.update');
     Route::post('routing/test', [RoutingController::class, 'test'])->name('routing.test');

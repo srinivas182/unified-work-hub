@@ -30,6 +30,7 @@ final readonly class RoutingPresenter
             'words' => $rule->words,
             'targets' => $rule->targets,
             'pick' => $rule->pick,
+            'proposed_by' => $rule->proposed_by !== null ? ($this->people->names([$rule->proposed_by])[$rule->proposed_by] ?? 'Someone') : null,
         ];
     }
 

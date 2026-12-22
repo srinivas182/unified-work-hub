@@ -10,13 +10,20 @@ use App\Modules\Work\Events\JobCreated;
 use App\Modules\Work\Events\JobPriorityChanged;
 use App\Modules\Work\Events\JobStatusChanged;
 use App\Modules\Workflows\Console\WakeWorkflows;
+use App\Modules\Workflows\Contracts\WorkflowStarters;
 use App\Modules\Workflows\Listeners\WorkflowEvents;
+use App\Modules\Workflows\Services\StartersForModules;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 final class WorkflowsServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->bind(WorkflowStarters::class, StartersForModules::class);
+    }
+
     public function boot(): void
     {
         Event::listen(JobCreated::class, [WorkflowEvents::class, 'created']);

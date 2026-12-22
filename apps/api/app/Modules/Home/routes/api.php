@@ -10,4 +10,6 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::get('search', [HomeController::class, 'search'])->middleware('throttle:60,1')->name('home.search');
     Route::get('me/morning-summary', [HomeController::class, 'preferences'])->name('home.preferences.show');
     Route::put('me/morning-summary', [HomeController::class, 'savePreferences'])->name('home.preferences.save');
+    Route::get('me/preferences', [HomeController::class, 'personal'])->name('home.personal.show');
+    Route::put('me/preferences', [HomeController::class, 'savePersonal'])->name('home.personal.save');
 });

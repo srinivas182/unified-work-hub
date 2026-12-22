@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Home\Http\Controllers;
 
 use App\Modules\Home\Services\Dashboards;
+use App\Modules\Home\Services\PersonalPreferences;
 use App\Modules\Home\Services\Preferences;
 use App\Modules\Home\Services\Search;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 final readonly class HomeController
 {
@@ -50,5 +52,28 @@ final readonly class HomeController
         $data = $request->validate(['morning_summary' => ['required', 'boolean'], 'channel' => ['required', 'in:whatsapp,email'], 'hour' => ['required', 'integer', 'between:5,10']]);
 
         return response()->json(['data' => $this->preferences->save((bool) $data['morning_summary'], (string) $data['channel'], (int) $data['hour'])]);
+    }
+
+    /** @response array{data: array{theme: string, language: string, tours_done: list<string>, languages: list<string>}} */
+    public function personal(PersonalPreferences $preferences): JsonResponse
+    {
+        return response()->json(['data' => $preferences->get()]);
+    }
+
+    /** Light or dark, language, and guided tours you've finished. */
+    public function savePersonal(Request $request, PersonalPreferences $preferences): JsonResponse
+    {
+        $data = $request->validate([
+            'theme' => ['sometimes', Rule::in(PersonalPreferences::THEMES)],
+            'language' => ['sometimes', Rule::in(PersonalPreferences::LANGUAGES)],
+            'tours_done' => ['sometimes', 'array', 'max:10'],
+            'tours_done.*' => ['string', Rule::in(PersonalPreferences::TOURS)],
+        ]);
+
+        return response()->json(['data' => $preferences->save(
+            isset($data['theme']) ? (string) $data['theme'] : null,
+            isset($data['language']) ? (string) $data['language'] : null,
+            isset($data['tours_done']) ? array_values(array_map(strval(...), (array) $data['tours_done'])) : null,
+        )]);
     }
 }

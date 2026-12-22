@@ -91,6 +91,160 @@ return [
         'logistics' => ['name' => 'Transport and logistics', 'terms' => ['job.singular' => 'load', 'job.plural' => 'loads', 'client.singular' => 'customer', 'client.plural' => 'customers', 'visit.singular' => 'collection', 'visit.plural' => 'collections']],
     ],
 
+    // Industry packs (ADR-0032): what a new company of each kind usually needs.
+    // HQ's template studio can publish newer versions; these are the built-in defaults.
+    'industry_packs' => [
+        'it-services' => [
+            'name' => 'IT support and networks',
+            'industry' => 'IT and software services',
+            'description' => 'Computers, Wi-Fi, networks, printers, servers and support contracts.',
+            'words' => ['it', 'computer', 'computers', 'laptop', 'network', 'networks', 'networking', 'wi-fi', 'wifi', 'printer', 'server', 'support', 'cctv', 'fibre', 'technician'],
+            'wording' => 'it-services',
+            'job_types' => [
+                ['name' => 'Support ticket', 'statuses' => null, 'fields' => [
+                    ['key' => 'site', 'label' => 'Site', 'type' => 'text', 'required' => true],
+                    ['key' => 'contract', 'label' => 'Support contract', 'type' => 'select', 'required' => false, 'options' => ['Gold', 'Silver', 'Pay as you go']],
+                    ['key' => 'after_hours', 'label' => 'After-hours call-out', 'type' => 'checkbox', 'required' => false],
+                ]],
+                ['name' => 'Project', 'statuses' => 'quoted', 'fields' => [
+                    ['key' => 'quote_amount', 'label' => 'Quote amount', 'type' => 'money', 'required' => false],
+                    ['key' => 'site', 'label' => 'Site', 'type' => 'text', 'required' => false],
+                ]],
+            ],
+            'workflows' => ['urgent-job', 'whatsapp-enquiry', 'big-quote'],
+            'roles' => [
+                ['role' => 'supervisor', 'why' => 'Leads the technicians and handles escalations'],
+                ['role' => 'staff', 'why' => 'Technicians who do the work, often on their phones'],
+                ['role' => 'finance', 'why' => 'Quotes, invoices and approvals'],
+            ],
+            'dashboard' => 'company',
+            'routing_words' => ['wi-fi', 'wifi', 'network', 'printer', 'laptop', 'computer', 'server', 'cctv'],
+        ],
+        'software' => [
+            'name' => 'Apps and software',
+            'industry' => 'IT and software services',
+            'description' => 'Mobile apps, websites, software projects, hosting and maintenance.',
+            'words' => ['app', 'apps', 'website', 'websites', 'software', 'developer', 'developers', 'mobile', 'web', 'platform', 'saas', 'code', 'design'],
+            'wording' => null,
+            'job_types' => [
+                ['name' => 'Change request', 'statuses' => null, 'fields' => [
+                    ['key' => 'product', 'label' => 'App or website', 'type' => 'text', 'required' => true],
+                    ['key' => 'environment', 'label' => 'Where', 'type' => 'select', 'required' => false, 'options' => ['Live', 'Test', 'Both']],
+                ]],
+                ['name' => 'Project', 'statuses' => 'quoted', 'fields' => [
+                    ['key' => 'quote_amount', 'label' => 'Quote amount', 'type' => 'money', 'required' => false],
+                ]],
+            ],
+            'workflows' => ['urgent-job', 'big-quote'],
+            'roles' => [
+                ['role' => 'job_lead', 'why' => 'Project leads who plan and check the work'],
+                ['role' => 'staff', 'why' => 'Developers and designers'],
+            ],
+            'dashboard' => 'team',
+            'routing_words' => ['app', 'website', 'software', 'mobile'],
+        ],
+        'legal' => [
+            'name' => 'Legal and professional services',
+            'industry' => 'Professional services',
+            'description' => 'Matters, consultations, fee estimates and deadlines.',
+            'words' => ['legal', 'law', 'attorney', 'attorneys', 'lawyer', 'firm', 'accounting', 'accountant', 'audit', 'consulting', 'consultant', 'advice', 'tax'],
+            'wording' => 'legal',
+            'job_types' => [
+                ['name' => 'Matter', 'statuses' => 'quoted', 'fields' => [
+                    ['key' => 'quote_amount', 'label' => 'Fee estimate', 'type' => 'money', 'required' => false],
+                    ['key' => 'deadline', 'label' => 'Court or filing date', 'type' => 'date', 'required' => false],
+                ]],
+            ],
+            'workflows' => ['urgent-job', 'big-quote'],
+            'roles' => [
+                ['role' => 'job_lead', 'why' => 'Partners or managers responsible for matters'],
+                ['role' => 'staff', 'why' => 'Associates and assistants'],
+                ['role' => 'finance', 'why' => 'Fee estimates and billing'],
+            ],
+            'dashboard' => 'company',
+            'routing_words' => ['legal', 'contract', 'tax', 'audit'],
+        ],
+        'construction' => [
+            'name' => 'Construction',
+            'industry' => 'Construction',
+            'description' => 'Projects, sites, subcontractors, quotes and site visits.',
+            'words' => ['construction', 'building', 'builder', 'builders', 'site', 'sites', 'renovation', 'plumbing', 'electrical', 'contractor', 'subcontractor', 'civil'],
+            'wording' => 'construction',
+            'job_types' => [
+                ['name' => 'Project', 'statuses' => 'quoted', 'fields' => [
+                    ['key' => 'site', 'label' => 'Site address', 'type' => 'text', 'required' => true],
+                    ['key' => 'quote_amount', 'label' => 'Quote amount', 'type' => 'money', 'required' => false],
+                ]],
+                ['name' => 'Snag', 'statuses' => null, 'fields' => [['key' => 'site', 'label' => 'Site address', 'type' => 'text', 'required' => true]]],
+            ],
+            'workflows' => ['urgent-job', 'big-quote'],
+            'roles' => [
+                ['role' => 'supervisor', 'why' => 'Site managers'],
+                ['role' => 'staff', 'why' => 'Teams on site'],
+                ['role' => 'finance', 'why' => 'Quotes, purchases and payments'],
+            ],
+            'dashboard' => 'company',
+            'routing_words' => ['building', 'renovation', 'plumbing', 'electrical'],
+        ],
+        'property' => [
+            'name' => 'Property management',
+            'industry' => 'Property management',
+            'description' => 'Tenants, work orders, inspections and maintenance.',
+            'words' => ['property', 'properties', 'tenant', 'tenants', 'rental', 'rentals', 'landlord', 'estate', 'maintenance', 'inspection', 'units', 'complex'],
+            'wording' => 'property',
+            'job_types' => [
+                ['name' => 'Work order', 'statuses' => null, 'fields' => [
+                    ['key' => 'unit', 'label' => 'Unit', 'type' => 'text', 'required' => true],
+                    ['key' => 'tenant_phone', 'label' => 'Tenant cell number', 'type' => 'phone', 'required' => false],
+                ]],
+                ['name' => 'Inspection', 'statuses' => null, 'fields' => [['key' => 'unit', 'label' => 'Unit', 'type' => 'text', 'required' => true]]],
+            ],
+            'workflows' => ['urgent-job', 'whatsapp-enquiry'],
+            'roles' => [
+                ['role' => 'supervisor', 'why' => 'Property managers'],
+                ['role' => 'staff', 'why' => 'Maintenance teams'],
+            ],
+            'dashboard' => 'company',
+            'routing_words' => ['tenant', 'leak', 'maintenance', 'inspection'],
+        ],
+        'logistics' => [
+            'name' => 'Transport and logistics',
+            'industry' => 'Transport and logistics',
+            'description' => 'Loads, collections, deliveries and drivers.',
+            'words' => ['transport', 'logistics', 'delivery', 'deliveries', 'courier', 'trucks', 'truck', 'fleet', 'freight', 'driver', 'drivers', 'collection', 'warehouse'],
+            'wording' => 'logistics',
+            'job_types' => [
+                ['name' => 'Load', 'statuses' => null, 'fields' => [
+                    ['key' => 'pickup', 'label' => 'Collect from', 'type' => 'text', 'required' => true],
+                    ['key' => 'dropoff', 'label' => 'Deliver to', 'type' => 'text', 'required' => true],
+                    ['key' => 'quote_amount', 'label' => 'Rate', 'type' => 'money', 'required' => false],
+                ]],
+            ],
+            'workflows' => ['urgent-job', 'whatsapp-enquiry'],
+            'roles' => [
+                ['role' => 'supervisor', 'why' => 'Dispatchers'],
+                ['role' => 'staff', 'why' => 'Drivers'],
+            ],
+            'dashboard' => 'company',
+            'routing_words' => ['delivery', 'collection', 'courier', 'load'],
+        ],
+        'general' => [
+            'name' => 'General business',
+            'industry' => 'Any',
+            'description' => 'A simple start for any business: jobs, approvals and an inbox.',
+            'words' => [],
+            'wording' => null,
+            'job_types' => [],
+            'workflows' => ['urgent-job'],
+            'roles' => [
+                ['role' => 'supervisor', 'why' => 'People who lead a team'],
+                ['role' => 'staff', 'why' => 'Everyone who does the work'],
+            ],
+            'dashboard' => 'company',
+            'routing_words' => [],
+        ],
+    ],
+
     'branding' => [
         // Brand assets (logos) are public by design (ADR-0018): this disk is public-read.
         'disk' => env('UWH_BRAND_DISK', 'brand'),

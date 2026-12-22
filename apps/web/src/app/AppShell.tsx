@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { SearchBox } from '../pages/home/SearchPage';
+import { Guide } from '../components/guide/Guide';
 import { t } from '@uwh/i18n';
 import { api, unwrap, useApiHealth, useMe } from '../lib/api';
 import { CompanyMark } from '../lib/branding';
@@ -35,6 +36,8 @@ const nav: { to: string; label: string; permission?: string }[] = [
   { to: '/settings/approvals', label: 'Who approves what', permission: 'approvals.rule.manage' },
   { to: '/settings/time-targets', label: 'Time targets', permission: 'targets.rule.manage' },
   { to: '/settings/morning-summary', label: 'Morning summary' },
+  { to: '/settings/preferences', label: 'Your preferences' },
+  { to: '/setup', label: 'Set up a company', permission: 'setup.company.run' },
   { to: '/settings/security', label: 'Security' },
   { to: '/design', label: 'Design system' },
 ];
@@ -172,6 +175,7 @@ export function AppShell() {
               <NavLink
                 key={item.to}
                 to={item.to}
+                data-guide={`nav:${item.to}`}
                 end
                 className={({ isActive }) =>
                   `rounded-md px-3 py-2 text-sm ${isActive ? 'bg-white/10 font-semibold text-white' : 'hover:bg-white/5'}`
@@ -190,6 +194,7 @@ export function AppShell() {
         <TwoFactorDue />
         <Outlet />
       </main>
+      <Guide />
     </div>
   );
 }

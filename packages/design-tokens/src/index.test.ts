@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   contrastRatio,
+  darkTheme,
   createCompanyTheme,
   defaultTheme,
   isHexColor,
@@ -61,5 +62,17 @@ describe('isHexColor', () => {
   it('accepts 6-digit hex only', () => {
     expect(isHexColor('#0E9F8E')).toBe(true);
     expect(isHexColor('#FFF')).toBe(false);
+  });
+});
+
+describe('dark theme', () => {
+  it('keeps text readable on dark surfaces and keeps the company colour', () => {
+    expect(contrastRatio(darkTheme.colors.text, darkTheme.colors.surface)).toBeGreaterThanOrEqual(
+      7,
+    );
+    expect(
+      contrastRatio(darkTheme.colors.textMuted, darkTheme.colors.surface),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(createCompanyTheme({ primaryColor: '#7C3AED' }, darkTheme).colors.brand).toBe('#7C3AED');
   });
 });
