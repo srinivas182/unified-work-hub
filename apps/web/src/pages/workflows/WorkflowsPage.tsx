@@ -81,6 +81,7 @@ export function WorkflowsPage() {
             >
               <span className="flex flex-col">
                 <span className="font-semibold">{w.name}</span>
+                {w.summary ? <span className="text-sm">{w.summary}</span> : null}
                 <span className="text-xs text-text-muted">
                   {w.company_id ? names[w.company_id] : 'Every company'}
                   {w.version ? ` · version ${w.version}` : ''}

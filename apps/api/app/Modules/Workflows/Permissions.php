@@ -8,6 +8,8 @@ final class Permissions
 {
     public const VIEW = 'workflows.workflow.view';
 
+    public const SUGGEST = 'workflows.workflow.suggest';
+
     public const MANAGE = 'workflows.workflow.manage';
 
     public const PUBLISH = 'workflows.workflow.publish';

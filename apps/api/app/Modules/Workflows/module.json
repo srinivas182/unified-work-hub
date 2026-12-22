@@ -12,6 +12,7 @@
   ],
   "permissions": [
     "workflows.workflow.view",
+    "workflows.workflow.suggest",
     "workflows.workflow.manage",
     "workflows.workflow.publish"
   ],
@@ -28,6 +29,10 @@
       "label": "Switch workflows on and off",
       "scope": "company",
       "sensitive": true
+    },
+    "workflows.workflow.suggest": {
+      "label": "Suggest changes to workflows",
+      "scope": "company"
     }
   },
   "role_defaults": {
@@ -36,7 +41,8 @@
     ],
     "group_coordinator": [
       "workflows.workflow.view",
-      "workflows.workflow.manage"
+      "workflows.workflow.manage",
+      "workflows.workflow.suggest"
     ],
     "group_executive": [
       "workflows.workflow.view"
@@ -48,16 +54,24 @@
       "*"
     ],
     "supervisor": [
-      "workflows.workflow.view"
+      "workflows.workflow.view",
+      "workflows.workflow.suggest"
     ],
     "job_lead": [
-      "workflows.workflow.view"
+      "workflows.workflow.view",
+      "workflows.workflow.suggest"
+    ],
+    "staff": [
+      "workflows.workflow.view",
+      "workflows.workflow.suggest"
     ]
   },
   "audit_events": {
     "workflows.workflow.created": "Created a workflow",
     "workflows.workflow.published": "Switched on a new workflow version",
-    "workflows.workflow.switched_off": "Switched a workflow off"
+    "workflows.workflow.switched_off": "Switched a workflow off",
+    "workflows.suggestion.decided": "Accepted or declined a workflow suggestion",
+    "workflows.workflow.restored": "Restored an earlier workflow version as the draft"
   },
   "publishes": [],
   "consumes": [

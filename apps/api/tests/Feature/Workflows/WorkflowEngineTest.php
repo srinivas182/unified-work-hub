@@ -169,6 +169,8 @@ it('refuses broken workflows and keeps switching on to admins', function (): voi
     api('PUT', "workflows/{$wf['id']}/draft", ['definition' => ['steps' => [['id' => 'a', 'type' => 'trigger', 'event' => 'job.created']]]])->assertForbidden();
     api('POST', "workflows/{$wf['id']}/publish")->assertForbidden();
     actAs($this->ws, $this->tech);
+    api('GET', "workflows/{$wf['id']}")->assertOk()->assertJsonPath('data.can', ['manage' => false, 'publish' => false, 'suggest' => true, 'lock' => false]);
+    actAs($this->ws, $this->ws->addMember('guest_client', 'Ekasi iT Solutions'));
     api('GET', "workflows/{$wf['id']}")->assertNotFound();
     actAs($this->ws, $this->owner);
     api('POST', 'workflows', ['name' => 'For everyone'])->assertForbidden();

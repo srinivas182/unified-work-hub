@@ -10,6 +10,7 @@ use App\Modules\Workflows\Engine\Conditions;
 use App\Modules\Workflows\Engine\Definition;
 use App\Modules\Workflows\Engine\DryEffects;
 use App\Modules\Workflows\Engine\Engine;
+use App\Modules\Workflows\Engine\LockedSteps;
 use App\Modules\Workflows\Models\Version;
 use App\Modules\Workflows\Models\Workflow;
 use App\Modules\Workflows\Permissions;
@@ -60,6 +61,7 @@ final readonly class Workflows
         $this->access->assert(Permissions::MANAGE, $workflow->company_id, 'You can’t change this workflow.');
         Definition::from($definition);
         $draft = $this->draft($workflow);
+        LockedSteps::check($draft->definition, $definition, $this->access->can(Permissions::MANAGE, null));
         $draft->fill(['definition' => $definition, 'edited_by' => $this->access->me()])->save();
         if ($name !== null || $description !== null) {
             $workflow->fill(array_filter(['name' => $name, 'description' => $description], fn (?string $v): bool => $v !== null))->save();
@@ -92,6 +94,17 @@ final readonly class Workflows
 
             return $draft;
         });
+    }
+
+    /** Copies an earlier version into the draft, to switch it on again after checking. */
+    public function restore(Workflow $workflow, int $number): Version
+    {
+        $old = Version::query()->where('workflow_id', $workflow->id)->where('number', $number)->first()
+            ?? throw new ProblemException(404, 'not-found', 'Not found', 'That version doesn’t exist.');
+        $draft = $this->saveDraft($workflow, $old->definition, null, null);
+        $this->audit->record('workflows.workflow.restored', 'workflow', $workflow->id, $workflow->company_id, ['after' => ['from_version' => $number]]);
+
+        return $draft;
     }
 
     public function switchOff(Workflow $workflow): Workflow

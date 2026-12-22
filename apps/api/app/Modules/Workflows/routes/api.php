@@ -13,6 +13,10 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::post('workflows/{workflow}/publish', [WorkflowController::class, 'publish'])->whereUuid('workflow')->name('workflows.publish');
     Route::post('workflows/{workflow}/switch', [WorkflowController::class, 'switch'])->whereUuid('workflow')->name('workflows.switch');
     Route::post('workflows/{workflow}/test', [WorkflowController::class, 'test'])->whereUuid('workflow')->middleware('throttle:60,1')->name('workflows.test');
+    Route::post('workflows/{workflow}/restore', [WorkflowController::class, 'restore'])->whereUuid('workflow')->name('workflows.restore');
+    Route::post('workflows/{workflow}/suggestions', [WorkflowController::class, 'suggest'])->whereUuid('workflow')->middleware('throttle:20,1')->name('workflows.suggest');
+    Route::get('workflows/{workflow}/suggestions', [WorkflowController::class, 'suggestions'])->whereUuid('workflow')->name('workflows.suggestions');
+    Route::post('workflow-suggestions/{suggestion}/decide', [WorkflowController::class, 'decide'])->whereUuid('suggestion')->name('workflows.suggestions.decide');
     Route::get('workflows/{workflow}/runs', [WorkflowController::class, 'runs'])->whereUuid('workflow')->name('workflows.runs');
     Route::get('jobs/{job}/workflow-runs', [WorkflowController::class, 'jobRuns'])->whereUuid('job')->name('workflows.job-runs');
 });
