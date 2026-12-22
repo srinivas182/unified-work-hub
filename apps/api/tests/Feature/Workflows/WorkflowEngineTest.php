@@ -145,10 +145,13 @@ it('waits for a task to be done before moving on', function (): void {
     actAs($this->ws, $this->supervisor);
     $job = api('POST', 'jobs', ['company_id' => $this->ekasi, 'title' => 'New office'])->json('data');
     expect(api('GET', "jobs/{$job['id']}/workflow-runs")->json('data.0.waiting_kind'))->toBe('task');
+    // The task is on the job's checklist and in the technician's tasks (Sprint 20B), not a new job.
     actAs($this->ws, $this->tech);
-    $task = api('GET', 'jobs?owner=me')->json('data.0');
-    expect($task['title'])->toBe('Site survey for EKA-1');
-    api('PATCH', "jobs/{$task['id']}", ['status' => 'done'])->assertOk();
+    expect(api('GET', 'jobs?owner=me')->json('data'))->toBe([]);
+    $task = api('GET', 'me/tasks')->json('data.0');
+    expect($task)->toMatchArray(['title' => 'Site survey for EKA-1', 'from_workflow' => true])
+        ->and($task['job']['reference'])->toBe('EKA-1');
+    api('PATCH', "job-tasks/{$task['id']}", ['done' => true])->assertOk()->assertJsonPath('data.done', true);
     Notification::assertSentTo($this->supervisor, WorkflowNotice::class, fn (WorkflowNotice $n): bool => $n->lines === ['Survey done for EKA-1: please quote.']);
 });
 

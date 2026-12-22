@@ -21,6 +21,51 @@ export interface JobSummary {
   closed_at: string | null;
   last_activity_at: string | null;
   archived: boolean;
+  /** Checklist progress (Sprint 20B); null when not loaded. */
+  tasks_progress?: { done: number; total: number } | null;
+}
+
+/** A task inside a job: one line of its checklist (Sprint 20B). */
+export interface JobTask {
+  id: string;
+  job_id: string;
+  title: string;
+  owner: { id: string; name: string | null } | null;
+  due_at: string | null;
+  overdue: boolean;
+  done: boolean;
+  done_at: string | null;
+  done_by: string | null;
+  from_workflow: boolean;
+  job?: {
+    id: string;
+    reference: string;
+    title: string;
+    company_id: string;
+    priority: Priority;
+  } | null;
+}
+
+/** "Late 2 days", "Today 14:00", "Tomorrow", "Fri 14 Mar": a deadline in a few words. */
+export function dueWords(
+  iso: string | null,
+  now = new Date(),
+): { text: string; tone: 'late' | 'soon' | 'later' | 'none' } {
+  if (!iso) return { text: 'No deadline', tone: 'none' };
+  const due = new Date(iso);
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((day(due) - day(now)) / 86_400_000);
+  const time = due.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' });
+  if (due.getTime() < now.getTime()) {
+    const late = Math.max(1, Math.round((now.getTime() - due.getTime()) / 3_600_000));
+    return { text: late < 24 ? `Late ${late} h` : `Late ${Math.round(late / 24)} d`, tone: 'late' };
+  }
+  if (days === 0) return { text: `Today ${time}`, tone: 'soon' };
+  if (days === 1) return { text: `Tomorrow ${time}`, tone: 'soon' };
+  return {
+    text: due.toLocaleDateString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short' }),
+    tone: 'later',
+  };
 }
 
 export interface JobDetail extends JobSummary {
@@ -31,6 +76,8 @@ export interface JobDetail extends JobSummary {
   /** Where the job came from, e.g. an email in the inbox. */
   source: { module: string; id: string; label: string | null } | null;
   guests: { id: string; name: string }[];
+  /** The checklist (Sprint 20B). */
+  tasks?: JobTask[];
   can: {
     update: boolean;
     /** Title, description, priority (never guests). */
@@ -246,4 +293,17 @@ export interface LinkedJob {
   closed_at: string | null;
   /** Only when you may open it. */
   url: string | null;
+}
+
+export type Bucket = 'late' | 'today' | 'week' | 'later';
+
+/** Which column a deadline falls in, from now. */
+export function bucketFor(iso: string | null, now = new Date()): Bucket {
+  if (!iso) return 'later';
+  const due = new Date(iso);
+  if (due.getTime() < now.getTime()) return 'late';
+  const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+  if (due <= endOfDay) return 'today';
+  const endOfWeek = new Date(endOfDay.getTime() + (7 - ((now.getDay() + 6) % 7) - 1) * 86_400_000);
+  return due <= endOfWeek ? 'week' : 'later';
 }

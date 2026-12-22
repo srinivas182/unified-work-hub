@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Work\Http\Controllers\JobController;
 use App\Modules\Work\Http\Controllers\JobConversationController;
+use App\Modules\Work\Http\Controllers\JobTaskController;
 use App\Modules\Work\Http\Controllers\WorkBetweenCompaniesController;
 use App\Modules\Work\Http\Controllers\WorkSettingsController;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,7 @@ Route::middleware('tenant')->group(function (): void {
 
     Route::middleware(['auth:sanctum', 'member'])->group(function (): void {
         Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');
+        Route::patch('jobs/bulk', [JobController::class, 'bulk'])->name('jobs.bulk');
         Route::get('jobs/board', [JobController::class, 'board'])->name('jobs.board');
         Route::post('jobs', [JobController::class, 'store'])->middleware('throttle:jobs')->name('jobs.store');
         Route::get('jobs/{job}', [JobController::class, 'show'])->whereUuid('job')->name('jobs.show');
@@ -25,6 +27,12 @@ Route::middleware('tenant')->group(function (): void {
         Route::get('jobs/{job}/links', [WorkBetweenCompaniesController::class, 'links'])->whereUuid('job')->name('jobs.links');
         Route::post('jobs/{job}/work-orders', [WorkBetweenCompaniesController::class, 'order'])->whereUuid('job')->middleware('throttle:jobs')->name('jobs.work-orders.store');
         Route::post('jobs/{job}/transfer', [WorkBetweenCompaniesController::class, 'transfer'])->whereUuid('job')->name('jobs.transfer');
+
+        Route::get('me/tasks', [JobTaskController::class, 'mine'])->name('tasks.mine');
+        Route::post('jobs/{job}/tasks', [JobTaskController::class, 'store'])->whereUuid('job')->middleware('throttle:jobs')->name('jobs.tasks.store');
+        Route::put('jobs/{job}/tasks/order', [JobTaskController::class, 'reorder'])->whereUuid('job')->name('jobs.tasks.reorder');
+        Route::patch('job-tasks/{task}', [JobTaskController::class, 'update'])->whereUuid('task')->name('job-tasks.update');
+        Route::delete('job-tasks/{task}', [JobTaskController::class, 'destroy'])->whereUuid('task')->name('job-tasks.destroy');
 
         Route::post('jobs/{job}/comments', [JobConversationController::class, 'comment'])->whereUuid('job')->middleware('throttle:jobs')->name('jobs.comments.store');
         Route::patch('job-comments/{comment}', [JobConversationController::class, 'editComment'])->whereUuid('comment')->name('job-comments.update');

@@ -8,13 +8,16 @@ use App\Modules\Identity\Contracts\People;
 use App\Modules\Work\Http\Presenters\JobPresenter;
 use App\Modules\Work\Http\Requests\JobFilters;
 use App\Modules\Work\Http\Requests\JobInputRequest;
+use App\Modules\Work\Models\Job;
 use App\Modules\Work\Permissions;
+use App\Modules\Work\Services\BulkJobChanges;
 use App\Modules\Work\Services\JobAccess;
 use App\Modules\Work\Services\JobReader;
 use App\Modules\Work\Services\JobService;
 use App\Modules\Work\Services\JobTypes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 final readonly class JobController
 {
@@ -140,5 +143,38 @@ final readonly class JobController
         $access->assert(Permissions::JOB_VIEW, $company, 'You can’t see people in this company.');
 
         return response()->json(['data' => $people->assignable($company)]);
+    }
+
+    /**
+     * Change many jobs.
+     *
+     * Priority, owner, due date or column (`category`: open, active, done)
+     * for up to 100 jobs. Jobs you can't change are skipped and listed.
+     *
+     * @response array{data: array{changed: int, skipped: list<array{id: string, reference: string|null, reason: string}>}}
+     */
+    public function bulk(Request $request, BulkJobChanges $bulk): JsonResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:'.BulkJobChanges::MAX],
+            'ids.*' => ['uuid'],
+            'priority' => ['sometimes', Rule::in(Job::PRIORITIES)],
+            'owner_id' => ['sometimes', 'nullable', 'uuid'],
+            'due_at' => ['sometimes', 'nullable', 'date'],
+            'category' => ['sometimes', Rule::in(['open', 'active', 'done'])],
+        ]);
+        $changes = [];
+        foreach (['priority', 'category'] as $key) {
+            if (isset($data[$key])) {
+                $changes[$key] = (string) $data[$key];
+            }
+        }
+        foreach (['owner_id', 'due_at'] as $key) {
+            if (array_key_exists($key, $data)) {
+                $changes[$key] = $data[$key] === null ? null : (string) $data[$key];
+            }
+        }
+
+        return response()->json(['data' => $bulk->apply(array_values(array_map(strval(...), (array) $data['ids'])), $changes)]);
     }
 }

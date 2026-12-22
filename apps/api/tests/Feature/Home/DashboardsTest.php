@@ -128,3 +128,23 @@ it('adds a comment sent twice by an offline phone only once', function (): void 
     $again = api('POST', "jobs/{$job['id']}/comments", ['body' => 'Fixed the tray', 'client_ref' => $ref])->assertCreated()->json('data.id');
     expect($again)->toBe($first)->and(api('GET', "jobs/{$job['id']}")->json('data.comments'))->toHaveCount(1);
 });
+
+it('draws a 14-day trend and keeps each person’s chosen tiles', function (): void {
+    actAs($this->ws, $this->muzi);
+    $this->travelTo(CarbonImmutable::parse('2027-03-10 10:00', 'Africa/Johannesburg'));
+    api('POST', 'jobs', ['company_id' => $this->ekasi, 'title' => 'Old one'])->assertCreated();
+    $this->travelTo(CarbonImmutable::parse('2027-03-12 10:00', 'Africa/Johannesburg'));
+    $job = api('POST', 'jobs', ['company_id' => $this->ekasi, 'title' => 'New one'])->json('data');
+    api('PATCH', "jobs/{$job['id']}", ['status' => 'done'])->assertOk();
+
+    $trend = api('GET', 'dashboard?view=group')->assertOk()->json('trend');
+    expect($trend)->toHaveCount(14)
+        ->and(end($trend))->toBe(['date' => '2027-03-12', 'created' => 1, 'done' => 1])
+        ->and($trend[11])->toBe(['date' => '2027-03-10', 'created' => 1, 'done' => 0]);
+
+    api('PUT', 'me/preferences/dashboard', ['view' => 'group', 'tiles' => ['on_time', 'made-up']])->assertUnprocessable();
+    api('PUT', 'me/preferences/dashboard', ['view' => 'group', 'tiles' => ['on_time', 'approvals', 'on_time']])->assertOk()
+        ->assertJsonPath('data.dashboard_tiles.group', ['on_time', 'approvals']);
+    api('PUT', 'me/preferences/dashboard', ['view' => 'group', 'tiles' => []])->assertOk();
+    expect(api('GET', 'me/preferences')->json('data.dashboard_tiles'))->toBe([]);
+});

@@ -62,6 +62,8 @@ final readonly class JobPresenter
             'closed_at' => $job->closed_at?->toIso8601String(),
             'last_activity_at' => $job->last_activity_at?->toIso8601String(),
             'archived' => $job->archived_at !== null,
+            // Checklist progress, when the list was loaded with task counts.
+            'tasks_progress' => array_key_exists('tasks_count', $job->getAttributes()) ? ['done' => (int) $job->getAttribute('tasks_done_count'), 'total' => (int) $job->getAttribute('tasks_count')] : null,
         ];
     }
 

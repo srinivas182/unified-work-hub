@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ApiClient } from '@uwh/api-client';
-import type { Job, JobDetail, Status } from './jobs';
+import type { Job, JobDetail, JobTask, Status } from './jobs';
 
 /**
  * Offline jobs, v1 (ADR-0027). The phone keeps "My work" and the details of
@@ -19,7 +19,16 @@ export interface KeyValue {
 
 export type OutboxItem =
   | { id: string; kind: 'status'; jobId: string; status: string; statusName: string; at: string }
-  | { id: string; kind: 'comment'; jobId: string; body: string; at: string };
+  | { id: string; kind: 'comment'; jobId: string; body: string; at: string }
+  | {
+      id: string;
+      kind: 'task';
+      jobId: string;
+      taskId: string;
+      title: string;
+      done: boolean;
+      at: string;
+    };
 
 const K = {
   mine: 'uwh.jobs.mine',
@@ -174,6 +183,45 @@ export async function comment(
   return { queued: true, ok: true };
 }
 
+/** Tick a task off (or back on): sent now if possible, otherwise queued; the saved copy changes straight away. */
+export async function tickTask(
+  api: ApiClient,
+  job: JobDetail,
+  task: JobTask,
+  done: boolean,
+): Promise<{ job: JobDetail; queued: boolean; error?: string }> {
+  const local: JobDetail = {
+    ...job,
+    tasks: (job.tasks ?? []).map((t) => (t.id === task.id ? { ...t, done } : t)),
+  };
+  const sent = await reached(() =>
+    api.PATCH('/job-tasks/{task}', {
+      params: { path: { task: task.id } },
+      body: { done } as never,
+    }),
+  );
+  if (sent.ok) {
+    const error = (sent.value.error as { detail?: string } | undefined)?.detail;
+    if (error) return { job, queued: false, error };
+    await write(K.job(job.id), local);
+    return { job: local, queued: false };
+  }
+  await write(K.job(job.id), local);
+  await write(K.outbox, [
+    ...(await outbox()),
+    {
+      id: newId(),
+      kind: 'task',
+      jobId: job.id,
+      taskId: task.id,
+      title: task.title,
+      done,
+      at: new Date().toISOString(),
+    },
+  ]);
+  return { job: local, queued: true };
+}
+
 /**
  * Sends what's waiting, oldest first. Stops at the first item that can't reach the
  * server (still offline). Items the server refuses (no longer allowed, job gone)
@@ -196,12 +244,19 @@ export async function flush(
               body: { status: item.status } as never,
             }),
           )
-        : await reached(() =>
-            api.POST('/jobs/{job}/comments', {
-              params: { path: { job: item.jobId } },
-              body: { body: item.body, internal: false, client_ref: item.id } as never,
-            }),
-          );
+        : item.kind === 'task'
+          ? await reached(() =>
+              api.PATCH('/job-tasks/{task}', {
+                params: { path: { task: item.taskId } },
+                body: { done: item.done } as never,
+              }),
+            )
+          : await reached(() =>
+              api.POST('/jobs/{job}/comments', {
+                params: { path: { job: item.jobId } },
+                body: { body: item.body, internal: false, client_ref: item.id } as never,
+              }),
+            );
     if (!result.ok) break;
     const response = (result.value as { response?: { ok: boolean; status: number } }).response;
     if (response && !response.ok && response.status >= 500) break; // server trouble: try again later
@@ -209,7 +264,9 @@ export async function flush(
       refused.push(
         item.kind === 'status'
           ? `Status “${item.statusName}” wasn’t saved.`
-          : 'A comment wasn’t saved.',
+          : item.kind === 'task'
+            ? `Task “${item.title}” wasn’t saved.`
+            : 'A comment wasn’t saved.',
       );
     else sent++;
   }

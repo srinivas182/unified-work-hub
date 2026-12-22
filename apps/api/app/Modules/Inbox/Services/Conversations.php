@@ -88,7 +88,7 @@ final readonly class Conversations
     public function open(string $id): array
     {
         $conversation = $this->access->conversation($id);
-        $messages = $conversation->messages()->with('attachments')->orderBy('sent_at')->orderBy('created_at')->get();
+        $messages = $conversation->messages()->with('attachments')->orderBy('sent_at')->orderBy('created_at')->orderBy('id')->get();
         $job = $conversation->job_id !== null ? $this->jobs->find($conversation->job_id) : null;
 
         return ['conversation' => $conversation, 'messages' => $messages, 'job' => $job];

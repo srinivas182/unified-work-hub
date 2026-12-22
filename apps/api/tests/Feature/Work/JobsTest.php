@@ -210,3 +210,21 @@ it('never shows one group’s jobs to another', function (): void {
     expect($other->within(fn () => count(DB::select('select id from work_jobs'))))->toBe(0)
         ->and($other->within(fn () => Job::query()->count()))->toBe(0);
 });
+
+it('changes many jobs at once, skipping the ones you can’t change', function (): void {
+    actAs($this->ws, $this->supervisor);
+    $mine = [newJob()->json('data.id'), newJob(['title' => 'Router reboot'])->json('data.id')];
+    actAs($this->ws, $this->ws->owner);
+    $julo = api('POST', 'jobs', ['company_id' => $this->julocode, 'title' => 'App crash'])->json('data.id');
+
+    actAs($this->ws, $this->supervisor);
+    $result = api('PATCH', 'jobs/bulk', ['ids' => [...$mine, $julo], 'priority' => 'urgent', 'category' => 'active', 'owner_id' => $this->tech->id])
+        ->assertOk()->json('data');
+    expect($result['changed'])->toBe(2)
+        ->and($result['skipped'])->toHaveCount(1)
+        ->and($result['skipped'][0]['id'])->toBe($julo);
+    $job = api('GET', "jobs/{$mine[0]}")->json('data');
+    expect($job)->toMatchArray(['priority' => 'urgent', 'status_category' => 'active'])
+        ->and($job['owner']['id'])->toBe($this->tech->id);
+    api('PATCH', 'jobs/bulk', ['ids' => $mine])->assertUnprocessable();
+});

@@ -9,7 +9,8 @@ import { CompanyHeader } from '@/components/CompanyHeader';
 import { Avatar, priorityColour } from '@/components/Avatar';
 import { clientFor, session } from '@/lib/api';
 import { companies as loadCompanies, type CompanyBranding } from '@/lib/branding';
-import { dueLabel, statusesLookup, type Job } from '@/lib/jobs';
+import { dueLabel, myTasks, statusesLookup, type Job, type JobTask } from '@/lib/jobs';
+import { TaskRow } from '@/components/TaskRow';
 import { flush, keepForOffline, myJobsOffline } from '@/lib/offline';
 import { registerForPush } from '@/lib/push';
 import { dueMessage } from '@/lib/twoFactor';
@@ -26,6 +27,7 @@ type State =
       active: CompanyBranding | null;
       twoFactorDueAt: string | null;
       jobs: Job[];
+      tasks: JobTask[];
       offlineSince: string | null;
       notice: string | null;
     };
@@ -53,6 +55,7 @@ export default function MyWorkScreen() {
           active: null,
           twoFactorDueAt: null,
           jobs: saved.jobs,
+          tasks: [],
           offlineSince: saved.savedAt ?? new Date(0).toISOString(),
           notice: null,
         });
@@ -71,10 +74,11 @@ export default function MyWorkScreen() {
           };
         }
       ).data;
-      const [list, mine, sent] = await Promise.all([
+      const [list, mine, sent, tasks] = await Promise.all([
         loadCompanies(api),
         myJobsOffline(api),
         flush(api),
+        myTasks(api),
       ]);
       const jobs = mine.jobs;
       void keepForOffline(api, jobs, statusesLookup(api)).catch(() => 0);
@@ -88,6 +92,7 @@ export default function MyWorkScreen() {
         active: list.find((c) => c.id === activeId) ?? list[0] ?? null,
         twoFactorDueAt: me.two_factor_due_at ?? null,
         jobs,
+        tasks,
         offlineSince: mine.offline ? mine.savedAt : null,
         notice:
           sent.sent > 0 || sent.refused.length > 0
@@ -111,6 +116,33 @@ export default function MyWorkScreen() {
     active?.brand_color ? { primaryColor: active.brand_color } : undefined,
     mode,
   );
+
+  async function tickMine(task: JobTask) {
+    const host = await session.workspaceHost();
+    if (!host) return;
+    setState((st) =>
+      st.kind === 'ready' ? { ...st, tasks: st.tasks.filter((t) => t.id !== task.id) } : st,
+    );
+    const result = await clientFor(host)
+      .PATCH('/job-tasks/{task}', {
+        params: { path: { task: task.id } },
+        body: { done: true } as never,
+      })
+      .catch(() => null);
+    if (result === null || result.error)
+      setState((st) =>
+        st.kind === 'ready'
+          ? {
+              ...st,
+              tasks: [task, ...st.tasks],
+              notice:
+                result === null
+                  ? 'No signal: open the job to tick it off offline.'
+                  : 'That didn’t work. Try again.',
+            }
+          : st,
+      );
+  }
 
   async function choose(company: CompanyBranding) {
     // Mobile switches in place: tokens belong to the group (ADR-0018).
@@ -188,6 +220,33 @@ export default function MyWorkScreen() {
             </View>
           ) : null}
         </>
+      ) : null}
+      {state.kind === 'ready' && state.tasks.length > 0 ? (
+        <View
+          style={[
+            css.card,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.border,
+              paddingVertical: 12,
+            },
+          ]}
+          accessibilityLabel="My tasks"
+        >
+          <Text style={[css.rowTitle, { color: theme.colors.text }]}>
+            My tasks ({state.tasks.length})
+          </Text>
+          {state.tasks.map((t) => (
+            <TaskRow
+              key={t.id}
+              task={t}
+              theme={theme}
+              canTick
+              showJob
+              onTick={() => void tickMine(t)}
+            />
+          ))}
+        </View>
       ) : null}
       {state.kind === 'ready' && state.jobs.length > 0 ? (
         <View style={css.list} accessibilityLabel="My jobs">

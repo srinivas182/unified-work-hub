@@ -391,10 +391,10 @@ Added after the review of Sprints 1–20 (see the [ease-of-use scorecard](ux-sco
 
 ### Sprint 20B: Work you can see
 
-- [ ] Job board with drag-and-drop, faces, priority colours and due chips; list with edit in place and bulk changes; timeline
-- [ ] Checklists inside jobs with owner, due date and progress; My work as a board
-- [ ] Calendar month and day views with drag to reschedule; inbox with faces and quick actions
-- [ ] Dashboard charts and tiles people choose
+- [x] Job board with drag-and-drop, faces, priority colours and due chips; list with edit in place and bulk changes; timeline
+- [x] Checklists inside jobs with owner, due date and progress; My work as a board
+- [x] Calendar month and day views with drag to reschedule; inbox with faces and quick actions
+- [x] Dashboard charts and tiles people choose
 
 ### Sprint 20C: A builder anyone can use, with AI
 

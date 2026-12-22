@@ -52,8 +52,19 @@ final readonly class InboxPresenter
             }
         }
         $names = $this->people->names(array_keys($people));
+        // The latest message's first words for each conversation, in one query (Sprint 20B).
+        $ids = array_map(fn (Conversation $c): string => $c->id, $items);
+        $snippets = $ids === [] ? collect() : Message::query()->select(['conversation_id', 'snippet', 'direction'])->distinct('conversation_id')
+            ->whereIn('conversation_id', $ids)->orderBy('conversation_id')->orderByDesc('sent_at')->get()->keyBy('conversation_id');
 
-        return array_map(fn (Conversation $c): array => $this->summary($c, $names), $items);
+        return array_map(function (Conversation $c) use ($names, $snippets): array {
+            $last = $snippets->get($c->id);
+
+            return $this->summary($c, $names) + [
+                'snippet' => $last?->snippet,
+                'last_from_us' => $last !== null && $last->direction === 'out',
+            ];
+        }, $items);
     }
 
     /**

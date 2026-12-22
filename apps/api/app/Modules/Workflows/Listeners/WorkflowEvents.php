@@ -9,6 +9,7 @@ use App\Modules\Work\Events\JobClosed;
 use App\Modules\Work\Events\JobCreated;
 use App\Modules\Work\Events\JobPriorityChanged;
 use App\Modules\Work\Events\JobStatusChanged;
+use App\Modules\Work\Events\JobTaskDone;
 use App\Modules\Workflows\Services\Runner;
 
 /** Domain events in, workflow runs started or moved on. */
@@ -31,9 +32,16 @@ final readonly class WorkflowEvents
         $this->runner->trigger('job.priority_changed', $e->groupId, $e->companyId, $e->jobId, ['from' => $e->from, 'to' => $e->to]);
     }
 
+    /** Runs from before Sprint 20B wait for a whole job made as a task. */
     public function closed(JobClosed $e): void
     {
         $this->runner->resume($e->groupId, 'task', $e->jobId, 'done');
+    }
+
+    /** A task on a job's checklist was ticked off. */
+    public function taskDone(JobTaskDone $e): void
+    {
+        $this->runner->resume($e->groupId, 'task', $e->taskId, 'done');
     }
 
     public function approval(ApprovalDecided $e): void

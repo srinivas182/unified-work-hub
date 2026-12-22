@@ -90,6 +90,35 @@ describe('inbox helpers', () => {
 });
 
 describe('InboxPage', () => {
+  it('shows faces and the latest words, and takes an email in one click', async () => {
+    let row: Record<string, unknown> = {
+      ...summary,
+      channel: 'whatsapp',
+      snippet: 'It still won’t print',
+      last_from_us: false,
+    };
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /inbox/mailboxes': () =>
+        json({ data: [mailbox], providers: { microsoft: false, google: false } }),
+      'GET /inbox/conversations': () => json({ data: [row], next_cursor: null }),
+      'PATCH /inbox/conversations/cv1': () => {
+        row = { ...row, assignee: { id: 'u1', name: 'Thandi' } };
+        return json({ data: row });
+      },
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/inbox', <InboxPage />)], '/inbox');
+    expect(await screen.findByText('It still won’t print')).toBeTruthy();
+    expect(screen.getByLabelText('WhatsApp')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Thandi Mokoena' })).toBeTruthy();
+    await user.click(
+      screen.getByRole('button', { name: 'Give “Printer offline at reception” to me' }),
+    );
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Thandi' })).toBeTruthy());
+    expect(seen.some((r) => r.method === 'PATCH')).toBe(true);
+  });
+
   it('lists emails, opens one, takes it, makes a job and replies', async () => {
     let current: Record<string, unknown> = { ...detail };
     const seen = mockApi({

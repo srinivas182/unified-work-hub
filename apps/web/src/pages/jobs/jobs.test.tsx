@@ -1,3 +1,4 @@
+import { bucketFor, type JobTask } from '../../lib/jobs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -106,13 +107,46 @@ describe('jobs page', () => {
     });
     renderRoutes([at('/jobs', <JobsPage />)], '/jobs');
 
+    // The board comes first (Sprint 20B): cards with the owner's face and a late chip.
+    const column = await screen.findByRole('region', { name: 'To do' });
+    expect(await within(column).findByText('Printer offline')).toBeTruthy();
+    expect(within(column).getByRole('img', { name: 'Sipho' })).toBeTruthy();
+    expect(within(column).getByText(/^Late/)).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'List' }));
     const row = (await screen.findByText('Printer offline')).closest('tr') as HTMLElement;
     expect(within(row).getByText('Overdue')).toBeTruthy();
     expect(within(row).getByText('Sipho')).toBeTruthy();
+  });
 
-    await userEvent.click(screen.getByRole('tab', { name: 'board' }));
-    const column = await screen.findByRole('region', { name: 'To do' });
-    expect(within(column).getByText('Printer offline')).toBeTruthy();
+  it('changes several jobs at once from the list', async () => {
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /job-views': () => json({ data: [] }),
+      'GET /jobs': () =>
+        json({
+          data: [job, { ...job, id: 'j2', reference: 'EKA-13', title: 'Router reboot' }],
+          next_cursor: null,
+        }),
+      'PATCH /jobs/bulk': () =>
+        json({
+          data: {
+            changed: 1,
+            skipped: [{ id: 'j2', reference: 'EKA-13', reason: 'You can’t change this job.' }],
+          },
+        }),
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/jobs', <JobsPage />)], '/jobs?layout=list');
+    await user.click(await screen.findByRole('checkbox', { name: 'Select all' }));
+    expect(screen.getByText('2 selected')).toBeTruthy();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Move to' }), 'done');
+    expect(await screen.findByText(/Changed 1\. Skipped 1: EKA-13/)).toBeTruthy();
+    const body = (await seen
+      .find((r) => r.url.endsWith('/jobs/bulk'))!
+      .clone()
+      .json()) as { ids: string[]; category: string };
+    expect(body).toEqual({ ids: [job.id, 'j2'], category: 'done' });
   });
 });
 
@@ -216,5 +250,89 @@ describe('job page', () => {
     expect(screen.queryByText('VIP client')).toBeNull();
     expect(screen.queryByLabelText('Internal note (team only)')).toBeNull();
     expect(screen.queryByLabelText('Status')).toBeNull();
+  });
+
+  it('keeps a checklist: add a task for someone and tick it off', async () => {
+    let tasks: JobTask[] = [
+      {
+        id: 't1',
+        job_id: 'j1',
+        title: 'Site survey',
+        owner: { id: 'u2', name: 'Sipho Dube' },
+        due_at: null,
+        overdue: false,
+        done: false,
+        done_at: null,
+        done_by: null,
+        from_workflow: true,
+      },
+    ];
+    const seen = mockApi({
+      'GET /me': () =>
+        json({
+          data: {
+            user: { id: 'u1', name: 'Thandi' },
+            workspace: { companies: [] },
+            memberships: [],
+          },
+        }),
+      'GET /jobs/j1': () =>
+        json({
+          data: {
+            ...detail,
+            tasks,
+            tasks_progress: { done: tasks.filter((t) => t.done).length, total: tasks.length },
+          },
+        }),
+      'GET /companies/c1/job-types': () => json({ data: [type] }),
+      'GET /companies/c1/assignable': () => json({ data: [{ id: 'u2', name: 'Sipho Dube' }] }),
+      'PATCH /job-tasks/t1': () => {
+        tasks = tasks.map((t) => ({ ...t, done: true, done_by: 'Thandi' }));
+        return json({ data: tasks[0] });
+      },
+      'POST /jobs/j1/tasks': () => {
+        tasks = [
+          ...tasks,
+          {
+            ...tasks[0]!,
+            id: 't2',
+            title: 'Order access points',
+            owner: { id: 'u2', name: 'Sipho Dube' },
+            done: false,
+            done_by: null,
+            from_workflow: false,
+          },
+        ];
+        return json({ data: tasks[1] }, 201);
+      },
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/jobs/:jobId', <JobPage />)], '/jobs/j1');
+    expect(await screen.findByText('Site survey')).toBeTruthy();
+    expect(screen.getByLabelText('Added by a workflow')).toBeTruthy();
+    await user.click(screen.getByRole('checkbox', { name: 'Done: Site survey' }));
+    expect(await screen.findByText('Done by Thandi')).toBeTruthy();
+    expect(screen.getByLabelText('1 of 1 tasks done')).toBeTruthy();
+
+    await user.type(screen.getByLabelText('New task'), 'Order access points');
+    await user.selectOptions(screen.getByLabelText('For'), 'u2');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('Order access points')).toBeTruthy();
+    const body = (await seen
+      .find((r) => r.method === 'POST' && r.url.endsWith('/tasks'))!
+      .clone()
+      .json()) as { title: string; owner_id: string };
+    expect(body).toMatchObject({ title: 'Order access points', owner_id: 'u2' });
+  });
+});
+
+describe('my work', () => {
+  it('puts jobs in columns by deadline', () => {
+    const now = new Date('2027-03-10T10:00:00'); // a Wednesday
+    expect(bucketFor('2027-03-10T08:00:00', now)).toBe('late');
+    expect(bucketFor('2027-03-10T15:00:00', now)).toBe('today');
+    expect(bucketFor('2027-03-13T09:00:00', now)).toBe('week');
+    expect(bucketFor('2027-03-16T09:00:00', now)).toBe('later');
+    expect(bucketFor(null, now)).toBe('later');
   });
 });

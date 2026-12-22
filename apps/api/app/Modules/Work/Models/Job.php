@@ -40,6 +40,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $archived_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property int|null $tasks_count Loaded with withTaskCounts()
+ * @property int|null $tasks_done_count Loaded with withTaskCounts()
  */
 final class Job extends Model
 {
@@ -88,6 +90,23 @@ final class Job extends Model
     public function watchers(): HasMany
     {
         return $this->hasMany(JobWatcher::class);
+    }
+
+    /** @return HasMany<JobTask, $this> */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(JobTask::class);
+    }
+
+    /**
+     * Adds how many tasks a job has and how many are done (one query for a whole list).
+     *
+     * @param  Builder<Job>  $query
+     * @return Builder<Job>
+     */
+    public static function withTaskCounts(Builder $query): Builder
+    {
+        return $query->withCount(['tasks', 'tasks as tasks_done_count' => fn (Builder $q) => $q->whereNotNull('done_at')]);
     }
 
     public function isOpen(): bool

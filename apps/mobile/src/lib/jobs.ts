@@ -16,8 +16,29 @@ export interface Job {
   overdue: boolean;
 }
 
+/** A task inside a job: one line of its checklist (Sprint 20B). */
+export interface JobTask {
+  id: string;
+  job_id: string;
+  title: string;
+  owner: { id: string; name: string | null } | null;
+  due_at: string | null;
+  overdue: boolean;
+  done: boolean;
+  done_by: string | null;
+  job?: { id: string; reference: string; title: string; priority: string } | null;
+}
+
+/** Open tasks given to me, in every job I can see, soonest first. */
+export async function myTasks(api: ApiClient): Promise<JobTask[]> {
+  const result = await api.GET('/me/tasks').catch(() => null);
+  return (result?.data as unknown as { data?: JobTask[] } | undefined)?.data ?? [];
+}
+
 export interface JobDetail extends Job {
   description: string | null;
+  /** The checklist (Sprint 20B). */
+  tasks?: JobTask[];
   can: { update: boolean; comment: boolean; internal: boolean };
   comments: {
     id: string;
