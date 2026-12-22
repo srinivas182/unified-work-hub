@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string $status_category
  * @property string $priority
  * @property string|null $owner_id
+ * @property string|null $client_id
  * @property string|null $created_by
  * @property Carbon|null $starts_at
  * @property Carbon|null $due_at
@@ -58,7 +59,7 @@ final class Job extends Model
 
     protected $fillable = [
         'company_id', 'job_type_id', 'number', 'reference', 'title', 'description', 'status', 'status_category',
-        'priority', 'owner_id', 'created_by', 'starts_at', 'due_at', 'closed_at', 'last_activity_at', 'custom_fields',
+        'priority', 'owner_id', 'client_id', 'created_by', 'starts_at', 'due_at', 'closed_at', 'last_activity_at', 'custom_fields',
     ];
 
     protected function casts(): array

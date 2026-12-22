@@ -86,6 +86,7 @@ final readonly class JobPresenter
             'created_by' => $job->created_by === null ? null : ['id' => $job->created_by, 'name' => $names[$job->created_by] ?? null],
             'created_at' => $job->created_at?->toIso8601String(),
             'watching' => $watching,
+            'client_id' => $job->client_id,
             // Where the job came from (e.g. an email), so the page can link back.
             'source' => $job->source_module === null ? null : ['module' => $job->source_module, 'id' => $job->source_id, 'label' => $job->source_label],
             'guests' => $guestView ? [] : $guests,

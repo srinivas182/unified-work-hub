@@ -45,6 +45,7 @@
 | 0041 | [Change things where you see them: resize, drag, drill down, approve several](0041-direct-manipulation-and-drill-down.md)        | Accepted                         |
 | 0042 | [Repeating jobs, reusable checklists, and showing speed](0042-recurring-jobs-checklists-and-speed.md)                            | Accepted                         |
 | 0043 | [One Integrations page, keys tested before saving, platform keys set in HQ](0043-integrations-hub-and-platform-keys.md)          | Accepted                         |
+| 0044 | [One page per client, a shared timeline contract, and sharing per client](0044-client-page-and-timeline.md)                      | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

@@ -472,10 +472,82 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * A client's page
+         * @description The client, the people there, and one timeline of emails, WhatsApps,
+         *     jobs, notes, calls, visits and meetings (newest first), with counts.
+         */
+        get: operations["v1.clients.show"];
         put: operations["v1.clients.update"];
         post?: never;
         delete: operations["v1.clients.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log a note, call, visit or meeting */
+        post: operations["v1.clients.activities.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client}/activities/{activity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["v1.clients.activities.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a person at the client */
+        post: operations["v1.clients.contacts.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client}/contacts/{contact}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a person at the client */
+        put: operations["v1.clients.contacts.update"];
+        post?: never;
+        delete: operations["v1.clients.contacts.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3880,6 +3952,8 @@ export interface components {
             /** Format: date-time */
             due_at?: string | null;
             custom_fields?: string[];
+            /** Format: uuid */
+            client_id?: string | null;
         };
         /**
          * JoinWithLinkInput
@@ -5456,6 +5530,8 @@ export interface operations {
                             phones: string[];
                             home_company_id: string | null;
                             company_ids: string[];
+                            shared: boolean;
+                            last_contact_at: string | null;
                         };
                     };
                 };
@@ -5519,6 +5595,47 @@ export interface operations {
             };
         };
     };
+    "v1.clients.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            client: {
+                                [key: string]: unknown;
+                            };
+                            contacts: {
+                                [key: string]: unknown;
+                            }[];
+                            timeline: {
+                                [key: string]: unknown;
+                            }[];
+                            stats: {
+                                open_jobs: number;
+                                jobs: number;
+                                open_conversations: number;
+                                last_contact_at: string | null;
+                            };
+                            can_manage: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "v1.clients.update": {
         parameters: {
             query?: never;
@@ -5543,6 +5660,8 @@ export interface operations {
                             phones: string[];
                             home_company_id: string | null;
                             company_ids: string[];
+                            shared: boolean;
+                            last_contact_at: string | null;
                         };
                     };
                 };
@@ -5556,6 +5675,165 @@ export interface operations {
             header?: never;
             path: {
                 client: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.clients.activities.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "note" | "call" | "visit" | "meeting";
+                    body: string;
+                    /** Format: date-time */
+                    happened_at?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            kind: string;
+                            body: string;
+                            happened_at: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.clients.activities.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client: string;
+                activity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.clients.contacts.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            role: string | null;
+                            email: string | null;
+                            phone: string | null;
+                            is_primary: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.clients.contacts.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client: string;
+                contact: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            role: string | null;
+                            email: string | null;
+                            phone: string | null;
+                            is_primary: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.clients.contacts.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client: string;
+                contact: string;
             };
             cookie?: never;
         };
@@ -8391,6 +8669,7 @@ export interface operations {
                             } | null;
                             created_at: string | null;
                             watching: boolean;
+                            client_id: string | null;
                             /** @description Where the job came from (e.g. an email), so the page can link back. */
                             source: {
                                 module: string | null;

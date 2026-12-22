@@ -11,6 +11,11 @@ use App\Modules\Clients\Models\Client;
 /** The client list for other modules (routing, later invoicing). */
 final readonly class Directory implements ClientDirectory
 {
+    public function exists(string $clientId): bool
+    {
+        return Client::query()->whereKey($clientId)->exists();
+    }
+
     public function findByContact(?string $email, ?string $phone): ?ClientRef
     {
         $client = $this->lookup(Contacts::email($email), Contacts::phone($phone));
