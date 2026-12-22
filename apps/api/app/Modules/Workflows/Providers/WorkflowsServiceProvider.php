@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Workflows\Providers;
+
+use App\Modules\Approvals\Events\ApprovalDecided;
+use App\Modules\Work\Events\JobClosed;
+use App\Modules\Work\Events\JobCreated;
+use App\Modules\Work\Events\JobPriorityChanged;
+use App\Modules\Work\Events\JobStatusChanged;
+use App\Modules\Workflows\Console\WakeWorkflows;
+use App\Modules\Workflows\Listeners\WorkflowEvents;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\ServiceProvider;
+
+final class WorkflowsServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        Event::listen(JobCreated::class, [WorkflowEvents::class, 'created']);
+        Event::listen(JobStatusChanged::class, [WorkflowEvents::class, 'statusChanged']);
+        Event::listen(JobPriorityChanged::class, [WorkflowEvents::class, 'priorityChanged']);
+        Event::listen(JobClosed::class, [WorkflowEvents::class, 'closed']);
+        Event::listen(ApprovalDecided::class, [WorkflowEvents::class, 'approval']);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([WakeWorkflows::class]);
+        }
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('workflows:wake')->everyMinute()->onOneServer()->withoutOverlapping();
+        });
+    }
+}

@@ -37,19 +37,26 @@ final readonly class JobService
         private AuditTrail $audit,
     ) {}
 
-    public function create(string $companyId, JobInput $input): Job
+    /**
+     * @param  bool  $system  created by an automation (a published workflow), not a person:
+     *                        no personal permission checks, no creator, nobody watching by default
+     */
+    /** @param array{source_module: string, source_id: string, source_label: string}|null $source */
+    public function create(string $companyId, JobInput $input, bool $system = false, ?array $source = null): Job
     {
-        $this->access->assert(Permissions::JOB_CREATE, $companyId, 'You can’t create jobs in this company.');
+        if (! $system) {
+            $this->access->assert(Permissions::JOB_CREATE, $companyId, 'You can’t create jobs in this company.');
+        }
         $type = $input->jobTypeId !== null ? $this->types->find($input->jobTypeId, $companyId) : $this->types->defaultFor($companyId);
-        $me = $this->access->userId();
+        $me = $system ? null : $this->access->userId();
         $owner = $input->ownerSet ? $input->ownerId : $me;
-        if ($owner !== null && $owner !== $me) {
+        if (! $system && $owner !== null && $owner !== $me) {
             $this->access->assert(Permissions::JOB_ASSIGN, $companyId, 'You can’t give jobs to other people.');
         }
         $this->assertAssignable($owner, $companyId);
         $status = $type->status($type->default_status) ?? throw new \LogicException('Bad default status.');
 
-        $job = DB::transaction(function () use ($companyId, $input, $type, $owner, $me, $status): Job {
+        $job = DB::transaction(function () use ($companyId, $input, $type, $owner, $me, $status, $source): Job {
             [$number, $prefix] = $this->nextNumber($companyId);
             $job = Job::create([
                 'company_id' => $companyId,
@@ -67,6 +74,10 @@ final readonly class JobService
                 'due_at' => $input->dueAt,
                 'last_activity_at' => now(),
             ]);
+            if ($source !== null) {
+                // Set before JobCreated goes out, so listeners know where the job came from.
+                $job->forceFill(['source_module' => $source['source_module'], 'source_id' => $source['source_id'], 'source_label' => mb_substr($source['source_label'], 0, 300)])->save();
+            }
             foreach (array_unique(array_filter([$me, $owner])) as $watcher) {
                 JobWatcher::create(['company_id' => $companyId, 'job_id' => $job->id, 'user_id' => $watcher]);
             }
@@ -212,6 +223,26 @@ final readonly class JobService
         $letters = strtoupper((string) preg_replace('/[^A-Za-z]/', '', $companyName));
 
         return strlen($letters) >= 2 ? substr($letters, 0, 3) : 'JOB';
+    }
+
+    /** Hands a job to someone (by an automation): history, event and the usual "it's yours" message. */
+    public function handOver(Job $job, string $ownerId): Job
+    {
+        $this->assertAssignable($ownerId, $job->company_id);
+        if ($job->owner_id === $ownerId) {
+            return $job;
+        }
+        $from = $job->owner_id;
+        DB::transaction(function () use ($job, $ownerId, $from): void {
+            $job->forceFill(['owner_id' => $ownerId, 'last_activity_at' => now()])->save();
+            JobWatcher::query()->firstOrCreate(['job_id' => $job->id, 'user_id' => $ownerId], ['company_id' => $job->company_id]);
+            $names = $this->people->names([$ownerId]);
+            $this->history->add($job, 'owner', ['to' => $names[$ownerId] ?? null, 'by_workflow' => true]);
+            JobAssigned::dispatch($job->group_id, $job->company_id, $job->id, $from, $ownerId);
+        });
+        $this->notifyAssigned($job);
+
+        return $job;
     }
 
     private function assertAssignable(?string $userId, string $companyId): void

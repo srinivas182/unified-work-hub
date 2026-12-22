@@ -60,6 +60,7 @@ How Sprint 3 meets "collect the minimum" and "security safeguards" for sign-in d
 | Time target clocks | The group's cell (`target_clocks`) | Reminders and escalation on late work | No personal data beyond job ids; escalation summaries are built when sent, not stored |
 | Morning summary choice | The cell (`home_preferences`) | Sending the summary ([ADR-0027](../adr/0027-dashboards-search-offline.md)) | Only the person can read it (row-level security). The summary is built when sent with that person's own access and is not stored. On WhatsApp it uses the group's number |
 | Jobs saved on phones for offline use | The phone (app storage) | Working with no signal | Only the person's own open jobs (up to 30) and what they could already see; removed when they sign out or the app is removed. Lock-screen push rules unchanged |
+| Workflow definitions and run history | The group's cell (`wf_versions`, `wf_runs`, `wf_run_steps`) | Running and explaining automations ([ADR-0028](../adr/0028-workflow-engine.md)) | Run lines name the people told or given work, as on the job's own history. Retention: "Messages and jobs" |
 | Email confirmations for invite links | The cell (`join_confirmations`) | Letting people with a company address join | Token stored only as a hash; single use; 48 hours |
 | All web traffic | Cloudflare (operator) | Firewall, DDoS protection, routing ([ADR-0016](../adr/0016-edge-cloudflare-for-saas.md)) | Add to the operator register with its safeguards before pilot |
 

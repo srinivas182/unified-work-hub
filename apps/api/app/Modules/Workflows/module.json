@@ -1,0 +1,70 @@
+{
+  "key": "workflows",
+  "name": "Workflows",
+  "description": "Workflows stored as data with versions: triggers, tasks, conditions, approvals, messages, escalation and handover; running work stays on its version; test runs (ADR-0028).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Workflows\\Providers\\WorkflowsServiceProvider"
+  ],
+  "permissions": [
+    "workflows.workflow.view",
+    "workflows.workflow.manage",
+    "workflows.workflow.publish"
+  ],
+  "permission_details": {
+    "workflows.workflow.view": {
+      "label": "See workflows and how they ran",
+      "scope": "company"
+    },
+    "workflows.workflow.manage": {
+      "label": "Change and test workflows (drafts)",
+      "scope": "company"
+    },
+    "workflows.workflow.publish": {
+      "label": "Switch workflows on and off",
+      "scope": "company",
+      "sensitive": true
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_coordinator": [
+      "workflows.workflow.view",
+      "workflows.workflow.manage"
+    ],
+    "group_executive": [
+      "workflows.workflow.view"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "workflows.workflow.view"
+    ],
+    "job_lead": [
+      "workflows.workflow.view"
+    ]
+  },
+  "audit_events": {
+    "workflows.workflow.created": "Created a workflow",
+    "workflows.workflow.published": "Switched on a new workflow version",
+    "workflows.workflow.switched_off": "Switched a workflow off"
+  },
+  "publishes": [],
+  "consumes": [
+    "App\\Modules\\Work\\Events\\JobCreated",
+    "App\\Modules\\Work\\Events\\JobStatusChanged",
+    "App\\Modules\\Work\\Events\\JobPriorityChanged",
+    "App\\Modules\\Work\\Events\\JobClosed",
+    "App\\Modules\\Approvals\\Events\\ApprovalDecided"
+  ]
+}

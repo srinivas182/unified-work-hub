@@ -11,6 +11,7 @@ use App\Modules\Work\Contracts\JobStats;
 use App\Modules\Work\Data\JobInput;
 use App\Modules\Work\Models\Job;
 use App\Modules\Work\Models\JobComment;
+use Illuminate\Support\Carbon;
 
 /** Work's published Jobs interface (see Contracts\Jobs). */
 final readonly class JobDirectory implements Jobs
@@ -24,12 +25,7 @@ final readonly class JobDirectory implements Jobs
             description: $description,
             ownerSet: $ownerId !== null,
             ownerId: $ownerId,
-        ));
-        $job->forceFill([
-            'source_module' => $sourceModule,
-            'source_id' => $sourceId,
-            'source_label' => mb_substr($sourceLabel, 0, 300),
-        ])->save();
+        ), source: ['source_module' => $sourceModule, 'source_id' => $sourceId, 'source_label' => $sourceLabel]);
 
         return $this->ref($job->refresh());
     }
@@ -121,6 +117,41 @@ final readonly class JobDirectory implements Jobs
         return array_values($q->get()->map(fn (Job $j): JobRef => $this->ref($j))->all());
     }
 
+    public function createForWorkflow(string $companyId, string $title, ?string $description, ?string $ownerId, ?\DateTimeInterface $dueAt, string $sourceModule, string $sourceId, string $sourceLabel, string $priority = 'normal'): JobRef
+    {
+        $job = $this->jobs->create($companyId, new JobInput(
+            title: mb_substr($title, 0, 200),
+            description: $description,
+            priority: $priority,
+            ownerSet: true,
+            ownerId: $ownerId,
+            dueAt: $dueAt !== null ? Carbon::instance($dueAt) : null,
+        ), system: true, source: ['source_module' => $sourceModule, 'source_id' => $sourceId, 'source_label' => $sourceLabel]);
+
+        return $this->ref($job->refresh());
+    }
+
+    public function openCounts(array $userIds, string $companyId): array
+    {
+        $counts = array_fill_keys($userIds, 0);
+        if ($userIds === []) {
+            return $counts;
+        }
+        foreach (Job::query()->where('company_id', $companyId)->whereIn('owner_id', $userIds)->whereIn('status_category', ['open', 'active'])->whereNull('archived_at')
+            ->toBase()->selectRaw('owner_id, count(*) as n')->groupBy('owner_id')->get() as $row) {
+            $counts[(string) $row->owner_id] = (int) $row->n;
+        }
+
+        return $counts;
+    }
+
+    public function handOver(string $jobId, string $ownerId): ?JobRef
+    {
+        $job = Job::query()->with('type')->find($jobId);
+
+        return $job === null ? null : $this->ref($this->jobs->handOver($job, $ownerId));
+    }
+
     public function brief(string $jobId): ?JobBrief
     {
         $job = Job::query()->with('type')->find($jobId);
@@ -137,6 +168,8 @@ final readonly class JobDirectory implements Jobs
             $job->created_at?->toIso8601String() ?? now()->toIso8601String(), $job->last_activity_at?->toIso8601String(),
             is_string($comment) ? mb_strimwidth(trim($comment), 0, 160, '…') : null,
             is_string($source) && $source !== '' ? $source : null,
+            $job->custom_fields,
+            $job->source_module,
         );
     }
 
