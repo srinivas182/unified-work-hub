@@ -96,6 +96,32 @@ final readonly class Workflows
         });
     }
 
+    /**
+     * A draft from someone's own words (typed or a voice note). New workflow, or a change
+     * to an existing one's draft. Never switched on: it opens in the builder to check.
+     *
+     * @return array{workflow: Workflow, transcript: string}
+     */
+    public function draftFromWords(Drafter $drafter, string $words, ?string $companyId, ?Workflow $workflow, string $source): array
+    {
+        if (trim($words) === '') {
+            throw new ProblemException(422, 'empty', 'Nothing to work with', 'We couldn’t hear or read anything. Please try again.');
+        }
+        $companyId = $workflow !== null ? $workflow->company_id : $companyId;
+        $this->access->assert(Permissions::MANAGE, $companyId, 'You can’t make workflows here.');
+        $current = $workflow !== null ? $this->draft($workflow)->definition : null;
+        $result = $drafter->draft($words, $companyId ?? array_key_first($this->organisations->currentGroup()->companies ?? []), $current);
+        if ($workflow === null) {
+            $workflow = $this->create($companyId, $result['name'], 'Drafted from '.$source.'. Check every step before switching it on.', null, $result['definition']);
+        } else {
+            $this->saveDraft($workflow, $result['definition'], null, null);
+        }
+        $draft = $this->draft($workflow);
+        $draft->fill(['notes' => mb_substr('Drafted from '.$source.': “'.trim($words).'”', 0, 500)])->save();
+
+        return ['workflow' => $workflow, 'transcript' => trim($words)];
+    }
+
     /** Copies an earlier version into the draft, to switch it on again after checking. */
     public function restore(Workflow $workflow, int $number): Version
     {

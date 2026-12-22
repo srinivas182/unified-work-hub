@@ -6,10 +6,12 @@ namespace App\Modules\Inbox\Providers;
 
 use App\Modules\Inbox\Console\SyncMailboxes;
 use App\Modules\Inbox\Contracts\ClientMessages;
+use App\Modules\Inbox\Contracts\InboxFiles;
 use App\Modules\Inbox\Contracts\InboxOverview;
 use App\Modules\Inbox\Contracts\WhatsAppActions;
 use App\Modules\Inbox\Listeners\TellClientAboutJob;
 use App\Modules\Inbox\Services\ClientMessenger;
+use App\Modules\Inbox\Services\InboxFileReader;
 use App\Modules\Inbox\Services\InboxOverviewService;
 use App\Modules\Inbox\Services\WhatsAppActionSender;
 use App\Modules\Work\Events\JobStatusChanged;
@@ -22,6 +24,7 @@ final class InboxServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(WhatsAppActions::class, WhatsAppActionSender::class);
+        $this->app->bind(InboxFiles::class, InboxFileReader::class);
         $this->app->bind(ClientMessages::class, ClientMessenger::class);
         $this->app->bind(InboxOverview::class, InboxOverviewService::class);
     }

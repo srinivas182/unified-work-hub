@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 /** Work's published Jobs interface (see Contracts\Jobs). */
 final readonly class JobDirectory implements Jobs
 {
-    public function __construct(private JobService $jobs, private JobAccess $access, private JobHistory $history, private JobQuery $query) {}
+    public function __construct(private JobService $jobs, private JobAccess $access, private JobHistory $history, private JobQuery $query, private JobTypes $types) {}
 
     public function createFromSource(string $companyId, string $title, ?string $description, string $sourceModule, string $sourceId, string $sourceLabel, ?string $ownerId = null): JobRef
     {
@@ -145,6 +145,16 @@ final readonly class JobDirectory implements Jobs
         return $counts;
     }
 
+    public function vocabulary(string $companyId): array
+    {
+        $type = $this->types->defaultFor($companyId);
+
+        return [
+            'statuses' => $type->statuses,
+            'fields' => array_values(array_map(fn (array $f): array => ['key' => $f['key'], 'label' => $f['label'], 'type' => $f['type']], $type->fields)),
+        ];
+    }
+
     public function handOver(string $jobId, string $ownerId): ?JobRef
     {
         $job = Job::query()->with('type')->find($jobId);
@@ -168,7 +178,7 @@ final readonly class JobDirectory implements Jobs
             $job->created_at?->toIso8601String() ?? now()->toIso8601String(), $job->last_activity_at?->toIso8601String(),
             is_string($comment) ? mb_strimwidth(trim($comment), 0, 160, '…') : null,
             is_string($source) && $source !== '' ? $source : null,
-            $job->custom_fields,
+            CustomFields::forRules($job->type->fields ?? [], $job->custom_fields),
             $job->source_module,
         );
     }

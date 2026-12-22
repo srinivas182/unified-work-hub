@@ -20,7 +20,17 @@ const statusText: Record<CompanyAddress['status'], string> = {
   failed: 'Not working',
 };
 
-function BrandingCard({ company, terms }: { company: Company; terms: Record<string, string> }) {
+function BrandingCard({
+  company,
+  terms,
+  presets = {},
+}: {
+  company: Company;
+  terms: Record<string, string>;
+  presets?: Record<string, { name: string; terms: Record<string, string> }>;
+}) {
+  const [preset, setPreset] = useState('');
+  const words: Record<string, string> = { ...company.wording, ...(presets[preset]?.terms ?? {}) };
   const queryClient = useQueryClient();
   const { company: active, setActiveCompany } = useBranding();
   const [color, setColor] = useState(company.brand_color ?? '#0F766E');
@@ -147,16 +157,37 @@ function BrandingCard({ company, terms }: { company: Company; terms: Record<stri
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold">Your words</h3>
             <p className="text-xs text-text-muted">
-              Rename terms to match how your team talks. Leave blank to keep the default.
+              Rename terms to match how your team talks. Leave blank to keep the default. Your words
+              show on screens, in messages and when Claude drafts workflows for you.
             </p>
-            <div className="grid gap-3 sm:grid-cols-2">
+            {Object.keys(presets).length ? (
+              <label className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-semibold">Start from your industry</span>
+                <select
+                  value={preset}
+                  onChange={(e) => setPreset(e.target.value)}
+                  className="min-h-10 rounded-md border border-border bg-surface px-2"
+                >
+                  <option value="">Keep my words</option>
+                  {Object.entries(presets).map(([k, p]) => (
+                    <option key={k} value={k}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                {preset ? (
+                  <span className="text-xs text-text-muted">Check the words below, then save.</span>
+                ) : null}
+              </label>
+            ) : null}
+            <div key={preset} className="grid gap-3 sm:grid-cols-2">
               {Object.entries(terms).map(([key, fallback]) => (
                 <Field
                   key={key}
                   name={key}
                   label={`Instead of “${fallback}”`}
                   placeholder={fallback}
-                  defaultValue={company.wording[key] ?? ''}
+                  defaultValue={words[key] ?? ''}
                 />
               ))}
             </div>
@@ -329,6 +360,7 @@ export function CompanyPage() {
         key={company.id}
         company={company}
         terms={companies.data?.wording_terms ?? {}}
+        presets={companies.data?.wording_presets}
       />
       <AddressesCard company={company} />
     </div>

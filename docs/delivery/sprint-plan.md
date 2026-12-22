@@ -288,10 +288,10 @@ Let owners set up and change everything themselves: workflow builder, chat and v
 
 **Deliverables**
 
-- [ ] Chat and voice note (including WhatsApp voice notes) turned into draft workflows
-- [ ] Draft always opens in the builder for review
-- [ ] Custom forms and fields
-- [ ] Company wording (e.g. "matter" instead of "job")
+- [x] Chat and voice note (including WhatsApp voice notes) turned into draft workflows
+- [x] Draft always opens in the builder for review
+- [x] Custom forms and fields
+- [x] Company wording (e.g. "matter" instead of "job")
 
 **Done when:** A 30-second voice note becomes a correct draft workflow that the owner checks and switches on.
 

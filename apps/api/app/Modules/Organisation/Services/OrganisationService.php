@@ -26,6 +26,14 @@ final readonly class OrganisationService implements Organisations
         private FilesystemFactory $files,
     ) {}
 
+    public function wording(?string $companyId): array
+    {
+        $defaults = array_map(strval(...), (array) config('uwh.wording_terms'));
+        $company = $companyId !== null ? Company::query()->find($companyId) : null;
+
+        return array_merge($defaults, array_intersect_key($company->wording ?? [], $defaults));
+    }
+
     public function mailBrand(?string $companyId = null): MailBrand
     {
         $group = $this->tenancy->current() !== null ? Group::query()->first() : null;

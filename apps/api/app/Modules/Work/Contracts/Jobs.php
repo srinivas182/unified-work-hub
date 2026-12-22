@@ -77,6 +77,14 @@ interface Jobs
      */
     public function openCounts(array $userIds, string $companyId): array;
 
+    /**
+     * The words a company's jobs use: statuses and custom fields of its default job type
+     * (for drafting workflows; no personal data).
+     *
+     * @return array{statuses: list<array{key: string, name: string, category: string}>, fields: list<array{key: string, label: string, type: string}>}
+     */
+    public function vocabulary(string $companyId): array;
+
     /** Gives a job to someone, for a published workflow (they must work in the company). */
     public function handOver(string $jobId, string $ownerId): ?JobRef;
 

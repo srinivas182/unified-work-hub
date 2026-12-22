@@ -1,3 +1,5 @@
+import { CustomFieldInputs } from '../../components/CustomFieldsForm';
+import { readCustomFields } from '../../lib/customFields';
 import { useMemo, useState, type DragEvent, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -468,6 +470,11 @@ function NewJob({ onDone }: { onDone: () => void }) {
   const companies = (me.data?.workspace?.companies ?? []).filter((c) => allowed.includes(c.id));
   const [companyId, setCompanyId] = useState(companies[0]?.id ?? '');
   const types = useJobTypes(companyId);
+  const [typeId, setTypeId] = useState('');
+  const chosenType =
+    types.data?.find((t) => t.id === typeId) ??
+    types.data?.find((t) => t.is_default) ??
+    types.data?.[0];
   const people = useAssignable(can(me.data, 'work.job.assign', companyId) ? companyId : undefined);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -486,6 +493,9 @@ function NewJob({ onDone }: { onDone: () => void }) {
             job_type_id: field(data, 'job_type_id') || undefined,
             ...(owner ? { owner_id: owner } : {}),
             ...(due ? { due_at: new Date(due).toISOString() } : {}),
+            ...(chosenType?.fields?.length
+              ? { custom_fields: readCustomFields(chosenType.fields, data) }
+              : {}),
           } as never,
         }),
       ),
@@ -521,7 +531,12 @@ function NewJob({ onDone }: { onDone: () => void }) {
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
           Type
-          <select name="job_type_id" className={selectClass}>
+          <select
+            name="job_type_id"
+            className={selectClass}
+            value={chosenType?.id ?? ''}
+            onChange={(e) => setTypeId(e.currentTarget.value)}
+          >
             {(types.data ?? []).map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
@@ -552,6 +567,9 @@ function NewJob({ onDone }: { onDone: () => void }) {
           </select>
         </label>
         <Field name="due_at" type="datetime-local" label="Due" error={form.fieldErrors.due_at} />
+        {chosenType?.fields?.length ? (
+          <CustomFieldInputs fields={chosenType.fields} errors={form.fieldErrors} />
+        ) : null}
         <label className="flex flex-col gap-1.5 text-sm font-semibold sm:col-span-2">
           Details (optional)
           <textarea

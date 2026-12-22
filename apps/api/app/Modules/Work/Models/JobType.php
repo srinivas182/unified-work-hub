@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property list<array{key: string, name: string, category: string}> $statuses
  * @property string $default_status
  * @property bool $is_default
+ * @property list<array{key: string, label: string, type: string, required: bool, options?: list<string>, help?: string}> $fields
  * @property Carbon|null $archived_at
  */
 final class JobType extends Model
@@ -36,11 +37,11 @@ final class JobType extends Model
 
     protected $table = 'work_job_types';
 
-    protected $fillable = ['company_id', 'key', 'name', 'statuses', 'default_status', 'is_default'];
+    protected $fillable = ['company_id', 'key', 'name', 'statuses', 'default_status', 'is_default', 'fields'];
 
     protected function casts(): array
     {
-        return ['statuses' => 'array', 'is_default' => 'boolean', 'archived_at' => 'datetime'];
+        return ['fields' => 'array', 'statuses' => 'array', 'is_default' => 'boolean', 'archived_at' => 'datetime'];
     }
 
     /** @return array{key: string, name: string, category: string}|null */

@@ -33,7 +33,7 @@ final readonly class CompanyController
      * The companies you can see. Group owners and admins also see archived ones.
      * `wording_terms` lists the terms a company can rename, with their defaults.
      *
-     * @response array{data: list<array<string, mixed>>, wording_terms: array<string, string>}
+     * @response array{data: list<array<string, mixed>>, wording_terms: array<string, string>, wording_presets: array<string, array{name: string, terms: array<string, string>}>}
      */
     public function index(): JsonResponse
     {
@@ -50,6 +50,7 @@ final readonly class CompanyController
         return response()->json([
             'data' => $companies->map(fn (Company $c): array => $this->presenter->company($c, $domains->get($c->id, collect())))->values()->all(),
             'wording_terms' => (object) config('uwh.wording_terms'),
+            'wording_presets' => (object) config('uwh.wording_presets'),
         ]);
     }
 

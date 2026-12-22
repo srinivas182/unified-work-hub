@@ -44,4 +44,11 @@ interface Organisations
 
     /** The main active web address of a company in the current group, or null if it has none of its own. */
     public function companyHost(string $companyId): ?string;
+
+    /**
+     * A company's own words for things ("matter" instead of "job"), with the defaults for the rest.
+     *
+     * @return array<string, string> term key => word, e.g. job.singular => matter
+     */
+    public function wording(?string $companyId): array;
 }

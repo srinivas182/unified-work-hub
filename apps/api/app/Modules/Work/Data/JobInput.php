@@ -24,5 +24,7 @@ final readonly class JobInput
         public ?Carbon $startsAt = null,
         public bool $dueSet = false,
         public ?Carbon $dueAt = null,
+        /** @var array<string, mixed>|null null = not given */
+        public ?array $customFields = null,
     ) {}
 }

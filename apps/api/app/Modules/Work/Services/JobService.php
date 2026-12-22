@@ -55,8 +55,9 @@ final readonly class JobService
         }
         $this->assertAssignable($owner, $companyId);
         $status = $type->status($type->default_status) ?? throw new \LogicException('Bad default status.');
+        $custom = CustomFields::clean($type->fields, $input->customFields ?? [], [], creating: true);
 
-        $job = DB::transaction(function () use ($companyId, $input, $type, $owner, $me, $status, $source): Job {
+        $job = DB::transaction(function () use ($companyId, $input, $type, $owner, $me, $status, $source, $custom): Job {
             [$number, $prefix] = $this->nextNumber($companyId);
             $job = Job::create([
                 'company_id' => $companyId,
@@ -73,6 +74,7 @@ final readonly class JobService
                 'starts_at' => $input->startsAt,
                 'due_at' => $input->dueAt,
                 'last_activity_at' => now(),
+                'custom_fields' => $custom,
             ]);
             if ($source !== null) {
                 // Set before JobCreated goes out, so listeners know where the job came from.
@@ -123,6 +125,14 @@ final readonly class JobService
                 if ($set && $value?->toIso8601String() !== $job->{$field}?->toIso8601String()) {
                     $changes[$field] = ['from' => $job->{$field}?->toIso8601String(), 'to' => $value?->toIso8601String()];
                     $job->{$field} = $value;
+                }
+            }
+            if ($input->customFields !== null) {
+                $type = $job->type ?? throw new \LogicException('Job without a type.');
+                $custom = CustomFields::clean($type->fields, $input->customFields, $job->custom_fields);
+                if ($custom !== $job->custom_fields) {
+                    $changes['custom_fields'] = ['from' => null, 'to' => null];
+                    $job->custom_fields = $custom;
                 }
             }
             if ($input->ownerSet && $input->ownerId !== $job->owner_id) {
@@ -260,7 +270,8 @@ final readonly class JobService
         }
         $by = $this->people->names([$this->access->userId()])[$this->access->userId()] ?? 'Someone';
         $this->people->notify([$job->owner_id], (new JobAssignedToYou($job->reference, $job->title, $by,
-            $this->links->job($job->company_id, $job->id), $job->due_at?->setTimezone('Africa/Johannesburg')->format('j M Y, H:i')))
+            $this->links->job($job->company_id, $job->id), $job->due_at?->setTimezone('Africa/Johannesburg')->format('j M Y, H:i'),
+            $this->organisations->wording($job->company_id)['job.singular'] ?? 'job'))
             ->withBrand($this->organisations->mailBrand($job->company_id)));
     }
 }

@@ -80,6 +80,7 @@ final readonly class JobPresenter
         return [
             ...$this->summary($job, $names),
             'description' => $job->description,
+            'custom_fields' => (object) $job->custom_fields,
             'created_by' => $job->created_by === null ? null : ['id' => $job->created_by, 'name' => $names[$job->created_by] ?? null],
             'created_at' => $job->created_at?->toIso8601String(),
             'watching' => $watching,
@@ -132,6 +133,7 @@ final readonly class JobPresenter
             'name' => $type->name,
             'company_id' => $type->company_id,
             'statuses' => $type->statuses,
+            'fields' => $type->fields,
             'default_status' => $type->default_status,
             'is_default' => $type->is_default,
         ];

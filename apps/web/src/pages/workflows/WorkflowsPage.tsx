@@ -8,6 +8,7 @@ import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import type { WorkflowDetail, WorkflowSummary } from '../../lib/workflows';
 import { FormMessage } from '../auth/AuthLayout';
+import { DescribeCard } from './DescribeCard';
 
 const statusText = { draft: 'Draft', on: 'On', off: 'Off' } as const;
 const statusTone = {
@@ -66,6 +67,7 @@ export function WorkflowsPage() {
           keeps the version it started with.
         </p>
       </div>
+      <DescribeCard companyId={companyId || undefined} />
       {list.data?.data.length === 0 ? (
         <EmptyState
           title="No workflows yet"
