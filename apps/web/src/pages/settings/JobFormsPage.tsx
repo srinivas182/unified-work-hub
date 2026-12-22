@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ClipboardList as ClipboardListIcon } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Card, EmptyState } from '../../components/ui';
 import { api, unwrap } from '../../lib/api';
@@ -54,7 +55,11 @@ export function JobFormsPage() {
         </select>
       </label>
       {types.data?.length === 0 ? (
-        <EmptyState title="No job types" message="Job types appear here once they exist." />
+        <EmptyState
+          icon={ClipboardListIcon}
+          title="No job types"
+          message="Job types appear here once they exist."
+        />
       ) : null}
       {types.data?.map((t) => (
         <TypeFields key={t.id} type={t} companyId={companyId} />

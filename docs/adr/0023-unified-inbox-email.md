@@ -10,6 +10,7 @@
 Sprint 8 brings customer email into one shared inbox per company, and one for the whole group. People must be able to turn an email into a job in one step and reply from the hub. Small South African businesses use Microsoft 365, Google Workspace, and hosting-company mailboxes such as Afrihost, Axxess and cPanel hosts. Many have no IT person.
 
 The competitor review ([sprint-08-inbox](../delivery/competitor-reviews/sprint-08-inbox.md)) found:
+
 - **Odoo:** email aliases create records, but self-hosted installs need their own mail servers;
 - **Bitrix24:** connects personal mailboxes, which sync only while someone is logged in, and keeps copies for a period that depends on the plan;
 - **monday.com:** email to item needs a marketplace app;

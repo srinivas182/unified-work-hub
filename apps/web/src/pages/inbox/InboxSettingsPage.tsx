@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Mail as MailIcon } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, EmptyState, Field } from '../../components/ui';
@@ -276,6 +277,7 @@ export function InboxSettingsPage() {
         <FormMessage message={actions.message} />
         {mailboxes.data?.data.length === 0 ? (
           <EmptyState
+            icon={MailIcon}
             title="No mailboxes yet"
             message="Add one above and customer emails start arriving in the inbox."
           />

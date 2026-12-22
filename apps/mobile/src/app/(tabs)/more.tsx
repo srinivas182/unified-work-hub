@@ -1,0 +1,125 @@
+import { router, type Href } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { clientFor, session } from '@/lib/api';
+import { signOut } from '@/lib/auth';
+import { forgetPush } from '@/lib/push';
+import { resolveTheme } from '@/lib/theme';
+import { useMode } from '@/lib/useMode';
+
+type IconName = keyof typeof Ionicons.glyphMap;
+
+const groups: {
+  title: string;
+  items: { label: string; hint: string; icon: IconName; to: Href }[];
+}[] = [
+  {
+    title: 'Work',
+    items: [
+      { label: 'Chat', hint: 'Messages with your team', icon: 'chatbubbles-outline', to: '/chat' },
+    ],
+  },
+  {
+    title: 'You',
+    items: [
+      {
+        label: 'Ideas and issues',
+        hint: 'Suggest an idea, report a problem, light or dark',
+        icon: 'bulb-outline',
+        to: '/ideas',
+      },
+      {
+        label: 'Two-step sign-in',
+        hint: 'Keep your account safe',
+        icon: 'lock-closed-outline',
+        to: '/two-factor-setup',
+      },
+    ],
+  },
+];
+
+/** Everything that isn't in the bottom bar, grouped, with icons (Sprint 20A). */
+export default function MoreScreen() {
+  const theme = resolveTheme(undefined, useMode().mode);
+
+  async function onSignOut() {
+    const host = await session.workspaceHost();
+    if (host) {
+      await forgetPush(clientFor(host));
+      await signOut(clientFor(host), session);
+    }
+    router.replace('/sign-in');
+  }
+
+  return (
+    <ScrollView
+      style={{ backgroundColor: theme.colors.background }}
+      contentContainerStyle={css.screen}
+    >
+      {groups.map((g) => (
+        <View key={g.title} style={css.group}>
+          <Text style={[css.groupTitle, { color: theme.colors.textMuted }]}>
+            {g.title.toUpperCase()}
+          </Text>
+          <View
+            style={[
+              css.card,
+              { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+            ]}
+          >
+            {g.items.map((item, i) => (
+              <Pressable
+                key={item.label}
+                accessibilityRole="button"
+                accessibilityHint={item.hint}
+                onPress={() => router.push(item.to)}
+                style={[
+                  css.row,
+                  i > 0 ? { borderTopWidth: 1, borderTopColor: theme.colors.border } : null,
+                ]}
+              >
+                <View style={[css.icon, { backgroundColor: theme.colors.background }]}>
+                  <Ionicons name={item.icon} size={20} color={theme.colors.brand} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[css.label, { color: theme.colors.text }]}>{item.label}</Text>
+                  <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>{item.hint}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ))}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => void onSignOut()}
+        style={[css.signOut, { borderColor: theme.colors.border }]}
+      >
+        <Ionicons name="log-out-outline" size={20} color={theme.colors.danger} />
+        <Text style={{ color: theme.colors.danger, fontWeight: '700', fontSize: 16 }}>
+          Sign out
+        </Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+const css = StyleSheet.create({
+  screen: { padding: 16, gap: 20 },
+  group: { gap: 8 },
+  groupTitle: { fontSize: 12, fontWeight: '700', letterSpacing: 0.8, paddingHorizontal: 4 },
+  card: { borderWidth: 1, borderRadius: 14, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 56 },
+  icon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 16, fontWeight: '600' },
+  signOut: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderRadius: 12,
+    minHeight: 48,
+  },
+});

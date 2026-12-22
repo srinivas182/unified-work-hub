@@ -10,6 +10,7 @@
 Sprint 10 puts dates and documents in the same place as the work. Done when: a site visit booked on a job shows in the technician's Outlook or Google calendar, the job's deadline shows there too, and the client signs the quote online with a trail that will stand up.
 
 The competitor review ([sprint-10-calendar-documents](../delivery/competitor-reviews/sprint-10-calendar-documents.md)) found:
+
 - **Calendars:** Zoho, Odoo and Bitrix24 all sync, but usually per user, often one way, and rarely tie a visit to a job's history.
 - **Documents:** e-signature is an add-on (Zoho Sign, Odoo Sign, Bitrix24 Sign) with separate pricing and a separate place to look.
 - **South Africa:** an ordinary electronic signature is valid for most commercial agreements under the Electronic Communications and Transactions Act (ECTA), provided the signer can be identified and the record kept intact.

@@ -9,13 +9,13 @@ Decisions: [ADR-0028](../adr/0028-workflow-engine.md). Competitor review: [sprin
 
 ## Sub-sprints
 
-| # | Subject | Delivered |
-|---|---|---|
-| 13.1 | Definitions and versions | Workflows module: workflows per company or group, drafts, numbered versions frozen by a database trigger, checks before saving (no loops). |
-| 13.2 | Pinned runs | Runs keep the version they started on; switching off stops new runs only. |
-| 13.3 | Steps | Trigger, task (optionally wait until done), condition, approval (via the approval rules), message (people or the client), escalation (optionally after working time), handover (person, role or another company). |
-| 13.4 | Test runs | Sample job and assumptions in, plain-language trace out; nothing created or sent. |
-| 13.5 | Screens | Workflows list with starters, workflow page (steps in plain words, test run, switch on/off, versions, runs), workflow history on the job page. |
+| #    | Subject                  | Delivered                                                                                                                                                                                                         |
+| ---- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 13.1 | Definitions and versions | Workflows module: workflows per company or group, drafts, numbered versions frozen by a database trigger, checks before saving (no loops).                                                                        |
+| 13.2 | Pinned runs              | Runs keep the version they started on; switching off stops new runs only.                                                                                                                                         |
+| 13.3 | Steps                    | Trigger, task (optionally wait until done), condition, approval (via the approval rules), message (people or the client), escalation (optionally after working time), handover (person, role or another company). |
+| 13.4 | Test runs                | Sample job and assumptions in, plain-language trace out; nothing created or sent.                                                                                                                                 |
+| 13.5 | Screens                  | Workflows list with starters, workflow page (steps in plain words, test run, switch on/off, versions, runs), workflow history on the job page.                                                                    |
 
 ## Verified
 

@@ -1,0 +1,268 @@
+import {
+  BadgeCheck,
+  Briefcase,
+  Building2,
+  CalendarDays,
+  ClipboardList,
+  Contact,
+  FileText,
+  Home,
+  Inbox,
+  KeyRound,
+  Lightbulb,
+  ListTodo,
+  Lock,
+  Mail,
+  MessageCircle,
+  Palette,
+  Route,
+  ScrollText,
+  ShieldCheck,
+  Shuffle,
+  SlidersHorizontal,
+  Sunrise,
+  Timer,
+  Users,
+  Wand2,
+  Workflow,
+  type LucideIcon,
+} from 'lucide-react';
+import { t } from '@uwh/i18n';
+
+/** One menu item; `permission` hides it from people who can't use it (ADR-0020). */
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  permission?: string;
+  /** Words people might type in the quick bar to find it. */
+  keywords?: string;
+}
+
+export interface NavGroup {
+  key: string;
+  label: string;
+  items: NavItem[];
+  /** Folded away until opened (settings people rarely need). */
+  folded?: boolean;
+}
+
+/**
+ * The menu, grouped by what people are doing: their work, decisions, people,
+ * automation and settings (Sprint 20A). Order inside a group is by how often
+ * it's used.
+ */
+export const navGroups: NavGroup[] = [
+  {
+    key: 'work',
+    label: 'Work',
+    items: [
+      { to: '/', label: 'Home', icon: Home, keywords: 'dashboard overview' },
+      { to: '/my-work', label: t('nav.myWork'), icon: ListTodo, keywords: 'tasks today mine' },
+      { to: '/jobs', label: 'Jobs', icon: Briefcase, keywords: 'tickets projects board' },
+      {
+        to: '/inbox',
+        label: t('nav.inbox'),
+        icon: Inbox,
+        permission: 'inbox.conversation.view',
+        keywords: 'email whatsapp messages',
+      },
+      { to: '/chat', label: 'Chat', icon: MessageCircle, permission: 'chat.message.send' },
+      {
+        to: '/calendar',
+        label: 'Calendar',
+        icon: CalendarDays,
+        permission: 'calendar.event.view',
+        keywords: 'schedule visits meetings',
+      },
+    ],
+  },
+  {
+    key: 'decide',
+    label: 'Decide',
+    items: [
+      { to: '/approvals', label: t('nav.approvals'), icon: BadgeCheck, keywords: 'approve quote' },
+      {
+        to: '/triage',
+        label: 'Requests to sort',
+        icon: Shuffle,
+        permission: 'routing.request.sort',
+        keywords: 'triage unsorted',
+      },
+    ],
+  },
+  {
+    key: 'people',
+    label: 'People and clients',
+    items: [
+      {
+        to: '/clients',
+        label: 'Clients',
+        icon: Contact,
+        permission: 'clients.client.view',
+        keywords: 'customers contacts',
+      },
+      {
+        to: '/settings/people',
+        label: 'People',
+        icon: Users,
+        permission: 'identity.person.view',
+        keywords: 'staff team invite',
+      },
+      { to: '/settings/companies', label: 'Companies', icon: Building2, keywords: 'branding logo' },
+    ],
+  },
+  {
+    key: 'automate',
+    label: 'Automate',
+    items: [
+      {
+        to: '/workflows',
+        label: 'Workflows',
+        icon: Workflow,
+        permission: 'workflows.workflow.view',
+        keywords: 'automation builder rules',
+      },
+      {
+        to: '/settings/approvals',
+        label: 'Who approves what',
+        icon: ShieldCheck,
+        permission: 'approvals.rule.manage',
+        keywords: 'approval rules limits',
+      },
+      {
+        to: '/settings/time-targets',
+        label: 'Time targets',
+        icon: Timer,
+        permission: 'targets.rule.manage',
+        keywords: 'deadlines response',
+      },
+      {
+        to: '/settings/routing',
+        label: 'Sending requests',
+        icon: Route,
+        permission: 'routing.rule.manage',
+        keywords: 'routing rules',
+      },
+      {
+        to: '/settings/job-forms',
+        label: 'Job forms',
+        icon: ClipboardList,
+        permission: 'work.type.manage',
+        keywords: 'fields statuses types',
+      },
+      {
+        to: '/settings/templates',
+        label: 'Document templates',
+        icon: FileText,
+        permission: 'documents.template.manage',
+        keywords: 'quote invoice letter',
+      },
+      { to: '/settings/morning-summary', label: 'Morning summary', icon: Sunrise },
+      {
+        to: '/setup',
+        label: 'Set up a company',
+        icon: Wand2,
+        permission: 'setup.company.run',
+        keywords: 'industry pack describe',
+      },
+    ],
+  },
+  {
+    key: 'settings',
+    label: 'Settings',
+    folded: true,
+    items: [
+      {
+        to: '/settings/roles',
+        label: 'Roles',
+        icon: KeyRound,
+        permission: 'identity.person.view',
+        keywords: 'permissions access',
+      },
+      {
+        to: '/settings/inbox',
+        label: 'Inbox settings',
+        icon: Mail,
+        permission: 'inbox.mailbox.manage',
+        keywords: 'mailbox whatsapp connect',
+      },
+      {
+        to: '/settings/audit',
+        label: 'Audit log',
+        icon: ScrollText,
+        permission: 'audit.event.view',
+        keywords: 'history changes',
+      },
+      { to: '/settings/security', label: 'Security', icon: Lock, keywords: 'two-step password' },
+      {
+        to: '/settings/preferences',
+        label: 'Your preferences',
+        icon: SlidersHorizontal,
+        keywords: 'dark light theme language',
+      },
+      { to: '/design', label: 'Design system', icon: Palette },
+    ],
+  },
+];
+
+export const ideasItem: NavItem = {
+  to: '/ideas',
+  label: 'Ideas and issues',
+  icon: Lightbulb,
+  keywords: 'feedback suggest report',
+};
+
+/** Every item, for the quick bar and pins. */
+export const allNavItems: NavItem[] = [...navGroups.flatMap((g) => g.items), ideasItem];
+
+/** The phone's bottom bar: the four places people go most, then "More". */
+export const tabPaths = ['/', '/my-work', '/jobs', '/inbox'] as const;
+
+const PINS = 'uwh.nav.pins';
+const FOLDS = 'uwh.nav.folds';
+const RAIL = 'uwh.nav.rail';
+
+function read<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw === null ? fallback : (JSON.parse(raw) as T);
+  } catch {
+    return fallback;
+  }
+}
+
+function write(key: string, value: unknown): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Private browsing: kept until the page reloads.
+  }
+}
+
+/** Pinned items show at the top of the menu (kept in this browser). */
+export const pins = {
+  read: (): string[] => read<string[]>(PINS, []),
+  toggle(to: string): string[] {
+    const now = pins.read();
+    const next = now.includes(to) ? now.filter((p) => p !== to) : [...now, to].slice(-6);
+    write(PINS, next);
+    return next;
+  },
+};
+
+/** Which groups are open, by key; groups marked `folded` start closed. */
+export const folds = {
+  read: (): Record<string, boolean> =>
+    read<Record<string, boolean>>(
+      FOLDS,
+      Object.fromEntries(navGroups.map((g) => [g.key, !g.folded])),
+    ),
+  write: (value: Record<string, boolean>) => write(FOLDS, value),
+};
+
+/** Icons-only menu, for people who want more room. */
+export const rail = {
+  read: (): boolean => read<boolean>(RAIL, false),
+  write: (value: boolean) => write(RAIL, value),
+};

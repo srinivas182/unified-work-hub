@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Redirect, router, Stack } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { asProblem, problemCode } from '@uwh/api-client';
 import { t } from '@uwh/i18n';
 import { resolveTheme } from '@/lib/theme';
 import { StatusBadge } from '@/components/StatusBadge';
 import { CompanyHeader } from '@/components/CompanyHeader';
+import { Avatar, priorityColour } from '@/components/Avatar';
 import { clientFor, session } from '@/lib/api';
-import { signOut } from '@/lib/auth';
 import { companies as loadCompanies, type CompanyBranding } from '@/lib/branding';
 import { dueLabel, statusesLookup, type Job } from '@/lib/jobs';
 import { flush, keepForOffline, myJobsOffline } from '@/lib/offline';
-import { forgetPush, registerForPush } from '@/lib/push';
+import { registerForPush } from '@/lib/push';
 import { dueMessage } from '@/lib/twoFactor';
 import { useMode } from '@/lib/useMode';
 
@@ -112,15 +112,6 @@ export default function MyWorkScreen() {
     mode,
   );
 
-  async function onSignOut() {
-    const host = await session.workspaceHost();
-    if (host) {
-      await forgetPush(clientFor(host));
-      await signOut(clientFor(host), session);
-    }
-    router.replace('/sign-in');
-  }
-
   async function choose(company: CompanyBranding) {
     // Mobile switches in place: tokens belong to the group (ADR-0018).
     await session.setActiveCompanyId(company.id);
@@ -129,7 +120,6 @@ export default function MyWorkScreen() {
 
   return (
     <View style={[css.screen, { backgroundColor: theme.colors.background }]}>
-      <Stack.Screen options={{ title: t('nav.myWork') }} />
       {state.kind === 'ready' && state.offlineSince ? (
         <Text
           accessibilityRole="alert"
@@ -205,24 +195,34 @@ export default function MyWorkScreen() {
             <Pressable
               key={job.id}
               accessibilityRole="button"
+              accessibilityLabel={`${job.title}, ${job.reference}, ${job.status_name}, ${job.priority} priority`}
               onPress={() => router.push(`/jobs/${job.id}`)}
               style={[
                 css.row,
-                { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+                css.jobRow,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.border,
+                  borderLeftColor: priorityColour[job.priority] ?? theme.colors.border,
+                },
               ]}
             >
-              <Text style={[css.rowTitle, { color: theme.colors.text }]}>{job.title}</Text>
-              <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
-                {job.reference} · {job.status_name}
-              </Text>
-              <Text
-                style={{
-                  color: job.overdue ? theme.colors.danger : theme.colors.textMuted,
-                  fontSize: 13,
-                }}
-              >
-                {dueLabel(job)}
-              </Text>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={[css.rowTitle, { color: theme.colors.text }]}>{job.title}</Text>
+                <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
+                  {job.reference} · {job.status_name}
+                </Text>
+                <Text
+                  style={{
+                    color: job.overdue ? theme.colors.danger : theme.colors.textMuted,
+                    fontSize: 13,
+                    fontWeight: job.overdue ? '700' : '400',
+                  }}
+                >
+                  {dueLabel(job)}
+                </Text>
+              </View>
+              <Avatar name={job.owner?.name ?? null} />
             </Pressable>
           ))}
         </View>
@@ -240,86 +240,6 @@ export default function MyWorkScreen() {
           <StatusBadge status="on_track" />
         </View>
       )}
-      {state.kind === 'ready' ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/inbox')}
-          style={[
-            css.row,
-            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-          ]}
-        >
-          <Text style={[css.rowTitle, { color: theme.colors.text }]}>Inbox</Text>
-          <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
-            Customer emails that are yours or nobody’s yet
-          </Text>
-        </Pressable>
-      ) : null}
-      {state.kind === 'ready' ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/approvals')}
-          style={[
-            css.row,
-            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-          ]}
-        >
-          <Text style={[css.rowTitle, { color: theme.colors.text }]}>Approvals</Text>
-          <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
-            Approve or reject what’s waiting for you
-          </Text>
-        </Pressable>
-      ) : null}
-      {state.kind === 'ready' ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/schedule')}
-          style={[
-            css.row,
-            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-          ]}
-        >
-          <Text style={[css.rowTitle, { color: theme.colors.text }]}>My schedule</Text>
-          <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
-            Site visits, meetings and deadlines this week
-          </Text>
-        </Pressable>
-      ) : null}
-      {state.kind === 'ready' ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/ideas')}
-          style={[
-            css.row,
-            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-          ]}
-        >
-          <Text style={[css.rowTitle, { color: theme.colors.text }]}>Ideas and issues</Text>
-          <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
-            Suggest an idea, report a problem, or choose light or dark
-          </Text>
-        </Pressable>
-      ) : null}
-      {state.kind === 'ready' ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/chat')}
-          style={[
-            css.row,
-            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-          ]}
-        >
-          <Text style={[css.rowTitle, { color: theme.colors.text }]}>Chat</Text>
-          <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
-            Messages with your team
-          </Text>
-        </Pressable>
-      ) : null}
-      {state.kind === 'ready' ? (
-        <Pressable accessibilityRole="button" onPress={() => void onSignOut()}>
-          <Text style={[css.body, { color: theme.colors.text, fontWeight: '600' }]}>Sign out</Text>
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -334,6 +254,7 @@ const css = StyleSheet.create({
   list: { gap: 8 },
   row: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 4, minHeight: 44 },
   rowTitle: { fontSize: 16, fontWeight: '600' },
+  jobRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderLeftWidth: 5 },
   card: { borderWidth: 1, borderRadius: 14, padding: 20, gap: 10 },
   title: { fontSize: 18, fontWeight: '700' },
   body: { fontSize: 15, lineHeight: 22 },

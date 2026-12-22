@@ -9,13 +9,13 @@ Decisions: [ADR-0021](../adr/0021-hq-console-packages-and-production-cell.md). C
 
 ## Sub-sprints
 
-| # | Subject | Delivered |
-|---|---|---|
-| 6.1 | HQ accounts | `Hq` module on the control plane; staff with compulsory two-step (email, password and code in one step; codes single-use); four fixed roles; append-only HQ audit log; `hq:create-staff` |
-| 6.2 | Customers | Directory now carries names, company counts and seat counts (cells report counts only; guests apart); customer list and detail; pause and restore through signed calls to the cell; suspended workspaces answer only their branding (423 otherwise) |
-| 6.3 | Packages and switches | Versioned packages (immutable once published), exact seats, guests free, multi-company included; subscriptions with monthly amount and over-usage; feature switches (package plus override) pushed to cells; module and template registry skeleton |
-| 6.4 | Production cell | App image (FrankenPHP: API plus web app, non-root); Kubernetes base and overlays; Terraform production (`cp-1`, `za-1`, interim `fra1`), brand CDN, backups bucket in `ams3`, alerts and uptime checks; encrypted nightly backups; background health; S3 brand disk |
-| 6.5 | Load test and screens | k6 baseline, synthetic workspace command, manual workflow, CI query budgets; HQ web console (sign-in, two-step set-up, customers, packages, registry, HQ audit) |
+| #   | Subject               | Delivered                                                                                                                                                                                                                                                           |
+| --- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 6.1 | HQ accounts           | `Hq` module on the control plane; staff with compulsory two-step (email, password and code in one step; codes single-use); four fixed roles; append-only HQ audit log; `hq:create-staff`                                                                            |
+| 6.2 | Customers             | Directory now carries names, company counts and seat counts (cells report counts only; guests apart); customer list and detail; pause and restore through signed calls to the cell; suspended workspaces answer only their branding (423 otherwise)                 |
+| 6.3 | Packages and switches | Versioned packages (immutable once published), exact seats, guests free, multi-company included; subscriptions with monthly amount and over-usage; feature switches (package plus override) pushed to cells; module and template registry skeleton                  |
+| 6.4 | Production cell       | App image (FrankenPHP: API plus web app, non-root); Kubernetes base and overlays; Terraform production (`cp-1`, `za-1`, interim `fra1`), brand CDN, backups bucket in `ams3`, alerts and uptime checks; encrypted nightly backups; background health; S3 brand disk |
+| 6.5 | Load test and screens | k6 baseline, synthetic workspace command, manual workflow, CI query budgets; HQ web console (sign-in, two-step set-up, customers, packages, registry, HQ audit)                                                                                                     |
 
 ## Verified
 

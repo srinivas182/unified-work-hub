@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Workflow as WorkflowIcon } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Card, EmptyState } from '../../components/ui';
@@ -70,6 +71,7 @@ export function WorkflowsPage() {
       <DescribeCard companyId={companyId || undefined} />
       {list.data?.data.length === 0 ? (
         <EmptyState
+          icon={WorkflowIcon}
           title="No workflows yet"
           message="Start from one of the starters below and change it to fit."
         />

@@ -9,13 +9,13 @@ Decisions: [ADR-0022](../adr/0022-jobs-and-tasks.md). Competitor review: [sprint
 
 ## Sub-sprints
 
-| # | Subject | Delivered |
-|---|---|---|
-| 7.1 | Jobs | Work module; jobs with per-company numbers, owner, deadline, status, priority, dates and history; job types and statuses as data; watchers; domain events; audit; permissions and defaults; `People` contract |
-| 7.2 | Conversation | Comments with mentions (notify and watch), 15-minute edits, internal notes (app and RLS), private files with signed links |
-| 7.3 | Views | List, board (drag and drop) and timeline on the web; filters; saved views (personal, company, group); My work |
-| 7.4 | Mobile | My work (unfinished jobs by deadline), job screen with one-tap status and comments |
-| 7.5 | Guests | Share with existing guests (grants), or invite by email (`Invitations` contract plus `InvitationAccepted` listener); clients read and reply; suppliers move jobs along |
+| #   | Subject      | Delivered                                                                                                                                                                                                     |
+| --- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 7.1 | Jobs         | Work module; jobs with per-company numbers, owner, deadline, status, priority, dates and history; job types and statuses as data; watchers; domain events; audit; permissions and defaults; `People` contract |
+| 7.2 | Conversation | Comments with mentions (notify and watch), 15-minute edits, internal notes (app and RLS), private files with signed links                                                                                     |
+| 7.3 | Views        | List, board (drag and drop) and timeline on the web; filters; saved views (personal, company, group); My work                                                                                                 |
+| 7.4 | Mobile       | My work (unfinished jobs by deadline), job screen with one-tap status and comments                                                                                                                            |
+| 7.5 | Guests       | Share with existing guests (grants), or invite by email (`Invitations` contract plus `InvitationAccepted` listener); clients read and reply; suppliers move jobs along                                        |
 
 ## Verified
 

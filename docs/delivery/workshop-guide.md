@@ -6,13 +6,13 @@
 
 ## Agenda
 
-| Time | Activity |
-|---|---|
-| 0–10 min | Purpose: we're mapping how work really happens today, not how it should. No wrong answers. |
+| Time      | Activity                                                                                       |
+| --------- | ---------------------------------------------------------------------------------------------- |
+| 0–10 min  | Purpose: we're mapping how work really happens today, not how it should. No wrong answers.     |
 | 10–40 min | **Walk through three recent real requests** from first contact to close (see questions below). |
-| 40–60 min | **Approvals and handovers:** who approves what, limits, and work passed to other companies. |
-| 60–75 min | **Pain points:** each person names their top three frustrations; group votes. |
-| 75–90 min | **Measures:** agree how to capture baseline numbers for two weeks. |
+| 40–60 min | **Approvals and handovers:** who approves what, limits, and work passed to other companies.    |
+| 60–75 min | **Pain points:** each person names their top three frustrations; group votes.                  |
+| 75–90 min | **Measures:** agree how to capture baseline numbers for two weeks.                             |
 
 ## Questions for each real request
 

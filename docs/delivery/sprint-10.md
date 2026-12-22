@@ -9,13 +9,13 @@ Decisions: [ADR-0025](../adr/0025-calendar-documents-e-signature.md). Competitor
 
 ## Sub-sprints
 
-| # | Subject | Delivered |
-|---|---|---|
-| 10.1 | Calendar and visits | Calendar module: site visits, meetings, attendees, notes, linked to jobs. Job history lines; `VisitScheduled` event; "You were booked" email and push. RLS. |
-| 10.2 | Deadlines | Jobs contract `deadlines` / `deadlinesOwnedBy`; deadlines shown in the week view and optionally pushed to your own calendar. |
-| 10.3 | Two-way sync | Microsoft Graph and Google Calendar connections per person (shared `Support\OAuth`). Push hub entries; pull outside entries as busy time; reconnect state. |
-| 10.4 | Documents and e-signature | Documents module: templates with merge fields, PDF upload, branded PDFs, signing links, emailed codes, append-only trail, signed copy and certificate. |
-| 10.5 | Screens | Web: Calendar week view and booking, Calendar settings, Visits and Documents on the job page, Templates, public signing page. Phone: My schedule. |
+| #    | Subject                   | Delivered                                                                                                                                                   |
+| ---- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 10.1 | Calendar and visits       | Calendar module: site visits, meetings, attendees, notes, linked to jobs. Job history lines; `VisitScheduled` event; "You were booked" email and push. RLS. |
+| 10.2 | Deadlines                 | Jobs contract `deadlines` / `deadlinesOwnedBy`; deadlines shown in the week view and optionally pushed to your own calendar.                                |
+| 10.3 | Two-way sync              | Microsoft Graph and Google Calendar connections per person (shared `Support\OAuth`). Push hub entries; pull outside entries as busy time; reconnect state.  |
+| 10.4 | Documents and e-signature | Documents module: templates with merge fields, PDF upload, branded PDFs, signing links, emailed codes, append-only trail, signed copy and certificate.      |
+| 10.5 | Screens                   | Web: Calendar week view and booking, Calendar settings, Visits and Documents on the job page, Templates, public signing page. Phone: My schedule.           |
 
 ## Verified
 

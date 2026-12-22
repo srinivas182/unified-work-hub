@@ -1,10 +1,36 @@
-import { useState } from 'react';
+import { createElement, useState } from 'react';
+import {
+  AlarmClock,
+  BadgeCheck,
+  Briefcase,
+  CalendarClock,
+  CircleCheckBig as CircleCheckBigIcon,
+  Flame,
+  Inbox,
+  Percent,
+  UserX,
+  type LucideIcon,
+} from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Card, EmptyState, StatusBadge } from '../../components/ui';
 import { useMe } from '../../lib/api';
 import { getJson } from '../../lib/jobs';
 import { viewLabel, type Dashboard, type DashboardView, type JobLine } from '../../lib/home';
+
+/** A picture for each kind of number, so tiles read at a glance (Sprint 20A). */
+function tileIcon(label: string): LucideIcon {
+  const l = label.toLowerCase();
+  if (l.includes('approval')) return BadgeCheck;
+  if (l.includes('time target')) return AlarmClock;
+  if (l.includes('late')) return Flame;
+  if (l.includes('due')) return CalendarClock;
+  if (l.includes('message')) return Inbox;
+  if (l.includes('nobody')) return UserX;
+  if (l.includes('on time') || l.includes('%')) return Percent;
+  if (l.includes('finished') || l.includes('done')) return CircleCheckBigIcon;
+  return Briefcase;
+}
 
 function Tile({
   label,
@@ -25,9 +51,22 @@ function Tile({
         : tone === 'success'
           ? 'text-success'
           : '';
+  const wash =
+    tone === 'danger'
+      ? 'bg-red-50 text-danger'
+      : tone === 'warning'
+        ? 'bg-amber-50 text-warning'
+        : tone === 'success'
+          ? 'bg-green-50 text-success'
+          : 'bg-brand/10 text-brand';
   const body = (
     <>
-      <span className={`text-3xl font-bold ${color}`}>{value}</span>
+      <span className="flex items-start justify-between">
+        <span className={`text-3xl font-bold ${color}`}>{value}</span>
+        <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${wash}`}>
+          {createElement(tileIcon(label), { 'aria-hidden': true, className: 'h-5 w-5' })}
+        </span>
+      </span>
       <span className="text-sm text-text-muted">{label}</span>
     </>
   );
@@ -112,6 +151,7 @@ export function DashboardPage() {
   if (dash.error) {
     return (
       <EmptyState
+        icon={CircleCheckBigIcon}
         title="No dashboard yet"
         message="There’s no dashboard for your role yet. Your jobs are under Jobs."
       />

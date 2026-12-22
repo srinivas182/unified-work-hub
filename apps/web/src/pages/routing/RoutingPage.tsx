@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Route as RouteIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, EmptyState } from '../../components/ui';
 import { api, unwrap } from '../../lib/api';
@@ -71,6 +72,7 @@ export function RoutingPage() {
         <div className="flex flex-col gap-2">
           {data.data?.data.length === 0 && !editing ? (
             <EmptyState
+              icon={RouteIcon}
               title="No rules yet"
               message="Add a rule, for example: “app” or “website” goes to Julocode."
             />

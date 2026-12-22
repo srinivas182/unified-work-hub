@@ -12,9 +12,9 @@
 
 ## Results
 
-| Date | Build | Cell size | People (VUs) | Requests/s | p95 read | p95 sign-in | Errors | Notes |
-|---|---|---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — | — | First run when staging is applied (needs the DigitalOcean account). |
+| Date | Build | Cell size | People (VUs) | Requests/s | p95 read | p95 sign-in | Errors | Notes                                                               |
+| ---- | ----- | --------- | ------------ | ---------- | -------- | ----------- | ------ | ------------------------------------------------------------------- |
+| —    | —     | —         | —            | —          | —        | —           | —      | First run when staging is applied (needs the DigitalOcean account). |
 
 ## Held in CI meanwhile
 

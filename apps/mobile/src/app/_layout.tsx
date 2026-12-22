@@ -37,7 +37,9 @@ export default function RootLayout() {
           headerTintColor: theme.colors.brandContrast,
           contentStyle: { backgroundColor: theme.colors.background },
         }}
-      />
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      </Stack>
     </>
   );
 }

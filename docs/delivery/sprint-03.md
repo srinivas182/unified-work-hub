@@ -7,38 +7,38 @@
 
 ## Decisions (approved 2026-12-21)
 
-| Decision | Record |
-|---|---|
-| Sign-in accounts live in each cell; the control plane only keeps hashed identifiers for "find my workspace" | [ADR-0013](../adr/0013-identity-per-cell.md) |
-| Web stays signed in with secure cookies; mobile uses 15-minute tokens with rotating refresh tokens | [ADR-0014](../adr/0014-web-cookie-sessions-mobile-tokens.md) |
-| Control plane is a module in `apps/api`, deployed separately (`UWH_ROLE`) | [ADR-0015](../adr/0015-control-plane-in-same-codebase.md) |
-| Cloudflare for SaaS at the edge; cells trust only a signed tenant header | [ADR-0016](../adr/0016-edge-cloudflare-for-saas.md) |
-| Tenant context in session-level database settings (amends ADR-0004) | [ADR-0017](../adr/0017-tenant-context-session-settings.md) |
+| Decision                                                                                                    | Record                                                       |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Sign-in accounts live in each cell; the control plane only keeps hashed identifiers for "find my workspace" | [ADR-0013](../adr/0013-identity-per-cell.md)                 |
+| Web stays signed in with secure cookies; mobile uses 15-minute tokens with rotating refresh tokens          | [ADR-0014](../adr/0014-web-cookie-sessions-mobile-tokens.md) |
+| Control plane is a module in `apps/api`, deployed separately (`UWH_ROLE`)                                   | [ADR-0015](../adr/0015-control-plane-in-same-codebase.md)    |
+| Cloudflare for SaaS at the edge; cells trust only a signed tenant header                                    | [ADR-0016](../adr/0016-edge-cloudflare-for-saas.md)          |
+| Tenant context in session-level database settings (amends ADR-0004)                                         | [ADR-0017](../adr/0017-tenant-context-session-settings.md)   |
 
 ## Deliverables
 
-| Deliverable | Status |
-|---|---|
-| Sign-up creates the person, their group, first company and web address (`{slug}.<platform domain>`) | Done: verify-first (email link or 6-digit code), handoff to the new address |
-| Sign-in, sign-out, password reset, email verification; breached-password check; rate limits; new-device email | Done |
-| Two-step sign-in (authenticator app + recovery codes); group setting to require it | Done: each code works once; 5 tries a minute |
-| Passkey groundwork behind the `passkeys` feature flag | Done: table, WebAuthn library, registration options. Verifying and signing in with passkeys: later sprint |
-| Invite by email, or by cell number with a one-tap WhatsApp share link | Done |
-| "Your devices": list and sign out sessions and phones | Done: phones individually; browsers with "sign out everywhere else" |
-| Control plane: cells, customer directory, web addresses, workspace finder | Done (no HQ screens yet; `uwh:cell:register` command) |
-| Edge: Cloudflare Worker that maps web addresses to cells and signs the tenant header; cells verify it | Done in code (`apps/edge`); deploys once the Cloudflare account exists |
-| Web and mobile screens: sign-up, sign-in, two-step, reset, accept invite | Done on web (plus security and people settings). Mobile: workspace picker, sign-in, two-step, two-step set-up, secure token storage with renewal |
-| Competitor review: onboarding and first-day setup (carried from Sprint 2) | Done: [review](competitor-reviews/sprint-03-onboarding.md) |
+| Deliverable                                                                                                   | Status                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Sign-up creates the person, their group, first company and web address (`{slug}.<platform domain>`)           | Done: verify-first (email link or 6-digit code), handoff to the new address                                                                      |
+| Sign-in, sign-out, password reset, email verification; breached-password check; rate limits; new-device email | Done                                                                                                                                             |
+| Two-step sign-in (authenticator app + recovery codes); group setting to require it                            | Done: each code works once; 5 tries a minute                                                                                                     |
+| Passkey groundwork behind the `passkeys` feature flag                                                         | Done: table, WebAuthn library, registration options. Verifying and signing in with passkeys: later sprint                                        |
+| Invite by email, or by cell number with a one-tap WhatsApp share link                                         | Done                                                                                                                                             |
+| "Your devices": list and sign out sessions and phones                                                         | Done: phones individually; browsers with "sign out everywhere else"                                                                              |
+| Control plane: cells, customer directory, web addresses, workspace finder                                     | Done (no HQ screens yet; `uwh:cell:register` command)                                                                                            |
+| Edge: Cloudflare Worker that maps web addresses to cells and signs the tenant header; cells verify it         | Done in code (`apps/edge`); deploys once the Cloudflare account exists                                                                           |
+| Web and mobile screens: sign-up, sign-in, two-step, reset, accept invite                                      | Done on web (plus security and people settings). Mobile: workspace picker, sign-in, two-step, two-step set-up, secure token storage with renewal |
+| Competitor review: onboarding and first-day setup (carried from Sprint 2)                                     | Done: [review](competitor-reviews/sprint-03-onboarding.md)                                                                                       |
 
 ## Design
 
 ### Modules
 
-| Module | Role | Owns |
-|---|---|---|
-| `Organisation` | cell | groups, companies, web addresses (`domains`) — minimal; branding is Sprint 4 |
-| `Identity` | cell | users, memberships, invitations, two-step secrets, recovery codes, known devices, refresh tokens, sign-in handoffs |
-| `ControlPlane` | control-plane | cells, directory groups, directory hosts, workspace finder entries |
+| Module         | Role          | Owns                                                                                                               |
+| -------------- | ------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `Organisation` | cell          | groups, companies, web addresses (`domains`) — minimal; branding is Sprint 4                                       |
+| `Identity`     | cell          | users, memberships, invitations, two-step secrets, recovery codes, known devices, refresh tokens, sign-in handoffs |
+| `ControlPlane` | control-plane | cells, directory groups, directory hosts, workspace finder entries                                                 |
 
 Modules talk through published interfaces: `Identity` asks `Organisation` to create a group through `Organisation\Contracts\Organisations`, never by touching its tables.
 
@@ -85,14 +85,14 @@ After sign-up on the shared address, the person is handed to their new web addre
 
 ## Technical decisions made in this sprint
 
-| Decision | Why |
-|---|---|
-| Verify-first sign-up (nothing created until the email is confirmed) | Stops fake workspaces and never reveals registered addresses |
-| Sessions and tokens bound to their group | A person in two groups can't carry one workspace's session or token into the other |
-| Laravel Pennant for feature flags, scoped per group | First-party, simple, matches "feature flags for user-facing changes" |
-| Turning two-step sign-in off is `POST /me/two-factor/disable` | Some proxies drop DELETE bodies, and this needs the password |
-| Identifier parsing (email or SA cell number) in shared support code | The control plane hashes identifiers exactly as cells parse them |
-| Local development on `*.uwh.localhost:5173` | First-party cookies per workspace without editing hosts files |
+| Decision                                                            | Why                                                                                |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Verify-first sign-up (nothing created until the email is confirmed) | Stops fake workspaces and never reveals registered addresses                       |
+| Sessions and tokens bound to their group                            | A person in two groups can't carry one workspace's session or token into the other |
+| Laravel Pennant for feature flags, scoped per group                 | First-party, simple, matches "feature flags for user-facing changes"               |
+| Turning two-step sign-in off is `POST /me/two-factor/disable`       | Some proxies drop DELETE bodies, and this needs the password                       |
+| Identifier parsing (email or SA cell number) in shared support code | The control plane hashes identifiers exactly as cells parse them                   |
+| Local development on `*.uwh.localhost:5173`                         | First-party cookies per workspace without editing hosts files                      |
 
 ## Carried forward
 

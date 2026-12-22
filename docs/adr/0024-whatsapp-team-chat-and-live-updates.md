@@ -10,6 +10,7 @@
 Sprint 9 brings WhatsApp and chat into the work. Done when: a client's WhatsApp becomes a job, the team discusses it on the job, and the client gets a reply.
 
 In South Africa WhatsApp is the main way customers reach small businesses. The competitor review ([sprint-09-whatsapp-chat](../delivery/competitor-reviews/sprint-09-whatsapp-chat.md)) found:
+
 - **Bitrix24:** WhatsApp goes through third parties (Twilio, Edna, marketplace apps), each number needs its own "Open Channel", and templates live in the provider's portal;
 - **Zoho and Odoo:** similar, with paid connectors;
 - **The 24-hour trap:** many tools let agents type after the 24-hour customer service window; Meta answers OK and never delivers.

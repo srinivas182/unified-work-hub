@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Users as UsersIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, EmptyState } from '../../../components/ui';
 import { api, unwrap, useMe } from '../../../lib/api';
@@ -173,7 +174,7 @@ export function PeopleList() {
           </select>
         </div>
         {people.data && active.length === 0 ? (
-          <EmptyState title="Nobody here yet" message="Invite your team below." />
+          <EmptyState icon={UsersIcon} title="Nobody here yet" message="Invite your team below." />
         ) : (
           <ul className="flex flex-col divide-y divide-border">
             {active.map((p) => (

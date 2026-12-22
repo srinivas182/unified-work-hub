@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CalendarDays as CalendarDaysIcon } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, EmptyState } from '../../components/ui';
@@ -125,6 +126,7 @@ export function CalendarPage() {
       </ol>
       {range.data && range.data.events.length === 0 && range.data.deadlines.length === 0 ? (
         <EmptyState
+          icon={CalendarDaysIcon}
           title="A free week"
           message="Book a site visit from a job, or a meeting here. Connect Outlook or Google to see everything in one place."
         />

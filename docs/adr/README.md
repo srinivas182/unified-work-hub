@@ -37,6 +37,7 @@
 | 0033 | [Ideas and issues, imports for moving over, and the acceptance workspace](0033-feedback-imports-acceptance.md)                   | Accepted                         |
 | 0034 | [One answer when the same person is asked at consecutive approval steps](0034-one-answer-for-consecutive-steps.md)               | Accepted                         |
 | 0035 | [Acceptance rehearsals and query budgets for every new module](0035-acceptance-as-a-habit.md)                                    | Accepted                         |
+| 0036 | [Grouped navigation, quick bar and a visual language](0036-navigation-and-visual-language.md)                                    | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

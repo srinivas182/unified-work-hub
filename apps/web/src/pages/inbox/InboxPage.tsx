@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Inbox as InboxIcon } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, EmptyState } from '../../components/ui';
@@ -135,6 +136,7 @@ export function InboxPage() {
 
         {noMailboxes ? (
           <EmptyState
+            icon={InboxIcon}
             title="No mailboxes yet"
             message="Add a forwarding address or connect Microsoft 365 or Google, and customer emails land here for the whole team."
             action={
@@ -147,6 +149,7 @@ export function InboxPage() {
           />
         ) : items.length === 0 && !list.isLoading ? (
           <EmptyState
+            icon={InboxIcon}
             title="All caught up"
             message="No emails match. New ones show up here by themselves."
           />
@@ -193,6 +196,7 @@ export function InboxPage() {
           <ConversationView id={conversationId} />
         ) : (
           <EmptyState
+            icon={InboxIcon}
             title="Pick an email"
             message="Choose an email on the left to read it, reply or turn it into a job."
           />

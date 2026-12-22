@@ -9,15 +9,15 @@ Decisions: [ADR-0027](../adr/0027-dashboards-search-offline.md). Review: [perfor
 
 ## Sub-sprints
 
-| # | Subject | Delivered |
-|---|---|---|
-| 12.1 | Dashboards | Home module: My day, Team, Company and Group dashboards from published contracts (Work, Targets, Approvals, Inbox, Documents); permissions `home.dashboard.*`. |
-| 12.2 | Group view | Every company side by side (open, due today, late, over time target, on time %, approvals, finished this week) with a company filter. |
-| 12.3 | Morning summary | Weekday summary at a chosen hour on WhatsApp (text or `uwh_morning_summary` template) or email; private choices. |
-| 12.4 | Search | One box: jobs, messages, documents; guest-safe; trigram indexes. |
-| 12.5 | Offline jobs v1 | Phone keeps My work and job details; outbox for status and comments; idempotent comments; forgotten on sign-out. |
-| 12.6 | Review and journey | End-to-end test for M2; query budgets for new screens; fixes (WhatsApp update errors never block jobs, time targets follow priority, late clocks stay late). |
-| 12.7 | Screens | Web: Home dashboards, search box and results, Morning summary settings. Phone: offline banner, saved jobs, "sent when back online". |
+| #    | Subject            | Delivered                                                                                                                                                      |
+| ---- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 12.1 | Dashboards         | Home module: My day, Team, Company and Group dashboards from published contracts (Work, Targets, Approvals, Inbox, Documents); permissions `home.dashboard.*`. |
+| 12.2 | Group view         | Every company side by side (open, due today, late, over time target, on time %, approvals, finished this week) with a company filter.                          |
+| 12.3 | Morning summary    | Weekday summary at a chosen hour on WhatsApp (text or `uwh_morning_summary` template) or email; private choices.                                               |
+| 12.4 | Search             | One box: jobs, messages, documents; guest-safe; trigram indexes.                                                                                               |
+| 12.5 | Offline jobs v1    | Phone keeps My work and job details; outbox for status and comments; idempotent comments; forgotten on sign-out.                                               |
+| 12.6 | Review and journey | End-to-end test for M2; query budgets for new screens; fixes (WhatsApp update errors never block jobs, time targets follow priority, late clocks stay late).   |
+| 12.7 | Screens            | Web: Home dashboards, search box and results, Morning summary settings. Phone: offline banner, saved jobs, "sent when back online".                            |
 
 ## Verified
 

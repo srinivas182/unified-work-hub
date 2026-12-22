@@ -4,12 +4,12 @@
 
 ## Model
 
-| Level | Isolation mechanism |
-|---|---|
-| **Cell** | Separate infrastructure: database cluster, cache, queues, storage, compute. A failure or breach in one cell cannot reach another. |
+| Level              | Isolation mechanism                                                                                                                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Cell**           | Separate infrastructure: database cluster, cache, queues, storage, compute. A failure or breach in one cell cannot reach another.                                                                                                                      |
 | **Group (tenant)** | Shared schema inside a cell. Every row carries `group_id`. Enforced by the application **and** PostgreSQL row-level security (RLS). Separate encryption key per group for sensitive fields. Separate storage prefix. Per-group rate limits and quotas. |
-| **Company** | `company_id` on company-owned rows. Enforced by authorisation policies and RLS. Cross-company access only through work orders or group-shared parties. |
-| **Enterprise** | A dedicated cell with a single group. Same code, same release process. |
+| **Company**        | `company_id` on company-owned rows. Enforced by authorisation policies and RLS. Cross-company access only through work orders or group-shared parties.                                                                                                 |
+| **Enterprise**     | A dedicated cell with a single group. Same code, same release process.                                                                                                                                                                                 |
 
 ## Request flow
 
@@ -69,21 +69,21 @@ Consequence: a connection pooler in front of PostgreSQL (for example DigitalOcea
 
 A few cell tables exist before any tenant is known, or belong to a person rather than a group. They are not under row-level security. Only their owning module may use them, and architecture tests enforce this (`tests/Arch`).
 
-| Table | Owner | Why it isn't tenant-owned |
-|---|---|---|
-| `users` | Identity | One person can belong to several groups in a cell. Lists of people always go through `memberships` (tenant-owned) |
-| `personal_access_tokens`, `refresh_tokens`, `known_devices`, `sign_in_handoffs`, `passkeys`, `password_reset_tokens`, `sign_up_requests` | Identity | Belong to a person, or exist before the group does |
-| `domains` | Organisation | Routing: read to find the tenant. Every query in a request filters by the current group explicitly; only `active` addresses resolve |
-| `features` | Platform | Feature flags, scoped by group id in the flag store |
+| Table                                                                                                                                    | Owner        | Why it isn't tenant-owned                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `users`                                                                                                                                  | Identity     | One person can belong to several groups in a cell. Lists of people always go through `memberships` (tenant-owned)                   |
+| `personal_access_tokens`, `refresh_tokens`, `known_devices`, `sign_in_handoffs`, `passkeys`, `password_reset_tokens`, `sign_up_requests` | Identity     | Belong to a person, or exist before the group does                                                                                  |
+| `domains`                                                                                                                                | Organisation | Routing: read to find the tenant. Every query in a request filters by the current group explicitly; only `active` addresses resolve |
+| `features`                                                                                                                               | Platform     | Feature flags, scoped by group id in the flag store                                                                                 |
 
 Sessions and mobile tokens are bound to the group they were created for. A session cookie only works on the web address it came from, and a mobile token carries a `group:<id>` ability that the `member` middleware checks.
 
 ## Isolating a group quickly
 
-| Action | Effect | Who |
-|---|---|---|
-| **Quarantine** | Read-only; outbound messages paused; strict rate limit; HQ alerted | HQ (one step, audited) |
-| **Suspend** | Sign-in blocked; data retained | HQ / billing |
+| Action               | Effect                                                                                        | Who                            |
+| -------------------- | --------------------------------------------------------------------------------------------- | ------------------------------ |
+| **Quarantine**       | Read-only; outbound messages paused; strict rate limit; HQ alerted                            | HQ (one step, audited)         |
+| **Suspend**          | Sign-in blocked; data retained                                                                | HQ / billing                   |
 | **Move to own cell** | Data copied to a new or dedicated cell, routing switched, old data removed after verification | HQ (migration tool, Sprint 47) |
 
 ## Background jobs and events

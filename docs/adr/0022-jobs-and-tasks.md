@@ -10,6 +10,7 @@
 Sprint 7 makes every piece of work a job with an owner and a deadline. The domain model defines a job as any unit of work (request, task, ticket, project, work order). Jobs come from many places later (email, WhatsApp, forms, workflows), so the core must be stable and event-driven.
 
 The competitor review ([sprint-07-jobs](../delivery/competitor-reviews/sprint-07-jobs.md)) found:
+
 - **Bitrix24:** rich task roles and views;
 - **Odoo:** project-specific stages and portal sharing that often needs access-rights work;
 - **monday.com:** guests only on whole boards;
@@ -34,20 +35,20 @@ The competitor review ([sprint-07-jobs](../delivery/competitor-reviews/sprint-07
 
 **Access** (on top of RLS):
 
-| Permission | Meaning |
-|---|---|
-| `work.job.view` | All jobs in the company |
-| `work.job.view-own` | Jobs the person owns, created or watches (guests: shared jobs) |
-| `work.job.create` | Create jobs |
-| `work.job.update` | Change any job |
-| `work.job.update-own` | Change own jobs; for guests, move shared jobs along (status and dates only) |
-| `work.job.assign` | Give jobs to people |
-| `work.job.archive` | Archive and restore jobs |
-| `work.job.share` | Share jobs with guests |
-| `work.comment.create` | Comment and add files |
-| `work.comment.internal` | Internal notes (sensitive) |
-| `work.type.manage` | Job types and statuses |
-| `work.view.share` | Shared saved views |
+| Permission              | Meaning                                                                     |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `work.job.view`         | All jobs in the company                                                     |
+| `work.job.view-own`     | Jobs the person owns, created or watches (guests: shared jobs)              |
+| `work.job.create`       | Create jobs                                                                 |
+| `work.job.update`       | Change any job                                                              |
+| `work.job.update-own`   | Change own jobs; for guests, move shared jobs along (status and dates only) |
+| `work.job.assign`       | Give jobs to people                                                         |
+| `work.job.archive`      | Archive and restore jobs                                                    |
+| `work.job.share`        | Share jobs with guests                                                      |
+| `work.comment.create`   | Comment and add files                                                       |
+| `work.comment.internal` | Internal notes (sensitive)                                                  |
+| `work.type.manage`      | Job types and statuses                                                      |
+| `work.view.share`       | Shared saved views                                                          |
 
 - **Defaults:**
   - staff see all their company's jobs but change only their own;
@@ -58,6 +59,7 @@ The competitor review ([sprint-07-jobs](../delivery/competitor-reviews/sprint-07
 - **Giving roles:** holding `x` covers giving `x-own` when roles are given (so supervisors can invite guests).
 
 **Comments and files**
+
 - **Mentions:**
   - written `@[Name](user-id)`;
   - only people who can see the comment are notified (staff of the company; for comments everyone sees, also the job's guests);
@@ -73,10 +75,12 @@ The competitor review ([sprint-07-jobs](../delivery/competitor-reviews/sprint-07
   - always served as `attachment` with `nosniff`.
 
 **Sharing with guests**
+
 - **Existing guests:** jobs are shared with them through `Identity\Contracts\AccessGrants` (`work.job` grants), with `Rls::guestAware()` on all job tables.
 - **New people:** an email address creates a guest invitation through `Identity\Contracts\Invitations`, and `work_job_guest_invitations` remembers the job. When Identity emits `InvitationAccepted`, the Work listener shares the job inside the same transaction.
 
 **Views**
+
 - **List:** cursor-paged; sort by activity, due date, priority or creation.
 - **Board:** columns by status for one job type, or by category across types; drag to change status, with a keyboard alternative on the job.
 - **Timeline:** jobs whose start or due date falls in a 6-week window.

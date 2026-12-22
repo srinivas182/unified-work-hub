@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Sparkles } from 'lucide-react';
 import { Button } from '../ui';
 import { api, useMe } from '../../lib/api';
 import { can } from '../../lib/permissions';
@@ -30,6 +31,16 @@ export function Guide() {
   const [step, setStep] = useState<number | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [feedback, setFeedback] = useState<'idea' | 'issue' | null>(null);
+  // Opened from the quick bar with a question ("Ask the guide: …").
+  useEffect(() => {
+    function onAsk(e: Event) {
+      setOpen(true);
+      setTopic(null);
+      setQuery((e as CustomEvent<{ query?: string }>).detail?.query ?? '');
+    }
+    window.addEventListener('uwh-guide', onAsk);
+    return () => window.removeEventListener('uwh-guide', onAsk);
+  }, []);
   const prefs = useQuery({
     queryKey: ['preferences'],
     queryFn: async () => (await getJson<{ data: Prefs }>('me/preferences')).data,
@@ -97,7 +108,7 @@ export function Guide() {
         <div
           role="dialog"
           aria-label="Tour"
-          className="fixed bottom-24 right-6 z-50 w-80 rounded-lg border border-border bg-surface p-4 text-sm shadow-xl"
+          className="fixed bottom-36 right-4 z-50 w-80 md:bottom-24 md:right-6 rounded-lg border border-border bg-surface p-4 text-sm shadow-xl"
         >
           <p className="text-xs text-text-muted">
             Step {step + 1} of {tour.length}
@@ -117,7 +128,7 @@ export function Guide() {
         </div>
       ) : null}
       {offerTour && !open ? (
-        <div className="fixed bottom-24 right-6 z-40 w-72 rounded-lg border border-border bg-surface p-3 text-sm shadow-lg">
+        <div className="fixed bottom-36 right-4 z-40 w-72 md:bottom-24 md:right-6 rounded-lg border border-border bg-surface p-3 text-sm shadow-lg">
           <p className="font-semibold">New here?</p>
           <p>A one-minute tour shows you around.</p>
           <div className="mt-2 flex gap-2">
@@ -133,14 +144,14 @@ export function Guide() {
         data-guide="guide"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="fixed bottom-6 right-6 z-40 flex h-14 items-center gap-2 rounded-full bg-brand px-5 font-semibold text-brand-contrast shadow-lg"
+        className="fixed bottom-20 right-4 z-40 flex h-12 items-center gap-2 rounded-full md:bottom-6 md:right-6 md:h-14 bg-brand px-5 font-semibold text-brand-contrast shadow-lg"
       >
-        <span aria-hidden>?</span> Guide
+        <Sparkles aria-hidden className="h-5 w-5" /> Guide
       </button>
       {open ? (
         <aside
           aria-label="Guide"
-          className="fixed bottom-24 right-6 z-50 flex max-h-[70vh] w-96 flex-col gap-3 overflow-auto rounded-lg border border-border bg-surface p-4 shadow-xl"
+          className="fixed bottom-36 right-4 z-50 flex max-h-[70vh] w-[calc(100vw-2rem)] md:bottom-24 md:right-6 md:w-96 flex-col gap-3 overflow-auto rounded-lg border border-border bg-surface p-4 shadow-xl"
         >
           {feedback ? (
             <div className="flex flex-col gap-2">

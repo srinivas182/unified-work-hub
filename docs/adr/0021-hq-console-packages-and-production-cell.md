@@ -10,6 +10,7 @@
 Sprint 6 gives our own team (HQ) control of customers, packages and feature switches, and prepares production. The control plane already holds the directory of groups, cells and web addresses (ADR-0013, ADR-0015) and never holds customer business data.
 
 The competitor review ([sprint-06-hq](../delivery/competitor-reviews/sprint-06-hq.md)) found pricing models that frustrate small and growing businesses:
+
 - **monday.com:** seat buckets, with a 3-seat minimum and steps of 5;
 - **Zoho One:** "license every employee" or pay more than double;
 - **Bitrix24:** flat tiers with user caps;
@@ -18,6 +19,7 @@ The competitor review ([sprint-06-hq](../delivery/competitor-reviews/sprint-06-h
 ## Decision
 
 **HQ module (control plane only)**
+
 - **Staff accounts:** HQ staff (`hq_staff`) are separate from customer accounts, have their own session guard (`hq`), and have no public sign-up. The first owner is created with `php artisan hq:create-staff`.
 - **Sign-in:** email, password and an authenticator code in one step. Each code works once. New staff can reach only two-step set-up until it is on.
 - **Roles:** four fixed roles:
@@ -28,6 +30,7 @@ The competitor review ([sprint-06-hq](../delivery/competitor-reviews/sprint-06-h
 - **HQ audit log:** `hq_audit_events` is append-only, enforced by a trigger and revoked privileges.
 
 **Customers**
+
 - HQ sees what the control plane knows: name, slug, cell, addresses, number of companies, and seat counts.
 - **Seat counts:**
   - cells report them (`ReportUsage`), counts only, no names;
@@ -42,12 +45,14 @@ The competitor review ([sprint-06-hq](../delivery/competitor-reviews/sprint-06-h
 - If the cell can't be reached, nothing changes.
 
 **Packages and subscriptions**
+
 - **Prices:** per paid seat per month, in integer minor units, ZAR by default. Exact seat counts with a configurable minimum, and no buckets.
 - **Always included:** guests are free and multi-company is included in every package. Core modules are always included.
 - **Versioning:** packages are versioned. A published version is immutable, so customers keep exactly what they bought; changes go into a new draft version. Publishing marks the previous version `superseded`: it is no longer offered, but existing subscriptions keep it.
 - **Subscriptions:** a subscription is a package plus seats plus status (trial, active, cancelled). The monthly amount is `seats × price` (guests free), and "over by N" flags usage above paid seats. Invoicing and payment arrive with the commercial sprints.
 
 **Feature switches**
+
 - Effective value per customer:
   - an HQ override (on or off) if there is one;
   - otherwise on if the package includes the feature;
@@ -56,10 +61,12 @@ The competitor review ([sprint-06-hq](../delivery/competitor-reviews/sprint-06-h
 - Flags the cell doesn't know yet are ignored, so HQ can be newer than a cell during a rollout.
 
 **Registry (skeleton)**
+
 - Modules are listed from their manifests.
 - Templates (industry packs, workflows, forms, reports) are registered by key and kind, with the modules they need. Their contents arrive with the industry sprints.
 
 **Production cell**
+
 - **One container image per release** (`infra/docker/app`): FrankenPHP serving the API and the built web app on one address, as a non-root user. The process is chosen at run time: web, `queue:work`, `schedule:work`, or migrations as the owner role.
 - **Kubernetes (Kustomize)** with overlays for staging, `production-cell-za-1` and `production-control-plane`:
   - web pods autoscale from 2 to 10;
@@ -85,6 +92,7 @@ The competitor review ([sprint-06-hq](../delivery/competitor-reviews/sprint-06-h
   - recovery time at most 4 hours per cell.
 
 **Load testing**
+
 - `tests/load/workspace.js` (k6) against a synthetic workspace (`php artisan uwh:load-test-workspace`, `.invalid` addresses, refused on production), run by a manual workflow.
 - In CI, a query budget holds the busiest screens flat as data grows.
 

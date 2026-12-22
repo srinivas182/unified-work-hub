@@ -30,11 +30,11 @@ The Worker deletes any `X-UWH-*` headers sent by the client before adding its ow
 
 Both implementations test against this vector.
 
-| Field | Value |
-|---|---|
-| Key | `uwh-test-vector-key-0123456789abcdef` |
-| Group (`g`) | `0190f5a8-0000-7000-8000-000000000001` |
-| Web address (`h`) | `ekasi.uwh.example` |
-| Cell (`c`) | `za-1` |
-| Expires (`exp`) | `1893456000` |
-| Header | `v1.eyJnIjoiMDE5MGY1YTgtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDAxIiwiaCI6ImVrYXNpLnV3aC5leGFtcGxlIiwiYyI6InphLTEiLCJleHAiOjE4OTM0NTYwMDB9.82EbaTJ0OnzNxrbQYEfXJo0lAZTyBWMZlx0UciLuGZw` |
+| Field             | Value                                                                                                                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Key               | `uwh-test-vector-key-0123456789abcdef`                                                                                                                                            |
+| Group (`g`)       | `0190f5a8-0000-7000-8000-000000000001`                                                                                                                                            |
+| Web address (`h`) | `ekasi.uwh.example`                                                                                                                                                               |
+| Cell (`c`)        | `za-1`                                                                                                                                                                            |
+| Expires (`exp`)   | `1893456000`                                                                                                                                                                      |
+| Header            | `v1.eyJnIjoiMDE5MGY1YTgtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMDAxIiwiaCI6ImVrYXNpLnV3aC5leGFtcGxlIiwiYyI6InphLTEiLCJleHAiOjE4OTM0NTYwMDB9.82EbaTJ0OnzNxrbQYEfXJo0lAZTyBWMZlx0UciLuGZw` |

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BadgeCheck as BadgeCheckIcon } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, EmptyState } from '../../components/ui';
@@ -107,6 +108,7 @@ export function ApprovalsPage() {
       </div>
       {list.data?.data.length === 0 ? (
         <EmptyState
+          icon={BadgeCheckIcon}
           title={show === 'waiting' ? 'Nothing waiting for you' : 'No approvals yet'}
           message={
             show === 'waiting'

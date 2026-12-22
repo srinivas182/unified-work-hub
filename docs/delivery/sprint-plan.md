@@ -6,17 +6,17 @@
 >
 > Each sprint is delivered as sub-sprints. For every sub-sprint we review what the market leaders do, the gaps, and how to make it easier to use and to customise per group, company and person.
 
-| Milestone | When | Meaning |
-|---|---|---|
-| M1 | End of sprint 6 · week 12 | First production cell live; HQ console working |
-| M2 | End of sprint 12 · week 24 | The full journey works end to end |
-| M3 | End of sprint 17 · week 34 | Owners set up and change everything themselves |
-| M4 | End of sprint 20 · week 40 | Muzi accepts the full journey on staging (no live use yet) |
-| M5 | End of sprint 31 · week 62 | Commercial features built; mid-way security checkpoint passed (not public) |
-| M6 | End of sprint 39 · week 78 | Accounting and payroll complete |
-| M7 | End of sprint 47 · week 94 | Unified Work Hub v1.0 complete (all modules, all 15 industries) |
-| M8 | End of sprint 50 · week 100 | Pilot live with Gatsheni, Ekasi and Julocode |
-| M9 | End of sprint 52 · week 104 | Public launch in South Africa |
+| Milestone | When                        | Meaning                                                                    |
+| --------- | --------------------------- | -------------------------------------------------------------------------- |
+| M1        | End of sprint 6 · week 12   | First production cell live; HQ console working                             |
+| M2        | End of sprint 12 · week 24  | The full journey works end to end                                          |
+| M3        | End of sprint 17 · week 34  | Owners set up and change everything themselves                             |
+| M4        | End of sprint 20 · week 40  | Muzi accepts the full journey on staging (no live use yet)                 |
+| M5        | End of sprint 31 · week 62  | Commercial features built; mid-way security checkpoint passed (not public) |
+| M6        | End of sprint 39 · week 78  | Accounting and payroll complete                                            |
+| M7        | End of sprint 47 · week 94  | Unified Work Hub v1.0 complete (all modules, all 15 industries)            |
+| M8        | End of sprint 50 · week 100 | Pilot live with Gatsheni, Ekasi and Julocode                               |
+| M9        | End of sprint 52 · week 104 | Public launch in South Africa                                              |
 
 ## Phase 0: Foundations (sprints 1–2)
 
@@ -57,7 +57,6 @@ Agree the blueprint and set up the way we build, so every later sprint moves fas
 - [ ] API conventions and automatic API client generation
 
 **Done when:** A test feature goes from code to a test cell automatically, with tests and scans passing.
-
 
 ## Phase 1: Platform core (sprints 3–6)
 
@@ -132,7 +131,6 @@ Build the structure everything sits on: accounts, groups, companies, branding, r
 - [x] Guest roles don't count towards paid seats in packages (Sprint 5 competitor review)
 
 **Done when:** HQ console working; first production cell live and monitored. Milestone M1.
-
 
 ## Phase 2: Work hub (sprints 7–12)
 
@@ -240,7 +238,6 @@ Make the everyday journey work end to end: inbox, jobs, WhatsApp, calendar, appr
 
 **Done when:** The full journey (enquiry to close, across companies) runs end to end. Milestone M2.
 
-
 ## Phase 3: Self-service (sprints 13–17)
 
 Let owners set up and change everything themselves: workflow builder, chat and voice, routing and the guide.
@@ -330,7 +327,6 @@ Let owners set up and change everything themselves: workflow builder, chat and v
 
 **Done when:** A new company goes from description to working in under a day, without help. Milestone M3.
 
-
 ## Phase 4: Acceptance (sprints 18–20)
 
 Prove the full journey against Muzi's real workflows on staging, without anyone depending on it for real work yet.
@@ -382,6 +378,35 @@ Prove the full journey against Muzi's real workflows on staging, without anyone 
 - [x] Decide changes for the rest of the build
 
 **Done when:** Muzi accepts the full journey on staging. Milestone M4.
+
+## Phase 4b: Ease of use (sprints 20A–20D)
+
+Added after the review of Sprints 1–20 (see the [ease-of-use scorecard](ux-scorecard.md)): the engine was strong but the screens were text and forms first. Four sprints make everything visual and easy before the business modules. The pilot moves from Sprints 48–50 to 52–54 and the launch to 55–56.
+
+### Sprint 20A: Menu and look
+
+- [x] Menu grouped by what people do, with icons, counts, pins and an icons-only mode; a bottom bar on phones
+- [x] Visual language: icons, faces (initials), priority colours, pictures in empty screens and dashboard tiles
+- [x] Quick bar (Ctrl K): go anywhere, create, search or ask the guide
+
+### Sprint 20B: Work you can see
+
+- [ ] Job board with drag-and-drop, faces, priority colours and due chips; list with edit in place and bulk changes; timeline
+- [ ] Checklists inside jobs with owner, due date and progress; My work as a board
+- [ ] Calendar month and day views with drag to reschedule; inbox with faces and quick actions
+- [ ] Dashboard charts and tiles people choose
+
+### Sprint 20C: A builder anyone can use, with AI
+
+- [ ] Build by chat or voice first: describe it, watch the flow appear, change it by asking, confirm to switch on
+- [ ] Simple builder: steps as sentences with blanks, "+" between steps; the detailed builder behind "Advanced"
+- [ ] Visual template gallery; drag-and-drop forms with a live preview
+- [ ] The same sentence style for approval rules, time targets and routing
+
+### Sprint 20D: Close the remaining gaps
+
+- [ ] Everything still under 10 on the scorecard: sign-in, roles, HQ, inbox, chat, guide and the rest
+- [ ] Final rerating of Sprints 1–20
 
 ## Phase 5: Business modules, wave 1 (sprints 21–26)
 
@@ -484,7 +509,6 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 
 **Done when:** Leave approved on a phone and shown in calendars; a new module installs without touching others.
 
-
 ## Phase 6: Industries and commercial build (sprints 27–31)
 
 Five full industry packs, packages and billing, website and feedback portal, built and tested but not opened to the public, then a mid-way security checkpoint.
@@ -566,7 +590,6 @@ Five full industry packs, packages and billing, website and feedback portal, bui
 - [ ] POPIA review
 
 **Done when:** Security test findings fixed; load and recovery tests passed. Milestone M5.
-
 
 ## Phase 7: Finance suite (sprints 32–39)
 
@@ -695,7 +718,6 @@ Build accounting and payroll into the platform, with optional sync to Sage, Xero
 - [ ] Performance testing
 
 **Done when:** Finance suite signed off by specialists and released. Milestone M6.
-
 
 ## Phase 8: Grow (sprints 40–47)
 
