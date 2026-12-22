@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { can } from '../../lib/permissions';
+import { can, companiesWhere } from '../../lib/permissions';
+import { Sparkles, TrendingUp } from 'lucide-react';
+import { toMinor } from '../../lib/approvals';
 import { draftFromInboxAudio, isAudio } from '../../lib/drafts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card } from '../../components/ui';
@@ -158,6 +160,7 @@ export function ConversationView({ id }: { id: string }) {
             </select>
           )
         ) : null}
+        <LeadButton conversation={c} onAdded={refresh} />
       </div>
       <FormMessage message={action.message} />
       {c.mailbox?.problem ? <FormMessage message={c.mailbox.problem} /> : null}
@@ -463,6 +466,172 @@ function TemplateBox({
       <Button type="submit" disabled={!template} loading={form.busy}>
         Send template
       </Button>
+    </form>
+  );
+}
+
+/**
+ * Puts a customer's message on the sales board in one tap (Sprint 21D). The
+ * AI suggests what they need, who they are and a value; the person checks
+ * and confirms before anything is saved (ADR-0011).
+ */
+function LeadButton({
+  conversation: c,
+  onAdded,
+}: {
+  conversation: ConversationDetail;
+  onAdded: () => Promise<unknown>;
+}) {
+  const me = useMe();
+  const companies = me.data?.workspace?.companies ?? [];
+  const allowed = companiesWhere(me.data, 'sales.deal.manage');
+  const [draft, setDraft] = useState<{
+    title: string;
+    client_name: string;
+    value: string;
+    from_ai: boolean;
+    company_id: string;
+  }>();
+  const form = useSubmit();
+  if (c.deal_id) {
+    return (
+      <Link
+        to="/sales"
+        className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-2 text-sm"
+      >
+        <TrendingUp aria-hidden className="h-4 w-4 text-brand" /> On the sales board
+      </Link>
+    );
+  }
+  if (allowed.length === 0 || (c.company_id && !allowed.includes(c.company_id))) return null;
+
+  async function open() {
+    const result = await form.run(
+      async () =>
+        unwrap(
+          await api.GET('/inbox/conversations/{conversation}/lead-draft', {
+            params: { path: { conversation: c.id } },
+          }),
+        ) as unknown as {
+          data: {
+            title: string;
+            client_name: string;
+            value_minor: number | null;
+            from_ai: boolean;
+            company_id: string | null;
+          };
+        },
+    );
+    if (result) {
+      const d = result.data;
+      setDraft({
+        title: d.title,
+        client_name: d.client_name,
+        value: d.value_minor === null ? '' : String(d.value_minor / 100),
+        from_ai: d.from_ai,
+        company_id: d.company_id ?? allowed[0] ?? '',
+      });
+    }
+  }
+
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    if (!draft) return;
+    const ok = await form.run(async () =>
+      unwrap(
+        await api.POST('/inbox/conversations/{conversation}/lead', {
+          params: { path: { conversation: c.id } },
+          body: {
+            company_id: c.company_id ? null : draft.company_id,
+            title: draft.title,
+            client_name: draft.client_name,
+            value_minor: toMinor(draft.value) ?? 0,
+          } as never,
+        }),
+      ),
+    );
+    if (ok) {
+      setDraft(undefined);
+      await onAdded();
+    }
+  }
+
+  if (!draft) {
+    return (
+      <Button variant="secondary" onClick={() => void open()} loading={form.busy}>
+        <TrendingUp aria-hidden className="h-4 w-4" /> Make a lead
+      </Button>
+    );
+  }
+  return (
+    <form
+      onSubmit={(e) => void add(e)}
+      aria-label="New lead"
+      className="flex w-full flex-col gap-2 rounded-lg border border-brand bg-surface p-3 text-sm"
+    >
+      <p className="flex items-center gap-1 font-semibold">
+        <TrendingUp aria-hidden className="h-4 w-4 text-brand" /> Add to the sales board
+      </p>
+      {draft.from_ai ? (
+        <p className="flex items-center gap-1 text-xs text-text-muted">
+          <Sparkles aria-hidden className="h-3.5 w-3.5 text-brand" /> Suggested by AI from the
+          message. Check it before adding.
+        </p>
+      ) : null}
+      <label className="flex flex-col gap-1">
+        <span className="font-semibold">What they need</span>
+        <input
+          value={draft.title}
+          onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+          className="min-h-10 rounded-md border border-border px-2"
+        />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="font-semibold">Client</span>
+        <input
+          value={draft.client_name}
+          onChange={(e) => setDraft({ ...draft, client_name: e.target.value })}
+          className="min-h-10 rounded-md border border-border px-2"
+        />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="font-semibold">Value (rand, if you know it)</span>
+        <input
+          value={draft.value}
+          inputMode="decimal"
+          onChange={(e) => setDraft({ ...draft, value: e.target.value })}
+          className="min-h-10 rounded-md border border-border px-2"
+        />
+      </label>
+      {!c.company_id ? (
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">For</span>
+          <select
+            value={draft.company_id}
+            onChange={(e) => setDraft({ ...draft, company_id: e.target.value })}
+            className="min-h-10 rounded-md border border-border px-2"
+          >
+            {companies
+              .filter((co) => allowed.includes(co.id))
+              .map((co) => (
+                <option key={co.id} value={co.id}>
+                  {co.name}
+                </option>
+              ))}
+          </select>
+        </label>
+      ) : null}
+      <FormMessage
+        message={form.message ?? form.fieldErrors.title ?? form.fieldErrors.client_name}
+      />
+      <div className="flex gap-2">
+        <Button type="submit" loading={form.busy}>
+          Add lead
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => setDraft(undefined)}>
+          Cancel
+        </Button>
+      </div>
     </form>
   );
 }

@@ -31,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $job_id
  * @property string|null $job_company_id
  * @property int $message_count
+ * @property string|null $deal_id
  * @property Carbon|null $last_message_at
  * @property Carbon|null $created_at
  * @property-read Mailbox|null $mailbox
@@ -48,7 +49,7 @@ final class Conversation extends Model
 
     protected $table = 'inbox_conversations';
 
-    protected $fillable = ['company_id', 'mailbox_id', 'subject', 'status', 'assignee_id', 'thread_key', 'contact_email', 'contact_name', 'channel', 'contact_phone', 'window_closes_at', 'job_id', 'job_company_id', 'message_count', 'last_message_at'];
+    protected $fillable = ['company_id', 'mailbox_id', 'subject', 'status', 'assignee_id', 'thread_key', 'contact_email', 'contact_name', 'channel', 'contact_phone', 'window_closes_at', 'job_id', 'job_company_id', 'message_count', 'last_message_at', 'deal_id'];
 
     protected function casts(): array
     {

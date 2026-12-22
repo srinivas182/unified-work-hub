@@ -308,6 +308,8 @@ return [
             // (e.g. approvals). Each group creates it in WhatsApp Manager with two quick-reply buttons.
             'action_template' => env('UWH_WHATSAPP_ACTION_TEMPLATE', 'uwh_approval_request'),
             'action_template_language' => env('UWH_WHATSAPP_ACTION_TEMPLATE_LANGUAGE', 'en'),
+            // Sprint 21D: deal follow-ups ({{1}} = deal, {{2}} = stage), with "Done" and "Tomorrow" quick replies.
+            'follow_up_template' => env('UWH_WHATSAPP_FOLLOW_UP_TEMPLATE', 'uwh_sales_follow_up'),
         ],
     ],
 

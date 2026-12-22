@@ -102,6 +102,7 @@ final readonly class InboxPresenter
             ...$this->summary($c, $names),
             'mailbox' => $mailbox !== null ? $this->mailbox($mailbox) : null,
             'job' => $job?->toArray(),
+            'deal_id' => $c->deal_id,
             // WhatsApp: free-form replies until then; after that, only templates.
             'reply_window_closes_at' => $c->window_closes_at?->toIso8601String(),
             'can' => [

@@ -19,7 +19,7 @@ final readonly class WhatsAppActionSender implements WhatsAppActions
         return $this->whatsapp->configured() && $this->mailbox($companyId) !== null;
     }
 
-    public function send(?string $companyId, string $toPhone, string $body, array $buttons, array $templateParameters): bool
+    public function send(?string $companyId, string $toPhone, string $body, array $buttons, array $templateParameters, ?string $template = null): bool
     {
         $mailbox = $this->mailbox($companyId);
         if ($mailbox === null) {
@@ -35,7 +35,7 @@ final readonly class WhatsAppActionSender implements WhatsAppActions
             if ($this->windowOpen($mailbox, $to)) {
                 $this->whatsapp->sendButtons($mailbox, $to, $body, $buttons);
             } else {
-                $this->whatsapp->sendTemplate($mailbox, $to, (string) config('uwh.inbox.whatsapp.action_template'),
+                $this->whatsapp->sendTemplate($mailbox, $to, $template ?? (string) config('uwh.inbox.whatsapp.action_template'),
                     (string) config('uwh.inbox.whatsapp.action_template_language'), $templateParameters, array_map(strval(...), array_keys($buttons)));
             }
 

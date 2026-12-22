@@ -14,6 +14,7 @@ use App\Modules\Inbox\Models\Message;
 use App\Modules\Inbox\Notifications\ConversationAssignedToYou;
 use App\Modules\Inbox\Permissions;
 use App\Modules\Organisation\Contracts\Organisations;
+use App\Modules\Sales\Contracts\Leads;
 use App\Modules\Work\Contracts\JobRef;
 use App\Modules\Work\Contracts\Jobs;
 use App\Support\Http\ProblemException;
@@ -43,7 +44,50 @@ final readonly class Conversations
         private TenantContextManager $tenancy,
         private Organisations $organisations,
         private ClientDirectory $clients,
+        private Leads $leads,
     ) {}
+
+    /**
+     * A suggested lead from this conversation (Sprint 21D). Nothing is saved.
+     *
+     * @return array{title: string, client_name: string, value_minor: int|null, from_ai: bool, company_id: string|null}
+     */
+    public function leadDraft(Conversation $conversation): array
+    {
+        $text = (string) ($conversation->messages()->where('direction', 'in')->latest('sent_at')->value('text_body') ?? '');
+
+        return $this->leads->draft($conversation->subject, $text, $conversation->contact_name, $conversation->contact_email)
+            + ['company_id' => $conversation->company_id];
+    }
+
+    /**
+     * Adds the confirmed lead to the sales board and links it to the conversation.
+     *
+     * @param  array{title: string, client_name: string, value_minor: int}  $lead
+     * @return array{id: string, title: string, client_id: string|null}
+     */
+    public function createLead(Conversation $conversation, ?string $companyId, array $lead): array
+    {
+        if ($conversation->deal_id !== null) {
+            throw new ProblemException(409, 'already-a-lead', 'Already a lead', 'This conversation is already on the sales board.');
+        }
+        $target = $conversation->company_id ?? $companyId
+            ?? throw new ProblemException(422, 'company-required', 'Choose a company', 'Choose which company the lead belongs to.');
+        if ($conversation->company_id !== null && $companyId !== null && $companyId !== $conversation->company_id) {
+            throw new ProblemException(422, 'wrong-company', 'Wrong company', 'Leads from this inbox belong to its own company.');
+        }
+
+        return DB::transaction(function () use ($conversation, $target, $lead): array {
+            $deal = $this->leads->create($target, $lead + [
+                'contact_email' => $conversation->contact_email, 'contact_phone' => $conversation->contact_phone,
+                'owner_id' => $conversation->assignee_id,
+            ], 'inbox', $conversation->id);
+            $conversation->forceFill(['deal_id' => $deal['id']])->save();
+            $this->audit->record('inbox.conversation.lead_created', 'conversation', $conversation->id, $conversation->company_id, ['after' => ['deal' => $deal['title']]]);
+
+            return $deal;
+        });
+    }
 
     /**
      * @param  array{view?: string|null, status?: string|null, mailbox_id?: string|null, company_id?: string|null, q?: string|null}  $filters

@@ -345,4 +345,56 @@ describe('InboxSettingsPage', () => {
     await user.keyboard('?');
     expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
   });
+
+  it('puts a message on the sales board after the person checks the AI suggestion', async () => {
+    const seller = {
+      ...me,
+      permissions: {
+        ...me.permissions,
+        companies: { c1: [...me.permissions.companies.c1, 'sales.deal.manage'] },
+      },
+    };
+    const seen = mockApi({
+      'GET /me': () => json({ data: seller }),
+      'GET /realtime': () =>
+        json({ enabled: false, key: null, host: 'g', port: 443, scheme: 'https' }),
+      'GET /inbox/mailboxes': () =>
+        json({ data: [mailbox], providers: { microsoft: false, google: false } }),
+      'GET /inbox/conversations': () => json({ data: [summary], next_cursor: null }),
+      'GET /inbox/conversations/cv1': () => json({ data: { ...detail, deal_id: null } }),
+      'GET /inbox/conversations/cv1/lead-draft': () =>
+        json({
+          data: {
+            title: 'CCTV for the warehouse',
+            client_name: 'Bara Logistics',
+            value_minor: 3800000,
+            from_ai: true,
+            company_id: 'c1',
+          },
+        }),
+      'POST /inbox/conversations/cv1/lead': () =>
+        json({ data: { id: 'd1', title: 'CCTV for the warehouse', client_id: 'cl1' } }, 201),
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/inbox/:conversationId', <InboxPage />)], '/inbox/cv1');
+    await user.click(await screen.findByRole('button', { name: /Make a lead/ }));
+    expect(await screen.findByText(/Suggested by AI from the message/)).toBeInTheDocument();
+    const value = screen.getByLabelText(/Value/);
+    expect((value as HTMLInputElement).value).toBe('38000');
+    await user.clear(value);
+    await user.type(value, '42000');
+    await user.click(screen.getByRole('button', { name: 'Add lead' }));
+    await waitFor(() => expect(seen.some((r) => r.method === 'POST')).toBe(true));
+    expect(
+      await seen
+        .find((r) => r.method === 'POST')!
+        .clone()
+        .json(),
+    ).toEqual({
+      company_id: null,
+      title: 'CCTV for the warehouse',
+      client_name: 'Bara Logistics',
+      value_minor: 4200000,
+    });
+  });
 });
