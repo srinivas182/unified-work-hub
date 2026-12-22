@@ -197,7 +197,11 @@ const codeNames: Record<string, string> = {
 function VatView({ companyId }: { companyId: string }) {
   const [period, setPeriod] = useState(lastTwoMonths);
   const vat = useVatSummary(companyId, period.from, period.to);
-  const csv = `${apiOrigin}/api/v1/billing/vat-summary?company_id=${companyId}&from=${period.from}&to=${period.to}&format=csv`;
+  const isDate = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
+  const csv =
+    isDate(period.from) && isDate(period.to)
+      ? `${apiOrigin}/api/v1/billing/vat-summary?${new URLSearchParams({ company_id: companyId, from: period.from, to: period.to, format: 'csv' }).toString()}`
+      : undefined;
 
   return (
     <div className="flex flex-col gap-4">
