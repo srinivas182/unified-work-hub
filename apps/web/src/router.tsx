@@ -4,7 +4,7 @@ import { RequireAuth } from './app/RequireAuth';
 import { isSharedHost } from './lib/api';
 import { isHqHost } from './hq/client';
 import { hqRoutes } from './hq/routes';
-import { DesignSystemPage, MyWorkPage, PlaceholderPage } from './pages';
+import { DesignSystemPage, MyWorkPage } from './pages';
 import {
   AcceptInvitationPage,
   FindWorkspacePage,
@@ -24,7 +24,11 @@ import { PeoplePage } from './pages/settings/PeoplePage';
 import { RolesPage } from './pages/settings/RolesPage';
 import { SecurityPage } from './pages/settings/SecurityPage';
 import { TwoFactorSetupPage } from './pages/settings/TwoFactorSetupPage';
+import { ApprovalDetailPage, ApprovalsPage } from './pages/approvals/ApprovalsPage';
+import { ApprovalRulesPage } from './pages/approvals/ApprovalRulesPage';
+import { QuickApprovePage } from './pages/approvals/QuickApprovePage';
 import { CalendarPage } from './pages/calendar/CalendarPage';
+import { TimeTargetsPage } from './pages/targets/TimeTargetsPage';
 import { CalendarSettingsPage } from './pages/calendar/CalendarSettingsPage';
 import { ChatPage } from './pages/chat/ChatPage';
 import { SignPage } from './pages/documents/SignPage';
@@ -50,6 +54,7 @@ export const workspaceRoutes: RouteObject[] = [
   { path: '/invitations/accept', element: <AcceptInvitationPage /> },
   { path: '/join', element: <JoinWithLinkPage /> },
   { path: '/sign/:token', element: <SignPage /> },
+  { path: '/approve/:token', element: <QuickApprovePage /> },
   {
     element: <RequireAuth />,
     children: [
@@ -69,7 +74,10 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'inbox', element: <InboxPage /> },
           { path: 'inbox/:conversationId', element: <InboxPage /> },
           { path: 'settings/inbox', element: <InboxSettingsPage /> },
-          { path: 'approvals', element: <PlaceholderPage title="Approvals" /> },
+          { path: 'approvals', element: <ApprovalsPage /> },
+          { path: 'approvals/:id', element: <ApprovalDetailPage /> },
+          { path: 'settings/approvals', element: <ApprovalRulesPage /> },
+          { path: 'settings/time-targets', element: <TimeTargetsPage /> },
           { path: 'settings/companies', element: <CompaniesPage /> },
           { path: 'settings/companies/:companyId', element: <CompanyPage /> },
           { path: 'settings/people', element: <PeoplePage /> },

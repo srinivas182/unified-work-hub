@@ -7,6 +7,7 @@ namespace App\Modules\Inbox\Services;
 use App\Modules\Identity\Contracts\People;
 use App\Modules\Inbox\Broadcasts\InboxChanged;
 use App\Modules\Inbox\Events\MessageReceived;
+use App\Modules\Inbox\Events\WhatsAppActionPressed;
 use App\Modules\Inbox\Jobs\FetchWhatsAppMedia;
 use App\Modules\Inbox\Models\Conversation;
 use App\Modules\Inbox\Models\Mailbox;
@@ -70,6 +71,14 @@ final readonly class WhatsAppInbound
         $wamid = (string) ($m['id'] ?? '');
         $from = preg_replace('/\D/', '', (string) ($m['from'] ?? '')) ?? '';
         if ($wamid === '' || $from === '' || Message::query()->where('mailbox_id', $mailbox->id)->where('external_id', $wamid)->exists()) {
+            return;
+        }
+        // A button on one of our own action messages (an approval, say): handled by
+        // the module that sent it, never shown in the inbox as a customer message.
+        $action = (string) ($m['button']['payload'] ?? $m['interactive']['button_reply']['id'] ?? '');
+        if (str_starts_with($action, WhatsAppActionPressed::PREFIX)) {
+            WhatsAppActionPressed::dispatch($mailbox->group_id, $mailbox->company_id, '+'.$from, $action);
+
             return;
         }
         [$kind, $text, $media] = $this->content($m);

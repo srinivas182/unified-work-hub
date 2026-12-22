@@ -40,6 +40,22 @@ interface People
 
     public function isColleague(string $userId): bool;
 
+    /**
+     * Active members holding a system role: in one company, or group-wide
+     * (company null) for group roles such as group_owner.
+     *
+     * @return list<string> user ids
+     */
+    public function withRole(string $role, ?string $companyId): array;
+
+    /**
+     * Verified cell numbers (E.164) of these members, for WhatsApp messages.
+     *
+     * @param  list<string>  $userIds
+     * @return array<string, string> user id => number
+     */
+    public function verifiedPhones(array $userIds): array;
+
     /** Is this person an active guest in this company? */
     public function isGuest(string $userId, string $companyId): bool;
 

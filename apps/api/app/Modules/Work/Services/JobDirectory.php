@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Work\Services;
 
+use App\Modules\Work\Contracts\JobBrief;
 use App\Modules\Work\Contracts\JobRef;
 use App\Modules\Work\Contracts\Jobs;
 use App\Modules\Work\Data\JobInput;
 use App\Modules\Work\Models\Job;
+use App\Modules\Work\Models\JobComment;
 
 /** Work's published Jobs interface (see Contracts\Jobs). */
 final readonly class JobDirectory implements Jobs
@@ -62,6 +64,25 @@ final readonly class JobDirectory implements Jobs
         if ($job !== null) {
             $this->history->add($job, $type, $data, $internal ? 'internal' : 'everyone');
         }
+    }
+
+    public function brief(string $jobId): ?JobBrief
+    {
+        $job = Job::query()->with('type')->find($jobId);
+        if ($job === null) {
+            return null;
+        }
+        $comment = JobComment::query()->where('job_id', $job->id)->whereNull('deleted_at')->latest()->value('body');
+        $status = $job->type?->status($job->status);
+        $source = $job->getAttribute('source_label');
+
+        return new JobBrief(
+            $job->id, $job->company_id, $job->reference, $job->title, (string) ($job->type->key ?? 'job'), $job->status,
+            (string) ($status['name'] ?? $job->status), $job->status_category, $job->priority, $job->owner_id,
+            $job->created_at?->toIso8601String() ?? now()->toIso8601String(), $job->last_activity_at?->toIso8601String(),
+            is_string($comment) ? mb_strimwidth(trim($comment), 0, 160, '…') : null,
+            is_string($source) && $source !== '' ? $source : null,
+        );
     }
 
     private function ref(Job $job): JobRef

@@ -79,7 +79,8 @@
     "inbox.conversation.job_created": "Turned an email into a job"
   },
   "publishes": [
-    "App\\Modules\\Inbox\\Events\\MessageReceived"
+    "App\\Modules\\Inbox\\Events\\MessageReceived",
+    "App\\Modules\\Inbox\\Events\\WhatsAppActionPressed"
   ],
   "consumes": [
     "App\\Modules\\Work\\Events\\JobStatusChanged"

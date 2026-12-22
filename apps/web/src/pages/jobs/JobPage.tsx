@@ -17,7 +17,9 @@ import {
 import { FormMessage } from '../auth/AuthLayout';
 import { useLiveChannel } from '../../lib/realtime';
 import { useCan } from '../../lib/permissions';
+import { JobApprovals } from '../approvals/JobApprovals';
 import { JobVisits } from '../calendar/JobVisits';
+import { JobTimeTarget } from '../targets/JobTimeTarget';
 import { JobDocuments } from '../documents/JobDocuments';
 
 const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
@@ -47,6 +49,16 @@ const activityText: Record<string, (d: Record<string, unknown>) => string> = {
   meeting_cancelled: () => 'cancelled the meeting',
   document_sent: (d) => `sent “${String(d.title ?? '')}” for signing`,
   document_signed: (d) => `got “${String(d.title ?? '')}” signed by everyone`,
+  approval_requested: (d) =>
+    `asked for approval: ${String(d.title ?? '')}${d.amount ? ` (${String(d.amount)})` : ''}`,
+  approval_approved: (d) =>
+    `${String(d.title ?? '')} was approved by ${String(d.by ?? 'someone')}${d.channel === 'whatsapp' ? ' on WhatsApp' : d.channel === 'email' ? ' from email' : ''}`,
+  approval_rejected: (d) =>
+    `${String(d.title ?? '')} was not approved by ${String(d.by ?? 'someone')}`,
+  approval_escalated: (d) =>
+    `${String(d.title ?? '')} waited too long for approval, so more people were asked`,
+  time_target_escalated: (d) =>
+    `escalated it (over its time target): told ${Array.isArray(d.to) ? (d.to as string[]).join(', ') : 'the next people'}`,
   restored: () => 'restored it',
 };
 
@@ -73,6 +85,8 @@ export function JobPage() {
   );
   const types = useJobTypes(j?.company_id);
   const canSchedule = useCan('calendar.event.view', j?.company_id);
+  const canAsk = useCan('approvals.request.create', j?.company_id);
+  const canSeeApprovals = useCan('approvals.request.view', j?.company_id) || canAsk;
   const canSeeDocs = useCan('documents.document.view', j?.company_id);
   const canMakeDocs = useCan('documents.document.manage', j?.company_id);
   const people = useAssignable(j?.can.assign ? j.company_id : undefined);
@@ -121,6 +135,7 @@ export function JobPage() {
             <h1 className="text-2xl font-bold">{j.title}</h1>
           )}
         </div>
+        <JobTimeTarget jobId={j.id} />
         <FormMessage message={action.message} />
         {j.source?.module === 'inbox' ? (
           <Link to={`/inbox/${j.source.id}`} className="text-sm underline">
@@ -136,6 +151,9 @@ export function JobPage() {
           job={j}
           onChanged={() => void queryClient.invalidateQueries({ queryKey: key })}
         />
+        {canSeeApprovals ? (
+          <JobApprovals jobId={j.id} companyId={j.company_id} jobTitle={j.title} canAsk={canAsk} />
+        ) : null}
         {canSchedule ? <JobVisits jobId={j.id} companyId={j.company_id} /> : null}
         {canSeeDocs ? (
           <JobDocuments jobId={j.id} companyId={j.company_id} canManage={canMakeDocs} />

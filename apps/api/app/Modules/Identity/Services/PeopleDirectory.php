@@ -81,6 +81,24 @@ final readonly class PeopleDirectory implements People
         return false;
     }
 
+    public function withRole(string $role, ?string $companyId): array
+    {
+        return array_values(Membership::query()->active()->where('role', $role)
+            ->when($companyId === null, fn (Builder $q) => $q->whereNull('company_id'), fn (Builder $q) => $q->where('company_id', $companyId))
+            ->distinct()->pluck('user_id')->map(strval(...))->all());
+    }
+
+    public function verifiedPhones(array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+        $members = Membership::query()->active()->whereIn('user_id', $userIds)->distinct()->pluck('user_id')->all();
+
+        return User::query()->whereIn('id', $members)->whereNotNull('phone')->whereNotNull('phone_verified_at')
+            ->pluck('phone', 'id')->map(strval(...))->all();
+    }
+
     public function isGuest(string $userId, string $companyId): bool
     {
         $m = Membership::query()->active()->with('customRole')->where('user_id', $userId)->where('company_id', $companyId)->first();
