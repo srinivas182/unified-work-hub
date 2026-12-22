@@ -42,7 +42,7 @@ final readonly class QuoteSending
         private WhatsAppActions $whatsapp,
         private Organisations $organisations,
         private People $people,
-        private QuotePdf $pdf,
+        private DocumentPdf $pdf,
         private AuditTrail $audit,
         private TenantContextManager $tenancy,
     ) {}
@@ -112,7 +112,7 @@ final readonly class QuoteSending
         if ($channel === 'email') {
             $this->mail->mailer($quote->company_id)->to((string) $to)->send(new QuoteEmail(
                 $settings->legal_name ?? $brand->name, $quote->number, $client, $total, $message, $url, $brand->toView()['color'],
-                $this->pdf->render($quote, $settings, ['name' => $brand->name, 'color' => $brand->toView()['color']]), $this->mail->from($quote->company_id),
+                $this->pdf->quote($quote, $settings, ['name' => $brand->name, 'color' => $brand->toView()['color']]), $this->mail->from($quote->company_id),
             ));
         }
         if ($channel === 'whatsapp') {
@@ -144,7 +144,7 @@ final readonly class QuoteSending
         $quote = $this->quotes->find($id);
         $brand = $this->organisations->mailBrand($quote->company_id);
 
-        return ["Quote {$quote->number}.pdf", $this->pdf->render($quote, $this->settings->for($quote->company_id), ['name' => $brand->name, 'color' => $brand->toView()['color']])];
+        return ["Quote {$quote->number}.pdf", $this->pdf->quote($quote, $this->settings->for($quote->company_id), ['name' => $brand->name, 'color' => $brand->toView()['color']])];
     }
 
     /** The approver's answer: approved quotes are ready to send; a "no" puts it back to draft. */

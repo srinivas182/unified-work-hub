@@ -138,3 +138,9 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A quote link opens that one quote and nothing else; only a hash of the link is stored, and the page is rate-limited.
 - When a client accepts online we keep their typed name, the time, their IP address and, if they drew one, their signature: the minimum needed to show they agreed. On WhatsApp we keep the number the quote was sent to.
 - Notices to staff on the phone never name the client.
+
+## Sprint 22C: Invoices and credit notes
+
+- An invoice keeps the client's name, address, email and VAT number as they were when it was issued, because SARS requires them on a tax invoice over R5 000 and tax records must be kept for five years.
+- The company's bank details are its own business information, shown only on its invoices; changes are in the audit log.
+- The VAT summary CSV holds only what the tax invoices already show.

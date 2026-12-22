@@ -25,6 +25,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $quote_valid_days
  * @property string|null $quote_terms
  * @property bool $prices_include_vat
+ * @property string $invoice_prefix
+ * @property string $credit_prefix
+ * @property int $invoice_due_days
+ * @property string|null $invoice_terms
+ * @property string|null $bank_details
  * @property int|null $quote_approval_from_minor quotes from this total need approval; null: none do
  * @property string|null $updated_by
  */
@@ -38,10 +43,10 @@ final class Settings extends Model
     protected $table = 'billing_settings';
 
     protected $fillable = ['company_id', 'legal_name', 'registration_number', 'vat_registered', 'vat_number', 'address', 'email', 'phone',
-        'quote_prefix', 'quote_valid_days', 'quote_terms', 'prices_include_vat', 'quote_approval_from_minor', 'updated_by'];
+        'quote_prefix', 'quote_valid_days', 'quote_terms', 'prices_include_vat', 'quote_approval_from_minor', 'invoice_prefix', 'credit_prefix', 'invoice_due_days', 'invoice_terms', 'bank_details', 'updated_by'];
 
     protected function casts(): array
     {
-        return ['vat_registered' => 'boolean', 'prices_include_vat' => 'boolean', 'quote_valid_days' => 'integer', 'quote_approval_from_minor' => 'integer'];
+        return ['vat_registered' => 'boolean', 'prices_include_vat' => 'boolean', 'quote_valid_days' => 'integer', 'quote_approval_from_minor' => 'integer', 'invoice_due_days' => 'integer'];
     }
 }

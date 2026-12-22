@@ -1,0 +1,431 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Billing\Services;
+
+use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Billing\Events\InvoiceIssued;
+use App\Modules\Billing\Models\Invoice;
+use App\Modules\Billing\Models\InvoiceLine;
+use App\Modules\Billing\Models\Item;
+use App\Modules\Billing\Models\Quote;
+use App\Modules\Billing\Models\QuoteLine;
+use App\Modules\Billing\Permissions;
+use App\Modules\Clients\Contracts\ClientDirectory;
+use App\Modules\Organisation\Contracts\Organisations;
+use App\Support\Http\ProblemException;
+use App\Support\Tenancy\TenantContextManager;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Invoices and credit notes (Sprint 22C, ADR-0048). Drafts change freely and
+ * have no number; issuing gives the next number for the company and locks
+ * the document. Mistakes are fixed with a credit note, never by editing.
+ */
+final readonly class Invoices
+{
+    /** SARS: above this (VAT included) a full tax invoice, with the buyer's details, is needed. */
+    public const FULL_TAX_INVOICE_FROM_MINOR = 500000;
+
+    public function __construct(
+        private BillingAccess $access,
+        private BillingSettings $settings,
+        private Numbering $numbering,
+        private Quotes $quotes,
+        private ClientDirectory $clients,
+        private AuditTrail $audit,
+        private TenantContextManager $tenancy,
+        private Organisations $organisations,
+        private DocumentPdf $pdf,
+    ) {}
+
+    /**
+     * @param  array{kind?: string|null, status?: string|null, client_id?: string|null, q?: string|null}  $filter
+     * @return array{invoices: list<array<string, mixed>>, can_manage: bool}
+     */
+    public function list(string $companyId, array $filter): array
+    {
+        $this->access->assert(Permissions::VIEW, $companyId, 'You can’t see this company’s invoices.');
+        $kind = $filter['kind'] ?? null;
+        $status = $filter['status'] ?? null;
+        $client = $filter['client_id'] ?? null;
+        $q = trim((string) ($filter['q'] ?? ''));
+        $rows = Invoice::query()->where('company_id', $companyId)
+            ->when($kind !== null, fn ($query) => $query->where('kind', $kind))
+            ->when($status !== null, fn ($query) => $query->where('status', $status))
+            ->when($client !== null, fn ($query) => $query->where('client_id', $client))
+            ->when($q !== '', function ($query) use ($q): void {
+                $like = '%'.addcslashes($q, '%_\\').'%';
+                $query->where(fn ($w) => $w->where('number', 'ilike', $like)->orWhere('title', 'ilike', $like)->orWhereRaw("bill_to->>'name' ilike ?", [$like]));
+            })
+            ->orderByRaw("status = 'draft' desc")->orderByDesc('issued_on')->orderByDesc('created_at')->limit(300)->get();
+        $credited = $this->creditedTotals(array_values($rows->where('kind', Invoice::INVOICE)->pluck('id')->all()));
+        $today = Quotes::today();
+
+        return [
+            'invoices' => array_values($rows->map(fn (Invoice $i): array => [
+                'id' => $i->id, 'kind' => $i->kind, 'number' => $i->number, 'status' => $i->status, 'title' => $i->title,
+                'bill_to_name' => $i->bill_to['name'] ?? null, 'client_id' => $i->client_id,
+                'issued_on' => $i->issued_on->toDateString(), 'due_on' => $i->due_on?->toDateString(),
+                'total_minor' => $i->total_minor, 'credited_minor' => $credited[$i->id] ?? 0,
+                'overdue' => $i->kind === Invoice::INVOICE && $i->status === Invoice::ISSUED && $i->due_on !== null && $i->due_on->lt($today) && ($credited[$i->id] ?? 0) < $i->total_minor,
+            ])->all()),
+            'can_manage' => $this->access->can(Permissions::MANAGE, $companyId),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function show(string $id): array
+    {
+        return $this->present($this->find($id));
+    }
+
+    /** @return array<string, mixed> a blank draft invoice */
+    public function create(string $companyId, ?string $clientId): array
+    {
+        $this->access->assert(Permissions::MANAGE, $companyId, 'You can’t write invoices for this company.');
+        if ($clientId !== null && ! $this->clients->exists($clientId)) {
+            throw new ProblemException(422, 'validation', 'Some details need fixing', 'Choose a client from your list.');
+        }
+        $invoice = $this->newDraft($companyId, Invoice::INVOICE, ['client_id' => $clientId,
+            'bill_to' => $clientId !== null ? $this->quotes->rememberedBillTo($companyId, $clientId) : []]);
+        $this->audit->record('billing.invoice.created', 'invoice', $invoice->id, $companyId, ['after' => ['kind' => 'invoice']]);
+
+        return $this->present($invoice);
+    }
+
+    /**
+     * The invoice for an accepted quote: the lines the client chose, the
+     * client and the deal; today's date and the company's due days.
+     *
+     * @return array<string, mixed>
+     */
+    public function fromQuote(string $quoteId): array
+    {
+        $quote = $this->quotes->find($quoteId);
+        $this->access->assert(Permissions::MANAGE, $quote->company_id, 'You can’t write invoices for this company.');
+        if ($quote->status !== Quote::ACCEPTED) {
+            throw new ProblemException(409, 'not-accepted', 'Not accepted yet', 'Only an accepted quote can be turned into an invoice.');
+        }
+        if ($quote->invoice_id !== null) {
+            throw new ProblemException(409, 'already-invoiced', 'Already invoiced', 'This quote already has an invoice.');
+        }
+        $invoice = DB::transaction(function () use ($quote): Invoice {
+            $invoice = $this->newDraft($quote->company_id, Invoice::INVOICE, [
+                'client_id' => $quote->client_id, 'deal_id' => $quote->deal_id, 'quote_id' => $quote->id, 'bill_to' => $quote->bill_to,
+                'title' => $quote->title, 'prices_include_vat' => $quote->prices_include_vat, 'notes' => $quote->notes,
+            ]);
+            $lines = QuoteLine::query()->where('quote_id', $quote->id)->orderBy('position')->get()
+                ->filter(fn (QuoteLine $l): bool => ! $l->optional || $l->selected)
+                ->map(fn (QuoteLine $l): array => self::lineOf($l))->values()->all();
+            $this->writeLines($invoice, array_values($lines));
+            $quote->forceFill(['invoice_id' => $invoice->id])->save();
+            $this->audit->record('billing.invoice.created', 'invoice', $invoice->id, $quote->company_id, ['after' => ['from_quote' => $quote->number]]);
+
+            return $invoice;
+        });
+
+        return $this->present($invoice->refresh());
+    }
+
+    /**
+     * Saves a draft's details and lines (same shape as a quote, with due_on).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function save(string $id, array $data): array
+    {
+        $invoice = $this->find($id);
+        $this->access->assert(Permissions::MANAGE, $invoice->company_id, 'You can’t change this company’s invoices.');
+        $this->assertDraft($invoice);
+        if (isset($data['lock_version']) && (int) $data['lock_version'] !== $invoice->lock_version) {
+            throw new ProblemException(409, 'conflict', 'Changed by someone else', 'Someone else changed this invoice while you were working. Reload to see their changes.');
+        }
+        $clientId = array_key_exists('client_id', $data) ? ($data['client_id'] !== null ? (string) $data['client_id'] : null) : $invoice->client_id;
+        if ($clientId !== null && ! $this->clients->exists($clientId)) {
+            throw new ProblemException(422, 'validation', 'Some details need fixing', 'Choose a client from your list.');
+        }
+        $settings = $this->settings->for($invoice->company_id);
+        DB::transaction(function () use ($invoice, $data, $clientId, $settings): void {
+            $billTo = array_key_exists('bill_to', $data) ? Quotes::cleanBillTo((array) $data['bill_to']) : $invoice->bill_to;
+            $invoice->fill([
+                'client_id' => $clientId, 'bill_to' => $billTo,
+                'title' => array_key_exists('title', $data) ? $data['title'] : $invoice->title,
+                'issued_on' => $data['issued_on'] ?? $invoice->issued_on,
+                'due_on' => array_key_exists('due_on', $data) ? $data['due_on'] : $invoice->due_on,
+                'prices_include_vat' => (bool) ($data['prices_include_vat'] ?? $invoice->prices_include_vat),
+                'vat_registered' => $settings->vat_registered === true,
+                'notes' => array_key_exists('notes', $data) ? $data['notes'] : $invoice->notes,
+                'terms' => array_key_exists('terms', $data) ? $data['terms'] : $invoice->terms,
+                'credit_reason' => $invoice->kind === Invoice::CREDIT_NOTE && array_key_exists('credit_reason', $data) ? $data['credit_reason'] : $invoice->credit_reason,
+                'updated_by' => $this->access->userId(), 'lock_version' => $invoice->lock_version + 1,
+            ])->save();
+            if (array_key_exists('lines', $data)) {
+                $lines = array_map(function (array $l): array {
+                    $clean = Quotes::cleanLine($l);
+                    unset($clean['optional'], $clean['selected']);
+
+                    return $clean;
+                }, array_values((array) $data['lines']));
+                $known = Item::query()->where('company_id', $invoice->company_id)->whereIn('id', array_values(array_filter(array_column($lines, 'item_id'))))->pluck('id')->all();
+                foreach ($lines as $i => $line) {
+                    if ($line['item_id'] !== null && ! in_array($line['item_id'], $known, true)) {
+                        $lines[$i]['item_id'] = null;
+                    }
+                }
+                $this->writeLines($invoice, $lines);
+            } else {
+                $this->writeLines($invoice, null);
+            }
+            if ($clientId !== null && $billTo !== [] && $invoice->kind === Invoice::INVOICE) {
+                $this->quotes->rememberBillTo($invoice->company_id, $clientId, $billTo);
+            }
+        });
+
+        return $this->present($invoice->refresh());
+    }
+
+    /**
+     * Issues a draft: the next number for the company, locked from now on.
+     * A tax invoice over R5 000 needs the client's name and address (SARS).
+     * A credit note can't take off more than is left on its invoice.
+     *
+     * @return array<string, mixed>
+     */
+    public function issue(string $id): array
+    {
+        $invoice = $this->find($id);
+        $this->access->assert(Permissions::MANAGE, $invoice->company_id, 'You can’t issue this company’s invoices.');
+        $this->assertDraft($invoice);
+        $lines = InvoiceLine::query()->where('invoice_id', $invoice->id)->where('kind', 'item')->count();
+        $name = trim((string) ($invoice->bill_to['name'] ?? ''));
+        if ($lines === 0 || $name === '') {
+            throw new ProblemException(422, 'not-ready', 'Not ready yet', 'Add who it’s for and at least one line before issuing it.');
+        }
+        if ($invoice->vat_registered && $invoice->kind === Invoice::INVOICE && $invoice->total_minor > self::FULL_TAX_INVOICE_FROM_MINOR && trim((string) ($invoice->bill_to['address'] ?? '')) === '') {
+            throw new ProblemException(422, 'full-tax-invoice', 'The client’s address is needed', 'A tax invoice over R5 000 needs the client’s address (and their VAT number if they’re registered). Add it under “Bill to”.');
+        }
+        if ($invoice->kind === Invoice::CREDIT_NOTE) {
+            if ($invoice->credit_reason === null || trim($invoice->credit_reason) === '') {
+                throw new ProblemException(422, 'not-ready', 'Give a reason', 'Say why you’re giving this credit, for example “Two access points returned”.');
+            }
+            $original = Invoice::query()->find($invoice->credited_invoice_id);
+            $left = $original instanceof Invoice ? $original->total_minor - ($this->creditedTotals([$original->id])[$original->id] ?? 0) : 0;
+            if ($invoice->total_minor > $left) {
+                throw new ProblemException(422, 'too-much-credit', 'More than is left', 'This credit note is more than what’s left on the invoice ('.self::rand($left).'). Lower the amounts.');
+            }
+        }
+        $settings = $this->settings->for($invoice->company_id);
+        DB::transaction(function () use ($invoice, $settings): void {
+            $credit = $invoice->kind === Invoice::CREDIT_NOTE;
+            $number = $this->numbering->next($invoice->company_id, $credit ? 'credit_note' : 'invoice', $credit ? ($settings->credit_prefix ?? 'CN-') : ($settings->invoice_prefix ?? 'INV-'));
+            $invoice->forceFill(['number' => $number, 'status' => Invoice::ISSUED, 'issued_at' => Carbon::now(), 'issued_by' => $this->access->userId(),
+                'lock_version' => $invoice->lock_version + 1])->save();
+            $this->audit->record('billing.invoice.issued', 'invoice', $invoice->id, $invoice->company_id, ['after' => ['number' => $number, 'total_minor' => $invoice->total_minor]]);
+            $sign = $credit ? -1 : 1;
+            $group = (string) $this->tenancy->current()?->groupId;
+            DB::afterCommit(fn () => InvoiceIssued::dispatch($group, $invoice->company_id, $invoice->id, $invoice->kind, $number, $invoice->issued_on->toDateString(),
+                $invoice->client_id, $sign * $invoice->subtotal_minor, $sign * $invoice->vat_minor, $sign * $invoice->total_minor));
+        });
+
+        return $this->present($invoice->refresh());
+    }
+
+    /**
+     * A draft credit note for an issued invoice, with its lines to reduce.
+     *
+     * @return array<string, mixed>
+     */
+    public function credit(string $invoiceId, ?string $reason): array
+    {
+        $original = $this->find($invoiceId);
+        $this->access->assert(Permissions::MANAGE, $original->company_id, 'You can’t write credit notes for this company.');
+        if ($original->kind !== Invoice::INVOICE || $original->status !== Invoice::ISSUED) {
+            throw new ProblemException(409, 'not-issued', 'Not an issued invoice', 'Credit notes are for issued invoices. A draft can simply be changed.');
+        }
+        $note = DB::transaction(function () use ($original, $reason): Invoice {
+            $note = $this->newDraft($original->company_id, Invoice::CREDIT_NOTE, [
+                'credited_invoice_id' => $original->id, 'credit_reason' => $reason, 'client_id' => $original->client_id, 'deal_id' => $original->deal_id,
+                'bill_to' => $original->bill_to, 'title' => $original->title, 'prices_include_vat' => $original->prices_include_vat, 'due_on' => null, 'terms' => null,
+            ]);
+            $this->writeLines($note, array_values(InvoiceLine::query()->where('invoice_id', $original->id)->orderBy('position')->get()
+                ->map(fn (InvoiceLine $l): array => self::lineOf($l))->all()));
+            $this->audit->record('billing.invoice.created', 'invoice', $note->id, $original->company_id, ['after' => ['kind' => 'credit_note', 'for' => $original->number]]);
+
+            return $note;
+        });
+
+        return $this->present($note->refresh());
+    }
+
+    public function delete(string $id): void
+    {
+        $invoice = $this->find($id);
+        $this->access->assert(Permissions::MANAGE, $invoice->company_id, 'You can’t remove this company’s invoices.');
+        $this->assertDraft($invoice);
+        Quote::query()->where('invoice_id', $invoice->id)->update(['invoice_id' => null]);
+        $this->audit->record('billing.invoice.deleted', 'invoice', $invoice->id, $invoice->company_id, ['before' => ['kind' => $invoice->kind, 'total_minor' => $invoice->total_minor]]);
+        $invoice->delete();
+    }
+
+    /** @return array{0: string, 1: string} */
+    public function pdfFor(string $id): array
+    {
+        $invoice = $this->find($id);
+        $brand = $this->organisations->mailBrand($invoice->company_id);
+        $credited = $invoice->credited_invoice_id !== null ? Invoice::query()->whereKey($invoice->credited_invoice_id)->value('number') : null;
+        $label = $invoice->kind === Invoice::CREDIT_NOTE ? 'Credit note' : 'Invoice';
+
+        return ["{$label} ".($invoice->number ?? 'draft').'.pdf', $this->pdf->invoice($invoice, $this->settings->for($invoice->company_id),
+            ['name' => $brand->name, 'color' => $brand->toView()['color']], is_string($credited) ? $credited : null)];
+    }
+
+    /**
+     * Output VAT for a period: issued invoices less credit notes, by VAT kind,
+     * with every document listed (Sprint 22C). Supplier invoices (input VAT)
+     * join in Sprint 23C.
+     *
+     * @return array{from: string, to: string, by_code: list<array{vat_code: string, net_minor: int, vat_minor: int}>, totals: array{net_minor: int, vat_minor: int, total_minor: int}, documents: list<array<string, mixed>>}
+     */
+    public function vatSummary(string $companyId, string $from, string $to): array
+    {
+        $this->access->assert(Permissions::VIEW, $companyId, 'You can’t see this company’s VAT.');
+        $docs = Invoice::query()->where('company_id', $companyId)->where('status', Invoice::ISSUED)
+            ->whereBetween('issued_on', [$from, $to])->orderBy('issued_on')->orderBy('number')->get();
+        $ids = $docs->pluck('id')->all();
+        $kinds = $docs->pluck('kind', 'id')->all();
+        $byCode = [];
+        foreach (InvoiceLine::query()->whereIn('invoice_id', $ids)->where('kind', 'item')->get() as $l) {
+            $sign = ($kinds[$l->invoice_id] ?? Invoice::INVOICE) === Invoice::CREDIT_NOTE ? -1 : 1;
+            $byCode[$l->vat_code] ??= ['vat_code' => $l->vat_code, 'net_minor' => 0, 'vat_minor' => 0];
+            $byCode[$l->vat_code]['net_minor'] += $sign * $l->net_minor;
+            $byCode[$l->vat_code]['vat_minor'] += $sign * $l->vat_minor;
+        }
+        $order = ['standard' => 0, 'zero' => 1, 'exempt' => 2, 'none' => 3];
+        uasort($byCode, fn (array $a, array $b): int => ($order[$a['vat_code']] ?? 9) <=> ($order[$b['vat_code']] ?? 9));
+        $documents = array_values($docs->map(function (Invoice $i): array {
+            $sign = $i->kind === Invoice::CREDIT_NOTE ? -1 : 1;
+
+            return ['id' => $i->id, 'kind' => $i->kind, 'number' => $i->number, 'issued_on' => $i->issued_on->toDateString(), 'client' => $i->bill_to['name'] ?? null,
+                'client_vat_number' => $i->bill_to['vat_number'] ?? null, 'net_minor' => $sign * $i->subtotal_minor, 'vat_minor' => $sign * $i->vat_minor, 'total_minor' => $sign * $i->total_minor];
+        })->all());
+
+        return [
+            'from' => $from, 'to' => $to, 'by_code' => array_values($byCode),
+            'totals' => ['net_minor' => array_sum(array_column($documents, 'net_minor')), 'vat_minor' => array_sum(array_column($documents, 'vat_minor')), 'total_minor' => array_sum(array_column($documents, 'total_minor'))],
+            'documents' => $documents,
+        ];
+    }
+
+    private function find(string $id): Invoice
+    {
+        $invoice = Invoice::query()->whereIn('company_id', $this->access->companies(Permissions::VIEW))->find($id);
+
+        return $invoice instanceof Invoice ? $invoice : throw new ProblemException(404, 'not-found', 'Not found', 'That invoice doesn’t exist.');
+    }
+
+    /** @param array<string, mixed> $fields */
+    private function newDraft(string $companyId, string $kind, array $fields): Invoice
+    {
+        $settings = $this->settings->for($companyId);
+        $today = Quotes::today();
+
+        return Invoice::query()->create(array_merge([
+            'company_id' => $companyId, 'kind' => $kind, 'status' => Invoice::DRAFT, 'issued_on' => $today,
+            'due_on' => $kind === Invoice::INVOICE ? $today->copy()->addDays($settings->invoice_due_days ?? 30) : null,
+            'prices_include_vat' => $settings->prices_include_vat, 'vat_registered' => $settings->vat_registered === true, 'currency' => 'ZAR',
+            'terms' => $kind === Invoice::INVOICE ? $settings->invoice_terms : null, 'lock_version' => 1,
+            'created_by' => $this->access->userId(), 'updated_by' => $this->access->userId(), 'bill_to' => [],
+        ], $fields));
+    }
+
+    /**
+     * @param  list<array{kind: string, description: string, item_id: string|null, quantity_milli: int, unit: string|null, unit_price_minor: int, discount_bp: int, vat_code: string}>|null  $lines
+     */
+    private function writeLines(Invoice $invoice, ?array $lines): void
+    {
+        $lines ??= array_values(InvoiceLine::query()->where('invoice_id', $invoice->id)->orderBy('position')->get()->map(fn (InvoiceLine $l): array => self::lineOf($l))->all());
+        InvoiceLine::query()->where('invoice_id', $invoice->id)->delete();
+        $worked = [];
+        foreach ($lines as $i => $line) {
+            $vat = Vat::line($line, $invoice->vat_registered, $invoice->prices_include_vat);
+            $worked[] = $vat;
+            InvoiceLine::query()->create(array_merge(['company_id' => $invoice->company_id, 'invoice_id' => $invoice->id, 'position' => $i], $line, $vat));
+        }
+        $totals = Vat::totals($worked);
+        $invoice->fill(['subtotal_minor' => $totals['subtotal_minor'], 'vat_minor' => $totals['vat_minor'], 'total_minor' => $totals['total_minor']])->save();
+    }
+
+    /** @return array{kind: string, description: string, item_id: string|null, quantity_milli: int, unit: string|null, unit_price_minor: int, discount_bp: int, vat_code: string} */
+    private static function lineOf(QuoteLine|InvoiceLine $l): array
+    {
+        return ['kind' => $l->kind, 'description' => $l->description, 'item_id' => $l->item_id, 'quantity_milli' => $l->quantity_milli, 'unit' => $l->unit,
+            'unit_price_minor' => $l->unit_price_minor, 'discount_bp' => $l->discount_bp, 'vat_code' => $l->vat_code === 'none' ? 'standard' : $l->vat_code];
+    }
+
+    /**
+     * Issued credit notes per invoice.
+     *
+     * @param  list<string>  $invoiceIds
+     * @return array<string, int>
+     */
+    private function creditedTotals(array $invoiceIds): array
+    {
+        if ($invoiceIds === []) {
+            return [];
+        }
+
+        return array_map('intval', Invoice::query()->where('kind', Invoice::CREDIT_NOTE)->where('status', Invoice::ISSUED)->whereIn('credited_invoice_id', $invoiceIds)
+            ->groupBy('credited_invoice_id')->selectRaw('credited_invoice_id, sum(total_minor) as credited')->pluck('credited', 'credited_invoice_id')->all());
+    }
+
+    private function assertDraft(Invoice $invoice): void
+    {
+        if ($invoice->status !== Invoice::DRAFT) {
+            throw new ProblemException(409, 'issued', 'Already issued', 'An issued invoice can’t be changed. Make a credit note to correct it.');
+        }
+    }
+
+    private static function rand(int $minor): string
+    {
+        return 'R '.number_format($minor / 100, 2, '.', ' ');
+    }
+
+    /** @return array<string, mixed> */
+    private function present(Invoice $i): array
+    {
+        $lines = InvoiceLine::query()->where('invoice_id', $i->id)->orderBy('position')->get();
+        $totals = Vat::totals(array_values($lines->map(fn (InvoiceLine $l): array => ['vat_code' => $l->vat_code, 'net_minor' => $l->net_minor, 'vat_minor' => $l->vat_minor, 'total_minor' => $l->total_minor])->all()));
+        $settings = $this->settings->for($i->company_id);
+        $credits = $i->kind === Invoice::INVOICE ? Invoice::query()->where('credited_invoice_id', $i->id)->orderBy('created_at')->get() : collect();
+        $creditedMinor = (int) $credits->where('status', Invoice::ISSUED)->sum('total_minor');
+        $original = $i->credited_invoice_id !== null ? Invoice::query()->find($i->credited_invoice_id) : null;
+        $quoteNumber = $i->quote_id !== null ? Quote::query()->whereKey($i->quote_id)->value('number') : null;
+
+        return [
+            'id' => $i->id, 'company_id' => $i->company_id, 'kind' => $i->kind, 'number' => $i->number, 'status' => $i->status,
+            'client_id' => $i->client_id, 'client_name' => $i->client_id !== null ? ($this->clients->names([$i->client_id])[$i->client_id] ?? null) : null,
+            'deal_id' => $i->deal_id, 'quote_id' => $i->quote_id, 'quote_number' => is_string($quoteNumber) ? $quoteNumber : null,
+            'bill_to' => array_merge(array_fill_keys(Quotes::BILL_TO, null), $i->bill_to),
+            'title' => $i->title, 'issued_on' => $i->issued_on->toDateString(), 'due_on' => $i->due_on?->toDateString(),
+            'prices_include_vat' => $i->prices_include_vat, 'vat_registered' => $i->vat_registered, 'currency' => $i->currency,
+            'notes' => $i->notes, 'terms' => $i->terms, 'credit_reason' => $i->credit_reason,
+            'credited_invoice' => $original instanceof Invoice ? ['id' => $original->id, 'number' => $original->number, 'total_minor' => $original->total_minor] : null,
+            'credit_notes' => array_values($credits->map(fn (Invoice $c): array => ['id' => $c->id, 'number' => $c->number, 'status' => $c->status, 'total_minor' => $c->total_minor])->all()),
+            'credited_minor' => $creditedMinor, 'balance_minor' => $i->kind === Invoice::INVOICE ? $i->total_minor - $creditedMinor : 0,
+            'full_tax_invoice' => $i->vat_registered && $i->total_minor > self::FULL_TAX_INVOICE_FROM_MINOR,
+            'lines' => array_values($lines->map(fn (InvoiceLine $l): array => [
+                'id' => $l->id, 'kind' => $l->kind, 'description' => $l->description, 'item_id' => $l->item_id, 'quantity_milli' => $l->quantity_milli,
+                'unit' => $l->unit, 'unit_price_minor' => $l->unit_price_minor, 'discount_bp' => $l->discount_bp, 'vat_code' => $l->vat_code,
+                'vat_rate_bp' => $l->vat_rate_bp, 'net_minor' => $l->net_minor, 'vat_minor' => $l->vat_minor, 'total_minor' => $l->total_minor,
+            ])->all()),
+            'totals' => $totals, 'lock_version' => $i->lock_version, 'issued_at' => $i->issued_at?->toIso8601String(),
+            'updated_at' => $i->updated_at?->toIso8601String(),
+            'company' => $this->settings->present($i->company_id, $settings),
+            'can_manage' => $this->access->can(Permissions::MANAGE, $i->company_id),
+        ];
+    }
+}

@@ -47,15 +47,16 @@ Each sprint rated out of 10 for **ease of use** (for the person using it) and **
 
 From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use / against the leaders) before it is done; see the [definition of done](definition-of-done.md).
 
-| Sub-sprint | Subject                            | Rating | Biggest gap left                                                                                                 |
-| ---------- | ---------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------- |
-| 21A        | Integrations hub                   | 9 / 9  | No one-click "Connect" for SA gateways (keys only); payment links come in 22D                                    |
-| 21B        | Client page                        | 9 / 9  | Quotes and invoices join the timeline in Sprint 22                                                               |
-| 21C        | Sales board                        | 9 / 9  | One board per company                                                                                            |
-| 21D        | Inbox to lead, WhatsApp follow-ups | 9 / 9  | Web forms and the website bot (Sprint 30) will feed leads too; the WhatsApp template needs approval once in Meta |
-| 21E        | Sales numbers and the phone        | 9 / 9  | No sales targets yet (Sprint 22); voice uses the phone keyboard's dictation                                      |
-| 22A        | Quote builder                      | 9 / 9  | Approval, sending and online acceptance come in 22B; no phone editor yet                                         |
-| 22B        | Approval and the client's answer   | 9 / 9  | No questions thread on the quote yet; WhatsApp needs the quote template approved once in Meta                    |
+| Sub-sprint | Subject                             | Rating | Biggest gap left                                                                                                 |
+| ---------- | ----------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------- |
+| 21A        | Integrations hub                    | 9 / 9  | No one-click "Connect" for SA gateways (keys only); payment links come in 22D                                    |
+| 21B        | Client page                         | 9 / 9  | Quotes and invoices join the timeline in Sprint 22                                                               |
+| 21C        | Sales board                         | 9 / 9  | One board per company                                                                                            |
+| 21D        | Inbox to lead, WhatsApp follow-ups  | 9 / 9  | Web forms and the website bot (Sprint 30) will feed leads too; the WhatsApp template needs approval once in Meta |
+| 21E        | Sales numbers and the phone         | 9 / 9  | No sales targets yet (Sprint 22); voice uses the phone keyboard's dictation                                      |
+| 22A        | Quote builder                       | 9 / 9  | Approval, sending and online acceptance come in 22B; no phone editor yet                                         |
+| 22B        | Approval and the client's answer    | 9 / 9  | No questions thread on the quote yet; WhatsApp needs the quote template approved once in Meta                    |
+| 22C        | Invoices, credit notes, VAT summary | 9 / 9  | Input VAT joins with supplier invoices (23C); payments and reminders come in 22D                                 |
 
 ## Final rating after 20G
 

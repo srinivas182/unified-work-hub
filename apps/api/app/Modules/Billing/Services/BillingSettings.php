@@ -17,7 +17,7 @@ use App\Modules\Organisation\Contracts\Organisations;
 final readonly class BillingSettings
 {
     public const FIELDS = ['legal_name', 'registration_number', 'vat_registered', 'vat_number', 'address', 'email', 'phone',
-        'quote_prefix', 'quote_valid_days', 'quote_terms', 'prices_include_vat', 'quote_approval_from_minor'];
+        'quote_prefix', 'quote_valid_days', 'quote_terms', 'prices_include_vat', 'quote_approval_from_minor', 'invoice_prefix', 'credit_prefix', 'invoice_due_days', 'invoice_terms', 'bank_details'];
 
     public function __construct(private BillingAccess $access, private Organisations $organisations, private AuditTrail $audit) {}
 
@@ -25,7 +25,8 @@ final readonly class BillingSettings
     {
         $settings = Settings::query()->where('company_id', $companyId)->first();
 
-        return $settings instanceof Settings ? $settings : new Settings(['company_id' => $companyId, 'quote_prefix' => 'Q-', 'quote_valid_days' => 30, 'prices_include_vat' => false]);
+        return $settings instanceof Settings ? $settings : new Settings(['company_id' => $companyId, 'quote_prefix' => 'Q-', 'quote_valid_days' => 30, 'prices_include_vat' => false,
+            'invoice_prefix' => 'INV-', 'credit_prefix' => 'CN-', 'invoice_due_days' => 30]);
     }
 
     /** @return array<string, mixed> */
@@ -79,6 +80,11 @@ final readonly class BillingSettings
             'quote_terms' => $s->quote_terms,
             'prices_include_vat' => $s->prices_include_vat,
             'quote_approval_from_minor' => $s->quote_approval_from_minor,
+            'invoice_prefix' => $s->invoice_prefix ?? 'INV-',
+            'credit_prefix' => $s->credit_prefix ?? 'CN-',
+            'invoice_due_days' => $s->invoice_due_days ?? 30,
+            'invoice_terms' => $s->invoice_terms,
+            'bank_details' => $s->bank_details,
             'can_change' => $this->access->can(Permissions::SETTINGS, $companyId),
         ];
     }

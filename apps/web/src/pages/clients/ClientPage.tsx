@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   FileText,
   Globe,
+  Receipt,
   Lock,
   Mail,
   MapPin,
@@ -46,12 +47,13 @@ const kinds: Record<TimelineKind, { icon: LucideIcon; label: string; tone: strin
   meeting: { icon: Users, label: 'Meeting', tone: 'bg-indigo-100 text-indigo-700' },
   deal: { icon: TrendingUp, label: 'Deal', tone: 'bg-emerald-100 text-emerald-700' },
   quote: { icon: FileText, label: 'Quote', tone: 'bg-orange-100 text-orange-700' },
+  invoice: { icon: Receipt, label: 'Invoice', tone: 'bg-indigo-100 text-indigo-700' },
 };
 
 const filters = [
   { key: 'all', label: 'Everything' },
   { key: 'messages', label: 'Messages', kinds: ['email', 'whatsapp'] },
-  { key: 'jobs', label: 'Jobs, deals and quotes', kinds: ['job', 'deal', 'quote'] },
+  { key: 'jobs', label: 'Jobs, deals and quotes', kinds: ['job', 'deal', 'quote', 'invoice'] },
   { key: 'logged', label: 'Notes, calls and visits', kinds: ['note', 'call', 'visit', 'meeting'] },
 ] as const;
 
