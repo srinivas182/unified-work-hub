@@ -60,7 +60,7 @@ final readonly class InboundMail
             $html = $this->cleaner->clean($email->html);
             $text = $email->text ?? $this->cleaner->text($html);
             $message = Message::create([
-                'company_id' => $mailbox->company_id,
+                'company_id' => $conversation->company_id,
                 'conversation_id' => $conversation->id,
                 'mailbox_id' => $mailbox->id,
                 'direction' => 'in',
@@ -136,7 +136,7 @@ final readonly class InboundMail
             $path = "inbox/{$mailbox->group_id}/{$message->id}/".Str::uuid7()->toString();
             $disk->put($path, $file['content']);
             Attachment::create([
-                'company_id' => $mailbox->company_id,
+                'company_id' => $message->company_id,
                 'message_id' => $message->id,
                 'name' => $file['name'],
                 'mime' => mb_substr($file['mime'], 0, 120),

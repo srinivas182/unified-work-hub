@@ -304,11 +304,11 @@ Let owners set up and change everything themselves: workflow builder, chat and v
 
 **Deliverables**
 
-- [ ] Front-door routing: channel, known client, request type, split, not sure
-- [ ] Requests needing two companies become linked jobs
-- [ ] Triage queue with a time limit and escalation
-- [ ] Company assignment by skill, workload or turns
-- [ ] Work orders between companies; transfer with full history; shared client list
+- [x] Front-door routing: channel, known client, request type, split, not sure
+- [x] Requests needing two companies become linked jobs
+- [x] Triage queue with a time limit and escalation
+- [x] Company assignment by skill, workload or turns
+- [x] Work orders between companies; transfer with full history; shared client list
 
 **Done when:** "App and Wi-Fi" is split between Julocode and Ekasi automatically; Julocode sends Ekasi a work order.
 

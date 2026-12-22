@@ -8,7 +8,7 @@ use App\Modules\Inbox\MailProviders\WhatsAppCloud;
 use App\Modules\Inbox\Models\Attachment;
 use App\Modules\Inbox\Models\Mailbox;
 use App\Modules\Inbox\Models\Message;
-use App\Support\Tenancy\TenantContext;
+use App\Modules\Inbox\Services\InboxContext;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -37,9 +37,9 @@ final class FetchWhatsAppMedia implements ShouldQueue
         public readonly string $name,
     ) {}
 
-    public function handle(TenantContextManager $tenancy, WhatsAppCloud $whatsapp): void
+    public function handle(TenantContextManager $tenancy, WhatsAppCloud $whatsapp, InboxContext $contexts): void
     {
-        $tenancy->run(new TenantContext($this->groupId, $this->companyId !== null ? [$this->companyId] : []), function () use ($whatsapp): void {
+        $tenancy->run($contexts->for($this->groupId, $this->companyId), function () use ($whatsapp): void {
             $message = Message::query()->find($this->messageId);
             $mailbox = $message !== null ? Mailbox::query()->find($message->mailbox_id) : null;
             if ($message === null || $mailbox === null || Attachment::query()->where('message_id', $message->id)->exists()) {

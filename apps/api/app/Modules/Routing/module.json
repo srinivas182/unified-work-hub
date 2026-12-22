@@ -1,0 +1,61 @@
+{
+  "key": "routing",
+  "name": "Routing",
+  "description": "Sends each new request to the right company and person: rules by channel, known client and words; splits requests that need two companies; a triage queue with a time limit (ADR-0031).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Routing\\Providers\\RoutingServiceProvider"
+  ],
+  "permissions": [
+    "routing.rule.manage",
+    "routing.request.sort",
+    "routing.skill.manage"
+  ],
+  "permission_details": {
+    "routing.rule.manage": {
+      "label": "Set up how new requests are sent to companies",
+      "scope": "group",
+      "sensitive": true
+    },
+    "routing.request.sort": {
+      "label": "Sort requests nobody could place",
+      "scope": "group"
+    },
+    "routing.skill.manage": {
+      "label": "Record people's skills for sharing out work",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_coordinator": [
+      "routing.request.sort"
+    ],
+    "company_owner": [
+      "routing.skill.manage"
+    ],
+    "company_admin": [
+      "routing.skill.manage"
+    ],
+    "supervisor": [
+      "routing.skill.manage"
+    ]
+  },
+  "audit_events": {
+    "routing.rule.saved": "Changed how requests are sent to companies",
+    "routing.rule.deleted": "Removed a routing rule",
+    "routing.settings.saved": "Changed routing settings",
+    "routing.request.sorted": "Sorted a request by hand",
+    "routing.request.dismissed": "Marked a request as not work"
+  },
+  "publishes": [],
+  "consumes": [
+    "App\\Modules\\Inbox\\Events\\MessageReceived"
+  ]
+}

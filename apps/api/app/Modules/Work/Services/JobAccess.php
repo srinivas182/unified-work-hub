@@ -22,6 +22,14 @@ final readonly class JobAccess
 {
     public function __construct(private Access $access, private AuthFactory $auth) {}
 
+    /** The signed-in person, or null when an automation (routing, a workflow) is acting. */
+    public function userIdOrNull(): ?string
+    {
+        $id = $this->auth->guard()->id();
+
+        return $id === null ? null : (string) $id;
+    }
+
     public function userId(): string
     {
         $id = $this->auth->guard()->id();

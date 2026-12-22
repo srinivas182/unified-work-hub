@@ -1,0 +1,155 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Clients\Services;
+
+use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Clients\Models\Client;
+use App\Modules\Clients\Permissions;
+use App\Modules\Identity\Contracts\Access;
+use App\Modules\Organisation\Contracts\Organisations;
+use App\Support\Http\ProblemException;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+
+/**
+ * The shared client list. Anyone with clients.client.view in any company
+ * sees the whole list (that is the point of sharing it); changing a client
+ * needs clients.client.manage, and only for companies where you hold it.
+ */
+final readonly class Clients
+{
+    public function __construct(private Access $access, private AuthFactory $auth, private Organisations $organisations, private AuditTrail $audit) {}
+
+    /** @return Collection<int, Client> */
+    public function list(?string $search, ?string $companyId, int $limit = 100): Collection
+    {
+        $this->assert(Permissions::VIEW, 'You can’t see the client list.');
+        $query = Client::query()->orderBy('name');
+        $term = trim((string) $search);
+        if ($term !== '') {
+            $email = Contacts::email($term);
+            $phone = Contacts::phone($term);
+            $query->where(function (Builder $q) use ($term, $email, $phone): void {
+                $q->where('name', 'ilike', '%'.addcslashes($term, '%_\\').'%');
+                if ($email !== null) {
+                    $q->orWhereJsonContains('emails', $email);
+                }
+                if ($phone !== null) {
+                    $q->orWhereJsonContains('phones', $phone);
+                }
+            });
+        }
+        if ($companyId !== null) {
+            $query->where(fn (Builder $q) => $q->where('home_company_id', $companyId)->orWhereJsonContains('company_ids', $companyId));
+        }
+
+        return $query->limit($limit)->get();
+    }
+
+    public function find(string $id): Client
+    {
+        $this->assert(Permissions::VIEW, 'You can’t see the client list.');
+
+        return Client::query()->find($id) ?? throw new ProblemException(404, 'not-found', 'Not found', 'This client doesn’t exist.');
+    }
+
+    /** @param array{name: string, emails: list<mixed>, phones: list<mixed>, home_company_id: string|null, company_ids: list<string>} $input */
+    public function save(?Client $client, array $input): Client
+    {
+        $this->assertCompanies(array_values(array_filter([$input['home_company_id'], ...$input['company_ids']])), $client);
+        $values = [
+            'name' => trim($input['name']),
+            'emails' => Contacts::emails($input['emails']),
+            'phones' => Contacts::phones($input['phones']),
+            'home_company_id' => $input['home_company_id'],
+            'company_ids' => array_values(array_unique(array_filter([...$input['company_ids'], $input['home_company_id']]))),
+        ];
+        $this->assertUnique($values['emails'], $values['phones'], $client?->id);
+        $before = $client?->only(['name', 'home_company_id']);
+        if ($client === null) {
+            $client = Client::query()->create($values + ['created_by' => $this->me()]);
+            $this->audit->record('clients.client.created', 'client', $client->id, $client->home_company_id, ['after' => ['name' => $client->name]]);
+        } else {
+            $client->fill($values)->save();
+            $this->audit->record('clients.client.updated', 'client', $client->id, $client->home_company_id, ['before' => $before, 'after' => $client->only(['name', 'home_company_id'])]);
+        }
+
+        return $client;
+    }
+
+    public function delete(Client $client): void
+    {
+        $this->assertCompanies(array_values(array_filter([$client->home_company_id, ...$client->company_ids])), $client);
+        $this->audit->record('clients.client.deleted', 'client', $client->id, $client->home_company_id, ['before' => ['name' => $client->name]]);
+        $client->delete();
+    }
+
+    public function canManage(): bool
+    {
+        return $this->companies(Permissions::MANAGE) !== [];
+    }
+
+    /** @return list<string> */
+    private function companies(string $permission): array
+    {
+        return array_values(array_filter($this->access->companiesWhere($permission), fn (string $c): bool => ! $this->access->isGuestIn($c)));
+    }
+
+    private function assert(string $permission, string $message): void
+    {
+        if ($this->companies($permission) === []) {
+            throw new ProblemException(403, 'forbidden', 'Not allowed', $message);
+        }
+    }
+
+    /**
+     * You may only set (or take away) companies where you manage clients;
+     * a client with no company belongs to the group and needs group-wide rights.
+     *
+     * @param  list<string>  $companyIds
+     */
+    private function assertCompanies(array $companyIds, ?Client $existing): void
+    {
+        $this->assert(Permissions::MANAGE, 'You can’t change clients.');
+        $mine = $this->companies(Permissions::MANAGE);
+        $known = array_keys($this->organisations->companyNames());
+        $touched = array_values(array_unique([...$companyIds, ...($existing === null ? [] : array_filter([$existing->home_company_id, ...$existing->company_ids]))]));
+        foreach ($companyIds as $id) {
+            if (! in_array($id, $known, true)) {
+                throw new ProblemException(422, 'validation', 'Some details need fixing', 'Choose companies in your group.', ['errors' => ['company_ids' => ['Choose companies in your group.']]]);
+            }
+        }
+        $groupWide = $this->access->allowsGroupWide(Permissions::MANAGE);
+        if (! $groupWide && ($touched === [] || array_diff($touched, $mine) !== [])) {
+            throw new ProblemException(403, 'forbidden', 'Not allowed', 'You can only change clients of companies you manage.');
+        }
+    }
+
+    /**
+     * One client per email address or number, so routing never has to guess.
+     *
+     * @param  list<string>  $emails
+     * @param  list<string>  $phones
+     */
+    private function assertUnique(array $emails, array $phones, ?string $except): void
+    {
+        foreach ([['emails', $emails], ['phones', $phones]] as [$column, $values]) {
+            foreach ($values as $value) {
+                $taken = Client::query()->whereJsonContains($column, $value)->when($except !== null, fn (Builder $q) => $q->whereKeyNot($except))->first();
+                if ($taken !== null) {
+                    throw new ProblemException(422, 'validation', 'Some details need fixing', "{$value} is already on {$taken->name}.", ['errors' => [$column => ["{$value} is already on {$taken->name}."]]]);
+                }
+            }
+        }
+    }
+
+    private function me(): ?string
+    {
+        $id = $this->auth->guard()->id();
+
+        return $id === null ? null : (string) $id;
+    }
+}

@@ -22,6 +22,7 @@ import { JobVisits } from '../calendar/JobVisits';
 import { JobTimeTarget } from '../targets/JobTimeTarget';
 import { JobWorkflowRuns } from '../workflows/JobWorkflowRuns';
 import { JobFields } from './JobFields';
+import { JobLinks } from './JobLinks';
 import { JobDocuments } from '../documents/JobDocuments';
 
 const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
@@ -62,6 +63,14 @@ const activityText: Record<string, (d: Record<string, unknown>) => string> = {
   time_target_escalated: (d) =>
     `escalated it (over its time target): told ${Array.isArray(d.to) ? (d.to as string[]).join(', ') : 'the next people'}`,
   restored: () => 'restored it',
+  work_order_sent: (d) =>
+    `sent a work order to ${String(d.company ?? 'another company')} (${String(d.reference ?? '')})`,
+  work_order_done: (d) =>
+    `${String(d.company ?? 'The other company')} finished work order ${String(d.reference ?? '')}`,
+  work_order_cancelled: (d) =>
+    `${String(d.company ?? 'The other company')} cancelled work order ${String(d.reference ?? '')}`,
+  transferred: (d) =>
+    `moved it from ${String(d.from ?? 'another company')} to ${String(d.to ?? '')}${d.was ? ` (was ${String(d.was)})` : ''}: ${String(d.reason ?? '')}`,
 };
 
 /** One job: details, conversation, files, sharing and history. */
@@ -151,6 +160,7 @@ export function JobPage() {
           canEdit={j.can.edit}
           onSaved={() => void queryClient.invalidateQueries({ queryKey: key })}
         />
+        <JobLinks job={j} onChanged={() => void queryClient.invalidateQueries({ queryKey: key })} />
         {j.description ? (
           <Card title="Details">
             <p className="whitespace-pre-wrap text-sm">{j.description}</p>

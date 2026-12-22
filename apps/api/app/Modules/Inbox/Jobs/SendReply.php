@@ -6,6 +6,7 @@ namespace App\Modules\Inbox\Jobs;
 
 use App\Modules\Inbox\Broadcasts\InboxChanged;
 use App\Modules\Inbox\Models\Message;
+use App\Modules\Inbox\Services\InboxContext;
 use App\Modules\Inbox\Services\ReplySender;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
@@ -54,6 +55,6 @@ final class SendReply implements ShouldQueue
 
     private function context(): TenantContext
     {
-        return new TenantContext($this->groupId, $this->companyId !== null ? [$this->companyId] : []);
+        return app(InboxContext::class)->for($this->groupId, $this->companyId);
     }
 }

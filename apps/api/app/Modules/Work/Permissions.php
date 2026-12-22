@@ -23,6 +23,10 @@ final class Permissions
 
     public const JOB_SHARE = 'work.job.share';
 
+    public const JOB_ORDER = 'work.job.order';
+
+    public const JOB_TRANSFER = 'work.job.transfer';
+
     public const COMMENT_CREATE = 'work.comment.create';
 
     /** Hidden field: internal notes, never shown to guests. */

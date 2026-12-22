@@ -122,4 +122,14 @@ final readonly class OrganisationService implements Organisations
     {
         return array_values(array_map(strval(...), Company::query()->active()->orderBy('id')->pluck('id')->all()));
     }
+
+    public function companyNames(): array
+    {
+        $names = [];
+        foreach (Company::query()->active()->orderBy('name')->get(['id', 'name']) as $company) {
+            $names[(string) $company->id] = (string) $company->name;
+        }
+
+        return $names;
+    }
 }

@@ -20,6 +20,9 @@ import { JobsPage } from './pages/jobs/JobsPage';
 import { CompaniesPage } from './pages/settings/CompaniesPage';
 import { CompanyPage } from './pages/settings/CompanyPage';
 import { JobFormsPage } from './pages/settings/JobFormsPage';
+import { RoutingPage } from './pages/routing/RoutingPage';
+import { TriagePage } from './pages/routing/TriagePage';
+import { ClientsPage } from './pages/clients/ClientsPage';
 import { AuditLogPage } from './pages/settings/AuditLogPage';
 import { PeoplePage } from './pages/settings/PeoplePage';
 import { RolesPage } from './pages/settings/RolesPage';
@@ -83,6 +86,9 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'settings/calendar', element: <CalendarSettingsPage /> },
           { path: 'settings/templates', element: <TemplatesPage /> },
           { path: 'settings/job-forms', element: <JobFormsPage /> },
+          { path: 'settings/routing', element: <RoutingPage /> },
+          { path: 'triage', element: <TriagePage /> },
+          { path: 'clients', element: <ClientsPage /> },
           { path: 'chat', element: <ChatPage /> },
           { path: 'chat/:roomId', element: <ChatPage /> },
           { path: 'inbox', element: <InboxPage /> },

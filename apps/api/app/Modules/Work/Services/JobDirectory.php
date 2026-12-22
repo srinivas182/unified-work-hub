@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 /** Work's published Jobs interface (see Contracts\Jobs). */
 final readonly class JobDirectory implements Jobs
 {
-    public function __construct(private JobService $jobs, private JobAccess $access, private JobHistory $history, private JobQuery $query, private JobTypes $types) {}
+    public function __construct(private JobService $jobs, private JobAccess $access, private JobHistory $history, private JobQuery $query, private JobTypes $types, private WorkBetweenCompanies $between) {}
 
     public function createFromSource(string $companyId, string $title, ?string $description, string $sourceModule, string $sourceId, string $sourceLabel, ?string $ownerId = null): JobRef
     {
@@ -181,6 +181,25 @@ final readonly class JobDirectory implements Jobs
             CustomFields::forRules($job->type->fields ?? [], $job->custom_fields),
             $job->source_module,
         );
+    }
+
+    public function openInCompanies(array $companyIds): array
+    {
+        $counts = array_fill_keys($companyIds, 0);
+        if ($companyIds === []) {
+            return $counts;
+        }
+        foreach (Job::query()->whereIn('company_id', $companyIds)->whereIn('status_category', ['open', 'active'])->whereNull('archived_at')
+            ->toBase()->selectRaw('company_id, count(*) as n')->groupBy('company_id')->get() as $row) {
+            $counts[(string) $row->company_id] = (int) $row->n;
+        }
+
+        return $counts;
+    }
+
+    public function link(string $fromJobId, string $toJobId): void
+    {
+        $this->between->link($fromJobId, $toJobId);
     }
 
     private function ref(Job $job): JobRef
