@@ -419,10 +419,10 @@ Added after the review of Sprints 1–20 (see the [ease-of-use scorecard](ux-sco
 
 ### Sprint 20F: Seeing and changing things
 
-- [ ] Calendar: drag to resize; documents as a grid with previews
-- [ ] Click a chart to see the jobs behind it
-- [ ] Workflow run history as a picture; drag to reorder steps
-- [ ] Routing rules edited as sentences; approve several at once on the phone
+- [x] Calendar: drag to resize; documents as a grid with previews
+- [x] Click a chart to see the jobs behind it
+- [x] Workflow run history as a picture; drag to reorder steps
+- [x] Routing rules edited as sentences; approve several at once on the phone
 
 ### Sprint 20G: Finishing and the final rating
 

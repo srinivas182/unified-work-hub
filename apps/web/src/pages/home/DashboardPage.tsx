@@ -12,7 +12,7 @@ import {
   UserX,
   type LucideIcon,
 } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, EmptyState, StatusBadge } from '../../components/ui';
 import { BarList, TrendChart } from '../../components/charts';
@@ -171,13 +171,21 @@ function tileFor(
     case 'open':
       return { label: 'Open jobs', value: d.jobs.open, to: d.view === 'me' ? '/my-work' : '/jobs' };
     case 'due_today':
-      return { label: 'Due today', value: d.jobs.due_today, to: '/my-work' };
+      return {
+        label: 'Due today',
+        value: d.jobs.due_today,
+        to:
+          d.view === 'me' ? '/jobs?layout=list&owner=me&due=today' : '/jobs?layout=list&due=today',
+      };
     case 'overdue':
       return {
         label: 'Late',
         value: d.jobs.overdue,
         tone: d.jobs.overdue > 0 ? 'danger' : undefined,
-        to: '/my-work',
+        to:
+          d.view === 'me'
+            ? '/jobs?layout=list&owner=me&due=overdue'
+            : '/jobs?layout=list&due=overdue',
       };
     case 'over_target':
       return {
@@ -200,7 +208,7 @@ function tileFor(
         label: 'Nobody has these yet',
         value: d.jobs.unassigned,
         tone: d.jobs.unassigned > 0 ? 'warning' : undefined,
-        to: '/jobs',
+        to: '/jobs?layout=list&owner=none',
       };
     case 'inbox':
       return { label: 'Messages without an owner', value: d.inbox?.unassigned ?? 0, to: '/inbox' };
@@ -300,6 +308,7 @@ function Tiles({ d }: { d: Dashboard }) {
 /** Home: the dashboard for your role, with a company filter where it helps. */
 export function DashboardPage() {
   const me = useMe();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const view = (params.get('view') as DashboardView | null) ?? undefined;
   const company = params.get('company') ?? undefined;
@@ -405,8 +414,14 @@ export function DashboardPage() {
           <div className="grid gap-4 md:grid-cols-2">
             <Card title="Who has what">
               <BarList
-                title="Open jobs per person"
+                title="Open jobs per person (tap one to see their jobs)"
                 unit="open jobs"
+                onPick={(key) => {
+                  const who = (d.people ?? []).find((p) => (p.owner_id ?? 'none') === key);
+                  navigate(
+                    `/jobs?${new URLSearchParams({ layout: 'list', owner: key, ...(who && key !== 'none' ? { owner_name: who.name } : {}) })}`,
+                  );
+                }}
                 rows={(d.people ?? []).map((p) => ({
                   key: p.owner_id ?? 'none',
                   label: p.name,

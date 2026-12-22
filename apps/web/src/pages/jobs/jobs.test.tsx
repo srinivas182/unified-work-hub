@@ -89,6 +89,26 @@ describe('job helpers', () => {
 });
 
 describe('jobs page', () => {
+  it('opens with the filters a dashboard bar or tile passed on, and clears them', async () => {
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /job-views': () => json({ data: [] }),
+      'GET /jobs': () => json({ data: [job], next_cursor: null }),
+    });
+    renderRoutes(
+      [at('/jobs', <JobsPage />)],
+      '/jobs?layout=list&owner=p1&owner_name=Sipho&due=overdue',
+    );
+    expect(await screen.findByText(/Showing Sipho’s jobs that are late/)).toBeTruthy();
+    await waitFor(() =>
+      expect(seen.some((r) => r.url.includes('owner=p1') && r.url.includes('due=overdue'))).toBe(
+        true,
+      ),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(screen.queryByText(/Showing Sipho/)).toBeNull();
+  });
+
   it('lists jobs with overdue ones called out, and shows the board', async () => {
     mockApi({
       'GET /me': () => json({ data: me }),

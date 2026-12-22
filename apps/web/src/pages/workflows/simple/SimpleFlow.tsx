@@ -11,6 +11,9 @@ import {
   X,
   Zap,
   type LucideIcon,
+  ArrowDown,
+  ArrowUp,
+  GripVertical,
 } from 'lucide-react';
 import { roleLabel } from '../../../lib/approvals';
 import {
@@ -23,7 +26,16 @@ import {
   type WhoRef,
 } from '../../../lib/workflows';
 import { conditionFields, ops, parseValue } from '../builder/steps';
-import { deleteStep, insertStep, replaceStep, type LinkKey, type Slot } from './flow';
+import {
+  deleteStep,
+  insertStep,
+  moveStep,
+  movable,
+  neighbours,
+  replaceStep,
+  type LinkKey,
+  type Slot,
+} from './flow';
 
 const look: Record<StepType, { icon: LucideIcon; label: string; tone: string }> = {
   trigger: { icon: Zap, label: 'Starts when', tone: 'bg-amber-100 text-amber-800' },
@@ -486,14 +498,42 @@ function AddHere({
   slot,
   onAdd,
   label,
+  onDropStep,
+  dragging,
 }: {
   slot: Slot;
   onAdd: (slot: Slot, type: StepType) => void;
   label?: string;
+  onDropStep?: (id: string, slot: Slot) => void;
+  dragging?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [over, setOver] = useState(false);
   return (
-    <div className="relative flex flex-col items-center py-1">
+    <div
+      className={`relative flex flex-col items-center py-1 ${dragging ? 'rounded-lg' : ''} ${over ? 'bg-brand/10' : ''}`}
+      onDragOver={(e) => {
+        if (!onDropStep || !dragging) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        setOver(false);
+        const id = e.dataTransfer.getData('text/step');
+        if (id && onDropStep) {
+          e.preventDefault();
+          onDropStep(id, slot);
+        }
+      }}
+    >
+      {dragging ? (
+        <span
+          className={`mb-1 rounded-full border-2 border-dashed px-3 py-1 text-xs font-semibold ${over ? 'border-brand text-brand' : 'border-slate-300 text-text-muted'}`}
+        >
+          Drop here
+        </span>
+      ) : null}
       <span aria-hidden className="h-3 w-px bg-border" />
       <button
         type="button"
@@ -571,7 +611,21 @@ export function SimpleFlow({
   const byId = new Map(definition.steps.map((s) => [s.id, s]));
   const start = definition.steps.find((s) => s.type === 'trigger');
   const disabled = !onChange;
+  const [dragging, setDragging] = useState<string | null>(null);
   const add = (slot: Slot, type: StepType) => onChange?.(insertStep(definition, slot, type).def);
+  const drop = (id: string, slot: Slot) => {
+    setDragging(null);
+    onChange?.(moveStep(definition, id, slot));
+  };
+  const addHere = (slot: Slot, label?: string) => (
+    <AddHere
+      slot={slot}
+      onAdd={add}
+      label={label}
+      onDropStep={drop}
+      dragging={dragging !== null && dragging !== slot.after}
+    />
+  );
 
   function chain(id: string | null | undefined, seen: Set<string>): ReactNode {
     if (!id || seen.has(id)) return null;
@@ -584,7 +638,14 @@ export function SimpleFlow({
       <>
         <article
           aria-label={`${L.label} step`}
-          className={`group relative w-full rounded-xl border bg-surface p-3 text-sm shadow-sm transition ${highlight.has(step.id) ? 'border-brand ring-2 ring-brand/30' : 'border-border'}`}
+          draggable={!disabled && movable(step)}
+          onDragStart={(e) => {
+            e.dataTransfer.setData('text/step', step.id);
+            e.dataTransfer.effectAllowed = 'move';
+            setDragging(step.id);
+          }}
+          onDragEnd={() => setDragging(null)}
+          className={`group relative w-full rounded-xl border bg-surface p-3 text-sm shadow-sm transition ${highlight.has(step.id) ? 'border-brand ring-2 ring-brand/30' : 'border-border'} ${dragging === step.id ? 'opacity-50' : ''} ${!disabled && movable(step) ? 'cursor-grab' : ''}`}
         >
           <div className="mb-1.5 flex items-center justify-between">
             <span
@@ -599,14 +660,50 @@ export function SimpleFlow({
               ) : null}
             </span>
             {disabled || step.type === 'trigger' ? null : (
-              <button
-                type="button"
-                aria-label={`Remove this ${L.label.toLowerCase()} step`}
-                onClick={() => onChange?.(deleteStep(definition, step.id))}
-                className="rounded p-1 text-text-muted opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100 hover:text-danger"
-              >
-                <Trash2 aria-hidden className="h-4 w-4" />
-              </button>
+              <span className="flex items-center">
+                {movable(step) ? (
+                  <>
+                    <GripVertical
+                      aria-hidden
+                      className="h-4 w-4 text-text-muted opacity-0 transition group-hover:opacity-100"
+                    />
+                    {neighbours(definition, step.id).up ? (
+                      <button
+                        type="button"
+                        aria-label={`Move this ${L.label.toLowerCase()} step up`}
+                        onClick={() => {
+                          const up = neighbours(definition, step.id).up;
+                          if (up) onChange?.(moveStep(definition, step.id, up));
+                        }}
+                        className="rounded p-1 text-text-muted opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100 hover:text-text"
+                      >
+                        <ArrowUp aria-hidden className="h-4 w-4" />
+                      </button>
+                    ) : null}
+                    {neighbours(definition, step.id).down ? (
+                      <button
+                        type="button"
+                        aria-label={`Move this ${L.label.toLowerCase()} step down`}
+                        onClick={() => {
+                          const down = neighbours(definition, step.id).down;
+                          if (down) onChange?.(moveStep(definition, step.id, down));
+                        }}
+                        className="rounded p-1 text-text-muted opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100 hover:text-text"
+                      >
+                        <ArrowDown aria-hidden className="h-4 w-4" />
+                      </button>
+                    ) : null}
+                  </>
+                ) : null}
+                <button
+                  type="button"
+                  aria-label={`Remove this ${L.label.toLowerCase()} step`}
+                  onClick={() => onChange?.(deleteStep(definition, step.id))}
+                  className="rounded p-1 text-text-muted opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100 hover:text-danger"
+                >
+                  <Trash2 aria-hidden className="h-4 w-4" />
+                </button>
+              </span>
             )}
           </div>
           <p className="leading-8">
@@ -631,11 +728,7 @@ export function SimpleFlow({
                 {disabled ? (
                   <span aria-hidden className="h-3 w-px bg-border" />
                 ) : (
-                  <AddHere
-                    slot={{ after: step.id, link: key }}
-                    onAdd={add}
-                    label={`Add a step: ${label.toLowerCase()}`}
-                  />
+                  addHere({ after: step.id, link: key }, `Add a step: ${label.toLowerCase()}`)
                 )}
                 {chain(step[key] as string | null, seen)}
                 {!step[key] && disabled ? (
@@ -651,7 +744,7 @@ export function SimpleFlow({
                 <span aria-hidden className="h-4 w-px bg-border" />
               ) : null
             ) : (
-              <AddHere slot={{ after: step.id, link: 'next' }} onAdd={add} />
+              addHere({ after: step.id, link: 'next' })
             )}
             {chain(step.next, seen)}
           </>

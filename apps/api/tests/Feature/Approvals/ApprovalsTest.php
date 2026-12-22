@@ -242,3 +242,21 @@ it('asks the group owner once when they stand in for a company owner who asked',
         ->and(api('GET', 'approvals')->json('waiting_count'))->toBe(0);
     Notification::assertSentToTimes($this->muzi, ApprovalNeeded::class, 1);
 });
+
+it('approves several at once, each checked on its own', function (): void {
+    actAs($this->ws, $this->sipho);
+    $a = api('POST', 'approvals', ['company_id' => $this->ekasi, 'subject_type' => 'other', 'title' => 'Leave on Friday'])->json('data.id');
+    $b = api('POST', 'approvals', ['company_id' => $this->ekasi, 'subject_type' => 'other', 'title' => 'New drill'])->json('data.id');
+
+    // Sipho can't approve his own: each comes back refused, nothing changes.
+    expect(collect(api('POST', 'approvals/decide-many', ['ids' => [$a, $b]])->assertOk()->json('data'))->pluck('ok')->all())->toBe([false, false]);
+
+    actAs($this->ws, $this->ekasiOwner);
+    $stranger = '01900000-0000-7000-8000-000000000000'; // not an approval anyone here can see
+    $result = api('POST', 'approvals/decide-many', ['ids' => [$a, $b, $stranger]])->assertOk()->json('data');
+    expect(array_column($result, 'ok'))->toBe([true, true, false]);
+    expect(api('GET', "approvals/{$a}")->json('data.status'))->toBe('approved');
+
+    api('POST', 'approvals/decide-many', ['ids' => []])->assertUnprocessable();
+    api('POST', 'approvals/decide-many', ['ids' => array_fill(0, 51, $a)])->assertUnprocessable();
+});
