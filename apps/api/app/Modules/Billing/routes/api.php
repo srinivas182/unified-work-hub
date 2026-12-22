@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Billing\Http\Controllers\BillingSetupController;
 use App\Modules\Billing\Http\Controllers\InvoiceController;
+use App\Modules\Billing\Http\Controllers\PublicInvoiceController;
 use App\Modules\Billing\Http\Controllers\PublicQuoteController;
 use App\Modules\Billing\Http\Controllers\QuoteController;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +15,16 @@ Route::middleware(['tenant', 'throttle:signing'])->group(function (): void {
     Route::get('quote-links/{token}/pdf', [PublicQuoteController::class, 'pdf'])->name('billing.public.pdf');
     Route::post('quote-links/{token}/accept', [PublicQuoteController::class, 'accept'])->name('billing.public.accept');
     Route::post('quote-links/{token}/decline', [PublicQuoteController::class, 'decline'])->name('billing.public.decline');
+    Route::get('invoice-links/{token}', [PublicInvoiceController::class, 'show'])->name('billing.public-invoice.show');
+    Route::get('invoice-links/{token}/pdf', [PublicInvoiceController::class, 'pdf'])->name('billing.public-invoice.pdf');
+    Route::post('invoice-links/{token}/pay', [PublicInvoiceController::class, 'pay'])->name('billing.public-invoice.pay');
+    Route::get('invoice-links/{token}/returned', [PublicInvoiceController::class, 'returned'])->name('billing.public-invoice.returned');
+});
+
+// Payment providers' notifications: verified by signature and with the provider (Sprint 22D).
+Route::middleware(['tenant', 'throttle:api'])->group(function (): void {
+    Route::post('billing/webhooks/paystack', [PublicInvoiceController::class, 'paystack'])->name('billing.webhooks.paystack');
+    Route::post('billing/webhooks/payfast/{attempt}', [PublicInvoiceController::class, 'payfast'])->whereUuid('attempt')->name('billing.webhooks.payfast');
 });
 
 Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void {
@@ -36,6 +47,11 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::post('billing/quotes/{quote}/invoice', [InvoiceController::class, 'fromQuote'])->whereUuid('quote')->name('billing.quotes.invoice');
     Route::get('billing/invoices', [InvoiceController::class, 'index'])->name('billing.invoices.index');
     Route::post('billing/invoices', [InvoiceController::class, 'store'])->middleware('throttle:60,1')->name('billing.invoices.store');
+    Route::get('billing/receivables', [InvoiceController::class, 'receivables'])->name('billing.receivables');
+    Route::post('billing/invoices/{invoice}/send', [InvoiceController::class, 'send'])->whereUuid('invoice')->middleware('throttle:invitations')->name('billing.invoices.send');
+    Route::post('billing/invoices/{invoice}/payments', [InvoiceController::class, 'recordPayment'])->whereUuid('invoice')->name('billing.invoices.payments.store');
+    Route::delete('billing/payments/{payment}', [InvoiceController::class, 'removePayment'])->whereUuid('payment')->name('billing.payments.destroy');
+    Route::post('billing/invoices/{invoice}/remind', [InvoiceController::class, 'remind'])->whereUuid('invoice')->middleware('throttle:invitations')->name('billing.invoices.remind');
     Route::get('billing/vat-summary', [InvoiceController::class, 'vat'])->name('billing.vat-summary');
     Route::get('billing/invoices/{invoice}', [InvoiceController::class, 'show'])->whereUuid('invoice')->name('billing.invoices.show');
     Route::put('billing/invoices/{invoice}', [InvoiceController::class, 'update'])->whereUuid('invoice')->middleware('throttle:120,1')->name('billing.invoices.update');

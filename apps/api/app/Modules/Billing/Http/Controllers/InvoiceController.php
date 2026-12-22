@@ -6,15 +6,26 @@ namespace App\Modules\Billing\Http\Controllers;
 
 use App\Modules\Billing\Http\Requests\SaveInvoiceRequest;
 use App\Modules\Billing\Services\Invoices;
+use App\Modules\Billing\Services\InvoiceSending;
+use App\Modules\Billing\Services\PaymentReminders;
+use App\Modules\Billing\Services\Payments;
+use App\Modules\Billing\Services\Receivables;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 
 /** Invoices, credit notes and the VAT summary (Sprint 22C, ADR-0048). */
 final readonly class InvoiceController
 {
-    public function __construct(private Invoices $invoices) {}
+    public function __construct(
+        private Invoices $invoices,
+        private InvoiceSending $sending,
+        private Payments $payments,
+        private PaymentReminders $reminders,
+        private Receivables $receivables,
+    ) {}
 
     /**
      * A company's invoices and credit notes: drafts first, then newest.
@@ -149,5 +160,79 @@ final readonly class InvoiceController
 
         return response(implode("\r\n", $lines)."\r\n", 200, ['Content-Type' => 'text/csv; charset=utf-8',
             'Content-Disposition' => 'attachment; filename="vat-'.$from.'-to-'.$to.'.csv"', 'Cache-Control' => 'private, no-store']);
+    }
+
+    /**
+     * Sends an issued invoice by email (with the PDF) or WhatsApp, or makes a
+     * link. The client's page lets them pay online or by EFT.
+     *
+     * @response array{data: array{url: string, invoice: array<string, mixed>}}
+     */
+    public function send(Request $request, string $invoice): JsonResponse
+    {
+        $data = $request->validate([
+            'channel' => ['required', Rule::in(['email', 'whatsapp', 'link'])],
+            'to' => [Rule::requiredIf(fn (): bool => in_array($request->input('channel'), ['email', 'whatsapp'], true)), 'nullable', 'string', 'max:160',
+                $request->input('channel') === 'email' ? 'email:rfc' : 'regex:/^\+?[0-9 ]{9,16}$/'],
+            'message' => ['nullable', 'string', 'max:2000'],
+        ], ['to.regex' => 'Enter a cell number, for example +27 82 555 0142.']);
+        $to = isset($data['to']) ? trim((string) $data['to']) : null;
+        if ($data['channel'] === 'whatsapp' && $to !== null) {
+            $digits = (string) preg_replace('/\D/', '', $to);
+            $to = '+'.(str_starts_with($digits, '0') ? '27'.substr($digits, 1) : $digits);
+        }
+        $sent = $this->sending->send($this->invoices->find($invoice), (string) $data['channel'], $to, isset($data['message']) ? strip_tags((string) $data['message']) : null);
+
+        return response()->json(['data' => ['url' => $sent['url'], 'invoice' => $this->invoices->show($invoice)]]);
+    }
+
+    /**
+     * Records money received by hand (EFT, cash, card), never more than is owed.
+     *
+     * @response 201 array{data: array<string, mixed>}
+     */
+    public function recordPayment(Request $request, string $invoice): JsonResponse
+    {
+        $data = $request->validate([
+            'amount_minor' => ['required', 'integer', 'min:1', 'max:100000000000'],
+            'method' => ['required', Rule::in(Payments::METHODS)],
+            'received_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.now('Africa/Johannesburg')->addDay()->toDateString()],
+            'reference' => ['nullable', 'string', 'max:120'],
+            'note' => ['nullable', 'string', 'max:300'],
+        ], ['received_on.before_or_equal' => 'The date can’t be in the future.']);
+        $this->payments->record($this->invoices->find($invoice), (int) $data['amount_minor'], (string) $data['method'], (string) $data['received_on'],
+            isset($data['reference']) ? strip_tags((string) $data['reference']) : null, isset($data['note']) ? strip_tags((string) $data['note']) : null);
+
+        return response()->json(['data' => $this->invoices->show($invoice)], 201);
+    }
+
+    /** Removes a payment recorded by mistake (not online payments). */
+    public function removePayment(string $payment): Response
+    {
+        $this->payments->remove($payment);
+
+        return response()->noContent();
+    }
+
+    /**
+     * Sends a polite payment reminder now: WhatsApp first, otherwise email.
+     *
+     * @response array{data: array{channel: string}}
+     */
+    public function remind(string $invoice): JsonResponse
+    {
+        return response()->json(['data' => $this->reminders->now($this->invoices->find($invoice))]);
+    }
+
+    /**
+     * Who owes us: unpaid issued invoices by how late they are, and totals per client.
+     *
+     * @response array{data: array{buckets: array<string, int>, total_minor: int, clients: list<array<string, mixed>>, invoices: list<array<string, mixed>>, can_manage: bool}}
+     */
+    public function receivables(Request $request): JsonResponse
+    {
+        $data = $request->validate(['company_id' => ['required', 'uuid']]);
+
+        return response()->json(['data' => $this->receivables->board((string) $data['company_id'])]);
     }
 }

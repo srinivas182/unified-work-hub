@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Billing\Mail;
+
+use Illuminate\Mail\Attachment;
+use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+
+/**
+ * A quote, invoice or payment reminder to a client (Sprints 22B–22D): a
+ * short note, the button to open it, and the PDF when there is one. Sent
+ * through the company's own email connection when it has one.
+ */
+final class DocumentEmail extends Mailable
+{
+    /**
+     * @param  string  $noun  "quote" or "invoice"
+     * @param  list<string>  $lines  plain sentences after the greeting
+     * @param  array{address: string, name: string|null}|null  $sender  the company's own sending address, when it set one
+     */
+    public function __construct(
+        public string $noun,
+        public string $subjectLine,
+        public string $companyName,
+        public string $number,
+        public string $clientName,
+        public array $lines,
+        public ?string $message,
+        public string $buttonLabel,
+        public string $url,
+        public string $color,
+        public ?string $pdf,
+        public ?array $sender = null,
+    ) {}
+
+    public function envelope(): Envelope
+    {
+        return new Envelope(
+            from: $this->sender !== null ? new Address($this->sender['address'], $this->sender['name'] ?? $this->companyName) : null,
+            subject: $this->subjectLine,
+        );
+    }
+
+    public function content(): Content
+    {
+        $e = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $note = $this->message !== null && trim($this->message) !== '' ? '<p>'.nl2br($e(mb_substr(trim($this->message), 0, 2000)), false).'</p>' : '';
+        $body = implode('', array_map(fn (string $l): string => '<p>'.$e($l).'</p>', $this->lines));
+
+        return new Content(htmlString: '<div style="font-family:Arial,sans-serif;font-size:15px;color:#1a1a1a;max-width:560px">'
+            .'<p>Hi '.$e($this->clientName).',</p>'.$body.$note
+            .'<p><a href="'.$e($this->url).'" style="display:inline-block;background:'.$e($this->color).';color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:bold">'.$e($this->buttonLabel).'</a></p>'
+            .($this->pdf !== null ? '<p style="color:#555">The PDF is attached too.</p>' : '')
+            .'<p>Thanks,<br>'.$e($this->companyName).'</p></div>');
+    }
+
+    /** @return list<Attachment> */
+    public function attachments(): array
+    {
+        if ($this->pdf === null) {
+            return [];
+        }
+        $pdf = $this->pdf;
+
+        return [Attachment::fromData(fn (): string => $pdf, ucfirst($this->noun)." {$this->number}.pdf")->withMime('application/pdf')];
+    }
+}

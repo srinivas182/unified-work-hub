@@ -346,6 +346,9 @@ return [
         // The Meta-approved WhatsApp template for quotes sent outside the 24-hour window,
         // with Accept quote / Call me quick replies (parameters: name, number, company, total, link).
         'whatsapp_quote_template' => env('UWH_WHATSAPP_QUOTE_TEMPLATE', 'uwh_quote'),
+        // Invoices and payment reminders on WhatsApp (Sprint 22D), Meta-approved templates.
+        'whatsapp_invoice_template' => env('UWH_WHATSAPP_INVOICE_TEMPLATE', 'uwh_invoice'),
+        'whatsapp_reminder_template' => env('UWH_WHATSAPP_REMINDER_TEMPLATE', 'uwh_payment_reminder'),
     ],
 
     // Calendar (ADR-0025). Uses the same Microsoft and Google apps as the inbox.

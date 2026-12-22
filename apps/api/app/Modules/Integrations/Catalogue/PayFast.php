@@ -83,4 +83,26 @@ final class PayFast extends KeyProvider
 
         return md5(implode('&', $pairs));
     }
+
+    /**
+     * Payfast checkout and notification (ITN) signature: the fields in the
+     * order sent, blanks left out, URL-encoded with spaces as "+", the
+     * passphrase added last, MD5-hashed (Payfast's protocol).
+     *
+     * @param  array<string, string>  $fields
+     */
+    public static function formSignature(array $fields, ?string $passphrase): string
+    {
+        $pairs = [];
+        foreach ($fields as $key => $value) {
+            if ($key !== 'signature' && trim($value) !== '') {
+                $pairs[] = $key.'='.urlencode(trim($value));
+            }
+        }
+        if ($passphrase !== null && $passphrase !== '') {
+            $pairs[] = 'passphrase='.urlencode(trim($passphrase));
+        }
+
+        return md5(implode('&', $pairs));
+    }
 }

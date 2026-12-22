@@ -54,12 +54,20 @@ final readonly class BillingSetupController
             'invoice_due_days' => ['sometimes', 'integer', 'min:0', 'max:365'],
             'invoice_terms' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'bank_details' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'reminders_on' => ['sometimes', 'boolean'],
+            'reminder_days' => ['sometimes', 'array', 'max:6'],
+            'reminder_days.*' => ['integer', 'distinct', 'min:-30', 'max:120'],
         ], [
             'vat_number.regex' => 'A South African VAT number has 10 digits and starts with 4.',
             'quote_prefix.regex' => 'Use letters, numbers, - or / only.',
             'invoice_prefix.regex' => 'Use letters, numbers, - or / only.',
             'credit_prefix.regex' => 'Use letters, numbers, - or / only.',
         ]);
+        if (isset($data['reminder_days']) && is_array($data['reminder_days'])) {
+            $days = array_map('intval', $data['reminder_days']);
+            sort($days);
+            $data['reminder_days'] = $days;
+        }
         $company = (string) $data['company_id'];
         unset($data['company_id']);
         foreach (['legal_name', 'registration_number', 'address', 'phone', 'quote_terms', 'invoice_terms', 'bank_details'] as $key) {

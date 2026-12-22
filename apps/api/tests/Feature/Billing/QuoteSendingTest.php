@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Modules\Billing\Mail\QuoteEmail;
+use App\Modules\Billing\Mail\DocumentEmail;
 use App\Modules\Billing\Notifications\QuoteNews;
 use App\Modules\Inbox\Contracts\WhatsAppActions;
 use App\Modules\Inbox\Events\WhatsAppActionPressed;
@@ -95,8 +95,8 @@ it('emails a quote with its PDF, locks it, and lets the client open it once the 
     $sent = api('POST', "billing/quotes/{$q['id']}/send", ['channel' => 'email', 'to' => 'thandi@orlandoclinic.co.za', 'message' => 'As discussed.'])->assertOk()->json('data');
     expect($sent['quote'])->toMatchArray(['status' => 'sent', 'sent_via' => 'email'])
         ->and($sent['url'])->toContain('/q/');
-    Mail::assertSent(QuoteEmail::class, function (QuoteEmail $m) use ($sent): bool {
-        return $m->hasTo('thandi@orlandoclinic.co.za') && $m->url === $sent['url'] && str_starts_with($m->pdf, '%PDF') && $m->number === 'EKA-Q0001';
+    Mail::assertSent(DocumentEmail::class, function (DocumentEmail $m) use ($sent): bool {
+        return $m->hasTo('thandi@orlandoclinic.co.za') && $m->url === $sent['url'] && str_starts_with((string) $m->pdf, '%PDF') && $m->number === 'EKA-Q0001';
     });
     api('PUT', "billing/quotes/{$q['id']}", ['title' => 'Changed'])->assertStatus(409);
     expect(api('GET', "billing/quotes/{$q['id']}/pdf")->assertOk()->headers->get('Content-Type'))->toBe('application/pdf');

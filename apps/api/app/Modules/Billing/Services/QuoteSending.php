@@ -7,7 +7,7 @@ namespace App\Modules\Billing\Services;
 use App\Modules\Approvals\Contracts\ApprovalRequests;
 use App\Modules\Approvals\Events\ApprovalDecided;
 use App\Modules\Audit\Contracts\AuditTrail;
-use App\Modules\Billing\Mail\QuoteEmail;
+use App\Modules\Billing\Mail\DocumentEmail;
 use App\Modules\Billing\Models\Quote;
 use App\Modules\Billing\Models\QuoteEvent;
 use App\Modules\Billing\Models\QuoteLink;
@@ -110,8 +110,10 @@ final readonly class QuoteSending
         $total = 'R '.number_format($quote->total_minor / 100, 2, '.', ' ');
 
         if ($channel === 'email') {
-            $this->mail->mailer($quote->company_id)->to((string) $to)->send(new QuoteEmail(
-                $settings->legal_name ?? $brand->name, $quote->number, $client, $total, $message, $url, $brand->toView()['color'],
+            $company = $settings->legal_name ?? $brand->name;
+            $this->mail->mailer($quote->company_id)->to((string) $to)->send(new DocumentEmail(
+                'quote', "Quote {$quote->number} from {$company}", $company, $quote->number, $client,
+                ["{$company} sent you quote {$quote->number} for {$total}."], $message, 'Open the quote', $url, $brand->toView()['color'],
                 $this->pdf->quote($quote, $settings, ['name' => $brand->name, 'color' => $brand->toView()['color']]), $this->mail->from($quote->company_id),
             ));
         }

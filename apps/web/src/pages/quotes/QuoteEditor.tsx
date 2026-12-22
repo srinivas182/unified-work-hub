@@ -320,7 +320,7 @@ function Editor({ initial }: { initial: Quote }) {
         <SendDialog
           quote={{ ...meta, bill_to: header.bill_to }}
           onClose={() => setSending(false)}
-          onSent={(q) => {
+          onSent={(q: Quote) => {
             version.current = q.lock_version;
             setMeta(q);
             void queryClient.invalidateQueries({ queryKey: ['quotes'] });

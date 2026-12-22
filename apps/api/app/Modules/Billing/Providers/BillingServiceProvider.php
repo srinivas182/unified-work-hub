@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Providers;
 
 use App\Modules\Approvals\Events\ApprovalDecided;
+use App\Modules\Billing\Console\SendPaymentRemindersCommand;
 use App\Modules\Billing\Services\BillingClientTimeline;
 use App\Modules\Billing\Services\PublicQuotes;
 use App\Modules\Billing\Services\QuoteSending;
 use App\Modules\Clients\Contracts\ClientTimelineSource;
 use App\Modules\Inbox\Events\WhatsAppActionPressed;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +24,12 @@ final class BillingServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->runningInConsole()) {
+            $this->commands([SendPaymentRemindersCommand::class]);
+        }
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('billing:reminders')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
+        });
         Event::listen(ApprovalDecided::class, [QuoteSending::class, 'decided']);
         Event::listen(WhatsAppActionPressed::class, [PublicQuotes::class, 'fromWhatsApp']);
     }

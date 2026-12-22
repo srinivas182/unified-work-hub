@@ -30,6 +30,7 @@ import { QuoteEditor } from './pages/quotes/QuoteEditor';
 import { PublicQuotePage } from './pages/quotes/PublicQuotePage';
 import { InvoicesPage } from './pages/invoices/InvoicesPage';
 import { InvoiceEditor } from './pages/invoices/InvoiceEditor';
+import { PublicInvoicePage } from './pages/invoices/PublicInvoicePage';
 import { BillingSettingsPage } from './pages/settings/BillingSettingsPage';
 import { PreferencesPage } from './pages/settings/PreferencesPage';
 import { SetupPage } from './pages/setup/SetupPage';
@@ -80,6 +81,7 @@ export const workspaceRoutes: RouteObject[] = [
   { path: '/join', element: <JoinWithLinkPage /> },
   { path: '/sign/:token', element: <SignPage /> },
   { path: '/q/:token', element: <PublicQuotePage /> },
+  { path: '/i/:token', element: <PublicInvoicePage /> },
   { path: '/approve/:token', element: <QuickApprovePage /> },
   {
     element: <RequireAuth />,

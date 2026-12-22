@@ -29,6 +29,18 @@ export interface Invoice {
   credit_notes: { id: string; number: string | null; status: string; total_minor: number }[];
   credited_minor: number;
   balance_minor: number;
+  paid_minor: number;
+  payments: {
+    id: string;
+    amount_minor: number;
+    method: string;
+    reference: string | null;
+    received_on: string;
+    online: boolean;
+    note: string | null;
+  }[];
+  reminders: { channel: string; sent_at: string; by_hand: boolean }[];
+  next_reminder_at: string | null;
   full_tax_invoice: boolean;
   lines: (Omit<QuoteLine, 'key'> & {
     id: string;
@@ -56,6 +68,7 @@ export interface InvoiceRow {
   due_on: string | null;
   total_minor: number;
   credited_minor: number;
+  paid_minor?: number;
   overdue: boolean;
 }
 
@@ -114,12 +127,17 @@ export function useVatSummary(companyId: string | undefined, from: string, to: s
 
 /** What an invoice row is called in lists and chips. */
 export function invoiceLabel(
-  r: Pick<InvoiceRow, 'kind' | 'status' | 'overdue' | 'total_minor' | 'credited_minor'>,
+  r: Pick<InvoiceRow, 'kind' | 'status' | 'overdue' | 'total_minor' | 'credited_minor'> & {
+    paid_minor?: number;
+  },
 ): string {
   if (r.status === 'draft') return 'Draft';
   if (r.kind === 'credit_note') return 'Credit note';
+  const paid = r.paid_minor ?? 0;
   if (r.credited_minor >= r.total_minor && r.total_minor > 0) return 'Credited';
+  if (paid > 0 && paid + r.credited_minor >= r.total_minor) return 'Paid';
   if (r.overdue) return 'Overdue';
+  if (paid > 0) return 'Part paid';
   return r.credited_minor > 0 ? 'Partly credited' : 'Issued';
 }
 
@@ -130,6 +148,95 @@ export const invoiceTone: Record<string, string> = {
   Credited: 'bg-slate-200 text-slate-600',
   'Partly credited': 'bg-amber-100 text-amber-800',
   'Credit note': 'bg-sky-100 text-sky-800',
+  Paid: 'bg-emerald-100 text-emerald-800',
+  'Part paid': 'bg-teal-100 text-teal-800',
+};
+
+export type Bucket = 'not_due' | 'days_1_30' | 'days_31_60' | 'days_61_90' | 'days_90_plus';
+
+export const bucketNames: Record<Bucket, string> = {
+  not_due: 'Not due yet',
+  days_1_30: '1–30 days late',
+  days_31_60: '31–60 days late',
+  days_61_90: '61–90 days late',
+  days_90_plus: 'Over 90 days late',
+};
+
+export interface Receivables {
+  buckets: Record<Bucket, number>;
+  total_minor: number;
+  clients: {
+    key: string;
+    client_id: string | null;
+    name: string;
+    owed_minor: number;
+    late_minor: number;
+    invoices: number;
+    oldest_days_late: number;
+  }[];
+  invoices: {
+    id: string;
+    number: string;
+    client_key: string;
+    client: string;
+    due_on: string | null;
+    days_late: number;
+    bucket: Bucket;
+    owed_minor: number;
+    total_minor: number;
+    last_reminder_at: string | null;
+    can_remind: boolean;
+  }[];
+  can_manage: boolean;
+}
+
+export function useReceivables(companyId: string | undefined) {
+  return useQuery({
+    queryKey: ['receivables', companyId],
+    queryFn: async () =>
+      (await getJson<{ data: Receivables }>(`billing/receivables?company_id=${companyId}`)).data,
+    enabled: Boolean(companyId),
+  });
+}
+
+export interface PublicInvoice {
+  number: string;
+  title: string | null;
+  issued_on: string;
+  due_on: string | null;
+  overdue: boolean;
+  company: {
+    name: string;
+    logo_url: string | null;
+    color: string;
+    address: string | null;
+    vat_number: string | null;
+    email: string | null;
+    phone: string | null;
+  };
+  bill_to: BillTo;
+  vat_registered: boolean;
+  vat_rate_bp: number;
+  prices_include_vat: boolean;
+  lines: (QuoteLine & { id: string; net_minor: number; vat_minor: number; total_minor: number })[];
+  totals: { subtotal_minor: number; vat_minor: number; total_minor: number };
+  owed_minor: number;
+  paid_minor: number;
+  pay_with: string[];
+  bank_details: string | null;
+  reference: string;
+  notes: string | null;
+  terms: string | null;
+  attempt?: string | null;
+}
+
+export const methodNames: Record<string, string> = {
+  paystack: 'Paystack',
+  payfast: 'Payfast',
+  eft: 'EFT',
+  cash: 'Cash',
+  card: 'Card',
+  other: 'Other',
 };
 
 /** The document's heading: SARS wants "Tax invoice" from VAT vendors. */

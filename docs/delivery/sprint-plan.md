@@ -471,7 +471,7 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 - [x] 22A: Quote builder you edit on the page: SA VAT per line, saved items, "write the lines for me" (AI suggests, a person checks), numbers and details per company ([ADR-0046](../adr/0046-quotes-vat-and-billing-module.md))
 - [x] 22B: Approval before sending; the client accepts and signs online or on WhatsApp ([ADR-0047](../adr/0047-quote-approval-sending-and-acceptance.md))
 - [x] 22C: Quote to invoice, credit notes, numbering per company, VAT summary ([ADR-0048](../adr/0048-invoices-credit-notes-and-vat-summary.md))
-- [ ] 22D: Payment links through the Integrations connections, a "who owes us" board, polite reminders (WhatsApp first)
+- [x] 22D: Payment links through the Integrations connections, a "who owes us" board, polite reminders (WhatsApp first) ([ADR-0049](../adr/0049-payments-receivables-and-reminders.md))
 
 **Done when:** A quote is approved, accepted, invoiced and paid online.
 
