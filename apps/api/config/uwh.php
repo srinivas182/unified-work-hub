@@ -338,6 +338,13 @@ return [
         'declared_holidays' => ['2024-05-29'],
     ],
 
+    // Quotes and invoices (ADR-0046). VAT in basis points: 1500 = 15%.
+    'billing' => [
+        'vat_rate_bp' => 1500,
+        // Document dates are South African dates.
+        'timezone' => 'Africa/Johannesburg',
+    ],
+
     // Calendar (ADR-0025). Uses the same Microsoft and Google apps as the inbox.
     'calendar' => [
         'oauth_redirect' => env('UWH_CALENDAR_OAUTH_REDIRECT', 'https://app.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost').'/api/v1/calendar/oauth/relay'),

@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Billing\Models;
+
+use App\Support\Tenancy\BelongsToTenant;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A company's details for quotes and invoices (Sprint 22A).
+ *
+ * @property string $id
+ * @property string $group_id
+ * @property string $company_id
+ * @property string|null $legal_name
+ * @property string|null $registration_number
+ * @property bool|null $vat_registered
+ * @property string|null $vat_number
+ * @property string|null $address
+ * @property string|null $email
+ * @property string|null $phone
+ * @property string $quote_prefix
+ * @property int $quote_valid_days
+ * @property string|null $quote_terms
+ * @property bool $prices_include_vat
+ * @property string|null $updated_by
+ */
+final class Settings extends Model
+{
+    use BelongsToTenant;
+    use HasUuids;
+
+    protected bool $companyScoped = true;
+
+    protected $table = 'billing_settings';
+
+    protected $fillable = ['company_id', 'legal_name', 'registration_number', 'vat_registered', 'vat_number', 'address', 'email', 'phone',
+        'quote_prefix', 'quote_valid_days', 'quote_terms', 'prices_include_vat', 'updated_by'];
+
+    protected function casts(): array
+    {
+        return ['vat_registered' => 'boolean', 'prices_include_vat' => 'boolean', 'quote_valid_days' => 'integer'];
+    }
+}

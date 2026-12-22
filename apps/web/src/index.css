@@ -85,3 +85,22 @@ body {
   --series-1: #338ced;
   --series-2: #e76624;
 }
+
+/* Quotes print as the page alone (Sprint 22A): "Print or save as PDF". */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body * {
+    visibility: hidden;
+  }
+  [data-print-page],
+  [data-print-page] * {
+    visibility: visible;
+  }
+  [data-print-page] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+}

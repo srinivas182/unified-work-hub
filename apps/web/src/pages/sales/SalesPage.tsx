@@ -26,6 +26,7 @@ import {
 } from '../../lib/sales';
 import { FormMessage } from '../auth/AuthLayout';
 import { SalesNumbers } from './SalesNumbers';
+import { StartQuote } from '../quotes/StartQuote';
 
 /**
  * The sales board (Sprint 21C, ADR-0045): drag deals between stages, see the
@@ -631,6 +632,11 @@ function DealDrawer({
                 <ThumbsDown aria-hidden className="h-4 w-4 text-danger" /> Lost
               </Button>
             ) : null}
+          </div>
+        ) : null}
+        {deal.status !== 'lost' ? (
+          <div className="flex items-center gap-2">
+            <StartQuote companyId={deal.company_id} dealId={deal.id} />
           </div>
         ) : null}
         {deal.lost_reason ? (

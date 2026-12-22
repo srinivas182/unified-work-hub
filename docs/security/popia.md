@@ -127,3 +127,8 @@ Answers never reveal whether an email address or cell number has an account: sig
 
 - The numbers only count deals the person may already see, and the deals behind each figure follow the same rule.
 - To tidy a dictated visit note, its text (up to 4,000 characters) goes to the AI provider only when someone presses "Tidy it up". It is never used for training, and nothing is saved until the person presses Save.
+
+## Sprint 22A: Quotes
+
+- A quote keeps only what a quote needs about the client: name, email, phone, address and VAT number. Each company keeps its own copy of what it last used for a client, under its own row-level security.
+- "Write the lines for me" sends the description of the work (up to 3,000 characters) and the company's saved item names to the AI provider, only when someone presses "Suggest lines". It is never used for training, and nothing is saved until the person adds the lines.

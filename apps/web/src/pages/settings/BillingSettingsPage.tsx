@@ -1,0 +1,262 @@
+import { useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Check, FileText } from 'lucide-react';
+import { Button, EmptyState } from '../../components/ui';
+import { useMe } from '../../lib/api';
+import { useSubmit } from '../../lib/forms';
+import { companiesWhere } from '../../lib/permissions';
+import { sendJson, useBillingSettings, type CompanyBilling } from '../../lib/quotes';
+import { FormMessage } from '../auth/AuthLayout';
+
+/**
+ * Each company's details for quotes (and, from 22C, invoices): legal name,
+ * VAT number, address, numbering and terms (Sprint 22A).
+ */
+export function BillingSettingsPage() {
+  const me = useMe();
+  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
+    companiesWhere(me.data, 'billing.quote.view').includes(c.id),
+  );
+  const [companyId, setCompanyId] = useState<string | undefined>(
+    () => new URLSearchParams(window.location.search).get('company') ?? undefined,
+  );
+  const company = companies.some((c) => c.id === companyId) ? companyId : companies[0]?.id;
+  const settings = useBillingSettings(company);
+
+  if (me.data && companies.length === 0) {
+    return (
+      <EmptyState
+        title="Nothing to set here"
+        message="Ask an admin for access to quotes."
+        icon={FileText}
+      />
+    );
+  }
+  return (
+    <div className="flex max-w-2xl flex-col gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold">
+            <FileText aria-hidden className="h-6 w-6 text-brand" /> Quote details and terms
+          </h1>
+          <p className="text-sm text-text-muted">
+            What appears at the top and bottom of each company’s quotes.
+          </p>
+        </div>
+        {companies.length > 1 ? (
+          <select
+            aria-label="Company"
+            value={company}
+            onChange={(e) => setCompanyId(e.target.value)}
+            className="min-h-10 rounded-md border border-border bg-surface px-2 text-sm"
+          >
+            {companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
+      </header>
+      {settings.data ? (
+        <SettingsForm key={settings.data.company_id} s={settings.data} />
+      ) : (
+        <p className="text-sm text-text-muted">Loading…</p>
+      )}
+    </div>
+  );
+}
+
+function SettingsForm({ s }: { s: CompanyBilling }) {
+  const form = useSubmit();
+  const queryClient = useQueryClient();
+  const [registered, setRegistered] = useState<boolean>(s.vat_registered === true);
+  const [done, setDone] = useState(false);
+  const locked = !s.can_change;
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setDone(false);
+    const d = new FormData(e.currentTarget);
+    const text = (k: string) => String(d.get(k) ?? '').trim() || null;
+    const ok = await form.run(() =>
+      sendJson<{ data: CompanyBilling }>('PUT', 'billing/settings', {
+        company_id: s.company_id,
+        legal_name: text('legal_name'),
+        registration_number: text('registration_number'),
+        vat_registered: registered,
+        ...(registered ? { vat_number: text('vat_number') } : {}),
+        address: text('address'),
+        email: text('email'),
+        phone: text('phone'),
+        quote_prefix: String(d.get('quote_prefix') ?? '').trim(),
+        quote_valid_days: Number(d.get('quote_valid_days') ?? 30),
+        quote_terms: text('quote_terms'),
+        prices_include_vat: d.get('prices_include_vat') === 'on',
+      }),
+    );
+    if (ok) {
+      queryClient.setQueryData(['billing-settings', s.company_id], ok.data);
+      setDone(true);
+    }
+  }
+
+  const input = 'min-h-10 rounded-md border border-border bg-surface px-2 disabled:opacity-60';
+  const err = (k: string) =>
+    form.fieldErrors[k] ? <span className="text-xs text-danger">{form.fieldErrors[k]}</span> : null;
+
+  return (
+    <form onSubmit={(e) => void save(e)} className="flex flex-col gap-5 text-sm">
+      <fieldset
+        disabled={locked}
+        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+      >
+        <legend className="px-1 font-semibold">The company</legend>
+        <label className="flex flex-col gap-1">
+          <span>Registered name</span>
+          <input
+            name="legal_name"
+            defaultValue={s.legal_name ?? ''}
+            placeholder={`${s.company_name} (Pty) Ltd`}
+            className={input}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span>Registration number</span>
+          <input
+            name="registration_number"
+            defaultValue={s.registration_number ?? ''}
+            placeholder="2019/123456/07"
+            className={input}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span>Address</span>
+          <textarea
+            name="address"
+            defaultValue={s.address ?? ''}
+            rows={3}
+            className={`${input} py-2`}
+          />
+        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1">
+            <span>Email on quotes</span>
+            <input name="email" type="email" defaultValue={s.email ?? ''} className={input} />
+            {err('email')}
+          </label>
+          <label className="flex flex-col gap-1">
+            <span>Phone on quotes</span>
+            <input name="phone" defaultValue={s.phone ?? ''} className={input} />
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset
+        disabled={locked}
+        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+      >
+        <legend className="px-1 font-semibold">VAT</legend>
+        <div role="radiogroup" aria-label="Registered for VAT" className="flex gap-2">
+          {[true, false].map((v) => (
+            <button
+              key={String(v)}
+              type="button"
+              role="radio"
+              aria-checked={registered === v}
+              onClick={() => setRegistered(v)}
+              className={`min-h-10 rounded-full border px-4 ${registered === v ? 'border-brand bg-brand/10 font-semibold text-brand' : 'border-border'}`}
+            >
+              {v ? 'Registered for VAT' : 'Not registered'}
+            </button>
+          ))}
+        </div>
+        {registered ? (
+          <>
+            <label className="flex flex-col gap-1">
+              <span>VAT number</span>
+              <input
+                name="vat_number"
+                defaultValue={s.vat_number ?? ''}
+                inputMode="numeric"
+                placeholder="4xxxxxxxxx"
+                className={input}
+              />
+              {err('vat_number')}
+            </label>
+            <label className="inline-flex items-center gap-2">
+              <input
+                type="checkbox"
+                name="prices_include_vat"
+                defaultChecked={s.prices_include_vat}
+                className="h-4 w-4"
+              />
+              <span>New quotes start with prices that include VAT</span>
+            </label>
+            <p className="text-text-muted">
+              VAT is {s.vat_rate_bp / 100}%. Each line can also be zero-rated or exempt.
+            </p>
+          </>
+        ) : (
+          <p className="text-text-muted">Quotes won’t show or charge VAT.</p>
+        )}
+      </fieldset>
+
+      <fieldset
+        disabled={locked}
+        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+      >
+        <legend className="px-1 font-semibold">Quotes</legend>
+        <p className="flex flex-wrap items-center gap-1">
+          Number quotes
+          <input
+            name="quote_prefix"
+            defaultValue={s.quote_prefix}
+            aria-label="Number starts with"
+            className="min-h-9 w-24 rounded-md border border-dashed border-brand bg-brand/5 px-2 text-center font-semibold text-brand"
+          />
+          0001, and keep them valid for
+          <input
+            name="quote_valid_days"
+            type="number"
+            min={1}
+            max={365}
+            defaultValue={s.quote_valid_days}
+            aria-label="Days valid"
+            className="min-h-9 w-16 rounded-md border border-dashed border-brand bg-brand/5 px-2 text-center font-semibold text-brand"
+          />
+          days.
+        </p>
+        {err('quote_prefix')}
+        <label className="flex flex-col gap-1">
+          <span>Terms on every new quote</span>
+          <textarea
+            name="quote_terms"
+            defaultValue={s.quote_terms ?? ''}
+            rows={4}
+            placeholder="50% deposit before work starts. Balance on completion."
+            className={`${input} py-2`}
+          />
+        </label>
+      </fieldset>
+
+      <FormMessage message={form.message} />
+      {locked ? (
+        <p className="text-text-muted">
+          Only people who manage the company’s billing details can change these.
+        </p>
+      ) : (
+        <div className="flex items-center gap-3">
+          <Button type="submit" loading={form.busy}>
+            Save
+          </Button>
+          {done ? (
+            <span role="status" className="flex items-center gap-1 text-success">
+              <Check aria-hidden className="h-4 w-4" /> Saved
+            </span>
+          ) : null}
+        </div>
+      )}
+    </form>
+  );
+}

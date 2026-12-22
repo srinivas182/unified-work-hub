@@ -25,6 +25,9 @@ import { TriagePage } from './pages/routing/TriagePage';
 import { ClientsPage } from './pages/clients/ClientsPage';
 import { ClientPage } from './pages/clients/ClientPage';
 import { SalesPage } from './pages/sales/SalesPage';
+import { QuotesPage } from './pages/quotes/QuotesPage';
+import { QuoteEditor } from './pages/quotes/QuoteEditor';
+import { BillingSettingsPage } from './pages/settings/BillingSettingsPage';
 import { PreferencesPage } from './pages/settings/PreferencesPage';
 import { SetupPage } from './pages/setup/SetupPage';
 import { IdeasPage } from './pages/feedback/IdeasPage';
@@ -103,6 +106,8 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'clients', element: <ClientsPage /> },
           { path: 'clients/:clientId', element: <ClientPage /> },
           { path: 'sales', element: <SalesPage /> },
+          { path: 'quotes', element: <QuotesPage /> },
+          { path: 'quotes/:quoteId', element: <QuoteEditor /> },
           { path: 'settings/preferences', element: <PreferencesPage /> },
           { path: 'setup', element: <SetupPage /> },
           { path: 'ideas', element: <IdeasPage /> },
@@ -112,6 +117,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'inbox/:conversationId', element: <InboxPage /> },
           { path: 'settings/inbox', element: <InboxSettingsPage /> },
           { path: 'settings/integrations', element: <IntegrationsPage /> },
+          { path: 'settings/billing', element: <BillingSettingsPage /> },
           { path: 'approvals', element: <ApprovalsPage /> },
           { path: 'approvals/:id', element: <ApprovalDetailPage /> },
           { path: 'settings/approvals', element: <ApprovalRulesPage /> },

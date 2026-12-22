@@ -1,0 +1,107 @@
+{
+  "key": "billing",
+  "name": "Quotes and invoices",
+  "description": "Quotes you edit on the page with South African VAT, saved items and each company's details and numbers (ADR-0046).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Billing\\Providers\\BillingServiceProvider"
+  ],
+  "permissions": [
+    "billing.quote.view",
+    "billing.quote.manage",
+    "billing.settings.manage"
+  ],
+  "permission_details": {
+    "billing.quote.view": {
+      "label": "See quotes and saved items",
+      "scope": "company"
+    },
+    "billing.quote.manage": {
+      "label": "Write quotes and save items",
+      "scope": "company"
+    },
+    "billing.settings.manage": {
+      "label": "Change the company's VAT number, details and quote terms",
+      "scope": "company",
+      "sensitive": true
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_coordinator": [
+      "billing.quote.view",
+      "billing.quote.manage"
+    ],
+    "group_executive": [
+      "billing.quote.view"
+    ],
+    "group_finance": [
+      "*"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "billing.quote.view",
+      "billing.quote.manage"
+    ],
+    "job_lead": [
+      "billing.quote.view",
+      "billing.quote.manage"
+    ],
+    "staff": [],
+    "finance": [
+      "*"
+    ]
+  },
+  "audit_events": {
+    "billing.quote.created": "Started a quote",
+    "billing.quote.updated": "Changed a quote",
+    "billing.quote.deleted": "Removed a quote",
+    "billing.item.saved": "Saved an item",
+    "billing.settings.updated": "Changed the company's billing details"
+  },
+  "actions": [
+    {
+      "key": "billing.new-quote",
+      "label": "Start a quote, from a deal or a client",
+      "route": "api.v1.billing.quotes.store",
+      "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.change-quote",
+      "label": "Change a draft quote's client, lines or terms",
+      "route": "api.v1.billing.quotes.update",
+      "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.write-lines",
+      "label": "Suggest quote lines from a description of the work",
+      "route": "api.v1.billing.quotes.write-lines",
+      "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.show-quotes",
+      "label": "Show a company's quotes",
+      "route": "api.v1.billing.quotes.index",
+      "permission": "billing.quote.view"
+    },
+    {
+      "key": "billing.save-item",
+      "label": "Save a product or service with its price",
+      "route": "api.v1.billing.items.store",
+      "permission": "billing.quote.manage"
+    }
+  ],
+  "publishes": [],
+  "consumes": []
+}
