@@ -1180,6 +1180,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything that can be connected, and what is
+         * @description `connect` says how an entry connects: `keys` (paste keys here), `oauth`
+         *     (sign in with Microsoft or Google), `imap`, `forwarding`, `whatsapp`,
+         *     `calendar` or `soon`. Secrets are never returned.
+         */
+        get: operations["v1.integrations.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Connects a provider with keys, or changes them. The keys are tested with
+         *     the provider first; nothing is saved unless the test passes. Leave a
+         *     secret empty to keep the saved one. Connecting a way of sending email
+         *     replaces the one used before
+         */
+        put: operations["v1.integrations.save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/connections/{connection}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tests saved keys again */
+        post: operations["v1.integrations.test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/connections/{connection}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["v1.integrations.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/test-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends a test email to you, the way the company sends email */
+        post: operations["v1.integrations.test-email"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/invitations/open/{token}": {
         parameters: {
             query?: never;
@@ -1881,7 +1975,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/inbox/mailboxes/whatsapp": {
+    "/inbox/mailboxes/imap": {
         parameters: {
             query?: never;
             header?: never;
@@ -1891,10 +1985,25 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Connect a WhatsApp Business number (Cloud API). From Meta Business
-         *     Manager: the phone number id, the WhatsApp Business Account id and a
-         *     permanent (system user) access token
+         * Connects any email account with IMAP and SMTP (website hosts, Gmail or
+         *     Yahoo with an app password). Both servers are signed in to first
          */
+        post: operations["v1.inbox.mailboxes.imap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inbox/mailboxes/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
         post: operations["v1.inbox.mailboxes.whatsapp"];
         delete?: never;
         options?: never;
@@ -7302,6 +7411,211 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.integrations.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            categories: {
+                                key: string;
+                                name: string;
+                                summary: string;
+                            }[];
+                            entries: {
+                                [key: string]: unknown;
+                            }[];
+                            manage: {
+                                group: boolean;
+                                companies: string[];
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.integrations.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string | null;
+                    values: (string | null)[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string | null;
+                            status: string;
+                            label: string;
+                            detail: string | null;
+                            mode: string;
+                            settings: {
+                                [key: string]: unknown;
+                            };
+                            last_tested_at: string | null;
+                            message: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.integrations.test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string | null;
+                            status: string;
+                            label: string;
+                            detail: string | null;
+                            mode: string;
+                            settings: {
+                                [key: string]: unknown;
+                            };
+                            last_tested_at: string | null;
+                            message: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.integrations.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.integrations.test-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            sent_to: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.invitations.open": {
         parameters: {
             query?: never;
@@ -8888,6 +9202,72 @@ export interface operations {
                 content: {
                     "application/json": {
                         url: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.inbox.mailboxes.imap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string | null;
+                    values: {
+                        name: string;
+                        /** Format: email */
+                        address: string;
+                        password: string;
+                        imap_host: string;
+                        /** @enum {string} */
+                        imap_port: "993" | "143";
+                        smtp_host: string;
+                        /** @enum {string} */
+                        smtp_port: "465" | "587";
+                    };
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string | null;
+                            name: string;
+                            kind: string;
+                            address: string;
+                            public_address: string | null;
+                            status: string;
+                            last_synced_at: string | null;
+                            problem: string | null;
+                            sends_from: string;
+                            job_updates: unknown;
+                        };
                     };
                 };
             };

@@ -9,11 +9,13 @@ use App\Support\Ai\LanguageModel;
 use App\Support\Ai\Transcriber;
 use App\Support\Ai\WhisperTranscriber;
 use App\Support\Features\FeatureFlags;
+use App\Support\Platform\PlatformConfig;
 use App\Support\Security\ConfigSigningKeys;
 use App\Support\Security\SigningKeys;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -35,6 +37,15 @@ final class AppServiceProvider extends ServiceProvider
         Model::shouldBeStrict(! $this->app->isProduction());
 
         FeatureFlags::define();
+
+        // Platform keys set in the HQ console (ADR-0043), on every request and
+        // before every queued job, so changes apply without restarts.
+        // Skipped while installing (no app key yet); a cache outage never stops the app.
+        if ((string) config('app.key') !== '') {
+            $platform = $this->app->make(PlatformConfig::class);
+            $platform->applySafely();
+            Queue::before(fn () => $platform->applySafely());
+        }
 
         // Default API rate limit: per signed-in user, otherwise per IP address.
         RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(120)

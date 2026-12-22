@@ -8378,6 +8378,463 @@
                 }
             }
         },
+        "/integrations": {
+            "get": {
+                "operationId": "v1.integrations.index",
+                "description": "`connect` says how an entry connects: `keys` (paste keys here), `oauth`\n(sign in with Microsoft or Google), `imap`, `forwarding`, `whatsapp`,\n`calendar` or `soon`. Secrets are never returned.",
+                "summary": "Everything that can be connected, and what is",
+                "tags": [
+                    "Integration"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "categories": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "summary": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "key",
+                                                            "name",
+                                                            "summary"
+                                                        ]
+                                                    }
+                                                },
+                                                "entries": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "additionalProperties": {}
+                                                    }
+                                                },
+                                                "manage": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "group": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "companies": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "group",
+                                                        "companies"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "categories",
+                                                "entries",
+                                                "manage"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/integrations/{provider}": {
+            "put": {
+                "operationId": "v1.integrations.save",
+                "summary": "Connects a provider with keys, or changes them. The keys are tested with\nthe provider first; nothing is saved unless the test passes. Leave a\nsecret empty to keep the saved one. Connecting a way of sending email\nreplaces the one used before",
+                "tags": [
+                    "Integration"
+                ],
+                "parameters": [
+                    {
+                        "name": "provider",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "values": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 2000
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 20
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "values"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "detail": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "mode": {
+                                                    "type": "string"
+                                                },
+                                                "settings": {
+                                                    "type": "object",
+                                                    "additionalProperties": {}
+                                                },
+                                                "last_tested_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "status",
+                                                "label",
+                                                "detail",
+                                                "mode",
+                                                "settings",
+                                                "last_tested_at",
+                                                "message"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/integrations/connections/{connection}/test": {
+            "post": {
+                "operationId": "v1.integrations.test",
+                "summary": "Tests saved keys again",
+                "tags": [
+                    "Integration"
+                ],
+                "parameters": [
+                    {
+                        "name": "connection",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "detail": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "mode": {
+                                                    "type": "string"
+                                                },
+                                                "settings": {
+                                                    "type": "object",
+                                                    "additionalProperties": {}
+                                                },
+                                                "last_tested_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "status",
+                                                "label",
+                                                "detail",
+                                                "mode",
+                                                "settings",
+                                                "last_tested_at",
+                                                "message"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/integrations/connections/{connection}": {
+            "delete": {
+                "operationId": "v1.integrations.destroy",
+                "tags": [
+                    "Integration"
+                ],
+                "parameters": [
+                    {
+                        "name": "connection",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/integrations/test-email": {
+            "post": {
+                "operationId": "v1.integrations.test-email",
+                "summary": "Sends a test email to you, the way the company sends email",
+                "tags": [
+                    "Integration"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    }
+                                },
+                                "required": [
+                                    "company_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sent_to": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "sent_to"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/invitations/open/{token}": {
             "get": {
                 "operationId": "v1.invitations.open",
@@ -12086,10 +12543,193 @@
                 }
             }
         },
+        "/inbox/mailboxes/imap": {
+            "post": {
+                "operationId": "v1.inbox.mailboxes.imap",
+                "summary": "Connects any email account with IMAP and SMTP (website hosts, Gmail or\nYahoo with an app password). Both servers are signed in to first",
+                "tags": [
+                    "Mailbox"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "values": {
+                                        "type": "object",
+                                        "properties": {
+                                            "name": {
+                                                "type": "string",
+                                                "maxLength": 80
+                                            },
+                                            "address": {
+                                                "type": "string",
+                                                "format": "email",
+                                                "maxLength": 200
+                                            },
+                                            "password": {
+                                                "type": "string",
+                                                "maxLength": 500
+                                            },
+                                            "imap_host": {
+                                                "type": "string",
+                                                "maxLength": 253
+                                            },
+                                            "imap_port": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "993",
+                                                    "143"
+                                                ]
+                                            },
+                                            "smtp_host": {
+                                                "type": "string",
+                                                "maxLength": 253
+                                            },
+                                            "smtp_port": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "465",
+                                                    "587"
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "name",
+                                            "address",
+                                            "password",
+                                            "imap_host",
+                                            "imap_port",
+                                            "smtp_host",
+                                            "smtp_port"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "values"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "kind": {
+                                                    "type": "string"
+                                                },
+                                                "address": {
+                                                    "type": "string"
+                                                },
+                                                "public_address": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "last_synced_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "problem": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sends_from": {
+                                                    "type": "string"
+                                                },
+                                                "job_updates": {}
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "name",
+                                                "kind",
+                                                "address",
+                                                "public_address",
+                                                "status",
+                                                "last_synced_at",
+                                                "problem",
+                                                "sends_from",
+                                                "job_updates"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/inbox/mailboxes/whatsapp": {
             "post": {
                 "operationId": "v1.inbox.mailboxes.whatsapp",
-                "summary": "Connect a WhatsApp Business number (Cloud API). From Meta Business\nManager: the phone number id, the WhatsApp Business Account id and a\npermanent (system user) access token",
                 "tags": [
                     "Mailbox"
                 ],

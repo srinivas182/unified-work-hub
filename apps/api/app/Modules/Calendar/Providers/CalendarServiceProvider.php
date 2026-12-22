@@ -5,11 +5,18 @@ declare(strict_types=1);
 namespace App\Modules\Calendar\Providers;
 
 use App\Modules\Calendar\Console\SyncCalendars;
+use App\Modules\Calendar\Services\CalendarIntegrationSource;
+use App\Modules\Integrations\Contracts\IntegrationSource;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 final class CalendarServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->tag([CalendarIntegrationSource::class], IntegrationSource::TAG);
+    }
+
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {

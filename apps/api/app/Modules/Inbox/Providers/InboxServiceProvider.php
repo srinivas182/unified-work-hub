@@ -14,9 +14,11 @@ use App\Modules\Inbox\Listeners\FollowJobTransfer;
 use App\Modules\Inbox\Listeners\TellClientAboutJob;
 use App\Modules\Inbox\Services\ClientMessenger;
 use App\Modules\Inbox\Services\InboxFileReader;
+use App\Modules\Inbox\Services\InboxIntegrationSource;
 use App\Modules\Inbox\Services\InboxOverviewService;
 use App\Modules\Inbox\Services\RoutingBridge;
 use App\Modules\Inbox\Services\WhatsAppActionSender;
+use App\Modules\Integrations\Contracts\IntegrationSource;
 use App\Modules\Work\Events\JobStatusChanged;
 use App\Modules\Work\Events\JobTransferred;
 use Illuminate\Console\Scheduling\Schedule;
@@ -32,6 +34,7 @@ final class InboxServiceProvider extends ServiceProvider
         $this->app->bind(ClientMessages::class, ClientMessenger::class);
         $this->app->bind(InboxOverview::class, InboxOverviewService::class);
         $this->app->bind(InboxRouting::class, RoutingBridge::class);
+        $this->app->tag([InboxIntegrationSource::class], IntegrationSource::TAG);
     }
 
     public function boot(): void

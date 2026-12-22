@@ -103,3 +103,11 @@ Answers never reveal whether an email address or cell number has an account: sig
 | Messages and jobs             | Life of subscription + 90 days, then deleted           |
 | Deleted users' personal data  | Anonymised within 30 days unless legally retained      |
 | Backups                       | 35 days rolling                                        |
+
+## Sprint 21A: Integrations
+
+- Keys for payment gateways, mail servers and IMAP accounts are encrypted at rest. They are never returned to a browser, and never written to the audit log: only the provider, the mode and non-secret settings are recorded.
+- Platform keys set in HQ are encrypted in the control-plane database and in each cell's cache. They travel only over signed internal calls.
+- Keys are tested with the provider before they are saved, and nothing else is sent to the provider during the test.
+- An IMAP account first brings in only the latest 20 emails, not the whole mailbox. This is data minimisation.
+- Hosts typed by customers are checked to be public, so the forms can't reach our private network.

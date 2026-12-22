@@ -300,6 +300,7 @@ return [
         // WhatsApp Business Platform, Cloud API (ADR-0024): our one Meta app.
         'whatsapp' => [
             'graph_version' => env('UWH_WHATSAPP_GRAPH_VERSION', 'v24.0'),
+            'app_id' => env('UWH_WHATSAPP_APP_ID'),
             'app_secret' => env('UWH_WHATSAPP_APP_SECRET'),
             'verify_token' => env('UWH_WHATSAPP_VERIFY_TOKEN'),
             'window_hours' => 24,

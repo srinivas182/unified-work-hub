@@ -7,6 +7,7 @@ use App\Modules\Hq\Http\Controllers\FeedbackInboxController;
 use App\Modules\Hq\Http\Controllers\HqAuthController;
 use App\Modules\Hq\Http\Controllers\OverviewController;
 use App\Modules\Hq\Http\Controllers\PackageController;
+use App\Modules\Hq\Http\Controllers\PlatformController;
 use App\Modules\Hq\Http\Controllers\RegistryController;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +42,10 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::put('templates', [RegistryController::class, 'saveTemplate'])->name('templates.save');
         Route::get('audit-events', [RegistryController::class, 'audit'])->name('audit-events.index');
         Route::get('feedback', [FeedbackInboxController::class, 'index'])->name('feedback.index');
+
+        Route::get('platform', [PlatformController::class, 'index'])->name('platform.index');
+        Route::put('platform/{group}', [PlatformController::class, 'update'])->whereIn('group', ['microsoft', 'google', 'meta', 'ai', 'transcribe', 'expo'])->middleware('throttle:20,1')->name('platform.update');
+        Route::post('platform/{group}/test', [PlatformController::class, 'test'])->whereIn('group', ['microsoft', 'google', 'meta', 'ai', 'transcribe', 'expo'])->middleware('throttle:20,1')->name('platform.test');
         Route::put('feedback/{item}', [FeedbackInboxController::class, 'answer'])->whereUuid('item')->name('feedback.answer');
     });
 });

@@ -18,6 +18,20 @@ A story or feature is **done** only when all of these are true:
 - [ ] Reviewed and approved by a second developer.
 - [ ] Shown in the sprint demo and accepted by the product owner.
 
+## Every sub-sprint (mandatory, from Sprint 21)
+
+- [ ] **Leader review:** what the leaders (Zoho, Odoo, monday.com, Bitrix24 and the specialist for the area) do, their gaps, and the best thing we build instead, recorded before building.
+- [ ] **User-experience rating:** ease of use and against the leaders, out of 10, shared with the product owner when the sub-sprint is done. The target is at least 9.
+- [ ] Meets the user-experience standard:
+  - the picture comes first (boards, cards, charts, timelines);
+  - rules read as sentences;
+  - you change things where you see them, with a keyboard way;
+  - chat or voice can do it (each module publishes its actions for My Buddy);
+  - field work is on the phone the same day;
+  - every empty screen has a picture and a next step;
+  - plain words throughout.
+- [ ] Anything that connects to another service is set up on the Integrations page, with keys tested before saving, and needs no commands or server files (ADR-0043).
+
 ## Sprint is done when
 
 - [ ] All committed stories are done (or explicitly moved, with reason).

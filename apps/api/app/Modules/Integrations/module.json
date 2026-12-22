@@ -1,0 +1,53 @@
+{
+  "key": "integrations",
+  "name": "Integrations",
+  "description": "One place to connect email, WhatsApp, calendars, payments and sending email, with keys pasted and tested in the app (ADR-0043).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Integrations\\Providers\\IntegrationsServiceProvider"
+  ],
+  "permissions": [
+    "integrations.connection.view",
+    "integrations.connection.manage"
+  ],
+  "permission_details": {
+    "integrations.connection.view": {
+      "label": "See which apps and payment options are connected",
+      "scope": "company"
+    },
+    "integrations.connection.manage": {
+      "label": "Connect and remove apps, payment options and email accounts",
+      "scope": "company",
+      "sensitive": true
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_finance": [
+      "integrations.connection.view"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "finance": [
+      "integrations.connection.view"
+    ]
+  },
+  "audit_events": {
+    "integrations.connection.saved": "Connected an app or changed its keys",
+    "integrations.connection.tested": "Tested a connection",
+    "integrations.connection.removed": "Removed a connection",
+    "integrations.email.test-sent": "Sent a test email"
+  },
+  "publishes": [],
+  "consumes": []
+}

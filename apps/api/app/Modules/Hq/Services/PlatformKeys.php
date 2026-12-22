@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Hq\Services;
+
+/**
+ * The platform keys HQ sets in the console (ADR-0043), with the steps to get
+ * each in plain words. Keys are "{group}.{field}" and match
+ * App\Support\Platform\PlatformConfig::MAP.
+ */
+final class PlatformKeys
+{
+    /** @return array<string, array{name: string, used_for: string, steps: list<string>, fields: list<array<string, mixed>>, redirects?: list<string>, console_url: string}> */
+    public static function groups(): array
+    {
+        return [
+            'microsoft' => [
+                'name' => 'Microsoft',
+                'used_for' => 'Sign in with Microsoft, Outlook mailboxes and Outlook calendars',
+                'console_url' => 'https://entra.microsoft.com',
+                'steps' => [
+                    'In the Microsoft Entra admin centre, open App registrations and create a registration for accounts in any organisation.',
+                    'Under Authentication, add a Web platform with the redirect addresses below.',
+                    'Under API permissions, add Microsoft Graph delegated permissions: openid, email, profile, offline_access, Mail.ReadWrite, Mail.Send and Calendars.ReadWrite.',
+                    'Under Certificates & secrets, create a client secret. Paste the Application (client) ID and the secret’s value here.',
+                ],
+                'redirects' => ['uwh.identity.social_redirect', 'uwh.inbox.oauth_redirect', 'uwh.calendar.oauth_redirect'],
+                'fields' => [
+                    ['key' => 'client_id', 'label' => 'Application (client) ID', 'kind' => 'text', 'pattern' => '^[0-9a-fA-F-]{36}$', 'pattern_hint' => 'It looks like 1a2b3c4d-1234-….'],
+                    ['key' => 'client_secret', 'label' => 'Client secret value', 'kind' => 'secret'],
+                    ['key' => 'tenant', 'label' => 'Who can connect', 'kind' => 'text', 'default' => 'common', 'help' => 'Leave as common so any company’s Microsoft account can connect.'],
+                ],
+            ],
+            'google' => [
+                'name' => 'Google',
+                'used_for' => 'Sign in with Google, Gmail mailboxes and Google calendars',
+                'console_url' => 'https://console.cloud.google.com/apis/credentials',
+                'steps' => [
+                    'In Google Cloud console, enable the Gmail API and the Google Calendar API, and fill in the OAuth consent screen.',
+                    'Open Credentials and create an OAuth client ID of type Web application.',
+                    'Add the redirect addresses below as authorised redirect URIs.',
+                    'Paste the client ID and client secret here.',
+                ],
+                'redirects' => ['uwh.identity.social_redirect', 'uwh.inbox.oauth_redirect', 'uwh.calendar.oauth_redirect'],
+                'fields' => [
+                    ['key' => 'client_id', 'label' => 'Client ID', 'kind' => 'text', 'pattern' => '\.apps\.googleusercontent\.com$', 'pattern_hint' => 'A Google client ID ends with .apps.googleusercontent.com.'],
+                    ['key' => 'client_secret', 'label' => 'Client secret', 'kind' => 'secret'],
+                ],
+            ],
+            'meta' => [
+                'name' => 'Meta (WhatsApp)',
+                'used_for' => 'WhatsApp Business numbers in the inbox',
+                'console_url' => 'https://developers.facebook.com/apps',
+                'steps' => [
+                    'In Meta for Developers, create a Business app and add the WhatsApp product.',
+                    'Under App settings, then Basic, copy the App ID and App secret.',
+                    'Choose a verify token (or make one here) and use the same one when Meta asks for it.',
+                ],
+                'fields' => [
+                    ['key' => 'app_id', 'label' => 'App ID', 'kind' => 'text', 'pattern' => '^\d{5,30}$', 'pattern_hint' => 'The App ID is a number.'],
+                    ['key' => 'app_secret', 'label' => 'App secret', 'kind' => 'secret', 'pattern' => '^[a-f0-9]{32}$', 'pattern_hint' => 'The app secret is 32 letters and numbers.'],
+                    ['key' => 'verify_token', 'label' => 'Verify token', 'kind' => 'secret', 'generate' => true],
+                ],
+            ],
+            'ai' => [
+                'name' => 'AI drafting',
+                'used_for' => 'Building workflows from a description, the guide, reading invoices and drafting replies',
+                'console_url' => 'https://console.anthropic.com/settings/keys',
+                'steps' => [
+                    'In the Anthropic Console, open API keys and create a key for Unified Work Hub.',
+                    'Paste it here. Customer data is never used to train models (POPIA).',
+                ],
+                'fields' => [
+                    ['key' => 'anthropic_key', 'label' => 'API key', 'kind' => 'secret', 'pattern' => '^sk-ant-', 'pattern_hint' => 'An Anthropic key starts with sk-ant-.'],
+                    ['key' => 'model', 'label' => 'Model', 'kind' => 'text', 'default' => 'claude-sonnet-5-5'],
+                ],
+            ],
+            'transcribe' => [
+                'name' => 'Voice to text',
+                'used_for' => 'Building workflows and logging visits by voice',
+                'console_url' => 'https://platform.openai.com/api-keys',
+                'steps' => [
+                    'Use any service with an OpenAI-compatible transcription address.',
+                    'Paste its address, key and model here.',
+                ],
+                'fields' => [
+                    ['key' => 'url', 'label' => 'Service address', 'kind' => 'text', 'pattern' => '^https://', 'pattern_hint' => 'Use an https:// address.', 'default' => 'https://api.openai.com/v1'],
+                    ['key' => 'key', 'label' => 'API key', 'kind' => 'secret', 'optional' => true],
+                    ['key' => 'model', 'label' => 'Model', 'kind' => 'text', 'default' => 'whisper-1'],
+                ],
+            ],
+            'expo' => [
+                'name' => 'Phone notifications',
+                'used_for' => 'Push notifications to the phone app',
+                'console_url' => 'https://expo.dev/settings/access-tokens',
+                'steps' => [
+                    'In your Expo account, open Access tokens and create a token for push notifications.',
+                    'Paste it here.',
+                ],
+                'fields' => [
+                    ['key' => 'access_token', 'label' => 'Access token', 'kind' => 'secret', 'pattern' => '^[A-Za-z0-9_-]{20,}$', 'pattern_hint' => 'That doesn’t look like an Expo token.'],
+                ],
+            ],
+        ];
+    }
+}

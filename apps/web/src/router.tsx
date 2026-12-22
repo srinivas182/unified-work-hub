@@ -46,6 +46,7 @@ import { WorkflowsPage } from './pages/workflows/WorkflowsPage';
 import { CalendarSettingsPage } from './pages/calendar/CalendarSettingsPage';
 import { ChatPage } from './pages/chat/ChatPage';
 import { RecurringPage } from './pages/settings/RecurringPage';
+import { IntegrationsPage } from './pages/settings/IntegrationsPage';
 import { SignPage } from './pages/documents/SignPage';
 import { TemplatesPage } from './pages/documents/TemplatesPage';
 import { InboxPage } from './pages/inbox/InboxPage';
@@ -106,6 +107,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'inbox', element: <InboxPage /> },
           { path: 'inbox/:conversationId', element: <InboxPage /> },
           { path: 'settings/inbox', element: <InboxSettingsPage /> },
+          { path: 'settings/integrations', element: <IntegrationsPage /> },
           { path: 'approvals', element: <ApprovalsPage /> },
           { path: 'approvals/:id', element: <ApprovalDetailPage /> },
           { path: 'settings/approvals', element: <ApprovalRulesPage /> },
