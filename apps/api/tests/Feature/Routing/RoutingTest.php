@@ -7,6 +7,7 @@ require_once __DIR__.'/../Inbox/helpers.php';
 use App\Modules\Routing\Notifications\RequestsToSort;
 use App\Modules\Work\Notifications\WorkOrderUpdate;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\Workspace;
@@ -249,4 +250,25 @@ it('keeps routing, clients and links inside their own group', function (): void 
     api('PUT', "routing/rules/{$rule['id']}", ['name' => 'Taken', 'words' => ['x'], 'targets' => [['company_id' => $this->ekasi, 'assign' => ['strategy' => 'none']]]])->assertNotFound();
     api('POST', "routing/requests/{$request['id']}/dismiss")->assertNotFound();
     api('GET', "jobs/{$jobId}/links")->assertNotFound();
+});
+
+it('lists routed requests with the same number of queries however many there are', function (): void {
+    $count = function (): int {
+        actAs($this->ws, $this->muzi);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        api('GET', 'routing/requests?status=done')->assertOk();
+        $n = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $n;
+    };
+    routedMail(['subject' => 'App and Wi-Fi 0', 'text' => 'A new app and wifi please.', 'id' => 'q0@client.co.za']);
+    $count();
+    $small = $count();
+    foreach (range(1, 8) as $i) {
+        routedMail(['subject' => "App and Wi-Fi {$i}", 'text' => 'A new app and wifi please.', 'id' => "q{$i}@client.co.za"]);
+    }
+    expect(api('GET', 'routing/requests?status=done')->json('data'))->toHaveCount(9)
+        ->and($count())->toBe($small);
 });

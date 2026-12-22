@@ -39,6 +39,19 @@ final readonly class JobDirectory implements Jobs
         return $job !== null && $this->access->canView($job) ? $this->ref($job) : null;
     }
 
+    public function findMany(array $jobIds): array
+    {
+        if ($jobIds === []) {
+            return [];
+        }
+        $refs = [];
+        foreach ($this->access->visible(Job::query())->with('type')->whereIn('id', array_values(array_unique($jobIds)))->get() as $job) {
+            $refs[$job->id] = $this->ref($job);
+        }
+
+        return $refs;
+    }
+
     public function deadlines(\DateTimeInterface $from, \DateTimeInterface $to, ?string $ownerId): array
     {
         $query = $this->access->visible(Job::query())->with('type')->whereNull('archived_at')

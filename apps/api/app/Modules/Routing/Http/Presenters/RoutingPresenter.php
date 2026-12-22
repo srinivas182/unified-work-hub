@@ -48,12 +48,15 @@ final readonly class RoutingPresenter
     {
         $names = $this->organisations->companyNames();
         $deciders = $this->people->names(array_values(array_filter($requests->pluck('decided_by')->all())));
+        // One query each for every request on the page, not per request.
+        $briefs = $this->inbox->briefs(array_values(array_unique($requests->pluck('conversation_id')->all())));
+        $found = $this->jobs->findMany(array_values(array_unique($requests->flatMap(fn (RoutedRequest $r): array => $r->job_ids)->all())));
 
-        return array_values($requests->map(function (RoutedRequest $r) use ($names, $deciders): array {
-            $brief = $this->inbox->brief($r->conversation_id);
+        return array_values($requests->map(function (RoutedRequest $r) use ($names, $deciders, $briefs, $found): array {
+            $brief = $briefs[$r->conversation_id] ?? null;
             $jobs = [];
             foreach ($r->job_ids as $id) {
-                $job = $this->jobs->find($id);
+                $job = $found[$id] ?? null;
                 if ($job !== null) {
                     $jobs[] = ['id' => $job->id, 'reference' => $job->reference, 'company' => $names[$job->companyId] ?? null, 'status' => $job->statusName];
                 }
