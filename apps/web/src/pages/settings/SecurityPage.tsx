@@ -7,6 +7,7 @@ import { can } from '../../lib/permissions';
 import { useSubmit } from '../../lib/forms';
 import { FormMessage } from '../auth/AuthLayout';
 import { RecoveryCodes } from './TwoFactorSetupPage';
+import { ConnectedAccountsCard, PasskeysCard } from './SignInWays';
 
 interface Devices {
   signed_in_phones: { id: string; name: string; last_active_at: string | null }[];
@@ -107,6 +108,9 @@ export function SecurityPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <h1 className="text-2xl font-bold">Security</h1>
       <FormMessage message={notice} tone="success" />
+
+      <PasskeysCard />
+      <ConnectedAccountsCard />
 
       <Card title="Two-step sign-in">
         {codes ? (

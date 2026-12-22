@@ -2,7 +2,7 @@
 
 > Source of truth for sprint scope. Two-week sprints, one team of ~9–10 people. Estimates are re-checked at each phase gate.
 >
-> **Decided 2026-12-22:** all 47 build sprints (every module and all 15 industries) are completed before anyone uses the platform for real work. The pilot with Muzi's three companies follows Sprint 47 (Sprints 48–50), then the public launch (Sprints 51–52). Sprints 18–20 are acceptance reviews on staging, and Sprint 31 is a security checkpoint. The PDF in [`docs/product`](../product/) predates this change and is regenerated at the next phase gate.
+> **Decided 2026-12-22:** all 47 build sprints (every module and all 15 industries) are completed before anyone uses the platform for real work. The pilot with Muzi's three companies follows Sprint 47 (Sprints 48–50), then the public launch (Sprints 51–52). Sprints 18–20 are acceptance reviews on staging, and Sprint 31 is a security checkpoint. From Sprint 21 every module publishes its actions in one standard form, so the My Buddy assistant (Sprint 47B) can use them. The PDF in [`docs/product`](../product/) predates this change and is regenerated at the next phase gate.
 >
 > Each sprint is delivered as sub-sprints. For every sub-sprint we review what the market leaders do, the gaps, and how to make it easier to use and to customise per group, company and person.
 
@@ -379,9 +379,9 @@ Prove the full journey against Muzi's real workflows on staging, without anyone 
 
 **Done when:** Muzi accepts the full journey on staging. Milestone M4.
 
-## Phase 4b: Ease of use (sprints 20A–20D)
+## Phase 4b: Ease of use (sprints 20A–20G)
 
-Added after the review of Sprints 1–20 (see the [ease-of-use scorecard](ux-scorecard.md)): the engine was strong but the screens were text and forms first. Four sprints make everything visual and easy before the business modules. The pilot moves from Sprints 48–50 to 52–54 and the launch to 55–56.
+Added after the review of Sprints 1–20 (see the [ease-of-use scorecard](ux-scorecard.md)): the engine was strong but the screens were text and forms first. Seven sprints make everything visual and easy before the business modules, so that every sprint scores at least 9 out of 10. With the My Buddy sprint (47B), the pilot moves from Sprints 48–50 to 56–58 and the launch to 59–60. The sprint numbers below are kept as they are, so links stay stable.
 
 ### Sprint 20A: Menu and look
 
@@ -403,10 +403,33 @@ Added after the review of Sprints 1–20 (see the [ease-of-use scorecard](ux-sco
 - [x] Visual template gallery; drag-and-drop forms with a live preview
 - [x] The same sentence style for approval rules, time targets and routing
 
-### Sprint 20D: Close the remaining gaps
+### Sprint 20D: Signing in and access
 
-- [ ] Everything still under 10 on the scorecard: sign-in, roles, HQ, inbox, chat, guide and the rest
-- [ ] Final rerating of Sprints 1–20
+- [x] Sign in with Google, Microsoft or a passkey; two-step rules still apply; on the phone too
+- [x] Roles chosen per area (no access, can see, full access) and shown as cards
+- [x] See the app as a person or a role, with changes off and an audit entry
+- [x] Company switcher with logos, recent companies first and search
+
+### Sprint 20E: Talking and running the group
+
+- [ ] Team chat that looks and feels like WhatsApp: bubbles, replies, reactions, unread marks
+- [ ] Inbox saved replies and keyboard shortcuts
+- [ ] HQ console with charts and health cards
+- [ ] Ideas as a board people vote on
+
+### Sprint 20F: Seeing and changing things
+
+- [ ] Calendar: drag to resize; documents as a grid with previews
+- [ ] Click a chart to see the jobs behind it
+- [ ] Workflow run history as a picture; drag to reorder steps
+- [ ] Routing rules edited as sentences; approve several at once on the phone
+
+### Sprint 20G: Finishing and the final rating
+
+- [ ] Screen designs for the discovery documents; pictures for big empty screens
+- [ ] Recurring jobs and task templates
+- [ ] A speed panel people can see
+- [ ] Final rerating of Sprints 1–20: at least 9 out of 10 for every sprint
 
 ## Phase 5: Business modules, wave 1 (sprints 21–26)
 
@@ -572,6 +595,7 @@ Five full industry packs, packages and billing, website and feedback portal, bui
 - [ ] WhatsApp sales and support channel
 - [ ] Idea board with voting and status updates
 - [ ] Rewards v1: credits for accepted ideas and confirmed bugs
+- [ ] Website bot: answers questions about Unified Work Hub from our own pages and help, books a demo, and starts the "build my hub" demo (no customer data)
 
 **Done when:** On staging, a visitor describes their business on the website and lands in a working hub.
 
@@ -843,6 +867,24 @@ Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners
 - [ ] ISO 27001 readiness review
 
 **Done when:** Scale test passed; enterprise cell created on demand; v1.0 complete. Milestone M7.
+
+### Sprint 47B: My Buddy (bots across the hub)
+
+- **Goal:** One friendly assistant that can answer anything and do any task a person is allowed to do, in the app, on the phone and on WhatsApp.
+- **Team focus:** AI, Backend, Web, Mobile
+- **Depends on:** Sprint 47 (every module publishes its actions)
+
+**Deliverables**
+
+- [ ] My Buddy for staff: "what's on my plate", add, change and finish tasks and jobs, ask for leave, by text or voice
+- [ ] Company bot: answers anything in that company and does any task there; hands over to another company in the group when the work belongs there
+- [ ] Group bot: answers across the group and its companies, for people allowed to see them
+- [ ] HQ bot for our own team: customers, health, packages and support, read-mostly
+- [ ] Every module publishes its actions in one standard form (from Sprint 21 on), so Buddy can use them with the person's own permissions
+- [ ] Buddy shows what it will do and the person confirms before anything changes (ADR-0011); everything is audited
+- [ ] POPIA: only what the person may see; nothing sent to AI providers for training
+
+**Done when:** On staging, a staff member, a company admin and a group owner each complete five everyday tasks by talking to Buddy, with every change confirmed and audited.
 
 ## Phase 9: Pilot (sprints 48–50)
 

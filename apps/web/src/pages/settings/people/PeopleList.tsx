@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Users as UsersIcon } from 'lucide-react';
+import { Eye, Users as UsersIcon } from 'lucide-react';
+import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Card, EmptyState } from '../../../components/ui';
+import { Avatar, Button, Card, EmptyState } from '../../../components/ui';
+import { startViewAs, type ViewAs } from '../../../lib/viewAs';
 import { api, unwrap, useMe } from '../../../lib/api';
 import { can } from '../../../lib/permissions';
 import { roleBody, roleChoices, useRoles } from '../../../lib/roles';
@@ -51,7 +53,27 @@ export function PeopleList() {
       ).data,
   });
 
+  const navigate = useNavigate();
+  const mayViewAs = can(me.data, 'identity.role.manage');
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['people'] });
+
+  async function viewAs(p: Person) {
+    const result = await action.run(async () =>
+      unwrap(
+        await api.GET('/people/{membership}/view-as', { params: { path: { membership: p.id } } }),
+      ),
+    );
+    if (!result) return;
+    const data = (
+      result as unknown as { data: { name: string | null; permissions: ViewAs['permissions'] } }
+    ).data;
+    startViewAs({
+      name: data.name ?? 'this person',
+      kind: 'person',
+      permissions: data.permissions,
+    });
+    navigate('/');
+  }
   const pending = (people.data ?? []).filter((p) => p.status === 'pending');
   const active = (people.data ?? []).filter((p) => p.status === 'active');
   const isMe = (p: Person) => p.user_id === me.data?.user.id;
@@ -182,11 +204,15 @@ export function PeopleList() {
                 key={p.id}
                 className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"
               >
-                <span>
-                  {p.name} {isMe(p) ? <span className="text-xs text-text-muted">(you)</span> : null}
-                  <span className="block text-xs text-text-muted">
-                    {contact(p)} · {companyNameOf(companies, p.company_id)}
-                    {p.two_factor_enabled ? ' · Two-step on' : ''}
+                <span className="flex min-w-0 items-center gap-3">
+                  <Avatar name={p.name ?? '?'} size="sm" />
+                  <span className="min-w-0">
+                    {p.name}{' '}
+                    {isMe(p) ? <span className="text-xs text-text-muted">(you)</span> : null}
+                    <span className="block text-xs text-text-muted">
+                      {contact(p)} · {companyNameOf(companies, p.company_id)}
+                      {p.two_factor_enabled ? ' · Two-step on' : ''}
+                    </span>
                   </span>
                 </span>
                 {mayManage(p) && p.role !== 'group_owner' ? (
@@ -209,6 +235,17 @@ export function PeopleList() {
                           </option>
                         ))}
                     </select>
+                    {mayViewAs ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        aria-label={`See the app as ${p.name ?? 'this person'}`}
+                        title={`See the app as ${p.name ?? 'this person'}`}
+                        onClick={() => void viewAs(p)}
+                      >
+                        <Eye aria-hidden className="h-4 w-4" /> See as
+                      </Button>
+                    ) : null}
                     <Button type="button" variant="ghost" onClick={() => void remove(p)}>
                       Remove
                     </Button>

@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Http\Controllers;
 
+use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Identity\Contracts\Access;
 use App\Modules\Identity\Http\Presenters\PeoplePresenter;
 use App\Modules\Identity\Http\Requests\PersonRoleInput;
 use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Permissions;
+use App\Modules\Identity\Roles\PermissionResolver;
 use App\Modules\Identity\Services\PeopleService;
 use App\Support\Http\ProblemException;
+use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -84,6 +87,37 @@ final readonly class PeopleController
         $model = $this->people->approve(self::actor($request), $this->find($membership));
 
         return response()->json(['data' => $this->presenter->person($model->load(['user', 'customRole']))]);
+    }
+
+    /**
+     * See the app as this person.
+     *
+     * Their permissions, in the same shape as `GET /me`, so screens can show
+     * the menus and buttons they get. Only for people who manage roles.
+     * Recorded in the audit log.
+     *
+     * @response array{data: array{name: string|null, permissions: array{owner: bool, group: list<string>, companies: array<string, list<string>>, guest_company_ids: list<string>}}}
+     */
+    public function viewAs(Request $request, string $membership, PermissionResolver $resolver, TenantContextManager $tenancy, AuditTrail $audit): JsonResponse
+    {
+        if ($this->access->companiesWhere(Permissions::ROLE_MANAGE) === [] && ! $this->access->allowsGroupWide(Permissions::ROLE_MANAGE)) {
+            throw new ProblemException(403, 'forbidden', 'Not allowed', 'Only people who manage roles can see the app as someone else.');
+        }
+        $model = $this->find($membership);
+        $effective = $resolver->for($model->user_id);
+        $actor = self::actor($request);
+        $audit->record('identity.person.viewed_as', 'person', $model->user_id, $model->company_id, actorId: $actor->id, actorName: $actor->name);
+
+        return response()->json(['data' => [
+            'name' => $model->user?->name,
+            'permissions' => [
+                'owner' => $effective->owner,
+                'group' => array_values(array_unique([...$effective->groupScoped, ...$effective->everywhere])),
+                'companies' => (object) collect($tenancy->current()->companyIds ?? [])
+                    ->mapWithKeys(fn (string $id): array => [$id => $effective->inCompany($id)])->all(),
+                'guest_company_ids' => $effective->guestCompanyIds,
+            ],
+        ]]);
     }
 
     private function find(string $id): Membership

@@ -15,11 +15,11 @@ import {
 import { Guide } from '../components/guide/Guide';
 import { Avatar } from '../components/ui';
 import { t } from '@uwh/i18n';
-import { api, unwrap, useApiHealth, useMe } from '../lib/api';
+import { api, useApiHealth, useMe } from '../lib/api';
 import { CompanyMark } from '../lib/branding';
 import { capitalise, getJson, term } from '../lib/jobs';
 import { can } from '../lib/permissions';
-import { useBranding, useCompanies } from '../lib/branding-context';
+import { useBranding } from '../lib/branding-context';
 import {
   folds,
   ideasItem,
@@ -31,6 +31,8 @@ import {
   type NavItem,
 } from './navigation';
 import { QuickBar } from './QuickBar';
+import { CompanySwitcher } from './CompanySwitcher';
+import { ViewAsBanner } from './ViewAsBanner';
 import { useQuickBarShortcut } from './useQuickBar';
 
 function daysUntil(iso: string): number {
@@ -56,49 +58,6 @@ function TwoFactorDue() {
         Set it up now
       </NavLink>
     </div>
-  );
-}
-
-/**
- * Company switcher. A company with its own web address opens there, already
- * signed in (ADR-0018); otherwise the switch happens in place.
- */
-function CompanySwitcher() {
-  const companies = useCompanies();
-  const { company, setActiveCompany } = useBranding();
-  const active = (companies.data?.data ?? []).filter((c) => !c.archived);
-  if (active.length < 2) return null;
-
-  async function onChange(id: string) {
-    const target = active.find((c) => c.id === id);
-    if (!target) return;
-    const result = unwrap(
-      await api.POST('/auth/switch-company', { body: { company_id: id } }),
-    ) as unknown as {
-      url: string | null;
-    };
-    if (result.url) {
-      window.location.assign(result.url);
-      return;
-    }
-    setActiveCompany(target);
-  }
-
-  return (
-    <label className="flex flex-col gap-1 text-xs text-slate-400">
-      Company
-      <select
-        className="min-h-10 rounded-md border border-white/20 bg-white/5 px-2 text-sm text-white"
-        value={company?.id ?? ''}
-        onChange={(event) => void onChange(event.currentTarget.value)}
-      >
-        {active.map((c) => (
-          <option key={c.id} value={c.id} className="text-black">
-            {c.name}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 
@@ -415,13 +374,7 @@ export function AppShell() {
       <aside
         className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-5 overflow-y-auto bg-[#0A1424] p-3 text-slate-300 md:flex ${compact ? 'w-[68px]' : 'w-64'}`}
       >
-        <div
-          className={`flex items-center gap-2 px-1 pt-1 font-bold text-white ${compact ? 'justify-center' : ''}`}
-        >
-          <CompanyMark company={company} />
-          {compact ? null : <span className="truncate">{company?.name ?? t('app.name')}</span>}
-        </div>
-        {compact ? null : <CompanySwitcher />}
+        <CompanySwitcher compact={compact} />
         <QuickBarButton compact={compact} onOpen={openQuick} />
         <MainMenu compact={compact} />
         <div className="mt-auto flex flex-col gap-3 border-t border-white/10 pt-3">
@@ -458,6 +411,7 @@ export function AppShell() {
             <Search aria-hidden className="h-5 w-5" />
           </button>
         </div>
+        <ViewAsBanner />
         <TwoFactorDue />
         <Outlet />
       </main>

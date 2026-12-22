@@ -13,14 +13,18 @@ use Laravel\Pennant\Feature;
  */
 final class FeatureFlags
 {
-    /** Passkey sign-in (Sprint 3 groundwork; finished in a later sprint). */
+    /** Passkey sign-in (groundwork in Sprint 3, finished in Sprint 20D). */
     public const PASSKEYS = 'passkeys';
 
-    public const ALL = [self::PASSKEYS];
+    /** Sign in with Google or Microsoft (Sprint 20D, ADR-0039). */
+    public const SOCIAL_SIGN_IN = 'social-sign-in';
+
+    public const ALL = [self::PASSKEYS, self::SOCIAL_SIGN_IN];
 
     /** Plain-language descriptions, shown in the HQ console (ADR-0021). */
     public const DESCRIPTIONS = [
         self::PASSKEYS => 'Sign in with a passkey (fingerprint, face or device PIN).',
+        self::SOCIAL_SIGN_IN => 'Sign in with a Google or Microsoft account.',
     ];
 
     public static function define(): void

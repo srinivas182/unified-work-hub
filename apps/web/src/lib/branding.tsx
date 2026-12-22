@@ -118,7 +118,11 @@ export function CompanyMark({
   return (
     <span
       aria-hidden
-      style={{ width: size, height: size }}
+      style={{
+        width: size,
+        height: size,
+        ...(company?.brand_color ? { backgroundColor: company.brand_color, color: '#fff' } : {}),
+      }}
       className="grid place-items-center rounded-md bg-brand font-bold text-brand-contrast"
     >
       {(company?.name ?? 'U').charAt(0).toUpperCase()}

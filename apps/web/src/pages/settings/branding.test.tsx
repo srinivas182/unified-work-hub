@@ -127,7 +127,13 @@ describe('branding', () => {
       '/',
     );
 
-    await userEvent.selectOptions(await screen.findByLabelText('Company'), 'c-julo');
+    const switchers = await screen.findAllByRole('button', { name: /Switch company/ });
+    await userEvent.click(switchers[0]!);
+    expect(screen.getByRole('option', { name: /Ekasi iT Solutions/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await userEvent.click(screen.getByRole('button', { name: /Julocode/ }));
 
     await waitFor(() =>
       expect(assign).toHaveBeenCalledWith('https://julocode.uwh.test/welcome?code=x'),
