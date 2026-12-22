@@ -76,4 +76,17 @@ final readonly class HomeController
             isset($data['tours_done']) ? array_values(array_map(strval(...), (array) $data['tours_done'])) : null,
         )]);
     }
+
+    /** Choose the tiles on one of your dashboards, in order (an empty list puts back the defaults). */
+    public function saveTiles(Request $request, PersonalPreferences $preferences): JsonResponse
+    {
+        $data = $request->validate([
+            'view' => ['required', Rule::in(PersonalPreferences::VIEWS)],
+            'tiles' => ['present', 'array', 'max:12'],
+            'tiles.*' => ['string', Rule::in(PersonalPreferences::TILES)],
+        ]);
+        $preferences->saveTiles((string) $data['view'], array_values(array_map(strval(...), (array) $data['tiles'])));
+
+        return response()->json(['data' => $preferences->get()]);
+    }
 }

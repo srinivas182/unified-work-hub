@@ -34,10 +34,8 @@ final readonly class LiveEffects implements Effects
 
     public function createTask(string $title, ?string $ownerId, ?\DateTimeInterface $dueAt, string $priority): string
     {
-        $parent = $this->jobs->brief($this->run->job_id);
-
-        return $this->jobs->createForWorkflow($this->run->company_id, $title, 'Task for '.($parent->reference ?? 'a job').': '.($parent->title ?? ''), $ownerId, $dueAt,
-            'workflows', $this->run->id, "Workflow “{$this->workflowName}”, for ".($parent->reference ?? ''), $priority)->id;
+        // A task on the job's checklist (Sprint 20B, ADR-0037), not a separate job.
+        return $this->jobs->addTaskForWorkflow($this->run->job_id, $title, $ownerId, $dueAt, 'workflows', $this->run->id);
     }
 
     public function askApproval(string $subjectType, string $title, ?int $amount, ?string $details): string

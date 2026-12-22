@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { CalendarDays as CalendarDaysIcon } from 'lucide-react';
+import { useState, type DragEvent } from 'react';
+import { CalendarDays as CalendarDaysIcon, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { FormMessage } from '../auth/AuthLayout';
 import { Link, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, EmptyState } from '../../components/ui';
@@ -17,18 +18,50 @@ import { getJson } from '../../lib/jobs';
 import { companiesWhere } from '../../lib/permissions';
 import { BookForm } from './BookForm';
 
-/** A week at a time: meetings, site visits, busy times and job deadlines. */
+type View = 'month' | 'week' | 'day';
+
+const kindStyle: Record<CalendarEntry['kind'], string> = {
+  site_visit: 'border-l-brand bg-brand/10 text-text',
+  meeting: 'border-l-violet-500 bg-violet-50 text-text',
+  external: 'border-l-slate-400 bg-slate-100 text-text-muted',
+  busy: 'border-l-slate-300 bg-slate-50 text-text-muted',
+};
+
+function startOfMonthGrid(d: Date): Date {
+  return startOfWeek(new Date(d.getFullYear(), d.getMonth(), 1));
+}
+
+function startOfDay(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+/**
+ * The calendar (Sprint 20B): a month, a week or a day. Drag a meeting or
+ * site visit to another day (or hour, in the day view) to move it; everyone
+ * taking part gets the new time.
+ */
 export function CalendarPage() {
   const me = useMe();
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const [week, setWeek] = useState(() => startOfWeek(new Date()));
+  const [view, setView] = useState<View>('week');
+  const [anchor, setAnchor] = useState(() => startOfDay(new Date()));
   const [booking, setBooking] = useState(false);
   const [person, setPerson] = useState<string>('');
+  const [over, setOver] = useState<string | null>(null);
+  const [message, setMessage] = useState<string>();
   const companyId = companiesWhere(me.data, 'calendar.event.view')[0];
-  const from = week.toISOString();
-  const to = addDays(week, 7).toISOString();
-  const key = ['calendar', from, person];
+
+  const start =
+    view === 'month'
+      ? startOfMonthGrid(anchor)
+      : view === 'week'
+        ? startOfWeek(anchor)
+        : startOfDay(anchor);
+  const length = view === 'month' ? 42 : view === 'week' ? 7 : 1;
+  const from = start.toISOString();
+  const to = addDays(start, length).toISOString();
+  const key = ['calendar', from, to, person];
   const range = useQuery({
     queryKey: key,
     queryFn: () =>
@@ -37,32 +70,139 @@ export function CalendarPage() {
       ),
   });
   const open = range.data?.events.find((e) => e.id === params.get('event'));
-  const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
+  const days = Array.from({ length }, (_, i) => addDays(start, i));
+
+  function step(by: -1 | 1) {
+    if (view === 'month') setAnchor(new Date(anchor.getFullYear(), anchor.getMonth() + by, 1));
+    else setAnchor(addDays(anchor, by * (view === 'week' ? 7 : 1)));
+  }
+
+  const title =
+    view === 'month'
+      ? anchor.toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' })
+      : view === 'week'
+        ? `${start.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })} – ${addDays(start, 6).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })}`
+        : anchor.toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  /** Moves an event to a new day (keeping its time) or a new hour, keeping its length. */
+  async function moveTo(id: string, day: Date, hour?: number) {
+    setMessage(undefined);
+    const e = range.data?.events.find((x) => x.id === id);
+    if (!e || !e.can.change)
+      return setMessage('You can’t move that one: ask the person who booked it.');
+    const oldStart = new Date(e.starts_at);
+    const length = new Date(e.ends_at).getTime() - oldStart.getTime();
+    const next = new Date(
+      day.getFullYear(),
+      day.getMonth(),
+      day.getDate(),
+      hour ?? oldStart.getHours(),
+      hour === undefined ? oldStart.getMinutes() : 0,
+    );
+    if (next.getTime() === oldStart.getTime()) return;
+    queryClient.setQueryData(key, (old: typeof range.data) =>
+      old
+        ? {
+            ...old,
+            events: old.events.map((x) =>
+              x.id === id
+                ? {
+                    ...x,
+                    starts_at: next.toISOString(),
+                    ends_at: new Date(next.getTime() + length).toISOString(),
+                  }
+                : x,
+            ),
+          }
+        : old,
+    );
+    const result = await api.PATCH('/calendar/events/{event}', {
+      params: { path: { event: id } },
+      body: {
+        starts_at: next.toISOString(),
+        ends_at: new Date(next.getTime() + length).toISOString(),
+      } as never,
+    });
+    if (result.error)
+      setMessage((result.error as { detail?: string }).detail ?? 'That couldn’t be moved.');
+    else
+      setMessage(
+        `Moved “${e.title}” to ${next.toLocaleString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Everyone taking part is told.`,
+      );
+    await queryClient.invalidateQueries({ queryKey: ['calendar'] });
+  }
+
+  const drop = (slot: string, day: Date, hour?: number) => ({
+    onDragOver: (ev: DragEvent) => {
+      ev.preventDefault();
+      if (over !== slot) setOver(slot);
+    },
+    onDragLeave: () => setOver(null),
+    onDrop: (ev: DragEvent) => {
+      setOver(null);
+      void moveTo(ev.dataTransfer.getData('text/plain'), day, hour);
+    },
+  });
+
+  function Chip({ e }: { e: CalendarEntry }) {
+    return (
+      <button
+        type="button"
+        draggable={e.can.change}
+        onDragStart={(ev) => ev.dataTransfer.setData('text/plain', e.id)}
+        onClick={() => setParams({ event: e.id })}
+        title={e.title}
+        className={`w-full truncate rounded border-l-4 px-1.5 py-1 text-left text-xs ${kindStyle[e.kind]} ${e.can.change ? 'cursor-grab' : ''}`}
+      >
+        <span className="font-semibold">{e.all_day ? 'All day' : time(e.starts_at)}</span> {e.title}
+      </button>
+    );
+  }
+
+  const eventsOn = (day: Date) =>
+    range.data?.events.filter((e) => sameDay(new Date(e.starts_at), day)) ?? [];
+  const dueOn = (day: Date) =>
+    range.data?.deadlines.filter((d) => sameDay(new Date(d.due_at), day)) ?? [];
+  const hours = Array.from({ length: 13 }, (_, i) => 7 + i);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Calendar</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="ghost"
-            onClick={() => setWeek(addDays(week, -7))}
-            aria-label="Previous week"
+          <div
+            role="tablist"
+            aria-label="View"
+            className="flex rounded-lg border border-border bg-surface p-0.5"
           >
-            ←
+            {(['month', 'week', 'day'] as const).map((v) => (
+              <button
+                key={v}
+                role="tab"
+                type="button"
+                aria-selected={view === v}
+                onClick={() => setView(v)}
+                className={`min-h-9 rounded-md px-3 text-sm capitalize ${view === v ? 'bg-brand font-semibold text-brand-contrast' : 'text-text-muted'}`}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+          <Button variant="ghost" onClick={() => step(-1)} aria-label={`Previous ${view}`}>
+            <ChevronLeft aria-hidden className="h-4 w-4" />
           </Button>
-          <span className="text-sm font-semibold">
-            {week.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })} –{' '}
-            {addDays(week, 6).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })}
-          </span>
-          <Button variant="ghost" onClick={() => setWeek(addDays(week, 7))} aria-label="Next week">
-            →
+          <span className="min-w-40 text-center text-sm font-semibold">{title}</span>
+          <Button variant="ghost" onClick={() => step(1)} aria-label={`Next ${view}`}>
+            <ChevronRight aria-hidden className="h-4 w-4" />
           </Button>
-          <Button variant="secondary" onClick={() => setWeek(startOfWeek(new Date()))}>
-            This week
+          <Button variant="secondary" onClick={() => setAnchor(startOfDay(new Date()))}>
+            Today
           </Button>
           <PersonPicker companyId={companyId} value={person} onChange={setPerson} />
-          <Button onClick={() => setBooking(!booking)}>Book</Button>
+          <Button onClick={() => setBooking(!booking)}>
+            <Plus aria-hidden className="mr-1 inline h-4 w-4" />
+            Book
+          </Button>
           <Link to="/settings/calendar" className="text-sm underline">
             Connect Outlook or Google
           </Link>
@@ -80,6 +220,7 @@ export function CalendarPage() {
           />
         </Card>
       ) : null}
+      <FormMessage message={message} />
 
       {open ? (
         <EntryCard
@@ -89,48 +230,129 @@ export function CalendarPage() {
         />
       ) : null}
 
-      <ol className="grid gap-3 md:grid-cols-7">
-        {days.map((day) => {
-          const events =
-            range.data?.events.filter((e) => sameDay(new Date(e.starts_at), day)) ?? [];
-          const due = range.data?.deadlines.filter((d) => sameDay(new Date(d.due_at), day)) ?? [];
-          return (
-            <li
-              key={day.toISOString()}
-              className={`flex min-h-32 flex-col gap-1 rounded-lg border border-border p-2 ${sameDay(day, new Date()) ? 'bg-background' : 'bg-surface'}`}
-            >
-              <span className="text-xs font-semibold text-text-muted">
-                {day.toLocaleDateString('en-ZA', { weekday: 'short', day: 'numeric' })}
-              </span>
-              {events.map((e) => (
-                <button
-                  key={e.id}
-                  onClick={() => setParams({ event: e.id })}
-                  className={`rounded px-1 py-0.5 text-left text-xs ${e.kind === 'site_visit' ? 'bg-brand text-brand-contrast' : e.kind === 'busy' || e.kind === 'external' ? 'bg-surface-muted text-text-muted' : 'border border-border'}`}
-                >
-                  {e.all_day ? 'All day' : time(e.starts_at)} {e.title}
-                </button>
-              ))}
-              {due.map((d) => (
+      {view === 'day' ? (
+        <div className="overflow-hidden rounded-xl border border-border bg-surface">
+          {dueOn(anchor).length > 0 ? (
+            <div className="flex flex-wrap gap-2 border-b border-border p-2">
+              {dueOn(anchor).map((d) => (
                 <Link
                   key={d.id}
                   to={`/jobs/${d.id}`}
-                  className="rounded border border-dashed border-warning px-1 py-0.5 text-xs"
+                  className="rounded-full border border-dashed border-warning px-2 py-0.5 text-xs"
                 >
-                  Due {time(d.due_at)} · {d.reference}
+                  Due {time(d.due_at)} · {d.reference} {d.title}
                 </Link>
               ))}
-            </li>
-          );
-        })}
-      </ol>
+            </div>
+          ) : null}
+          <ol>
+            {hours.map((h) => {
+              const slot = `h-${h}`;
+              const inHour = eventsOn(anchor).filter(
+                (e) =>
+                  new Date(e.starts_at).getHours() === h ||
+                  (h === 7 && new Date(e.starts_at).getHours() < 7),
+              );
+              return (
+                <li
+                  key={h}
+                  aria-label={`${String(h).padStart(2, '0')}:00`}
+                  className={`grid min-h-14 grid-cols-[4rem_1fr] border-t border-border first:border-t-0 ${over === slot ? 'bg-brand/10' : ''}`}
+                  {...drop(slot, anchor, h)}
+                >
+                  <span className="p-2 text-xs text-text-muted">
+                    {String(h).padStart(2, '0')}:00
+                  </span>
+                  <div className="flex flex-col gap-1 p-1">
+                    {inHour.map((e) => (
+                      <Chip key={e.id} e={e} />
+                    ))}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-xl border border-border">
+          <div className="hidden grid-cols-7 bg-surface-muted text-xs font-semibold text-text-muted md:grid">
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+              <span key={d} className="px-2 py-1.5">
+                {d}
+              </span>
+            ))}
+          </div>
+          <ol className="grid md:grid-cols-7">
+            {days.map((day) => {
+              const slot = day.toISOString();
+              const today = sameDay(day, new Date());
+              const outside = view === 'month' && day.getMonth() !== anchor.getMonth();
+              const events = eventsOn(day);
+              const due = dueOn(day);
+              const max = view === 'month' ? 3 : 20;
+              return (
+                <li
+                  key={slot}
+                  aria-label={day.toLocaleDateString('en-ZA', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                  })}
+                  className={`flex flex-col gap-1 border-t border-l border-border p-1.5 ${view === 'month' ? 'min-h-28' : 'min-h-48'} ${over === slot ? 'bg-brand/10' : outside ? 'bg-background' : 'bg-surface'}`}
+                  {...drop(slot, day)}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAnchor(day);
+                      setView('day');
+                    }}
+                    className={`self-start rounded-full px-1.5 text-xs font-semibold ${today ? 'bg-brand text-brand-contrast' : outside ? 'text-text-muted/60' : 'text-text-muted'}`}
+                  >
+                    {view === 'week'
+                      ? day.toLocaleDateString('en-ZA', { weekday: 'short', day: 'numeric' })
+                      : day.getDate()}
+                  </button>
+                  {events.slice(0, max).map((e) => (
+                    <Chip key={e.id} e={e} />
+                  ))}
+                  {due.slice(0, Math.max(0, max - events.length)).map((d) => (
+                    <Link
+                      key={d.id}
+                      to={`/jobs/${d.id}`}
+                      className="truncate rounded border border-dashed border-warning px-1.5 py-0.5 text-xs"
+                    >
+                      Due {time(d.due_at)} · {d.reference}
+                    </Link>
+                  ))}
+                  {events.length + due.length > max ? (
+                    <button
+                      type="button"
+                      className="text-left text-xs text-text-muted underline"
+                      onClick={() => {
+                        setAnchor(day);
+                        setView('day');
+                      }}
+                    >
+                      {events.length + due.length - max} more
+                    </button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
       {range.data && range.data.events.length === 0 && range.data.deadlines.length === 0 ? (
         <EmptyState
           icon={CalendarDaysIcon}
-          title="A free week"
+          title={`A free ${view}`}
           message="Book a site visit from a job, or a meeting here. Connect Outlook or Google to see everything in one place."
         />
       ) : null}
+      <p className="text-xs text-text-muted">
+        Drag a meeting or site visit to another day to move it. Click a day to see it hour by hour.
+      </p>
     </div>
   );
 }

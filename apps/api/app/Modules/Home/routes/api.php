@@ -12,4 +12,5 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::put('me/morning-summary', [HomeController::class, 'savePreferences'])->name('home.preferences.save');
     Route::get('me/preferences', [HomeController::class, 'personal'])->name('home.personal.show');
     Route::put('me/preferences', [HomeController::class, 'savePersonal'])->name('home.personal.save');
+    Route::put('me/preferences/dashboard', [HomeController::class, 'saveTiles'])->name('home.personal.tiles');
 });

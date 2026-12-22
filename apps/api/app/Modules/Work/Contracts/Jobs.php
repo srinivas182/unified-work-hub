@@ -57,6 +57,15 @@ interface Jobs
     public function stats(array $filters = []): JobStats;
 
     /**
+     * Jobs started and finished per day for the last `$days` days (South
+     * African dates), for dashboard charts. Same filters as stats().
+     *
+     * @param  array{company_id?: string|null, owner_id?: string|null}  $filters
+     * @return list<array{date: string, created: int, done: int}>
+     */
+    public function trend(array $filters = [], int $days = 14): array;
+
+    /**
      * Jobs the signed-in person can see, for dashboard lists: `due` = overdue|today|week,
      * `owner_id`, `company_id`, `unassigned` (bool). Soonest due first.
      *
@@ -77,6 +86,12 @@ interface Jobs
      * The workflow module is responsible for only doing what its publisher allowed.
      */
     public function createForWorkflow(string $companyId, string $title, ?string $description, ?string $ownerId, ?\DateTimeInterface $dueAt, string $sourceModule, string $sourceId, string $sourceLabel, string $priority = 'normal'): JobRef;
+
+    /**
+     * Adds a task to a job's checklist for a published workflow (no person's
+     * permission checks). Returns the task id; JobTaskDone fires when it's ticked off.
+     */
+    public function addTaskForWorkflow(string $jobId, string $title, ?string $ownerId, ?\DateTimeInterface $dueAt, string $sourceModule, string $sourceId): string;
 
     /**
      * Open jobs per person in a company (no person's access checks), to give work to the least busy.

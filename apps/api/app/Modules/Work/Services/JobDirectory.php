@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Work\Services;
 
+use App\Modules\Identity\Contracts\People;
 use App\Modules\Work\Contracts\JobBrief;
 use App\Modules\Work\Contracts\JobRef;
 use App\Modules\Work\Contracts\Jobs;
@@ -18,7 +19,7 @@ use Illuminate\Support\Carbon;
 /** Work's published Jobs interface (see Contracts\Jobs). */
 final readonly class JobDirectory implements Jobs
 {
-    public function __construct(private JobService $jobs, private JobAccess $access, private JobHistory $history, private JobQuery $query, private JobTypes $types, private WorkBetweenCompanies $between) {}
+    public function __construct(private JobService $jobs, private JobAccess $access, private JobHistory $history, private JobQuery $query, private JobTypes $types, private WorkBetweenCompanies $between, private JobTasks $tasks, private People $people) {}
 
     public function createFromSource(string $companyId, string $title, ?string $description, string $sourceModule, string $sourceId, string $sourceLabel, ?string $ownerId = null): JobRef
     {
@@ -116,6 +117,24 @@ final readonly class JobDirectory implements Jobs
             (int) ($totals->created_7d ?? 0), (int) ($totals->done_7d ?? 0), $byCompany, $byOwner);
     }
 
+    public function trend(array $filters = [], int $days = 14): array
+    {
+        $tz = 'Africa/Johannesburg';
+        $from = now($tz)->startOfDay()->subDays($days - 1);
+        $base = fn () => $this->query->build(['company_id' => $filters['company_id'] ?? null, 'owner' => $filters['owner_id'] ?? null])->toBase();
+        $created = $base()->selectRaw("to_char(created_at at time zone 'UTC' at time zone ?, 'YYYY-MM-DD') as day, count(*) as n", [$tz])
+            ->where('created_at', '>=', $from->utc())->groupBy('day')->pluck('n', 'day');
+        $done = $base()->selectRaw("to_char(closed_at at time zone 'UTC' at time zone ?, 'YYYY-MM-DD') as day, count(*) as n", [$tz])
+            ->where('status_category', 'done')->where('closed_at', '>=', $from->utc())->groupBy('day')->pluck('n', 'day');
+        $series = [];
+        for ($i = 0; $i < $days; $i++) {
+            $day = $from->copy()->setTimezone($tz)->addDays($i)->format('Y-m-d');
+            $series[] = ['date' => $day, 'created' => (int) ($created[$day] ?? 0), 'done' => (int) ($done[$day] ?? 0)];
+        }
+
+        return $series;
+    }
+
     public function list(array $filters, int $limit = 10): array
     {
         $q = $this->query->build(['company_id' => $filters['company_id'] ?? null, 'owner' => $filters['owner_id'] ?? (! empty($filters['unassigned']) ? 'none' : null), 'due' => $filters['due'] ?? null, 'open' => true])
@@ -130,6 +149,16 @@ final readonly class JobDirectory implements Jobs
             ->orderByRaw("status_category in ('open','active') desc")->latest('last_activity_at')->limit(max(1, min(25, $limit)));
 
         return array_values($q->get()->map(fn (Job $j): JobRef => $this->ref($j))->all());
+    }
+
+    public function addTaskForWorkflow(string $jobId, string $title, ?string $ownerId, ?\DateTimeInterface $dueAt, string $sourceModule, string $sourceId): string
+    {
+        $job = Job::query()->findOrFail($jobId);
+        if ($ownerId !== null && ! $this->people->isAssignable($ownerId, $job->company_id)) {
+            $ownerId = null; // the person left the company: the task waits for someone
+        }
+
+        return $this->tasks->add($job, mb_substr($title, 0, 200), $ownerId, $dueAt, ['source_module' => $sourceModule, 'source_id' => $sourceId], checkAccess: false)->id;
     }
 
     public function createForWorkflow(string $companyId, string $title, ?string $description, ?string $ownerId, ?\DateTimeInterface $dueAt, string $sourceModule, string $sourceId, string $sourceLabel, string $priority = 'normal'): JobRef

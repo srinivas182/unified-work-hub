@@ -8,15 +8,23 @@ import {
   Flame,
   Inbox,
   Percent,
+  SlidersHorizontal,
   UserX,
   type LucideIcon,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, EmptyState, StatusBadge } from '../../components/ui';
-import { useMe } from '../../lib/api';
+import { BarList, TrendChart } from '../../components/charts';
+import { api, useMe } from '../../lib/api';
 import { getJson } from '../../lib/jobs';
 import { viewLabel, type Dashboard, type DashboardView, type JobLine } from '../../lib/home';
+
+function trendTitle(view: DashboardView): string {
+  return view === 'me'
+    ? 'My jobs: new and finished, last 14 days'
+    : 'New and finished, last 14 days';
+}
 
 /** A picture for each kind of number, so tiles read at a glance (Sprint 20A). */
 function tileIcon(label: string): LucideIcon {
@@ -129,6 +137,166 @@ function rate(r: number | null | undefined): string {
   return r === null || r === undefined ? '–' : `${r}%`;
 }
 
+type TileKey =
+  | 'open'
+  | 'due_today'
+  | 'overdue'
+  | 'over_target'
+  | 'on_time'
+  | 'approvals'
+  | 'unassigned'
+  | 'inbox'
+  | 'done_7d'
+  | 'created_7d';
+
+const defaultTiles: Record<DashboardView, TileKey[]> = {
+  me: ['due_today', 'overdue', 'over_target', 'approvals'],
+  team: ['open', 'unassigned', 'over_target', 'inbox'],
+  company: ['open', 'done_7d', 'on_time', 'approvals'],
+  group: ['open', 'over_target', 'on_time', 'approvals'],
+};
+
+/** Every tile a dashboard can show, worked out from its data (Sprint 20B). */
+function tileFor(
+  key: TileKey,
+  d: Dashboard,
+): { label: string; value: number | string; tone?: 'danger' | 'warning' | 'success'; to?: string } {
+  const approvals =
+    d.view === 'me'
+      ? (d.approvals?.count ?? 0)
+      : d.view === 'group'
+        ? (d.approvals_for_me?.count ?? 0)
+        : (d.approvals?.pending ?? 0);
+  switch (key) {
+    case 'open':
+      return { label: 'Open jobs', value: d.jobs.open, to: d.view === 'me' ? '/my-work' : '/jobs' };
+    case 'due_today':
+      return { label: 'Due today', value: d.jobs.due_today, to: '/my-work' };
+    case 'overdue':
+      return {
+        label: 'Late',
+        value: d.jobs.overdue,
+        tone: d.jobs.overdue > 0 ? 'danger' : undefined,
+        to: '/my-work',
+      };
+    case 'over_target':
+      return {
+        label: 'Over time target',
+        value: d.time_targets.late,
+        tone: d.time_targets.late > 0 ? 'danger' : undefined,
+      };
+    case 'on_time':
+      return { label: 'On time (30 days)', value: rate(d.time_targets.met_rate) };
+    case 'approvals':
+      return {
+        label:
+          d.view === 'me' || d.view === 'group' ? 'Waiting for my approval' : 'Approvals waiting',
+        value: approvals,
+        tone: approvals > 0 ? 'warning' : undefined,
+        to: d.view === 'me' || d.view === 'group' ? '/approvals' : '/approvals?show=all',
+      };
+    case 'unassigned':
+      return {
+        label: 'Nobody has these yet',
+        value: d.jobs.unassigned,
+        tone: d.jobs.unassigned > 0 ? 'warning' : undefined,
+        to: '/jobs',
+      };
+    case 'inbox':
+      return { label: 'Messages without an owner', value: d.inbox?.unassigned ?? 0, to: '/inbox' };
+    case 'done_7d':
+      return { label: 'Finished this week', value: d.jobs.done_7d, tone: 'success' };
+    case 'created_7d':
+      return { label: 'New this week', value: d.jobs.created_7d };
+  }
+}
+
+const allTiles: TileKey[] = [
+  'open',
+  'due_today',
+  'overdue',
+  'over_target',
+  'on_time',
+  'approvals',
+  'unassigned',
+  'inbox',
+  'done_7d',
+  'created_7d',
+];
+
+/** The tiles at the top, as the person chose them, with a "Choose tiles" panel. */
+function Tiles({ d }: { d: Dashboard }) {
+  const queryClient = useQueryClient();
+  const [choosing, setChoosing] = useState(false);
+  const prefs = useQuery({
+    queryKey: ['preferences'],
+    queryFn: async () =>
+      (
+        await getJson<{ data: { dashboard_tiles?: Record<string, TileKey[]> | [] } }>(
+          'me/preferences',
+        )
+      ).data,
+    staleTime: 5 * 60_000,
+  });
+  const saved = prefs.data?.dashboard_tiles;
+  const chosen = (
+    !Array.isArray(saved) && saved?.[d.view]?.length ? saved[d.view] : defaultTiles[d.view]
+  ) as TileKey[];
+
+  async function save(next: TileKey[]) {
+    await api.PUT('/me/preferences/dashboard', { body: { view: d.view, tiles: next } as never });
+    await queryClient.invalidateQueries({ queryKey: ['preferences'] });
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {chosen.map((k) => {
+          const t = tileFor(k, d);
+          return <Tile key={k} label={t.label} value={t.value} tone={t.tone} to={t.to} />;
+        })}
+      </div>
+      <button
+        type="button"
+        aria-expanded={choosing}
+        onClick={() => setChoosing(!choosing)}
+        className="flex items-center gap-1.5 self-end text-xs text-text-muted hover:text-text"
+      >
+        <SlidersHorizontal aria-hidden className="h-3.5 w-3.5" /> Choose tiles
+      </button>
+      {choosing ? (
+        <Card title="Choose what you see at the top">
+          <div className="flex flex-wrap gap-2">
+            {allTiles.map((k) => {
+              const on = chosen.includes(k);
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() =>
+                    void save(on ? chosen.filter((x) => x !== k) : [...chosen, k].slice(0, 8))
+                  }
+                  className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm ${on ? 'border-brand bg-brand/10 font-semibold text-brand' : 'border-border'}`}
+                >
+                  {createElement(tileIcon(tileFor(k, d).label), {
+                    'aria-hidden': true,
+                    className: 'h-4 w-4',
+                  })}
+                  {tileFor(k, d).label}
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" onClick={() => void save([])} className="mt-3 text-xs underline">
+            Put back the usual tiles
+          </button>
+        </Card>
+      ) : null}
+    </div>
+  );
+}
+
 /** Home: the dashboard for your role, with a company filter where it helps. */
 export function DashboardPage() {
   const me = useMe();
@@ -216,25 +384,9 @@ export function DashboardPage() {
 
       {d.view === 'me' ? (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Tile label="Due today" value={d.jobs.due_today} to="/jobs?owner=me&due=today" />
-            <Tile
-              label="Late"
-              value={d.jobs.overdue}
-              tone={d.jobs.overdue > 0 ? 'danger' : undefined}
-              to="/jobs?owner=me&due=overdue"
-            />
-            <Tile
-              label="Over time target"
-              value={d.time_targets.late}
-              tone={d.time_targets.late > 0 ? 'danger' : undefined}
-            />
-            <Tile
-              label="Waiting for my approval"
-              value={d.approvals?.count ?? 0}
-              tone={(d.approvals?.count ?? 0) > 0 ? 'warning' : undefined}
-              to="/approvals"
-            />
+          <Tiles d={d} />
+          <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
+            <TrendChart points={d.trend ?? []} title={trendTitle(d.view)} />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <JobList title="Late" jobs={d.overdue} empty="Nothing late. Well done." />
@@ -246,44 +398,22 @@ export function DashboardPage() {
 
       {d.view === 'team' ? (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Tile label="Open jobs" value={d.jobs.open} />
-            <Tile
-              label="Nobody has these yet"
-              value={d.jobs.unassigned}
-              tone={d.jobs.unassigned > 0 ? 'warning' : undefined}
-            />
-            <Tile
-              label="Over time target"
-              value={d.time_targets.late}
-              tone={d.time_targets.late > 0 ? 'danger' : undefined}
-            />
-            <Tile label="Messages without an owner" value={d.inbox?.unassigned ?? 0} to="/inbox" />
+          <Tiles d={d} />
+          <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
+            <TrendChart points={d.trend ?? []} title={trendTitle(d.view)} />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <Card title="Who has what">
-              <table className="w-full text-sm">
-                <thead className="text-left text-text-muted">
-                  <tr>
-                    <th className="py-1 font-semibold">Person</th>
-                    <th className="py-1 text-right font-semibold">Open</th>
-                    <th className="py-1 text-right font-semibold">Late</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {d.people?.map((p) => (
-                    <tr key={p.owner_id ?? 'none'} className="border-t border-border">
-                      <td className="py-1.5">{p.name}</td>
-                      <td className="py-1.5 text-right">{p.open}</td>
-                      <td
-                        className={`py-1.5 text-right ${p.overdue > 0 ? 'font-semibold text-danger' : ''}`}
-                      >
-                        {p.overdue}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <BarList
+                title="Open jobs per person"
+                unit="open jobs"
+                rows={(d.people ?? []).map((p) => ({
+                  key: p.owner_id ?? 'none',
+                  label: p.name,
+                  value: p.open,
+                  alert: p.overdue > 0 ? `${p.overdue} late` : undefined,
+                }))}
+              />
             </Card>
             <JobList
               title="Over time target"
@@ -302,16 +432,9 @@ export function DashboardPage() {
 
       {d.view === 'company' ? (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Tile label="Open jobs" value={d.jobs.open} />
-            <Tile label="Finished this week" value={d.jobs.done_7d} tone="success" />
-            <Tile label="On time (30 days)" value={rate(d.time_targets.met_rate)} />
-            <Tile
-              label="Approvals waiting"
-              value={d.approvals?.pending ?? 0}
-              tone={(d.approvals?.pending ?? 0) > 0 ? 'warning' : undefined}
-              to="/approvals?show=all"
-            />
+          <Tiles d={d} />
+          <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
+            <TrendChart points={d.trend ?? []} title={trendTitle(d.view)} />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <JobList
@@ -340,23 +463,24 @@ export function DashboardPage() {
 
       {d.view === 'group' ? (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Tile label="Open jobs" value={d.jobs.open} />
-            <Tile
-              label="Over time target"
-              value={d.time_targets.late}
-              tone={d.time_targets.late > 0 ? 'danger' : undefined}
-            />
-            <Tile label="On time (30 days)" value={rate(d.time_targets.met_rate)} />
-            <Tile
-              label="Waiting for my approval"
-              value={d.approvals_for_me?.count ?? 0}
-              tone={(d.approvals_for_me?.count ?? 0) > 0 ? 'warning' : undefined}
-              to="/approvals"
-            />
+          <Tiles d={d} />
+          <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
+            <TrendChart points={d.trend ?? []} title={trendTitle(d.view)} />
           </div>
           <Card title="Companies">
-            <div className="overflow-x-auto">
+            <BarList
+              title="Open jobs per company (tap one to see it on its own)"
+              unit="open jobs"
+              onPick={(id) => set({ company: id, view: 'group' })}
+              rows={(d.companies_table ?? []).map((r) => ({
+                key: r.company_id,
+                label: r.name,
+                value: r.open,
+                alert: r.overdue > 0 ? `${r.overdue} late` : undefined,
+                note: r.met_rate !== null ? `${r.met_rate}% on time` : undefined,
+              }))}
+            />
+            <div className="mt-5 hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead className="text-left text-text-muted">
                   <tr>

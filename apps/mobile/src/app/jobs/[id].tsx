@@ -9,12 +9,16 @@ import {
   plainMentions,
   statusesFor,
   type JobDetail,
+  type JobTask,
   type Status,
 } from '@/lib/jobs';
+import { useMode } from '@/lib/useMode';
+import { TaskRow } from '@/components/TaskRow';
 import {
   changeStatus as changeStatusOffline,
   comment as commentOffline,
   savedJob,
+  tickTask,
 } from '@/lib/offline';
 
 /** One job on the phone: status in one tap, and the conversation. */
@@ -24,7 +28,21 @@ export default function JobScreen() {
   const [statuses, setStatuses] = useState<Status[]>([]);
   const [comment, setComment] = useState('');
   const [message, setMessage] = useState<string>();
-  const theme = resolveTheme();
+  const theme = resolveTheme(undefined, useMode().mode);
+  const [me, setMe] = useState<string | null>(null);
+  useEffect(() => {
+    void (async () => {
+      const host = await session.workspaceHost();
+      if (!host) return;
+      const result = await clientFor(host)
+        .GET('/me')
+        .catch(() => null);
+      setMe(
+        (result?.data as unknown as { data?: { user: { id: string } } } | undefined)?.data?.user
+          .id ?? null,
+      );
+    })();
+  }, []);
 
   const [reload, setReload] = useState(0);
 
@@ -58,6 +76,16 @@ export default function JobScreen() {
       setMessage(`Saved on this phone: “${status.name}” is sent when you’re back online.`);
     else if (result.error)
       setMessage('That didn’t work. You may not be allowed to change this job.');
+  }
+
+  async function tick(task: JobTask) {
+    const host = await session.workspaceHost();
+    if (!host || !job) return;
+    const result = await tickTask(clientFor(host), job, task, !task.done);
+    setJob(result.job);
+    if (result.queued)
+      setMessage(`No signal: “${task.title}” is saved and sent when you’re back online.`);
+    else if (result.error) setMessage(result.error);
   }
 
   async function send() {
@@ -132,6 +160,41 @@ export default function JobScreen() {
         ))}
       </View>
 
+      {(job.tasks ?? []).length > 0 ? (
+        <View
+          style={[
+            css.tasks,
+            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+          ]}
+        >
+          <View style={css.tasksHead}>
+            <Text style={[css.label, { color: theme.colors.textMuted }]}>Tasks</Text>
+            <Text style={{ color: theme.colors.text, fontWeight: '700' }}>
+              {(job.tasks ?? []).filter((t) => t.done).length} of {(job.tasks ?? []).length}
+            </Text>
+          </View>
+          <View style={[css.bar, { backgroundColor: theme.colors.border }]}>
+            <View
+              style={{
+                width: `${Math.round(((job.tasks ?? []).filter((t) => t.done).length / (job.tasks ?? []).length) * 100)}%`,
+                height: '100%',
+                borderRadius: 4,
+                backgroundColor: theme.colors.brand,
+              }}
+            />
+          </View>
+          {(job.tasks ?? []).map((t) => (
+            <TaskRow
+              key={t.id}
+              task={t}
+              theme={theme}
+              canTick={job.can.update || t.owner?.id === me}
+              onTick={() => void tick(t)}
+            />
+          ))}
+        </View>
+      ) : null}
+
       <Text style={[css.label, { color: theme.colors.textMuted }]}>Conversation</Text>
       {job.comments.map((c) => (
         <View
@@ -177,6 +240,9 @@ export default function JobScreen() {
 }
 
 const css = StyleSheet.create({
+  tasks: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 4 },
+  tasksHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  bar: { height: 8, borderRadius: 4, overflow: 'hidden', marginVertical: 6 },
   screen: { padding: 16, gap: 12 },
   title: { fontSize: 20, fontWeight: '700' },
   body: { fontSize: 15, lineHeight: 22 },

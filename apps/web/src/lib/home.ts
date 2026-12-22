@@ -35,6 +35,8 @@ export interface Dashboard {
   company_id: string | null;
   companies: { id: string; name: string }[];
   jobs: JobCounts;
+  /** New and finished per day, last 14 days (Sprint 20B). */
+  trend?: { date: string; created: number; done: number }[];
   time_targets: TargetCounts;
   late?: JobLine[];
   overdue?: JobLine[];

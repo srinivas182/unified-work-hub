@@ -1,0 +1,255 @@
+import { useState } from 'react';
+
+/**
+ * Small charts for dashboards (Sprint 20B), drawn in SVG with no library.
+ * Thin marks with rounded ends, one axis, recessive grid, a legend for two
+ * series, a tooltip on hover or focus, and a table view for screen readers.
+ */
+
+export interface TrendPoint {
+  date: string;
+  created: number;
+  done: number;
+}
+
+const short = (iso: string) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
+const weekday = (iso: string) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString('en-ZA', { weekday: 'short' });
+
+/** Jobs started and finished per day: two bars per day. */
+export function TrendChart({
+  points,
+  title = 'New and finished, last 14 days',
+}: {
+  points: TrendPoint[];
+  title?: string;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+  const width = 640;
+  const height = 180;
+  const pad = { top: 12, right: 8, bottom: 26, left: 28 };
+  const max = Math.max(1, ...points.flatMap((p) => [p.created, p.done]));
+  const nice = max <= 4 ? 4 : Math.ceil(max / 4) * 4;
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+  const slot = plotW / Math.max(1, points.length);
+  const bar = Math.max(3, Math.min(12, slot / 2 - 3));
+  const y = (v: number) => pad.top + plotH - (v / nice) * plotH;
+  const totals = points.reduce(
+    (t, p) => ({ created: t.created + p.created, done: t.done + p.done }),
+    { created: 0, done: 0 },
+  );
+  const hp = hover === null ? null : points[hover];
+
+  return (
+    <figure className="flex flex-col gap-2">
+      <figcaption className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-semibold">{title}</span>
+        <span className="flex gap-3 text-xs text-text-muted" aria-hidden>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm" style={{ background: 'var(--series-1)' }} />
+            New <strong className="text-text">{totals.created}</strong>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm" style={{ background: 'var(--series-2)' }} />
+            Finished <strong className="text-text">{totals.done}</strong>
+          </span>
+        </span>
+      </figcaption>
+      <div className="relative">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="w-full"
+          role="img"
+          aria-label={`${title}: ${totals.created} new, ${totals.done} finished`}
+        >
+          {[0, 0.5, 1].map((f) => (
+            <g key={f}>
+              <line
+                x1={pad.left}
+                x2={width - pad.right}
+                y1={y(nice * f)}
+                y2={y(nice * f)}
+                stroke="currentColor"
+                strokeOpacity={f === 0 ? 0.25 : 0.08}
+              />
+              <text
+                x={pad.left - 6}
+                y={y(nice * f) + 3}
+                textAnchor="end"
+                fontSize="10"
+                fill="currentColor"
+                fillOpacity={0.55}
+              >
+                {Math.round(nice * f)}
+              </text>
+            </g>
+          ))}
+          {points.map((p, i) => {
+            const cx = pad.left + slot * i + slot / 2;
+            const bars: [number, string][] = [
+              [p.created, 'var(--series-1)'],
+              [p.done, 'var(--series-2)'],
+            ];
+            return (
+              <g key={p.date}>
+                {hover === i ? (
+                  <rect
+                    x={cx - slot / 2}
+                    y={pad.top}
+                    width={slot}
+                    height={plotH}
+                    fill="currentColor"
+                    fillOpacity={0.05}
+                  />
+                ) : null}
+                {bars.map(([v, fill], k) =>
+                  v > 0 ? (
+                    <path
+                      key={k}
+                      d={roundedTop(cx + (k === 0 ? -bar - 1 : 1), y(v), bar, y(0) - y(v))}
+                      fill={fill}
+                    />
+                  ) : null,
+                )}
+                {i % Math.ceil(points.length / 7) === 0 || i === points.length - 1 ? (
+                  <text
+                    x={cx}
+                    y={height - 8}
+                    textAnchor="middle"
+                    fontSize="10"
+                    fill="currentColor"
+                    fillOpacity={0.6}
+                  >
+                    {i === points.length - 1 ? 'Today' : short(p.date)}
+                  </text>
+                ) : null}
+                <rect
+                  x={cx - slot / 2}
+                  y={0}
+                  width={slot}
+                  height={height}
+                  fill="transparent"
+                  tabIndex={0}
+                  aria-label={`${weekday(p.date)} ${short(p.date)}: ${p.created} new, ${p.done} finished`}
+                  onMouseEnter={() => setHover(i)}
+                  onMouseLeave={() => setHover(null)}
+                  onFocus={() => setHover(i)}
+                  onBlur={() => setHover(null)}
+                />
+              </g>
+            );
+          })}
+        </svg>
+        {hp && hover !== null ? (
+          <div
+            role="status"
+            className="pointer-events-none absolute top-0 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs shadow-lg"
+            style={{
+              left: `clamp(0px, calc(${((pad.left + slot * hover + slot / 2) / width) * 100}% - 60px), calc(100% - 130px))`,
+            }}
+          >
+            <p className="font-semibold">
+              {weekday(hp.date)} {short(hp.date)}
+            </p>
+            <p>
+              <span
+                className="mr-1 inline-block h-2 w-2 rounded-sm"
+                style={{ background: 'var(--series-1)' }}
+              />
+              {hp.created} new
+            </p>
+            <p>
+              <span
+                className="mr-1 inline-block h-2 w-2 rounded-sm"
+                style={{ background: 'var(--series-2)' }}
+              />
+              {hp.done} finished
+            </p>
+          </div>
+        ) : null}
+      </div>
+      <details className="text-xs text-text-muted">
+        <summary className="cursor-pointer">See as a table</summary>
+        <table className="mt-1 w-full">
+          <thead>
+            <tr>
+              <th className="text-left">Day</th>
+              <th className="text-right">New</th>
+              <th className="text-right">Finished</th>
+            </tr>
+          </thead>
+          <tbody>
+            {points.map((p) => (
+              <tr key={p.date}>
+                <td>
+                  {weekday(p.date)} {short(p.date)}
+                </td>
+                <td className="text-right">{p.created}</td>
+                <td className="text-right">{p.done}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </figure>
+  );
+}
+
+/** A bar with a 4px rounded top anchored to the baseline. */
+function roundedTop(x: number, top: number, w: number, h: number): string {
+  const r = Math.min(4, w / 2, h);
+  const bottom = top + h;
+  return `M${x},${bottom} V${top + r} Q${x},${top} ${x + r},${top} H${x + w - r} Q${x + w},${top} ${x + w},${top + r} V${bottom} Z`;
+}
+
+/** One horizontal bar per row, longest first, with the value in text beside it. */
+export function BarList({
+  rows,
+  title,
+  unit,
+  onPick,
+}: {
+  rows: { key: string; label: string; value: number; alert?: string; note?: string }[];
+  title: string;
+  unit: string;
+  onPick?: (key: string) => void;
+}) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  return (
+    <figure className="flex flex-col gap-2">
+      <figcaption className="text-sm font-semibold">{title}</figcaption>
+      <ul className="flex flex-col gap-2.5">
+        {rows.map((r) => (
+          <li key={r.key}>
+            <button
+              type="button"
+              disabled={!onPick}
+              onClick={() => onPick?.(r.key)}
+              title={`${r.label}: ${r.value} ${unit}`}
+              className="flex w-full flex-col gap-1 text-left text-sm enabled:hover:opacity-80"
+            >
+              <span className="flex items-baseline justify-between gap-2">
+                <span className="font-medium">{r.label}</span>
+                <span className="flex items-baseline gap-2">
+                  {r.alert ? (
+                    <span className="text-xs font-semibold text-danger">{r.alert}</span>
+                  ) : null}
+                  {r.note ? <span className="text-xs text-text-muted">{r.note}</span> : null}
+                  <strong>{r.value}</strong>
+                </span>
+              </span>
+              <span className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                <span
+                  className="block h-full rounded-full"
+                  style={{ width: `${(r.value / max) * 100}%`, background: 'var(--series-1)' }}
+                />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </figure>
+  );
+}

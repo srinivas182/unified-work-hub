@@ -9,6 +9,7 @@ use App\Modules\Work\Events\JobClosed;
 use App\Modules\Work\Events\JobCreated;
 use App\Modules\Work\Events\JobPriorityChanged;
 use App\Modules\Work\Events\JobStatusChanged;
+use App\Modules\Work\Events\JobTaskDone;
 use App\Modules\Workflows\Console\WakeWorkflows;
 use App\Modules\Workflows\Contracts\WorkflowStarters;
 use App\Modules\Workflows\Listeners\WorkflowEvents;
@@ -30,6 +31,7 @@ final class WorkflowsServiceProvider extends ServiceProvider
         Event::listen(JobStatusChanged::class, [WorkflowEvents::class, 'statusChanged']);
         Event::listen(JobPriorityChanged::class, [WorkflowEvents::class, 'priorityChanged']);
         Event::listen(JobClosed::class, [WorkflowEvents::class, 'closed']);
+        Event::listen(JobTaskDone::class, [WorkflowEvents::class, 'taskDone']);
         Event::listen(ApprovalDecided::class, [WorkflowEvents::class, 'approval']);
 
         if ($this->app->runningInConsole()) {

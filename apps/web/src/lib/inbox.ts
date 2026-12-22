@@ -29,6 +29,9 @@ export interface ConversationSummary {
   job_id: string | null;
   message_count: number;
   last_message_at: string | null;
+  /** First words of the latest message (Sprint 20B). */
+  snippet?: string | null;
+  last_from_us?: boolean;
 }
 
 export interface InboxMessage {

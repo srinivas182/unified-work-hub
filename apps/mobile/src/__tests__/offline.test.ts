@@ -9,6 +9,7 @@ import {
   savedJob,
   useStore,
   keepForOffline,
+  tickTask,
   type KeyValue,
 } from '@/lib/offline';
 import type { JobDetail } from '@/lib/jobs';
@@ -116,6 +117,40 @@ describe('offline jobs', () => {
       sent: 0,
       refused: ['Status “Done” wasn’t saved.'],
       left: 0,
+    });
+  });
+});
+
+describe('ticking tasks off with no signal', () => {
+  it('ticks it on the phone, queues it, and sends it later', async () => {
+    useStore(memory());
+    const task = {
+      id: 't1',
+      job_id: 'j1',
+      title: 'Site survey',
+      owner: null,
+      due_at: null,
+      overdue: false,
+      done: false,
+      done_by: null,
+    };
+    const withTasks: JobDetail = { ...job, tasks: [task] };
+    const offline = {
+      PATCH: jest.fn(async () => {
+        throw new Error('no signal');
+      }),
+    } as unknown as ApiClient;
+    const result = await tickTask(offline, withTasks, task, true);
+    expect(result.queued).toBe(true);
+    expect(result.job.tasks?.[0]?.done).toBe(true);
+    expect((await savedJob('j1')).job?.tasks?.[0]?.done).toBe(true);
+    expect(await outbox()).toHaveLength(1);
+
+    const PATCH = jest.fn(async () => ({ response: { ok: true, status: 200 }, data: {} }));
+    expect(await flush({ PATCH } as unknown as ApiClient)).toMatchObject({ sent: 1, left: 0 });
+    expect(PATCH).toHaveBeenCalledWith('/job-tasks/{task}', {
+      params: { path: { task: 't1' } },
+      body: { done: true },
     });
   });
 });

@@ -23,6 +23,7 @@ import { JobTimeTarget } from '../targets/JobTimeTarget';
 import { JobWorkflowRuns } from '../workflows/JobWorkflowRuns';
 import { JobFields } from './JobFields';
 import { JobLinks } from './JobLinks';
+import { JobChecklist } from './JobChecklist';
 import { JobDocuments } from '../documents/JobDocuments';
 
 const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
@@ -153,6 +154,7 @@ export function JobPage() {
             From an email: {j.source.label}
           </Link>
         ) : null}
+        <JobChecklist job={j} queryKey={key} />
         <JobFields
           jobId={j.id}
           fields={types.data?.find((t) => t.id === j.job_type_id)?.fields ?? []}

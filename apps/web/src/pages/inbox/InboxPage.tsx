@@ -1,8 +1,16 @@
 import { useState } from 'react';
-import { Inbox as InboxIcon } from 'lucide-react';
+import {
+  BriefcaseBusiness,
+  CheckCheck,
+  Inbox as InboxIcon,
+  Mail,
+  MessageCircle,
+  UserCheck,
+} from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, EmptyState } from '../../components/ui';
+import { Avatar, Button, EmptyState } from '../../components/ui';
+import { api } from '../../lib/api';
 import { getJson } from '../../lib/jobs';
 import {
   inboxQuery,
@@ -56,8 +64,26 @@ export function InboxPage() {
       void queryClient.invalidateQueries({ queryKey: ['conversation', payload.conversation_id] });
   };
 
+  /** One-click actions on a row (Sprint 20B): take it, make a job, close it. */
+  async function quick(c: ConversationSummary, action: 'mine' | 'job' | 'close') {
+    if (action === 'job') {
+      await api.POST('/inbox/conversations/{conversation}/job', {
+        params: { path: { conversation: c.id } },
+        body: {} as never,
+      });
+    } else {
+      await api.PATCH('/inbox/conversations/{conversation}', {
+        params: { path: { conversation: c.id } },
+        body: (action === 'mine'
+          ? { assignee_id: me.data?.user.id }
+          : { status: 'closed' }) as never,
+      });
+    }
+    await queryClient.invalidateQueries({ queryKey: ['inbox'] });
+  }
+
   return (
-    <div className="grid h-full gap-4 lg:grid-cols-[22rem_1fr]">
+    <div className="grid h-full gap-4 lg:grid-cols-[24rem_1fr]">
       {companies.map((id) => (
         <LiveInbox key={id} channel={`inbox.${id}`} onChange={refresh} />
       ))}
@@ -156,26 +182,102 @@ export function InboxPage() {
         ) : (
           <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
             {items.map((c) => (
-              <li key={c.id}>
+              <li key={c.id} className="group relative">
                 <Link
                   to={`/inbox/${c.id}`}
                   aria-current={c.id === conversationId ? 'page' : undefined}
-                  className={`flex flex-col gap-0.5 px-3 py-2 ${c.id === conversationId ? 'bg-background' : 'hover:bg-surface-muted'}`}
+                  className={`flex gap-3 px-3 py-2.5 ${c.id === conversationId ? 'bg-brand/5' : 'hover:bg-surface-muted'}`}
                 >
-                  <span className="flex justify-between gap-2 text-sm">
-                    <span className="truncate font-semibold">{who(c.contact)}</span>
-                    <span className="shrink-0 text-xs text-text-muted">
-                      {when(c.last_message_at)}
+                  <span className="relative">
+                    <Avatar name={who(c.contact)} />
+                    <span
+                      aria-label={c.channel === 'whatsapp' ? 'WhatsApp' : 'Email'}
+                      className={`absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full ring-2 ring-surface ${c.channel === 'whatsapp' ? 'bg-green-500' : 'bg-sky-500'}`}
+                    >
+                      {c.channel === 'whatsapp' ? (
+                        <MessageCircle aria-hidden className="h-2.5 w-2.5 text-white" />
+                      ) : (
+                        <Mail aria-hidden className="h-2.5 w-2.5 text-white" />
+                      )}
                     </span>
                   </span>
-                  <span className="truncate text-sm">{c.subject}</span>
-                  <span className="flex gap-2 text-xs text-text-muted">
-                    <span>{statusLabel[c.status]}</span>
-                    <span>· {c.assignee ? c.assignee.name : 'Nobody yet'}</span>
-                    {c.job_id ? <span>· Job</span> : null}
-                    {c.message_count > 1 ? <span>· {c.message_count}</span> : null}
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex justify-between gap-2 text-sm">
+                      <span
+                        className={`truncate ${c.status === 'open' ? 'font-bold' : 'font-medium'}`}
+                      >
+                        {who(c.contact)}
+                      </span>
+                      <span className="shrink-0 text-xs text-text-muted">
+                        {when(c.last_message_at)}
+                      </span>
+                    </span>
+                    <span className="truncate text-sm">{c.subject}</span>
+                    {c.snippet ? (
+                      <span className="truncate text-xs text-text-muted">
+                        {c.last_from_us ? 'You: ' : ''}
+                        {c.snippet}
+                      </span>
+                    ) : null}
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span className="rounded-full bg-background px-1.5 py-0.5 text-text-muted">
+                        {statusLabel[c.status]}
+                      </span>
+                      {c.assignee ? (
+                        <span className="flex items-center gap-1 text-text-muted">
+                          <Avatar name={c.assignee.name ?? ''} size="sm" />
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-amber-50 px-1.5 py-0.5 font-semibold text-amber-800">
+                          Nobody yet
+                        </span>
+                      )}
+                      {c.job_id ? (
+                        <span className="rounded-full bg-brand/10 px-1.5 py-0.5 text-brand">
+                          Job
+                        </span>
+                      ) : null}
+                      {c.message_count > 1 ? (
+                        <span className="text-text-muted">{c.message_count} messages</span>
+                      ) : null}
+                    </span>
                   </span>
                 </Link>
+                <span className="absolute top-2 right-2 hidden gap-1 rounded-md border border-border bg-surface p-0.5 shadow-sm group-focus-within:flex group-hover:flex">
+                  {!c.assignee ? (
+                    <button
+                      type="button"
+                      aria-label={`Give “${c.subject}” to me`}
+                      title="Give to me"
+                      onClick={() => void quick(c, 'mine')}
+                      className="flex h-7 w-7 items-center justify-center rounded hover:bg-background"
+                    >
+                      <UserCheck aria-hidden className="h-4 w-4" />
+                    </button>
+                  ) : null}
+                  {!c.job_id ? (
+                    <button
+                      type="button"
+                      aria-label={`Make a job from “${c.subject}”`}
+                      title="Make a job"
+                      onClick={() => void quick(c, 'job')}
+                      className="flex h-7 w-7 items-center justify-center rounded hover:bg-background"
+                    >
+                      <BriefcaseBusiness aria-hidden className="h-4 w-4" />
+                    </button>
+                  ) : null}
+                  {c.status !== 'closed' ? (
+                    <button
+                      type="button"
+                      aria-label={`Close “${c.subject}”`}
+                      title="Close"
+                      onClick={() => void quick(c, 'close')}
+                      className="flex h-7 w-7 items-center justify-center rounded hover:bg-background"
+                    >
+                      <CheckCheck aria-hidden className="h-4 w-4" />
+                    </button>
+                  ) : null}
+                </span>
               </li>
             ))}
           </ul>

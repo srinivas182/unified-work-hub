@@ -98,6 +98,7 @@ final readonly class Dashboards
 
         return [
             'jobs' => $this->jobs->stats(['owner_id' => 'me'])->toArray(),
+            'trend' => $this->jobs->trend(['owner_id' => 'me']),
             'overdue' => $this->refs($this->jobs->list(['owner_id' => 'me', 'due' => 'overdue'], 5)),
             'due_today' => $this->refs($this->jobs->list(['owner_id' => 'me', 'due' => 'today'], 5)),
             'time_targets' => $this->trimTargets($targets),
@@ -116,6 +117,7 @@ final readonly class Dashboards
 
         return [
             'jobs' => $stats->toArray(),
+            'trend' => $this->jobs->trend(['company_id' => $companyId]),
             'people' => array_map(fn (array $o): array => $o + ['name' => $o['owner_id'] === null ? 'Nobody yet' : ($names[$o['owner_id']] ?? 'Someone')], $stats->byOwner),
             'unassigned' => $this->refs($this->jobs->list(['company_id' => $companyId, 'unassigned' => true], 5)),
             'late' => $this->refs($this->findAll($targets['late_job_ids'], 8)),
@@ -132,6 +134,7 @@ final readonly class Dashboards
 
         return [
             'jobs' => $this->jobs->stats(['company_id' => $companyId])->toArray(),
+            'trend' => $this->jobs->trend(['company_id' => $companyId]),
             'time_targets' => $this->trimTargets($targets) + ['met_rate' => $this->rate($targets['met_30d'], $targets['missed_30d'])],
             'late' => $this->refs($this->findAll($targets['late_job_ids'], 5)),
             'approvals' => $this->approvals->pending([$companyId]),
@@ -162,6 +165,7 @@ final readonly class Dashboards
 
         return [
             'jobs' => $stats->toArray(),
+            'trend' => $this->jobs->trend(['company_id' => $companyId]),
             'time_targets' => $this->trimTargets($targets) + ['met_rate' => $this->rate($targets['met_30d'], $targets['missed_30d'])],
             'approvals' => $approvals,
             'approvals_for_me' => $this->approvals->waitingForMe(5),

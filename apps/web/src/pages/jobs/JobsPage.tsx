@@ -1,10 +1,27 @@
 import { CustomFieldInputs } from '../../components/CustomFieldsForm';
-import { Briefcase as BriefcaseIcon } from 'lucide-react';
+import {
+  Briefcase as BriefcaseIcon,
+  CalendarRange,
+  Columns3,
+  List as ListIcon,
+  Plus,
+  UserCheck,
+  X,
+} from 'lucide-react';
 import { readCustomFields } from '../../lib/customFields';
 import { useMemo, useState, type DragEvent, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Card, EmptyState, Field, StatusBadge } from '../../components/ui';
+import {
+  Avatar,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  PriorityBadge,
+  StatusBadge,
+} from '../../components/ui';
+import { DueChip, JobCard, TaskProgress } from './JobCards';
 import { api, unwrap, useMe } from '../../lib/api';
 import { useBranding } from '../../lib/branding-context';
 import { field, useSubmit } from '../../lib/forms';
@@ -46,7 +63,7 @@ export function JobsPage() {
   const { wording } = useBranding();
   const plural = term(wording, 'job.plural');
   const [params, setParams] = useSearchParams();
-  const layout = (params.get('layout') as Layout | null) ?? 'list';
+  const layout = (params.get('layout') as Layout | null) ?? 'board';
   const [filters, setFilters] = useState<Filters>({ category: ['open', 'active'] });
   const [creating, setCreating] = useState(() => params.get('new') === '1');
   const companies = me.data?.workspace?.companies ?? [];
@@ -65,17 +82,28 @@ export function JobsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{capitalise(plural)}</h1>
         <span className="flex gap-2">
-          <div role="tablist" aria-label="Layout" className="flex rounded-md border border-border">
-            {(['list', 'board', 'timeline'] as const).map((l) => (
+          <div
+            role="tablist"
+            aria-label="Layout"
+            className="flex rounded-lg border border-border bg-surface p-0.5"
+          >
+            {(
+              [
+                ['board', 'Board', Columns3],
+                ['list', 'List', ListIcon],
+                ['timeline', 'Timeline', CalendarRange],
+              ] as const
+            ).map(([l, label, Icon]) => (
               <button
                 key={l}
                 role="tab"
                 aria-selected={layout === l}
                 type="button"
                 onClick={() => setParams({ layout: l })}
-                className={`px-3 py-2 text-sm capitalize ${layout === l ? 'bg-brand text-brand-contrast font-semibold' : ''}`}
+                className={`flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm ${layout === l ? 'bg-brand font-semibold text-brand-contrast' : 'text-text-muted hover:text-text'}`}
               >
-                {l}
+                <Icon aria-hidden className="h-4 w-4" />
+                {label}
               </button>
             ))}
           </div>
@@ -175,18 +203,39 @@ export function JobsPage() {
       </div>
 
       {layout === 'board' ? (
-        <Board filters={filters} />
+        <Board
+          filters={filters}
+          companies={companies}
+          onAdd={canCreate ? () => setCreating(true) : undefined}
+        />
       ) : layout === 'timeline' ? (
         <Timeline filters={filters} />
       ) : (
-        <JobList filters={filters} plural={plural} />
+        <JobList filters={filters} plural={plural} companies={companies} />
       )}
     </div>
   );
 }
 
-function JobList({ filters, plural }: { filters: Filters; plural: string }) {
+interface Company {
+  id: string;
+  name: string;
+}
+
+function JobList({
+  filters,
+  plural,
+  companies,
+}: {
+  filters: Filters;
+  plural: string;
+  companies: Company[];
+}) {
+  const me = useMe();
+  const queryClient = useQueryClient();
   const [cursor, setCursor] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [result, setResult] = useState<string>();
   const page = useQuery({
     queryKey: ['jobs', filters, cursor.at(-1)],
     queryFn: () =>
@@ -195,6 +244,25 @@ function JobList({ filters, plural }: { filters: Filters; plural: string }) {
       ),
   });
   const rows = page.data?.data ?? [];
+  const names = Object.fromEntries(companies.map((c) => [c.id, c.name]));
+  const allPicked = rows.length > 0 && rows.every((r) => picked.includes(r.id));
+
+  async function bulk(changes: Record<string, unknown>) {
+    setResult(undefined);
+    const res = await api.PATCH('/jobs/bulk', { body: { ids: picked, ...changes } as never });
+    const r = res.data?.data;
+    if (r) {
+      setResult(
+        `Changed ${r.changed}.` +
+          (r.skipped.length
+            ? ` Skipped ${r.skipped.length}: ${r.skipped.map((s) => `${s.reference ?? 'one'} (${s.reason})`).join('; ')}`
+            : ''),
+      );
+      setPicked([]);
+    }
+    await queryClient.invalidateQueries({ queryKey: ['jobs'] });
+    await queryClient.invalidateQueries({ queryKey: ['jobs-board'] });
+  }
 
   if (page.data && rows.length === 0)
     return (
@@ -206,21 +274,104 @@ function JobList({ filters, plural }: { filters: Filters; plural: string }) {
     );
   return (
     <Card title="">
+      {picked.length > 0 ? (
+        <div
+          role="toolbar"
+          aria-label="Change the selected jobs"
+          className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-[#0A1424] p-2 text-sm text-white"
+        >
+          <span className="px-2 font-semibold">{picked.length} selected</span>
+          <button
+            type="button"
+            className="flex min-h-9 items-center gap-1.5 rounded-md px-3 hover:bg-white/10"
+            onClick={() => void bulk({ owner_id: me.data?.user.id })}
+          >
+            <UserCheck aria-hidden className="h-4 w-4" /> Give to me
+          </button>
+          <select
+            aria-label="Set priority"
+            className="min-h-9 rounded-md bg-white/10 px-2"
+            value=""
+            onChange={(e) =>
+              e.currentTarget.value && void bulk({ priority: e.currentTarget.value })
+            }
+          >
+            <option value="">Priority…</option>
+            {(['urgent', 'high', 'normal', 'low'] as const).map((p) => (
+              <option key={p} value={p} className="text-black">
+                {priorityLabel[p]}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Move to"
+            className="min-h-9 rounded-md bg-white/10 px-2"
+            value=""
+            onChange={(e) =>
+              e.currentTarget.value && void bulk({ category: e.currentTarget.value })
+            }
+          >
+            <option value="">Move to…</option>
+            <option value="open" className="text-black">
+              To do
+            </option>
+            <option value="active" className="text-black">
+              In progress
+            </option>
+            <option value="done" className="text-black">
+              Done
+            </option>
+          </select>
+          <button
+            type="button"
+            aria-label="Clear the selection"
+            className="ml-auto flex h-9 w-9 items-center justify-center rounded-md hover:bg-white/10"
+            onClick={() => setPicked([])}
+          >
+            <X aria-hidden className="h-4 w-4" />
+          </button>
+        </div>
+      ) : null}
+      <FormMessage message={result} />
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-text-muted">
           <tr>
-            <th className="py-2">Ref</th>
+            <th className="w-8 py-2">
+              <input
+                type="checkbox"
+                aria-label="Select all"
+                checked={allPicked}
+                onChange={() => setPicked(allPicked ? [] : rows.map((r) => r.id))}
+                className="h-4 w-4"
+              />
+            </th>
             <th>Title</th>
             <th>Status</th>
             <th>Owner</th>
             <th>Due</th>
             <th>Priority</th>
+            <th>Tasks</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((j) => (
-            <tr key={j.id} className="border-t border-border">
-              <td className="py-2 font-mono text-xs">{j.reference}</td>
+            <tr
+              key={j.id}
+              className={`border-t border-border ${picked.includes(j.id) ? 'bg-brand/5' : 'hover:bg-background'}`}
+            >
+              <td className="py-2.5">
+                <input
+                  type="checkbox"
+                  aria-label={`Select ${j.reference}`}
+                  checked={picked.includes(j.id)}
+                  onChange={() =>
+                    setPicked((p) =>
+                      p.includes(j.id) ? p.filter((x) => x !== j.id) : [...p, j.id],
+                    )
+                  }
+                  className="h-4 w-4"
+                />
+              </td>
               <td>
                 <Link
                   to={`/jobs/${j.id}`}
@@ -228,15 +379,31 @@ function JobList({ filters, plural }: { filters: Filters; plural: string }) {
                 >
                   {j.title}
                 </Link>
+                <span className="block text-xs text-text-muted">
+                  <span className="font-mono">{j.reference}</span>
+                  {companies.length > 1 ? ` · ${names[j.company_id] ?? ''}` : ''}
+                </span>
               </td>
               <td>
                 <JobBadge job={j} />
               </td>
-              <td>{j.owner?.name ?? <span className="text-text-muted">Nobody yet</span>}</td>
-              <td className={j.overdue ? 'font-semibold text-danger' : ''}>
-                {formatDue(j.due_at)}
+              <td>
+                <span className="flex items-center gap-2">
+                  <Avatar name={j.owner?.name ?? ''} size="sm" />
+                  <span className={j.owner ? '' : 'text-text-muted'}>
+                    {j.owner?.name ?? 'Nobody yet'}
+                  </span>
+                </span>
               </td>
-              <td>{priorityLabel[j.priority]}</td>
+              <td>
+                <DueChip iso={j.due_at} done={j.status_category === 'done'} />
+              </td>
+              <td>
+                <PriorityBadge priority={j.priority} />
+              </td>
+              <td>
+                <TaskProgress progress={j.tasks_progress} />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -261,9 +428,25 @@ function JobList({ filters, plural }: { filters: Filters; plural: string }) {
   );
 }
 
-function Board({ filters }: { filters: Filters }) {
+const columnTone: Record<Category, string> = {
+  open: 'bg-slate-400',
+  active: 'bg-sky-500',
+  done: 'bg-green-500',
+  cancelled: 'bg-slate-300',
+};
+
+function Board({
+  filters,
+  companies,
+  onAdd,
+}: {
+  filters: Filters;
+  companies: Company[];
+  onAdd?: () => void;
+}) {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string>();
+  const [over, setOver] = useState<string | null>(null);
   const key = ['jobs-board', filters];
   const board = useQuery({
     queryKey: key,
@@ -273,6 +456,9 @@ function Board({ filters }: { filters: Filters }) {
       }>(`jobs/board?${toQuery({ ...filters, category: undefined })}`),
   });
   const byStatus = Boolean(filters.type && filters.company_id);
+  const names =
+    companies.length > 1 ? Object.fromEntries(companies.map((c) => [c.id, c.name])) : {};
+  const columns = board.data?.data.columns ?? [];
 
   async function move(
     jobId: string,
@@ -291,6 +477,25 @@ function Board({ filters }: { filters: Filters }) {
           .find((t) => t.id === current.job_type_id)
           ?.statuses.find((s) => s.category === column.category)?.key ?? '';
     }
+    // Move the card straight away; put it back if the change isn't allowed.
+    queryClient.setQueryData(key, (old: typeof board.data) =>
+      old
+        ? {
+            data: {
+              columns: old.data.columns.map((c) => ({
+                ...c,
+                jobs:
+                  c.key === column.key
+                    ? [
+                        { ...current, status_category: column.category },
+                        ...c.jobs.filter((j) => j.id !== jobId),
+                      ]
+                    : c.jobs.filter((j) => j.id !== jobId),
+              })),
+            },
+          }
+        : old,
+    );
     const result = await api.PATCH('/jobs/{job}', {
       params: { path: { job: jobId } },
       body: { status } as never,
@@ -303,53 +508,80 @@ function Board({ filters }: { filters: Filters }) {
     <>
       <FormMessage message={error} />
       <div
-        className="grid gap-3 overflow-x-auto"
-        style={{
-          gridTemplateColumns: `repeat(${board.data?.data.columns.length ?? 3}, minmax(16rem, 1fr))`,
-        }}
+        className="grid gap-3 overflow-x-auto pb-2"
+        style={{ gridTemplateColumns: `repeat(${columns.length || 3}, minmax(17rem, 1fr))` }}
       >
-        {(board.data?.data.columns ?? []).map((col) => (
+        {columns.map((col) => (
           <section
             key={col.key}
             aria-label={col.name}
-            className="flex min-h-64 flex-col gap-2 rounded-lg bg-surface-muted p-2"
-            onDragOver={(e) => e.preventDefault()}
+            className={`flex min-h-72 flex-col gap-2 rounded-xl p-2 transition ${over === col.key ? 'bg-brand/10 ring-2 ring-brand' : 'bg-surface-muted'}`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (over !== col.key) setOver(col.key);
+            }}
+            onDragLeave={() => setOver(null)}
             onDrop={(e: DragEvent) => {
-              const job = (board.data?.data.columns ?? [])
+              setOver(null);
+              const job = columns
                 .flatMap((c) => c.jobs)
                 .find((j) => j.id === e.dataTransfer.getData('text/plain'));
-              if (job && job.status !== col.key) void move(job.id, col, job);
+              if (job && job.status !== col.key && !col.jobs.some((j) => j.id === job.id))
+                void move(job.id, col, job);
             }}
           >
-            <h2 className="px-1 text-sm font-semibold">
-              {col.name} <span className="text-text-muted">({col.jobs.length})</span>
+            <h2 className="flex items-center gap-2 px-1 py-1 text-sm font-semibold">
+              <span
+                aria-hidden
+                className={`h-2.5 w-2.5 rounded-full ${columnTone[col.category]}`}
+              />
+              {col.name}
+              <span className="ml-auto rounded-full bg-surface px-2 text-xs text-text-muted">
+                {col.jobs.length}
+              </span>
             </h2>
             {col.jobs.map((j) => (
-              <article
-                key={j.id}
-                draggable
-                onDragStart={(e) => e.dataTransfer.setData('text/plain', j.id)}
-                className="cursor-grab rounded-md border border-border bg-surface p-3 text-sm shadow-sm"
-              >
-                <Link to={`/jobs/${j.id}`} className="font-semibold hover:underline">
-                  {j.title}
-                </Link>
-                <p className="mt-1 flex items-center justify-between text-xs text-text-muted">
-                  <span className="font-mono">{j.reference}</span>
-                  <span className={j.overdue ? 'font-semibold text-danger' : ''}>
-                    {j.due_at ? formatDue(j.due_at) : ''}
-                  </span>
-                </p>
-                <p className="mt-1 text-xs">
-                  {j.owner?.name ?? 'Nobody yet'} · {priorityLabel[j.priority]}
-                </p>
-              </article>
+              <div key={j.id} className="flex flex-col">
+                <JobCard job={j} company={names[j.company_id]} onDragStart={() => undefined} />
+                <label className="sr-only focus-within:not-sr-only focus-within:mt-1 focus-within:text-xs">
+                  Move {j.reference} to
+                  <select
+                    className="ml-1 rounded border border-border bg-surface"
+                    value={col.key}
+                    onChange={(e) => {
+                      const target = columns.find((c) => c.key === e.currentTarget.value);
+                      if (target) void move(j.id, target, j);
+                    }}
+                  >
+                    {columns.map((c) => (
+                      <option key={c.key} value={c.key}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
             ))}
+            {col.jobs.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-text-muted">
+                Drop a card here
+              </p>
+            ) : null}
+            {onAdd && col.category === 'open' ? (
+              <button
+                type="button"
+                onClick={onAdd}
+                className="mt-auto flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-sm text-text-muted hover:bg-surface hover:text-text"
+              >
+                <Plus aria-hidden className="h-4 w-4" /> Add
+              </button>
+            ) : null}
           </section>
         ))}
       </div>
       <p className="text-xs text-text-muted">
-        Drag a card to change its status, or open it to change status from the keyboard.
+        Drag a card to change its status. With the keyboard, tab to a card and choose where to move
+        it.
       </p>
     </>
   );
