@@ -2781,16 +2781,19 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/sales/stages": {
+    "/sales/dashboard": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        /** Change the open stages (in order), with each stage's chance, "stuck after" and follow-up days */
-        put: operations["v1.sales.stages"];
+        /**
+         * Sales numbers for a company: won and lost by month, win rate, average
+         *     deal, forecast by expected close month, each person, and lost reasons
+         */
+        get: operations["v1.sales.dashboard"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2805,10 +2808,65 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** The deals behind a number on the dashboard */
+        get: operations["v1.sales.deals.index"];
         put?: never;
         /** Add a deal (to the first stage unless another is chosen) */
         post: operations["v1.sales.deals.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My open deals in every company, with each company's stages (for the phone) */
+        get: operations["v1.sales.mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/notes/tidy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tidies a dictated note into a note, a next step and the stage the deal
+         *     may have reached. A suggestion only; nothing is saved
+         */
+        post: operations["v1.sales.notes.tidy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the open stages (in order), with each stage's chance, "stuck after" and follow-up days */
+        put: operations["v1.sales.stages"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11596,29 +11654,17 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "v1.sales.stages": {
+    "v1.sales.dashboard": {
         parameters: {
-            query?: never;
+            query: {
+                company_id: string;
+                months?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** Format: uuid */
-                    company_id: string;
-                    stages: {
-                        /** Format: uuid */
-                        id?: string | null;
-                        name: string;
-                        probability: number;
-                        stuck_after_days?: number | null;
-                        remind_after_days?: number | null;
-                    }[];
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -11627,13 +11673,38 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
-                            id: string;
-                            name: string;
-                            position: number;
-                            kind: string;
-                            probability: number;
-                            stuck_after_days: number | null;
-                            remind_after_days: number | null;
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.sales.deals.index": {
+        parameters: {
+            query: {
+                company_id: string;
+                status?: "open" | "won" | "lost" | null;
+                month?: string | null;
+                close_month?: string | null;
+                owner_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
                         }[];
                     };
                 };
@@ -11717,6 +11788,137 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "v1.sales.mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            deals: {
+                                [key: string]: unknown;
+                            }[];
+                            stages: {
+                                [key: string]: {
+                                    id: string;
+                                    name: string;
+                                    kind: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.sales.notes.tidy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    text: string;
+                    stages?: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            kind: string;
+                            body: string;
+                            next_step: string | null;
+                            stage_id: string | null;
+                            from_ai: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.sales.stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    stages: {
+                        /** Format: uuid */
+                        id?: string | null;
+                        name: string;
+                        probability: number;
+                        stuck_after_days?: number | null;
+                        remind_after_days?: number | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            position: number;
+                            kind: string;
+                            probability: number;
+                            stuck_after_days: number | null;
+                            remind_after_days: number | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.sales.deals.destroy": {

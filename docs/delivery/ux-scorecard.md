@@ -47,9 +47,13 @@ Each sprint rated out of 10 for **ease of use** (for the person using it) and **
 
 From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use / against the leaders) before it is done; see the [definition of done](definition-of-done.md).
 
-| Sub-sprint | Subject          | Rating | Biggest gap left                                                              |
-| ---------- | ---------------- | ------ | ----------------------------------------------------------------------------- |
-| 21A        | Integrations hub | 9 / 9  | No one-click "Connect" for SA gateways (keys only); payment links come in 22D |
+| Sub-sprint | Subject                            | Rating | Biggest gap left                                                                                                 |
+| ---------- | ---------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------- |
+| 21A        | Integrations hub                   | 9 / 9  | No one-click "Connect" for SA gateways (keys only); payment links come in 22D                                    |
+| 21B        | Client page                        | 9 / 9  | Quotes and invoices join the timeline in Sprint 22                                                               |
+| 21C        | Sales board                        | 9 / 9  | One board per company                                                                                            |
+| 21D        | Inbox to lead, WhatsApp follow-ups | 9 / 9  | Web forms and the website bot (Sprint 30) will feed leads too; the WhatsApp template needs approval once in Meta |
+| 21E        | Sales numbers and the phone        | 9 / 9  | No sales targets yet (Sprint 22); voice uses the phone keyboard's dictation                                      |
 
 ## Final rating after 20G
 

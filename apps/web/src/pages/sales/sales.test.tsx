@@ -134,4 +134,52 @@ describe('sales board', () => {
     expect(body.stages.map((s) => s.name)).toEqual(['New enquiry', 'Quote sent']);
     expect(body.stages[1]!.remind_after_days).toBe(2);
   });
+
+  it('shows the numbers and opens the deals behind a bar', async () => {
+    const numbers = {
+      months: [
+        { month: '2026-11', won_count: 1, won_minor: 9900000, lost_count: 1, lost_minor: 3000000 },
+        { month: '2026-12', won_count: 1, won_minor: 1200000, lost_count: 0, lost_minor: 0 },
+      ],
+      forecast: [{ month: '2027-01', count: 1, weighted_minor: 450000 }],
+      people: [
+        { id: 'u1', name: 'Sipho Dube', open_minor: 4500000, won_minor: 11100000, won_count: 2 },
+      ],
+      lost_reasons: [{ reason: 'Price', count: 1, value_minor: 3000000 }],
+      totals: {
+        win_rate: 67,
+        average_won_minor: 5550000,
+        won_minor: 11100000,
+        won_count: 2,
+        average_days_to_win: 12,
+      },
+    };
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /sales/board': () => json({ data: board }),
+      'GET /sales/dashboard': () => json({ data: numbers }),
+      'GET /sales/deals': () =>
+        json({
+          data: [
+            {
+              id: 'd9',
+              title: 'Server room',
+              value_minor: 9900000,
+              status: 'won',
+              stage: 'Won',
+              owner: 'Sipho Dube',
+              lost_reason: null,
+            },
+          ],
+        }),
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/sales', <SalesPage />)], '/sales');
+    await user.click(await screen.findByRole('tab', { name: 'Numbers' }));
+    expect(await screen.findByText('67%')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /Won in Nov 26: 1 deals, R 99 000/ }));
+    const panel = await screen.findByRole('dialog', { name: 'Won in Nov 26' });
+    expect(await within(panel).findByText('Server room')).toBeTruthy();
+    expect(seen.some((r) => r.url.includes('status=won&month=2026-11'))).toBe(true);
+  });
 });

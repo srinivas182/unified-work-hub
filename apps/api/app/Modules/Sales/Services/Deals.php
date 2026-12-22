@@ -75,6 +75,32 @@ final readonly class Deals
     }
 
     /**
+     * My open deals in every company, with each company's stages, for the
+     * phone (Sprint 21E).
+     *
+     * @return array{deals: list<array<string, mixed>>, stages: array<string, list<array{id: string, name: string, kind: string}>>}
+     */
+    public function mine(): array
+    {
+        $me = $this->access->userId();
+        $companies = $this->access->companies(Permissions::VIEW);
+        $deals = Deal::query()->with('stage')->whereIn('company_id', $companies)->where('owner_id', $me)->where('status', 'open')
+            ->orderByDesc('last_activity_at')->limit(200)->get();
+        $clients = $this->clients->names(array_values(array_unique(array_filter($deals->pluck('client_id')->all()))));
+        $now = Carbon::now();
+        $stages = [];
+        foreach (array_values(array_unique($deals->pluck('company_id')->all())) as $company) {
+            $stages[(string) $company] = array_values($this->pipeline->stages((string) $company)
+                ->map(fn (Stage $s): array => ['id' => $s->id, 'name' => $s->name, 'kind' => $s->kind])->all());
+        }
+
+        return [
+            'deals' => array_values($deals->map(fn (Deal $d): array => self::present($d, $d->stage, [$me => ''], $clients, $now) + ['stage_name' => $d->stage?->name])->all()),
+            'stages' => $stages,
+        ];
+    }
+
+    /**
      * @param  array{title: string, value_minor: int, client_id: string|null, owner_id: string|null, expected_close_on: string|null, stage_id: string|null, source_module?: string|null, source_id?: string|null}  $data
      * @return array<string, mixed>
      */

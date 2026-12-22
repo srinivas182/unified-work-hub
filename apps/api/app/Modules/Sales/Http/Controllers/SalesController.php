@@ -6,6 +6,8 @@ namespace App\Modules\Sales\Http\Controllers;
 
 use App\Modules\Sales\Services\Deals;
 use App\Modules\Sales\Services\Pipeline;
+use App\Modules\Sales\Services\SalesNumbers;
+use App\Modules\Sales\Services\VisitNotes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -13,7 +15,75 @@ use Illuminate\Http\Response;
 /** The sales board: stages, deals, won and lost (Sprint 21C, ADR-0045). */
 final readonly class SalesController
 {
-    public function __construct(private Deals $deals, private Pipeline $pipeline) {}
+    public function __construct(private Deals $deals, private Pipeline $pipeline, private SalesNumbers $numbers, private VisitNotes $notes) {}
+
+    /**
+     * Sales numbers for a company: won and lost by month, win rate, average
+     * deal, forecast by expected close month, each person, and lost reasons.
+     *
+     * @response array{data: array<string, mixed>}
+     */
+    public function dashboard(Request $request): JsonResponse
+    {
+        $data = $request->validate(['company_id' => ['required', 'uuid'], 'months' => ['sometimes', 'integer', 'min:3', 'max:24']]);
+
+        return response()->json(['data' => $this->numbers->dashboard((string) $data['company_id'], (int) ($data['months'] ?? 6))]);
+    }
+
+    /**
+     * The deals behind a number on the dashboard.
+     *
+     * @response array{data: list<array<string, mixed>>}
+     */
+    public function deals(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'company_id' => ['required', 'uuid'],
+            'status' => ['nullable', 'in:open,won,lost'],
+            'month' => ['nullable', 'date_format:Y-m'],
+            'close_month' => ['nullable', 'regex:/^(\d{4}-\d{2}|none)$/'],
+            'owner_id' => ['nullable', 'uuid'],
+        ]);
+        $filter = [];
+        foreach (['status', 'month', 'close_month', 'owner_id'] as $key) {
+            $filter[$key] = isset($data[$key]) ? (string) $data[$key] : null;
+        }
+
+        return response()->json(['data' => $this->numbers->deals((string) $data['company_id'], $filter)]);
+    }
+
+    /**
+     * My open deals in every company, with each company's stages (for the phone).
+     *
+     * @response array{data: array{deals: list<array<string, mixed>>, stages: array<string, list<array{id: string, name: string, kind: string}>>}}
+     */
+    public function mine(): JsonResponse
+    {
+        return response()->json(['data' => $this->deals->mine()]);
+    }
+
+    /**
+     * Tidies a dictated note into a note, a next step and the stage the deal
+     * may have reached. A suggestion only; nothing is saved.
+     *
+     * @response array{data: array{kind: string, body: string, next_step: string|null, stage_id: string|null, from_ai: bool}}
+     */
+    public function tidy(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'text' => ['required', 'string', 'min:2', 'max:5000'],
+            'stages' => ['sometimes', 'array', 'max:12'],
+            'stages.*.id' => ['required', 'uuid'],
+            'stages.*.name' => ['required', 'string', 'max:60'],
+        ]);
+        $stages = [];
+        foreach ((array) ($data['stages'] ?? []) as $s) {
+            $s = (array) $s;
+            $stages[] = ['id' => (string) $s['id'], 'name' => (string) $s['name']];
+        }
+
+        return response()->json(['data' => $this->notes->tidy(strip_tags((string) $data['text']), $stages)]);
+    }
 
     /**
      * The sales board for a company.
