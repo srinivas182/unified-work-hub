@@ -79,7 +79,7 @@ export function JobsPage() {
             ))}
           </div>
           {canCreate ? (
-            <Button type="button" onClick={() => setCreating(true)}>
+            <Button type="button" data-guide="new-job" onClick={() => setCreating(true)}>
               New {term(wording, 'job.singular')}
             </Button>
           ) : null}

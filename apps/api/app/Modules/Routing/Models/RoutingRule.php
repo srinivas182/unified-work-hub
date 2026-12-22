@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property list<string> $words
  * @property list<array{company_id: string, assign: array{strategy: string, role?: string|null, skill?: string|null}}> $targets
  * @property string $pick
+ * @property string|null $proposed_by
  */
 final class RoutingRule extends Model
 {

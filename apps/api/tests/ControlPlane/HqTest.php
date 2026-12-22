@@ -219,3 +219,29 @@ it('records usage reported by the hosting cell only', function (): void {
     signedPut("/internal/v1/directory/groups/{$this->group}/usage", ['paid_seats' => 1, 'guests' => 0], 'za-2', 'other-secret')->assertStatus(409);
     expect(DirectoryGroup::query()->find($this->group))->paid_seats->toBe(20)->guests->toBe(7);
 });
+
+it('edits industry packs in the template studio and publishes them to cells', function (): void {
+    hqSignIn(hqStaff('admin'))->assertOk();
+    $pack = ['words' => ['solar', 'panels', 'inverter'], 'wording' => null, 'job_types' => [
+        ['name' => 'Installation', 'statuses' => 'quoted', 'fields' => [['key' => 'roof', 'label' => 'Roof type', 'type' => 'select', 'options' => ['Tile', 'Tin'], 'required' => false]]],
+    ], 'workflows' => ['urgent-job', 'big-quote'], 'roles' => [['role' => 'staff', 'why' => 'Installers']], 'dashboard' => 'company', 'routing_words' => ['solar', 'inverter']];
+    $body = ['key' => 'solar', 'name' => 'Solar installers', 'kind' => 'industry-pack', 'industry' => 'Energy', 'description' => 'Solar installs.', 'requires_modules' => []];
+
+    hq('PUT', 'templates', $body + ['status' => 'draft', 'content' => ['job_types' => [['name' => 'X', 'fields' => [['key' => 'Bad Key', 'label' => 'x', 'type' => 'text']]]]]])
+        ->assertUnprocessable()->assertJsonPath('errors.content.0', 'Job type 1, field 1: needs a different short name (lowercase letters, numbers and _).');
+    hq('PUT', 'templates', $body + ['status' => 'draft', 'content' => $pack])->assertOk()->assertJsonPath('data.version', 1);
+
+    $feed = fn () => test()->call('GET', 'http://control.uwh.test/internal/v1/templates/industry-packs', [], [], [],
+        collect(RequestSignature::headers('za-1', $this->cellSecret, 'GET', '/internal/v1/templates/industry-packs', ''))->mapWithKeys(fn ($v, $k) => ['HTTP_'.strtoupper(str_replace('-', '_', $k)) => $v])->all() + ['HTTP_ACCEPT' => 'application/json']);
+    expect($feed()->assertOk()->json('data'))->toBe([]);
+
+    hq('PUT', 'templates', $body + ['status' => 'published', 'content' => $pack])->assertOk()->assertJsonPath('data.version', 1);
+    $pack['routing_words'][] = 'battery';
+    hq('PUT', 'templates', $body + ['status' => 'published', 'content' => $pack])->assertOk()->assertJsonPath('data.version', 2);
+
+    $published = $feed()->assertOk()->json('data.0');
+    expect($published)->toMatchArray(['key' => 'solar', 'version' => 2])
+        ->and($published['content']['name'])->toBe('Solar installers')
+        ->and($published['content']['routing_words'])->toBe(['solar', 'inverter', 'battery']);
+    test()->call('GET', 'http://control.uwh.test/internal/v1/templates/industry-packs', [], [], [], ['HTTP_ACCEPT' => 'application/json'])->assertUnauthorized();
+});

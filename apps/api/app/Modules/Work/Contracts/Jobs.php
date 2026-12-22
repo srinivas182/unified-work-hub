@@ -109,4 +109,13 @@ interface Jobs
 
     /** Links two jobs (e.g. the jobs made from one request that needed two companies). */
     public function link(string $fromJobId, string $toJobId): void;
+
+    /**
+     * Creates (or updates, by key) a job type for a company, e.g. from an industry
+     * pack. The signed-in person must be allowed to manage job types there.
+     *
+     * @param  list<array{key: string, name: string, category: string}>|null  $statuses  null = the starter statuses
+     * @param  list<array<string, mixed>>  $fields
+     */
+    public function defineJobType(string $companyId, string $key, string $name, ?array $statuses, array $fields): string;
 }

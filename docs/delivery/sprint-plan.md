@@ -321,12 +321,12 @@ Let owners set up and change everything themselves: workflow builder, chat and v
 
 **Deliverables**
 
-- [ ] Company description suggests industry, modules, roles, workflows and dashboard
-- [ ] Draft routing rules for the group owner to approve
-- [ ] Built-in guide: explain, "show me", "do it for me" with approval
-- [ ] Guided tours for each role
-- [ ] Template studio v1 for HQ
-- [ ] Favicon and app icon per company; personal preferences (light/dark, language) (Sprint 4 competitor review)
+- [x] Company description suggests industry, modules, roles, workflows and dashboard
+- [x] Draft routing rules for the group owner to approve
+- [x] Built-in guide: explain, "show me", "do it for me" with approval
+- [x] Guided tours for each role
+- [x] Template studio v1 for HQ
+- [x] Favicon and app icon per company; personal preferences (light/dark, language) (Sprint 4 competitor review)
 
 **Done when:** A new company goes from description to working in under a day, without help. Milestone M3.
 

@@ -1,7 +1,8 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ThemeProvider } from '../theme/ThemeProvider';
-import { api, isSharedHost, unwrap } from './api';
+import { api, apiOrigin, isSharedHost, unwrap } from './api';
+import { useThemeMode } from './theme-mode';
 import {
   BrandingContext,
   type BrandingValue,
@@ -55,15 +56,45 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     [workspace.data?.name, company, setActiveCompany],
   );
 
+  const mode = useThemeMode();
+  useCompanyIcons(company);
+
   return (
     <BrandingContext.Provider value={value}>
       <ThemeProvider
+        mode={mode}
         {...(company?.brand_color ? { branding: { primaryColor: company.brand_color } } : {})}
       >
         {children}
       </ThemeProvider>
     </BrandingContext.Provider>
   );
+}
+
+/** The browser tab icon, phone home-screen app and bar colour follow the company (ADR-0032). */
+function useCompanyIcons(company: CompanyBranding | null) {
+  useEffect(() => {
+    if (!company) return;
+    const link = (rel: string) => {
+      let el = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+      if (!el) {
+        el = document.createElement('link');
+        el.rel = rel;
+        document.head.appendChild(el);
+      }
+      return el;
+    };
+    link('icon').href =
+      company.logo_url ??
+      `${apiOrigin}/api/v1/workspace/icon.svg?company=${encodeURIComponent(company.id)}`;
+    link('apple-touch-icon').href =
+      company.logo_url ??
+      `${apiOrigin}/api/v1/workspace/icon.svg?company=${encodeURIComponent(company.id)}`;
+    link('manifest').href = `${apiOrigin}/api/v1/workspace/manifest.webmanifest`;
+    const meta = document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (meta && company.brand_color) meta.content = company.brand_color;
+    document.title = company.name;
+  }, [company]);
 }
 
 /** Company logo, or its initial on the brand colour. */

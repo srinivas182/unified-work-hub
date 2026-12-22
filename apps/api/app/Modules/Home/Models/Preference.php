@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $channel
  * @property int $hour
  * @property string|null $view
+ * @property string $theme
+ * @property string $language
+ * @property list<string> $tours_done
  */
 final class Preference extends Model
 {
@@ -27,10 +30,10 @@ final class Preference extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['user_id', 'morning_summary', 'channel', 'hour', 'view'];
+    protected $fillable = ['user_id', 'morning_summary', 'channel', 'hour', 'view', 'theme', 'language', 'tours_done'];
 
     protected function casts(): array
     {
-        return ['morning_summary' => 'boolean', 'hour' => 'integer'];
+        return ['morning_summary' => 'boolean', 'hour' => 'integer', 'tours_done' => 'array'];
     }
 }

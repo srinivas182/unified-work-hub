@@ -65,6 +65,8 @@ How Sprint 3 meets "collect the minimum" and "security safeguards" for sign-in d
 | Custom job fields | The group's cell (`work_job_types.fields`, `work_jobs.custom_fields`) | The details each kind of job needs | Companies choose the fields; keep them to what the work needs. Same access and retention as the job ("Messages and jobs") |
 | Shared client list | The group's cell (`clients`) | Recognising clients across the group's companies and routing their requests ([ADR-0031](../adr/0031-routing-and-work-between-companies.md)) | Name, email addresses and cell numbers only; visible to people with `clients.client.view`; changed only by managers of the companies concerned; removable. Retention: "Messages and jobs" |
 | Routing decisions | The group's cell (`routing_requests`) | Showing where each request went and why; triage | Ids, the reason in words and who sorted it. Message text is read in the cell, never sent to AI providers. Retention: "Messages and jobs" |
+| Business description for setup | Sent to the AI provider only when AI is switched on; not stored | Suggesting a company set-up ([ADR-0032](../adr/0032-setup-guide-template-studio.md)) | The owner's own words about their business; no client data. Not used for training |
+| Personal preferences | The cell (`home_preferences`) | Light/dark, language, guided tours done | Only the person can read them (row-level security) |
 | Email confirmations for invite links | The cell (`join_confirmations`) | Letting people with a company address join | Token stored only as a hash; single use; 48 hours |
 | All web traffic | Cloudflare (operator) | Firewall, DDoS protection, routing ([ADR-0016](../adr/0016-edge-cloudflare-for-saas.md)) | Add to the operator register with its safeguards before pilot |
 

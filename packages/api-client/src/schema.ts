@@ -1039,6 +1039,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.home.personal.show"];
+        /** Light or dark, language, and guided tours you've finished */
+        put: operations["v1.home.personal.save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/invitations/open/{token}": {
         parameters: {
             query?: never;
@@ -2061,6 +2078,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/routing/rules/{rule}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.routing.rules.approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/routing/settings": {
         parameters: {
             query?: never;
@@ -2087,6 +2120,55 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["v1.routing.test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setup/packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.setup.packs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setup/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggests a start from the owner's description; with `pack`, shows that pack instead */
+        post: operations["v1.setup.suggest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setup/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.setup.apply"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2958,6 +3040,44 @@ export interface paths {
          *     the group's own address).
          */
         get: operations["v1.workspace.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/manifest.webmanifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * App manifest for this web address
+         * @description Lets people add the company's own app to their phone's home screen,
+         *     with its name, colour and icon (ADR-0032).
+         */
+        get: operations["v1.workspace.manifest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace/icon.svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Icon for a company without a logo: its first letter on its colour */
+        get: operations["v1.workspace.icon"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6216,6 +6336,73 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.home.personal.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            theme: string;
+                            language: string;
+                            tours_done: string[];
+                            languages: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.home.personal.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    theme?: "system" | "light" | "dark";
+                    /** @enum {string} */
+                    language?: "en-ZA";
+                    tours_done?: ("owner" | "lead" | "staff")[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            theme: string;
+                            language: string;
+                            tours_done: unknown[];
+                            languages: [
+                                "en-ZA"
+                            ];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "v1.invitations.open": {
         parameters: {
             query?: never;
@@ -8611,6 +8798,7 @@ export interface operations {
                                 };
                             }[];
                             pick: string;
+                            proposed_by: string | null;
                         };
                     };
                 };
@@ -8652,6 +8840,7 @@ export interface operations {
                                 };
                             }[];
                             pick: string;
+                            proposed_by: string | null;
                         };
                     };
                 };
@@ -8676,6 +8865,48 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.routing.rules.approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            position: number;
+                            active: boolean;
+                            channels: string[];
+                            mailbox_ids: string[];
+                            words: string[];
+                            targets: {
+                                company_id: string;
+                                assign: {
+                                    strategy: string;
+                                    role?: string | null;
+                                    skill?: string | null;
+                                };
+                            }[];
+                            pick: string;
+                            proposed_by: string | null;
+                        };
+                    };
+                };
             };
             401: components["responses"]["AuthenticationException"];
         };
@@ -8751,6 +8982,152 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.setup.packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            key: string;
+                            name: string;
+                            industry: string;
+                            description: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.setup.suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    description: string;
+                    pack?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            pack: string | null;
+                            name: string;
+                            industry: string;
+                            why: string;
+                            /** @enum {string} */
+                            source: "chosen" | "ai" | "words";
+                            wording: string | null;
+                            job_types: ({
+                                key: string;
+                                name: string;
+                                statuses: string | null;
+                                fields: unknown[];
+                            } | string)[];
+                            workflows: unknown[];
+                            roles: unknown[];
+                            dashboard: string;
+                            routing_words: unknown[];
+                            alternatives: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.setup.apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    pack: string;
+                    wording: boolean;
+                    job_types: {
+                        key: string;
+                        name: string;
+                        /** @enum {string|null} */
+                        statuses?: "quoted" | null;
+                        fields: string[];
+                    }[];
+                    workflows: string[];
+                    routing_words: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            part: string;
+                            done: boolean;
+                            text: string;
+                            link: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.auth.sign-in": {
@@ -10877,6 +11254,51 @@ export interface operations {
                             } | null;
                         };
                     };
+                };
+            };
+            404: components["responses"]["NotFoundHttpException"];
+        };
+    };
+    "v1.workspace.manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Cache-Control"?: "public, max-age=3600";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/manifest+json": string;
+                };
+            };
+            404: components["responses"]["NotFoundHttpException"];
+        };
+    };
+    "v1.workspace.icon": {
+        parameters: {
+            query?: {
+                company?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Cache-Control"?: "public, max-age=3600";
+                    "X-Content-Type-Options"?: "nosniff";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/svg+xml": string;
                 };
             };
             404: components["responses"]["NotFoundHttpException"];

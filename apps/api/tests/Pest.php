@@ -24,6 +24,7 @@ pest()->extend(TestCase::class)->use(RefreshDatabaseAsOwner::class)->in('Feature
         Http::fake([
             'api.pwnedpasswords.com/*' => Http::response(strtoupper(substr(sha1(BREACHED_PASSWORD), 5)).':12345'),
             'control.uwh.test/internal/v1/directory/*' => Http::response(['status' => 'synced']),
+            'control.uwh.test/internal/v1/templates/*' => Http::response(['data' => []]),
         ]);
     });
 

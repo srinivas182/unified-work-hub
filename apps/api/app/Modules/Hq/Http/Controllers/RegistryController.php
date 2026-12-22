@@ -10,8 +10,10 @@ use App\Modules\Hq\Models\Template;
 use App\Modules\Hq\Services\HqAccess;
 use App\Modules\Hq\Services\HqAudit;
 use App\Support\Features\FeatureFlags;
+use App\Support\Http\ProblemException;
 use App\Support\Modules\ModuleManifest;
 use App\Support\Modules\ModuleRegistry;
+use App\Support\Packs\PackShape;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -64,7 +66,29 @@ final readonly class RegistryController
         return response()->json(['data' => Template::query()->orderBy('kind')->orderBy('name')->get()->values()->all()]);
     }
 
-    /** Register a template, or update one by key. */
+    /**
+     * Built-in industry packs, as starting points in the template studio.
+     *
+     * @response array{data: array<string, array<string, mixed>>, wording_presets: array<string, mixed>, workflows: list<string>}
+     */
+    public function starters(): JsonResponse
+    {
+        HqAccess::authorize(self::staff(), HqAccess::CUSTOMERS_VIEW);
+
+        return response()->json([
+            'data' => (object) config('uwh.industry_packs'),
+            'wording_presets' => (object) config('uwh.wording_presets'),
+            'workflows' => ['urgent-job', 'big-quote', 'whatsapp-enquiry'],
+        ]);
+    }
+
+    /**
+     * Register a template, or update one by key.
+     *
+     * Industry packs carry content (template studio v1): words, wording, job
+     * types with fields, starter workflows, roles and routing words. A change
+     * to the content of a published pack makes a new version that cells pick up.
+     */
     public function saveTemplate(Request $request): JsonResponse
     {
         HqAccess::authorize(self::staff(), HqAccess::REGISTRY_MANAGE);
@@ -77,9 +101,23 @@ final readonly class RegistryController
             'status' => ['required', 'in:draft,published,retired'],
             'requires_modules' => ['present', 'array'],
             'requires_modules.*' => ['string', Rule::in(array_keys($this->modules->all()))],
+            'content' => ['nullable', 'array'],
         ]);
-        $template = Template::query()->updateOrCreate(['key' => $data['key']], $data);
-        $this->audit->record('hq.template.saved', 'template', $template->id, ['after' => $data]);
+        $content = isset($data['content']) ? (array) $data['content'] : null;
+        if ($content !== null && $data['kind'] === 'industry-pack') {
+            $problems = PackShape::problems($content + ['name' => $data['name']], null);
+            if ($problems !== []) {
+                throw new ProblemException(422, 'validation', 'The pack needs fixing', $problems[0], ['errors' => ['content' => $problems]]);
+            }
+        }
+        $existing = Template::query()->where('key', $data['key'])->first();
+        $changed = $existing !== null && $content !== null && $existing->content !== $content;
+        $values = $data + [
+            'version' => $existing === null ? 1 : ($changed && $existing->status === 'published' ? $existing->version + 1 : $existing->version),
+            'published_at' => $data['status'] === 'published' && ($existing?->status !== 'published' || $changed) ? now() : $existing?->published_at,
+        ];
+        $template = Template::query()->updateOrCreate(['key' => $data['key']], $values);
+        $this->audit->record('hq.template.saved', 'template', $template->id, ['after' => ['key' => $template->key, 'status' => $template->status, 'version' => $template->version]]);
 
         return response()->json(['data' => $template]);
     }

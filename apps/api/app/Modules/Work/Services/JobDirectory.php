@@ -11,6 +11,8 @@ use App\Modules\Work\Contracts\JobStats;
 use App\Modules\Work\Data\JobInput;
 use App\Modules\Work\Models\Job;
 use App\Modules\Work\Models\JobComment;
+use App\Modules\Work\Models\JobType;
+use App\Modules\Work\Permissions;
 use Illuminate\Support\Carbon;
 
 /** Work's published Jobs interface (see Contracts\Jobs). */
@@ -200,6 +202,16 @@ final readonly class JobDirectory implements Jobs
     public function link(string $fromJobId, string $toJobId): void
     {
         $this->between->link($fromJobId, $toJobId);
+    }
+
+    public function defineJobType(string $companyId, string $key, string $name, ?array $statuses, array $fields): string
+    {
+        $this->access->assert(Permissions::TYPE_MANAGE, $companyId, 'You can’t change job types in this company.');
+        $statuses ??= JobTypes::STARTER['statuses'];
+        $existing = JobType::query()->where('company_id', $companyId)->where('key', $key)->first();
+        $default = in_array('to-do', array_column($statuses, 'key'), true) ? 'to-do' : $statuses[0]['key'];
+
+        return $this->types->save($existing, $companyId, $key, $name, $statuses, $existing->default_status ?? $default, $fields)->id;
     }
 
     private function ref(Job $job): JobRef

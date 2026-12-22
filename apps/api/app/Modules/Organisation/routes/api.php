@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('tenant')->group(function (): void {
     Route::get('workspace', [WorkspaceController::class, 'show'])->name('workspace.show');
+    Route::get('workspace/manifest.webmanifest', [WorkspaceController::class, 'manifest'])->name('workspace.manifest');
+    Route::get('workspace/icon.svg', [WorkspaceController::class, 'icon'])->name('workspace.icon');
 
     Route::middleware(['auth:sanctum', 'member'])->group(function (): void {
         Route::patch('group', [GroupController::class, 'update'])->name('group.update');

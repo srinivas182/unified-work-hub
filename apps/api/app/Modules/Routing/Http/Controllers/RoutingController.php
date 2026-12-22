@@ -42,6 +42,11 @@ final readonly class RoutingController
         return response()->json(['data' => $this->presenter->rule($this->setup->save($this->setup->rule($rule), $this->input($request)))]);
     }
 
+    public function approve(string $rule): JsonResponse
+    {
+        return response()->json(['data' => $this->presenter->rule($this->setup->approve($this->setup->rule($rule)))]);
+    }
+
     public function destroy(string $rule): Response
     {
         $this->setup->delete($this->setup->rule($rule));
