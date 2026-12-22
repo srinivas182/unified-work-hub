@@ -102,3 +102,59 @@ it('keeps guests and other workspaces out', function (): void {
     $count = app(TenantContextManager::class)->run(new TenantContext($other->group->id, [], $this->thandi->id), fn () => ChatMessage::query()->count());
     expect($count)->toBe(0);
 });
+
+it('replies to a message, reacts, and shows seen ticks and the latest message', function (): void {
+    actAs($this->ws, $this->thandi);
+    $room = api('POST', 'chat/rooms', ['kind' => 'direct', 'user_id' => $this->sipho->id])->json('data.id');
+    $first = api('POST', "chat/rooms/{$room}/messages", ['body' => 'Is the router in?'])->json('data.id');
+
+    actAs($this->ws, $this->sipho);
+    expect(api('GET', 'chat/rooms')->json('data.0.last_message'))->toMatchArray(['body' => 'Is the router in?', 'mine' => false, 'author' => $this->thandi->name]);
+    api('GET', "chat/rooms/{$room}/messages")->assertOk();
+    api('POST', "chat/rooms/{$room}/read")->assertNoContent();
+    api('POST', "chat/rooms/{$room}/messages", ['body' => 'Yes, arrived at 10', 'reply_to_id' => $first])->assertCreated();
+    expect(api('POST', "chat/messages/{$first}/reactions", ['emoji' => '👍'])->json('on'))->toBeTrue();
+    api('POST', "chat/messages/{$first}/reactions", ['emoji' => '💣'])->assertUnprocessable();
+
+    actAs($this->ws, $this->thandi);
+    $page = api('GET', "chat/rooms/{$room}/messages")->assertOk();
+    expect($page->json('data.1.reply_to'))->toMatchArray(['id' => $first, 'body' => 'Is the router in?'])
+        ->and($page->json('data.0.reactions.0'))->toMatchArray(['emoji' => '👍', 'count' => 1, 'mine' => false, 'names' => [$this->sipho->name]])
+        ->and($page->json('reads.0.user_id'))->toBe($this->sipho->id);
+
+    // Reacting again takes it off.
+    actAs($this->ws, $this->sipho);
+    expect(api('POST', "chat/messages/{$first}/reactions", ['emoji' => '👍'])->json('on'))->toBeFalse();
+});
+
+it('won’t reply to, react to or show reads from a chat you’re not in', function (): void {
+    actAs($this->ws, $this->thandi);
+    $room = api('POST', 'chat/rooms', ['kind' => 'direct', 'user_id' => $this->sipho->id])->json('data.id');
+    $message = api('POST', "chat/rooms/{$room}/messages", ['body' => 'Private'])->json('data.id');
+    $other = api('POST', 'chat/rooms', ['kind' => 'direct', 'user_id' => $this->admin->id])->json('data.id');
+    api('POST', "chat/rooms/{$other}/messages", ['body' => 'Hi', 'reply_to_id' => $message])->assertUnprocessable();
+
+    actAs($this->ws, $this->admin);
+    api('POST', "chat/messages/{$message}/reactions", ['emoji' => '👍'])->assertNotFound();
+
+    // In the database too: someone outside the chat can't see its reads or reactions.
+    $count = fn (string $userId): array => $this->ws->within(fn () => DB::transaction(function () use ($room, $userId): array {
+        DB::statement("select set_config('app.user_id', ?, true)", [$userId]);
+
+        return [DB::table('chat_reads')->where('room_id', $room)->count(), DB::table('chat_messages')->where('room_id', $room)->count()];
+    }));
+    expect($count($this->admin->id))->toBe([0, 0])
+        ->and($count($this->sipho->id))->toBe([1, 1]); // a member sees Thandi's read mark and the message
+});
+
+it('keeps reactions inside the workspace', function (): void {
+    actAs($this->ws, $this->thandi);
+    $room = api('POST', 'chat/rooms', ['kind' => 'direct', 'user_id' => $this->sipho->id])->json('data.id');
+    $message = api('POST', "chat/rooms/{$room}/messages", ['body' => 'Hello'])->json('data.id');
+    api('POST', "chat/messages/{$message}/reactions", ['emoji' => '🎉'])->assertOk();
+
+    $other = Workspace::create();
+    $stranger = $other->addMember('staff');
+    actAs($other, $stranger);
+    $this->withHeader('Origin', 'http://'.$other->host())->postJson($other->url("chat/messages/{$message}/reactions"), ['emoji' => '🎉'])->assertNotFound();
+});

@@ -268,3 +268,27 @@ it('receives ideas and issues from the hosting cell only, and sends HQ’s answe
     hqSignIn(hqStaff('finance'))->assertOk();
     hq('PUT', "feedback/{$item}", ['status' => 'done'])->assertForbidden();
 });
+
+it('shows the business at a glance: customers, revenue, seats and cell health', function (): void {
+    hqSignIn(hqStaff())->assertOk();
+    $id = hq('POST', 'packages', packageBody(['min_seats' => 5]))->json('data.id');
+    hq('POST', "packages/{$id}/publish")->assertOk();
+    hq('PUT', "customers/{$this->group}/subscription", ['package_id' => $id, 'seats' => 10, 'status' => 'active'])->assertOk();
+
+    $data = hq('GET', 'overview')->assertOk()->json('data');
+    expect($data['customers'])->toMatchArray(['total' => 1])
+        ->and($data['monthly_revenue'])->toBe([['currency' => 'ZAR', 'minor' => 199000]])
+        ->and($data['seats'])->toBe(['sold' => 10, 'used' => 12, 'guests' => 4])
+        ->and($data['attention']['over_seats'])->toBe(1)
+        ->and($data['new_per_week'])->toHaveCount(12)
+        ->and(array_sum(array_column($data['new_per_week'], 'count')))->toBe(1)
+        // This customer's cell hasn't reported usage yet, so it shows as needing a look.
+        ->and($data['cells'][0])->toMatchArray(['key' => 'za-1', 'customers' => 1, 'not_reporting' => 1]);
+
+    DirectoryGroup::query()->whereKey($this->group)->update(['usage_reported_at' => now()]);
+    expect(hq('GET', 'overview')->json('data.cells.0.not_reporting'))->toBe(0);
+});
+
+it('keeps the overview to HQ staff who may see customers', function (): void {
+    $this->getJson('http://hq.uwh.test/api/v1/hq/overview')->assertUnauthorized();
+});

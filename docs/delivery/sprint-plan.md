@@ -412,10 +412,10 @@ Added after the review of Sprints 1–20 (see the [ease-of-use scorecard](ux-sco
 
 ### Sprint 20E: Talking and running the group
 
-- [ ] Team chat that looks and feels like WhatsApp: bubbles, replies, reactions, unread marks
-- [ ] Inbox saved replies and keyboard shortcuts
-- [ ] HQ console with charts and health cards
-- [ ] Ideas as a board people vote on
+- [x] Team chat that looks and feels like WhatsApp: bubbles, replies, reactions, unread marks
+- [x] Inbox saved replies and keyboard shortcuts
+- [x] HQ console with charts and health cards
+- [x] Ideas as a board people vote on
 
 ### Sprint 20F: Seeing and changing things
 

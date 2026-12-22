@@ -7,6 +7,7 @@ namespace App\Modules\Chat\Services;
 use App\Modules\Chat\Broadcasts\ChatActivity;
 use App\Modules\Chat\Events\ChatMessageSent;
 use App\Modules\Chat\Models\ChatMessage;
+use App\Modules\Chat\Models\ChatReaction;
 use App\Modules\Chat\Models\ChatRead;
 use App\Modules\Chat\Models\Room;
 use App\Modules\Chat\Notifications\NewChatMessage;
@@ -135,11 +136,14 @@ final readonly class ChatService
         return $query->get()->reverse()->values();
     }
 
-    public function send(Room $room, string $body): ChatMessage
+    public function send(Room $room, string $body, ?string $replyTo = null): ChatMessage
     {
         $me = $this->me();
-        $message = DB::transaction(function () use ($room, $body, $me): ChatMessage {
-            $message = ChatMessage::create(['room_id' => $room->id, 'author_id' => $me, 'body' => $body]);
+        if ($replyTo !== null && ! ChatMessage::query()->whereKey($replyTo)->where('room_id', $room->id)->exists()) {
+            throw new ProblemException(422, 'reply-not-found', 'Can’t reply to that', 'That message isn’t in this chat.');
+        }
+        $message = DB::transaction(function () use ($room, $body, $me, $replyTo): ChatMessage {
+            $message = ChatMessage::create(['room_id' => $room->id, 'author_id' => $me, 'body' => $body, 'reply_to_id' => $replyTo]);
             $room->forceFill(['last_message_at' => now()])->save();
             $this->markRead($room, $me);
 
@@ -168,6 +172,94 @@ final readonly class ChatService
         $this->ownMessage($messageId)->forceFill(['body' => '', 'deleted_at' => now()])->save();
     }
 
+    /**
+     * Puts an emoji on a message, or takes it off again.
+     *
+     * @return bool whether the emoji is on now
+     */
+    public function react(string $messageId, string $emoji): bool
+    {
+        if (! in_array($emoji, ChatReaction::EMOJI, true)) {
+            throw new ProblemException(422, 'emoji-not-allowed', 'Pick another emoji', 'Use one of the quick reactions.');
+        }
+        $message = ChatMessage::query()->whereNull('deleted_at')->find($messageId)
+            ?? throw new ProblemException(404, 'not-found', 'Not found', 'That message isn’t in your chats.');
+        $me = $this->me();
+        $existing = ChatReaction::query()->where('message_id', $message->id)->where('user_id', $me)->where('emoji', $emoji);
+        if ($existing->exists()) {
+            $existing->delete();
+            $on = false;
+        } else {
+            ChatReaction::create(['message_id' => $message->id, 'user_id' => $me, 'emoji' => $emoji]);
+            $on = true;
+        }
+        $room = $this->room($message->room_id);
+        broadcast(new ChatActivity($room->id, $message->id, $room->members));
+
+        return $on;
+    }
+
+    /**
+     * Reactions on these messages, grouped by emoji.
+     *
+     * @param  list<string>  $messageIds
+     * @return array<string, list<array{emoji: string, count: int, mine: bool, names: list<string>}>>
+     */
+    public function reactions(array $messageIds): array
+    {
+        if ($messageIds === []) {
+            return [];
+        }
+        $me = $this->me();
+        $rows = ChatReaction::query()->whereIn('message_id', $messageIds)->orderBy('created_at')->get(['message_id', 'user_id', 'emoji']);
+        $names = $this->people->names(array_values(array_unique($rows->pluck('user_id')->all())));
+        $out = [];
+        foreach ($rows->groupBy('message_id') as $messageId => $forMessage) {
+            foreach ($forMessage->groupBy('emoji') as $emoji => $group) {
+                $out[(string) $messageId][] = [
+                    'emoji' => (string) $emoji,
+                    'count' => $group->count(),
+                    'mine' => $group->contains('user_id', $me),
+                    'names' => array_values(array_map(fn (string $id): string => $names[$id] ?? 'Someone', $group->pluck('user_id')->all())),
+                ];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * How far each other member has read (for seen ticks).
+     *
+     * @return list<array{user_id: string, last_read_at: string}>
+     */
+    public function readsOf(Room $room): array
+    {
+        $me = $this->me();
+
+        return array_values(ChatRead::query()->where('room_id', $room->id)->where('user_id', '!=', $me)->whereNotNull('last_read_at')->get()
+            ->map(fn (ChatRead $r): array => ['user_id' => $r->user_id, 'last_read_at' => (string) $r->last_read_at?->toIso8601String()])
+            ->all());
+    }
+
+    /**
+     * The newest message in each chat, for the list of chats.
+     *
+     * @param  list<string>  $roomIds
+     * @return array<string, ChatMessage>
+     */
+    public function latest(array $roomIds): array
+    {
+        if ($roomIds === []) {
+            return [];
+        }
+        $rows = ChatMessage::query()->whereIn('room_id', $roomIds)
+            ->select(['id', 'room_id', 'author_id', 'body', 'deleted_at', 'created_at'])
+            ->distinct('room_id')->orderBy('room_id')->orderByDesc('created_at')->orderByDesc('id')->get();
+
+        return $rows->keyBy('room_id')->all();
+    }
+
     public function read(Room $room): void
     {
         $this->markRead($room, $this->me());
@@ -192,7 +284,7 @@ final readonly class ChatService
             return [];
         }
         $me = $this->me();
-        $reads = ChatRead::query()->whereIn('room_id', $roomIds)->get()->keyBy('room_id');
+        $reads = ChatRead::query()->whereIn('room_id', $roomIds)->where('user_id', $me)->get()->keyBy('room_id');
         $state = [];
         foreach ($roomIds as $id) {
             $read = $reads->get($id);

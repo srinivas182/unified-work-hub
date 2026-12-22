@@ -20,6 +20,22 @@ interface Customers
     public function find(string $groupId): ?CustomerSummary;
 
     /**
+     * Counts for the HQ overview: customers by status, new customers per week,
+     * people across all customers, and each cell's health. Never business data.
+     *
+     * @return array{by_status: array<string, int>, new_per_week: list<array{week: string, count: int}>, paid_seats: int, guests: int, cells: list<array{key: string, region: string, status: string, customers: int, not_reporting: int}>}
+     */
+    public function overview(int $weeks = 12): array;
+
+    /**
+     * Paid seats in use for these customers.
+     *
+     * @param  list<string>  $groupIds
+     * @return array<string, int>
+     */
+    public function paidSeats(array $groupIds): array;
+
+    /**
      * Pause ("suspended") or restore ("active") a workspace in its cell.
      *
      * @throws ProblemException when the cell can't be reached

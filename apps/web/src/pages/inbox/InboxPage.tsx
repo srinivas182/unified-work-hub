@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import {
   BriefcaseBusiness,
   CheckCheck,
@@ -6,8 +6,10 @@ import {
   Mail,
   MessageCircle,
   UserCheck,
+  Keyboard,
+  X,
 } from 'lucide-react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Avatar, Button, EmptyState } from '../../components/ui';
 import { api } from '../../lib/api';
@@ -82,8 +84,73 @@ export function InboxPage() {
     await queryClient.invalidateQueries({ queryKey: ['inbox'] });
   }
 
+  const navigate = useNavigate();
+  const [help, setHelp] = useState(false);
+  const current = items.find((c) => c.id === conversationId);
+
+  // Keyboard shortcuts, like an email app: j/k next and previous, e done,
+  // a give to me, r reply, ? help. Ignored while typing.
+  useEffect(() => {
+    function onKey(event: globalThis.KeyboardEvent) {
+      const t = event.target as HTMLElement | null;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
+      const index = items.findIndex((c) => c.id === conversationId);
+      const go = (i: number) => {
+        const target = items[Math.max(0, Math.min(items.length - 1, i))];
+        if (target) navigate(`/inbox/${target.id}`);
+      };
+      if (event.key === 'j') go(index + 1);
+      else if (event.key === 'k') go(index - 1);
+      else if (event.key === 'e' && current) void quick(current, 'close');
+      else if (event.key === 'a' && current && !current.assignee) void quick(current, 'mine');
+      else if (event.key === 'r') document.getElementById('reply')?.focus();
+      else if (event.key === '?') setHelp((h) => !h);
+      else return;
+      event.preventDefault();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  });
+
   return (
     <div className="grid h-full gap-4 lg:grid-cols-[24rem_1fr]">
+      {help ? (
+        <div
+          role="dialog"
+          aria-label="Keyboard shortcuts"
+          className="fixed right-6 bottom-24 z-40 w-72 rounded-lg border border-border bg-surface p-4 text-sm shadow-xl"
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-semibold">Keyboard shortcuts</span>
+            <button type="button" aria-label="Close" onClick={() => setHelp(false)}>
+              <X aria-hidden className="h-4 w-4" />
+            </button>
+          </div>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
+            {[
+              ['j / k', 'Next / previous'],
+              ['r', 'Reply'],
+              ['/', 'Saved reply (in the reply box)'],
+              ['Ctrl+Enter', 'Send'],
+              ['a', 'Give to me'],
+              ['e', 'Mark as done'],
+              ['?', 'Show or hide this'],
+            ].map(([k, v]) => (
+              <Fragment key={k}>
+                <dt>
+                  <kbd className="rounded border border-border bg-background px-1.5 font-mono text-xs">
+                    {k}
+                  </kbd>
+                </dt>
+                <dd className="text-text-muted">{v}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        </div>
+      ) : null}
       {companies.map((id) => (
         <LiveInbox key={id} channel={`inbox.${id}`} onChange={refresh} />
       ))}
@@ -94,6 +161,14 @@ export function InboxPage() {
       >
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold">Inbox</h1>
+          <button
+            type="button"
+            onClick={() => setHelp((h) => !h)}
+            className="ml-auto mr-3 flex items-center gap-1 text-xs text-text-muted hover:text-text"
+            title="Keyboard shortcuts"
+          >
+            <Keyboard aria-hidden className="h-4 w-4" /> Shortcuts
+          </button>
           {canManage ? (
             <Link to="/settings/inbox" className="text-sm underline">
               Mailboxes

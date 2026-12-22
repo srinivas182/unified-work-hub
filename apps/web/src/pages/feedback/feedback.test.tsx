@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { at, json, mockApi, renderRoutes } from '../../test/render';
 import { api } from '../../lib/api';
@@ -39,6 +39,7 @@ describe('IdeasPage', () => {
     expect(screen.getByText('Reply: Next quarter')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Vote for Voice notes on jobs' }));
     expect(seen.some((r) => r.url.endsWith('/feedback/f1/vote'))).toBe(true);
+    await user.click(screen.getByRole('button', { name: /Suggest an idea/ }));
     await user.type(screen.getByLabelText('Your idea'), 'Offline photos');
     await user.click(screen.getByRole('button', { name: 'Suggest it' }));
     expect(await screen.findByText(/Your idea is on the board/)).toBeInTheDocument();
@@ -47,6 +48,35 @@ describe('IdeasPage', () => {
       .clone()
       .json()) as { kind: string; page: string };
     expect(body).toMatchObject({ kind: 'idea', page: '/ideas' });
+  });
+
+  it('shows ideas in columns by status, most votes first, and lets admins move them', async () => {
+    const seen = mockApi({
+      'GET /feedback': () =>
+        json({
+          data: [
+            { ...idea, id: 'a', title: 'Fewer clicks', status: 'new', votes: 2 },
+            { ...idea, id: 'b', title: 'Dark mode', status: 'new', votes: 9 },
+            { ...idea, id: 'c', title: 'Payroll export', status: 'planned', votes: 5 },
+          ],
+          can_manage: true,
+        }),
+      'PUT /feedback/a': () => json({ data: { ...idea, id: 'a', status: 'working' } }),
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/ideas', <IdeasPage />)], '/ideas');
+    const fresh = await screen.findByRole('region', { name: 'New' });
+    const titles = (await within(fresh).findAllByText(/Fewer clicks|Dark mode/)).map(
+      (n) => n.textContent,
+    );
+    expect(titles).toEqual(['Dark mode', 'Fewer clicks']);
+    expect(
+      within(screen.getByRole('region', { name: 'Planned' })).getByText('Payroll export'),
+    ).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Status of Fewer clicks'), 'working');
+    await waitFor(() =>
+      expect(seen.some((r) => r.method === 'PUT' && r.url.endsWith('/feedback/a'))).toBe(true),
+    );
   });
 });
 

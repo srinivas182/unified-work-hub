@@ -121,4 +121,36 @@ describe('HQ console', () => {
     expect(body).toEqual({ enabled: false });
     expect(await screen.findByText(/set for this customer/)).toBeTruthy();
   });
+
+  it('shows the business at a glance with what needs attention', async () => {
+    mockApi({
+      'GET /hq/me': () => json({ data: owner, two_factor_setup_required: false }),
+      'GET /hq/overview': () =>
+        json({
+          data: {
+            customers: { active: 8, trial: 3, suspended: 1, total: 12 },
+            new_per_week: Array.from({ length: 12 }, (_, i) => ({
+              week: `2026-10-${String(i + 1).padStart(2, '0')}`,
+              count: i % 3,
+            })),
+            monthly_revenue: [{ currency: 'ZAR', minor: 2398000 }],
+            seats: { sold: 120, used: 104, guests: 37 },
+            attention: { over_seats: 2, trials_ending: 1, feedback_waiting: 0 },
+            cells: [
+              { key: 'za-1', region: 'fra1', status: 'active', customers: 11, not_reporting: 0 },
+              { key: 'za-2', region: 'jnb1', status: 'active', customers: 1, not_reporting: 1 },
+            ],
+          },
+        }),
+    });
+    renderRoutes(hqRoutes, '/');
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeTruthy();
+    expect(screen.getByText('104 / 120')).toBeTruthy();
+    expect(screen.getByText(/using more seats than they pay for/)).toBeTruthy();
+    expect(screen.queryByText(/new ideas and issues/)).toBeNull();
+    expect(screen.getByText('Needs a look')).toBeTruthy();
+    expect(
+      screen.getByRole('img', { name: /New customers per week: 12 new customers/ }),
+    ).toBeTruthy();
+  });
 });
