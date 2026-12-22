@@ -231,12 +231,12 @@ Make the everyday journey work end to end: inbox, jobs, WhatsApp, calendar, appr
 
 **Deliverables**
 
-- [ ] Dashboards for staff, supervisor, company owner and group owner
-- [ ] Morning summary on WhatsApp
-- [ ] Search across jobs, messages and documents
-- [ ] Offline jobs on the phone, v1
-- [ ] Performance and security review
-- [ ] Group view across companies with a company filter (Sprint 4 competitor review)
+- [x] Dashboards for staff, supervisor, company owner and group owner
+- [x] Morning summary on WhatsApp
+- [x] Search across jobs, messages and documents
+- [x] Offline jobs on the phone, v1
+- [x] Performance and security review
+- [x] Group view across companies with a company filter (Sprint 4 competitor review)
 
 **Done when:** The full journey (enquiry to close, across companies) runs end to end. Milestone M2.
 

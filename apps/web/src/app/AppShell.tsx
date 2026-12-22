@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
+import { SearchBox } from '../pages/home/SearchPage';
 import { t } from '@uwh/i18n';
 import { api, unwrap, useApiHealth, useMe } from '../lib/api';
 import { CompanyMark } from '../lib/branding';
@@ -9,7 +10,8 @@ import { useBranding, useCompanies } from '../lib/branding-context';
 
 /** Menu items; `permission` hides an item from people who can't use it (ADR-0020). */
 const nav: { to: string; label: string; permission?: string }[] = [
-  { to: '/', label: t('nav.myWork') },
+  { to: '/', label: 'Home' },
+  { to: '/my-work', label: t('nav.myWork') },
   { to: '/jobs', label: 'Jobs' },
   { to: '/inbox', label: t('nav.inbox'), permission: 'inbox.conversation.view' },
   { to: '/chat', label: 'Chat', permission: 'chat.message.send' },
@@ -27,6 +29,7 @@ const nav: { to: string; label: string; permission?: string }[] = [
   },
   { to: '/settings/approvals', label: 'Who approves what', permission: 'approvals.rule.manage' },
   { to: '/settings/time-targets', label: 'Time targets', permission: 'targets.rule.manage' },
+  { to: '/settings/morning-summary', label: 'Morning summary' },
   { to: '/settings/security', label: 'Security' },
   { to: '/design', label: 'Design system' },
 ];
@@ -142,6 +145,7 @@ function ApiStatus() {
 export function AppShell() {
   const { company, wording } = useBranding();
   const me = useMe();
+  const navigate = useNavigate();
   return (
     <div className="flex min-h-screen">
       <aside className="hidden w-60 flex-col gap-6 bg-[#0A1424] p-4 text-slate-200 md:flex">
@@ -150,6 +154,7 @@ export function AppShell() {
           {company?.name ?? t('app.name')}
         </div>
         <CompanySwitcher />
+        <SearchBox onSearch={(term) => navigate(`/search?${new URLSearchParams({ q: term })}`)} />
         <nav aria-label="Main" className="flex flex-col gap-1">
           {nav
             .filter((item) => !item.permission || can(me.data, item.permission))

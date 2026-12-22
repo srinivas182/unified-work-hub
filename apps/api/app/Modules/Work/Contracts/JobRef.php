@@ -32,6 +32,9 @@ final readonly class JobRef
             'title' => $this->title,
             'status_name' => $this->statusName,
             'status_category' => $this->statusCategory,
+            'company_id' => $this->companyId,
+            'due_at' => $this->dueAt,
+            'owner_id' => $this->ownerId,
         ];
     }
 }

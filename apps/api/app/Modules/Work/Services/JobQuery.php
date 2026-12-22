@@ -63,7 +63,7 @@ final readonly class JobQuery
         }
         if (is_string($f['q'] ?? null) && trim($f['q']) !== '') {
             $term = trim($f['q']);
-            $q->where(fn (Builder $s) => $s->where('reference', 'ilike', addcslashes($term, '%_\\'))
+            $q->where(fn (Builder $s) => $s->where('reference', 'ilike', addcslashes($term, '%_\\').'%')
                 ->orWhere('title', 'ilike', '%'.addcslashes($term, '%_\\').'%'));
         }
         if (isset($f['from'], $f['to']) && $f['from'] instanceof Carbon && $f['to'] instanceof Carbon) {

@@ -1,0 +1,59 @@
+{
+  "key": "home",
+  "name": "Home: dashboards, search and the morning summary",
+  "description": "Dashboards for staff, supervisors, company owners and group owners; search across jobs, messages and documents; the morning summary on WhatsApp or email (ADR-0027).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Home\\Providers\\HomeServiceProvider"
+  ],
+  "permissions": [
+    "home.dashboard.team",
+    "home.dashboard.company",
+    "home.dashboard.group"
+  ],
+  "permission_details": {
+    "home.dashboard.team": {
+      "label": "See the team dashboard (everyone’s work in the company)",
+      "scope": "company"
+    },
+    "home.dashboard.company": {
+      "label": "See the company dashboard",
+      "scope": "company"
+    },
+    "home.dashboard.group": {
+      "label": "See the group dashboard across all companies",
+      "scope": "group"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_executive": [
+      "home.dashboard.group",
+      "home.dashboard.company"
+    ],
+    "group_coordinator": [
+      "home.dashboard.team"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "home.dashboard.team"
+    ],
+    "job_lead": [
+      "home.dashboard.team"
+    ]
+  },
+  "audit_events": {},
+  "publishes": [],
+  "consumes": []
+}

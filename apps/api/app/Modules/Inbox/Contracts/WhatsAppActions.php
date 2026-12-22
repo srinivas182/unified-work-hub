@@ -25,6 +25,14 @@ interface WhatsAppActions
      */
     public function send(?string $companyId, string $toPhone, string $body, array $buttons, array $templateParameters): bool;
 
+    /**
+     * A plain message (e.g. the morning summary): text inside the 24-hour window,
+     * otherwise the named approved template with one-line parameters.
+     *
+     * @param  list<string>  $templateParameters
+     */
+    public function message(?string $companyId, string $toPhone, string $body, string $template, array $templateParameters): bool;
+
     /** A short text reply, right after someone pressed a button (their window is open). */
     public function reply(?string $companyId, string $toPhone, string $body): bool;
 }

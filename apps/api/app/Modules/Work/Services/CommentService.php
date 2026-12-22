@@ -35,7 +35,7 @@ final readonly class CommentService
         private Organisations $organisations,
     ) {}
 
-    public function add(Job $job, string $body, bool $internal): JobComment
+    public function add(Job $job, string $body, bool $internal, ?string $clientRef = null): JobComment
     {
         $this->access->assertView($job);
         $this->access->assert(Permissions::COMMENT_CREATE, $job->company_id, 'You can’t comment on this job.');
@@ -44,9 +44,15 @@ final readonly class CommentService
         }
         $body = self::clean($body);
         $me = $this->access->userId();
+        if ($clientRef !== null) {
+            $existing = JobComment::query()->where('job_id', $job->id)->where('client_ref', $clientRef)->where('author_id', $me)->first();
+            if ($existing !== null) {
+                return $existing; // sent again by an offline phone: already here
+            }
+        }
         $names = $this->people->names([$me]);
 
-        [$comment, $mentioned] = DB::transaction(function () use ($job, $body, $internal, $me, $names): array {
+        [$comment, $mentioned] = DB::transaction(function () use ($job, $body, $internal, $me, $names, $clientRef): array {
             $comment = JobComment::create([
                 'company_id' => $job->company_id,
                 'job_id' => $job->id,
@@ -54,6 +60,7 @@ final readonly class CommentService
                 'author_name' => $names[$me] ?? null,
                 'body' => $body,
                 'visibility' => $internal ? 'internal' : 'everyone',
+                'client_ref' => $clientRef,
             ]);
             $mentioned = $this->mentionable($job, self::mentions($body), $internal);
             foreach ([$me, ...$mentioned] as $watcher) {

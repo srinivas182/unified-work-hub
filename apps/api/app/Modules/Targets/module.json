@@ -40,6 +40,7 @@
   ],
   "consumes": [
     "App\\Modules\\Work\\Events\\JobCreated",
-    "App\\Modules\\Work\\Events\\JobStatusChanged"
+    "App\\Modules\\Work\\Events\\JobStatusChanged",
+    "App\\Modules\\Work\\Events\\JobPriorityChanged"
   ]
 }

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Approvals\Providers;
 
 use App\Modules\Approvals\Console\ChaseApprovalsCommand;
+use App\Modules\Approvals\Contracts\ApprovalsOverview;
 use App\Modules\Approvals\Listeners\DecideFromWhatsApp;
+use App\Modules\Approvals\Services\Overview;
 use App\Modules\Inbox\Events\WhatsAppActionPressed;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
@@ -16,6 +18,11 @@ use Illuminate\Support\ServiceProvider;
 
 final class ApprovalsServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->bind(ApprovalsOverview::class, Overview::class);
+    }
+
     public function boot(): void
     {
         Event::listen(WhatsAppActionPressed::class, DecideFromWhatsApp::class);
