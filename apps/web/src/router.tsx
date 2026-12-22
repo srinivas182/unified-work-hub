@@ -25,6 +25,7 @@ import { TriagePage } from './pages/routing/TriagePage';
 import { ClientsPage } from './pages/clients/ClientsPage';
 import { PreferencesPage } from './pages/settings/PreferencesPage';
 import { SetupPage } from './pages/setup/SetupPage';
+import { IdeasPage } from './pages/feedback/IdeasPage';
 import { AuditLogPage } from './pages/settings/AuditLogPage';
 import { PeoplePage } from './pages/settings/PeoplePage';
 import { RolesPage } from './pages/settings/RolesPage';
@@ -93,6 +94,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'clients', element: <ClientsPage /> },
           { path: 'settings/preferences', element: <PreferencesPage /> },
           { path: 'setup', element: <SetupPage /> },
+          { path: 'ideas', element: <IdeasPage /> },
           { path: 'chat', element: <ChatPage /> },
           { path: 'chat/:roomId', element: <ChatPage /> },
           { path: 'inbox', element: <InboxPage /> },

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Clients\Http\Controllers;
 
 use App\Modules\Clients\Models\Client;
+use App\Modules\Clients\Services\ClientImport;
 use App\Modules\Clients\Services\Clients;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 
 /** The group's shared client list. */
 final readonly class ClientController
@@ -32,6 +34,25 @@ final readonly class ClientController
     public function update(Request $request, string $client): JsonResponse
     {
         return response()->json(['data' => $this->present($this->clients->save($this->clients->find($client), $this->input($request)))]);
+    }
+
+    /**
+     * Clients from a spreadsheet (CSV). Without `save` it only checks and shows
+     * what each row will do; with `save` it adds the good rows.
+     *
+     * @response array{data: array{rows: list<array<string, mixed>>, new: int, added_to_company: int, errors: int, saved: bool}}
+     */
+    public function import(Request $request, ClientImport $import): JsonResponse
+    {
+        $data = $request->validate([
+            'file' => ['required', 'file', 'max:2048', 'mimes:csv,txt'],
+            'company_id' => ['nullable', 'uuid'],
+            'save' => ['sometimes', 'boolean'],
+        ]);
+        $file = $request->file('file');
+        $csv = $file instanceof UploadedFile ? (string) file_get_contents($file->getRealPath()) : '';
+
+        return response()->json(['data' => $import->run($csv, isset($data['company_id']) ? (string) $data['company_id'] : null, (bool) ($data['save'] ?? false))]);
     }
 
     public function destroy(string $client): Response

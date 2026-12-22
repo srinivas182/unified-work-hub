@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Hq\Http\Controllers\CustomerController;
+use App\Modules\Hq\Http\Controllers\FeedbackInboxController;
 use App\Modules\Hq\Http\Controllers\HqAuthController;
 use App\Modules\Hq\Http\Controllers\PackageController;
 use App\Modules\Hq\Http\Controllers\RegistryController;
@@ -37,5 +38,7 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('templates/starters', [RegistryController::class, 'starters'])->name('templates.starters');
         Route::put('templates', [RegistryController::class, 'saveTemplate'])->name('templates.save');
         Route::get('audit-events', [RegistryController::class, 'audit'])->name('audit-events.index');
+        Route::get('feedback', [FeedbackInboxController::class, 'index'])->name('feedback.index');
+        Route::put('feedback/{item}', [FeedbackInboxController::class, 'answer'])->whereUuid('item')->name('feedback.answer');
     });
 });

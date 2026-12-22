@@ -27,7 +27,7 @@ arch('security preset')->preset()->security()->ignoring('App\Support\Tenancy\Rls
 
 // Module boundaries: a module's models and services are private to it. Other
 // modules go through its Contracts (published interfaces) and events.
-foreach (['Approvals', 'Audit', 'Calendar', 'Chat', 'Clients', 'Documents', 'Home', 'Hq', 'Identity', 'Inbox', 'Organisation', 'Routing', 'Setup', 'Targets', 'Work', 'Workflows'] as $module) {
+foreach (['Approvals', 'Audit', 'Calendar', 'Chat', 'Clients', 'Documents', 'Home', 'Hq', 'Identity', 'Inbox', 'Organisation', 'Routing', 'Setup', 'Targets', 'Feedback', 'Work', 'Workflows'] as $module) {
     arch("{$module} models are used only inside the {$module} module")
         ->expect("App\\Modules\\{$module}\\Models")
         ->toOnlyBeUsedIn("App\\Modules\\{$module}")

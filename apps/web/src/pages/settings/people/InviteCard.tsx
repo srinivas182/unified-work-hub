@@ -6,7 +6,7 @@ import { field, useSubmit } from '../../../lib/forms';
 import { companiesWhere } from '../../../lib/permissions';
 import { roleBody, roleChoices, useRoles } from '../../../lib/roles';
 import { FormMessage } from '../../auth/AuthLayout';
-import { selectClass } from './shared';
+import { contactsFromCsv, selectClass } from './shared';
 
 type Mode = 'email' | 'phone' | 'many';
 
@@ -31,6 +31,7 @@ export function InviteCard() {
     email: string | null;
   }>();
   const [bulk, setBulk] = useState<BulkRow[]>();
+  const [people, setPeople] = useState('');
   const allowed = companiesWhere(me.data, 'identity.invitation.create');
   const companies = (me.data?.workspace?.companies ?? []).filter((c) => allowed.includes(c.id));
   const [companyId, setCompanyId] = useState('');
@@ -85,6 +86,7 @@ export function InviteCard() {
       });
     }
     element.reset();
+    setPeople('');
     await queryClient.invalidateQueries({ queryKey: ['invitations'] });
   }
 
@@ -191,11 +193,26 @@ export function InviteCard() {
               name="people"
               rows={5}
               required
+              value={people}
+              onChange={(e) => setPeople(e.target.value)}
               className="rounded-md border border-border bg-surface p-3 font-normal"
               placeholder={'thandi@ekasi.co.za\n082 123 4567'}
             />
             <span className="text-xs font-normal text-text-muted">
-              One per line, up to 100. Paste a column from a spreadsheet.
+              One per line, up to 100. Paste a column from a spreadsheet, or{' '}
+              <label className="cursor-pointer underline">
+                upload a CSV
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void f.text().then((t) => setPeople(contactsFromCsv(t).join('\n')));
+                  }}
+                />
+              </label>
+              .
             </span>
           </label>
         )}

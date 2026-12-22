@@ -344,11 +344,11 @@ Prove the full journey against Muzi's real workflows on staging, without anyone 
 
 **Deliverables**
 
-- [ ] IT services pack v1 from Ekasi's and Julocode's workflows
-- [ ] Gatsheni group rules and approval limits
-- [ ] Import tools for contacts, clients and staff (tested with sample data)
-- [ ] Baseline measures agreed for the later pilot
-- [ ] "Suggest an idea" and "Report an issue" buttons v1
+- [x] IT services pack v1 from Ekasi's and Julocode's workflows
+- [x] Gatsheni group rules and approval limits
+- [x] Import tools for contacts, clients and staff (tested with sample data)
+- [x] Baseline measures agreed for the later pilot (proposed; Muzi to agree)
+- [x] "Suggest an idea" and "Report an issue" buttons v1
 
 **Done when:** All three companies set up on staging from the pack with sample data.
 

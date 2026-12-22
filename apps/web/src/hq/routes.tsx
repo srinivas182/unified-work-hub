@@ -4,6 +4,7 @@ import { HqShell, HqSignInPage, HqTwoFactorPage } from './HqApp';
 import { PackagesPage } from './PackagesPage';
 import { HqAuditPage, RegistryPage } from './RegistryPages';
 import { TemplateStudioPage } from './TemplateStudio';
+import { FeedbackInboxPage } from './FeedbackInbox';
 
 export const hqRoutes: RouteObject[] = [
   { path: '/sign-in', element: <HqSignInPage /> },
@@ -18,6 +19,7 @@ export const hqRoutes: RouteObject[] = [
       { path: 'packages', element: <PackagesPage /> },
       { path: 'registry', element: <RegistryPage /> },
       { path: 'registry/templates/:key', element: <TemplateStudioPage /> },
+      { path: 'feedback', element: <FeedbackInboxPage /> },
       { path: 'audit', element: <HqAuditPage /> },
     ],
   },

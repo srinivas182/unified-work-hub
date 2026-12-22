@@ -136,6 +136,7 @@ const nav = [
   { to: '/customers', label: 'Customers' },
   { to: '/packages', label: 'Packages' },
   { to: '/registry', label: 'Modules and templates' },
+  { to: '/feedback', label: 'Ideas and issues' },
   { to: '/audit', label: 'HQ audit log', ability: 'audit.view' },
 ];
 

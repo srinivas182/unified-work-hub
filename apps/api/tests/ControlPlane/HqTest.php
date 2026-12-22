@@ -245,3 +245,26 @@ it('edits industry packs in the template studio and publishes them to cells', fu
         ->and($published['content']['routing_words'])->toBe(['solar', 'inverter', 'battery']);
     test()->call('GET', 'http://control.uwh.test/internal/v1/templates/industry-packs', [], [], [], ['HTTP_ACCEPT' => 'application/json'])->assertUnauthorized();
 });
+
+it('receives ideas and issues from the hosting cell only, and sends HQ’s answer back', function (): void {
+    $item = (string) Str::uuid7();
+    $send = fn (string $key, string $secret, array $extra = []) => test()->call('PUT', "http://control.uwh.test/internal/v1/feedback/{$item}", [], [], [],
+        collect(RequestSignature::headers($key, $secret, 'PUT', "/internal/v1/feedback/{$item}", $json = json_encode(array_merge(['group_id' => $this->group, 'kind' => 'idea', 'title' => 'Voice notes on jobs', 'details' => null, 'page' => '/jobs', 'votes' => 3, 'status' => 'new'], $extra), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)))
+            ->mapWithKeys(fn ($v, $k) => ['HTTP_'.strtoupper(str_replace('-', '_', $k)) => $v])->all() + ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], $json);
+
+    $send('za-1', $this->cellSecret)->assertOk();
+    Cell::create(['key' => 'za-2', 'region' => 'fra1', 'origin_url' => 'https://za-2.example', 'signing_key' => 'other-secret']);
+    $send('za-2', 'other-secret')->assertStatus(409);
+    $send('za-1', $this->cellSecret, ['votes' => 5])->assertOk();
+
+    hqSignIn(hqStaff('support'))->assertOk();
+    $list = hq('GET', 'feedback')->assertOk()->json('data');
+    expect($list)->toHaveCount(1)->and($list[0])->toMatchArray(['title' => 'Voice notes on jobs', 'votes' => 5, 'workspace' => 'Gatsheni Holdings', 'status' => 'new']);
+    hq('PUT', "feedback/{$item}", ['status' => 'planned', 'reply' => 'Next quarter.'])->assertOk();
+    $call = collect($this->cellCalls)->last();
+    expect($call->url())->toBe("https://za-1.example/internal/v1/groups/{$this->group}/feedback/{$item}")
+        ->and($call['status'])->toBe('planned');
+
+    hqSignIn(hqStaff('finance'))->assertOk();
+    hq('PUT', "feedback/{$item}", ['status' => 'done'])->assertForbidden();
+});

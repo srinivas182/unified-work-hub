@@ -6,6 +6,7 @@ import { api, useMe } from '../../lib/api';
 import { can } from '../../lib/permissions';
 import { getJson } from '../../lib/jobs';
 import { readThemeChoice, setThemeChoice } from '../../lib/theme-mode';
+import { FeedbackForm } from '../../pages/feedback/IdeasPage';
 import { highlight, topicsFor, tourRole, tours, type GuideTopic } from './topics';
 
 interface Prefs {
@@ -28,6 +29,7 @@ export function Guide() {
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<number | null>(null);
   const [dismissed, setDismissed] = useState(false);
+  const [feedback, setFeedback] = useState<'idea' | 'issue' | null>(null);
   const prefs = useQuery({
     queryKey: ['preferences'],
     queryFn: async () => (await getJson<{ data: Prefs }>('me/preferences')).data,
@@ -140,7 +142,18 @@ export function Guide() {
           aria-label="Guide"
           className="fixed bottom-24 right-6 z-50 flex max-h-[70vh] w-96 flex-col gap-3 overflow-auto rounded-lg border border-border bg-surface p-4 shadow-xl"
         >
-          {topic ? (
+          {feedback ? (
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                className="self-start text-xs underline"
+                onClick={() => setFeedback(null)}
+              >
+                ← All help
+              </button>
+              <FeedbackForm kind={feedback} page={location.pathname} onDone={() => undefined} />
+            </div>
+          ) : topic ? (
             <div className="flex flex-col gap-3 text-sm">
               <button
                 type="button"
@@ -225,16 +238,23 @@ export function Guide() {
                   <li className="text-sm text-text-muted">Nothing found. Try other words.</li>
                 ) : null}
               </ul>
-              <Button
-                variant="ghost"
-                className="self-start"
-                onClick={() => {
-                  setOpen(false);
-                  goStep(0);
-                }}
-              >
-                Take the tour again
-              </Button>
+              <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+                <Button variant="secondary" onClick={() => setFeedback('idea')}>
+                  Suggest an idea
+                </Button>
+                <Button variant="secondary" onClick={() => setFeedback('issue')}>
+                  Report an issue
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setOpen(false);
+                    goStep(0);
+                  }}
+                >
+                  Take the tour again
+                </Button>
+              </div>
             </>
           )}
         </aside>
