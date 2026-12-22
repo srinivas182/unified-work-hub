@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { resolveTheme } from '@/lib/theme';
 import { routeFor } from '@/lib/push';
+import { useMode } from '@/lib/useMode';
 
 // Show notifications while the app is open too.
 Notifications.setNotificationHandler({
@@ -17,7 +18,7 @@ Notifications.setNotificationHandler({
 
 /** Root navigator. Tapping a notification opens the job, email or chat it is about. */
 export default function RootLayout() {
-  const theme = resolveTheme();
+  const theme = resolveTheme(undefined, useMode().mode);
 
   useEffect(() => {
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {

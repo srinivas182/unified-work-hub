@@ -16,24 +16,36 @@ final readonly class RoutingBridge implements InboxRouting
 {
     public function brief(string $conversationId): ?array
     {
-        $c = Conversation::query()->find($conversationId);
-        if ($c === null) {
-            return null;
-        }
-        $first = Message::query()->where('conversation_id', $c->id)->where('direction', 'in')->orderBy('sent_at')->first();
+        return $this->briefs([$conversationId])[$conversationId] ?? null;
+    }
 
-        return [
-            'id' => $c->id,
-            'channel' => $c->channel,
-            'mailbox_id' => $c->mailbox_id,
-            'company_id' => $c->company_id,
-            'job_id' => $c->job_id,
-            'subject' => $c->subject,
-            'text' => mb_substr(trim((string) ($first->text_body ?? '')), 0, 4000),
-            'contact_name' => $c->contact_name,
-            'contact_email' => $c->contact_email,
-            'contact_phone' => $c->contact_phone,
-        ];
+    public function briefs(array $conversationIds): array
+    {
+        if ($conversationIds === []) {
+            return [];
+        }
+        $conversations = Conversation::query()->whereIn('id', $conversationIds)->get();
+        // The first incoming message of each conversation, in one query.
+        $first = Message::query()->select(['conversation_id', 'text_body'])->distinct('conversation_id')
+            ->whereIn('conversation_id', $conversations->modelKeys())->where('direction', 'in')
+            ->orderBy('conversation_id')->orderBy('sent_at')->get()->keyBy('conversation_id');
+        $briefs = [];
+        foreach ($conversations as $c) {
+            $briefs[$c->id] = [
+                'id' => $c->id,
+                'channel' => $c->channel,
+                'mailbox_id' => $c->mailbox_id,
+                'company_id' => $c->company_id,
+                'job_id' => $c->job_id,
+                'subject' => $c->subject,
+                'text' => mb_substr(trim((string) ($first->get($c->id)->text_body ?? '')), 0, 4000),
+                'contact_name' => $c->contact_name,
+                'contact_email' => $c->contact_email,
+                'contact_phone' => $c->contact_phone,
+            ];
+        }
+
+        return $briefs;
     }
 
     public function attachJob(string $conversationId, string $jobId, string $jobCompanyId, ?string $moveTo): void

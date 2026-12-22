@@ -152,13 +152,16 @@ final readonly class Approvals
                 return $request;
             }
             $this->skip($this->ids(clone $waiting));
-            if (isset($request->steps[$request->current_step + 1])) {
+            // Someone who approves one step and is also asked at the next one
+            // (e.g. the group owner standing in for a company owner) answers once.
+            while (isset($request->steps[$request->current_step + 1])) {
                 $request->current_step++;
                 $request->save();
-                $this->openStep($request);
-            } else {
-                $this->finish($request, 'approved', $decision);
+                if (! $this->openStep($request, $decision->approver_id, $channel)) {
+                    return $request;
+                }
             }
+            $this->finish($request, 'approved', $decision);
 
             return $request;
         });
@@ -226,15 +229,31 @@ final readonly class Approvals
         }
     }
 
-    private function openStep(ApprovalRequest $request): void
+    /**
+     * Asks this step's approvers. When the person who just approved the step
+     * before is asked again, their approval counts here too; returns true when
+     * that already settles the step.
+     */
+    private function openStep(ApprovalRequest $request, ?string $alreadyApproved = null, string $channel = 'app'): bool
     {
         $step = $request->steps[$request->current_step];
-        foreach ($this->approvers->resolve($step['approvers'], $request->company_id, $request->requested_by) as $userId) {
+        $approvers = $this->approvers->resolve($step['approvers'], $request->company_id, $request->requested_by);
+        if ($alreadyApproved !== null && in_array($alreadyApproved, $approvers, true)) {
+            [$carried] = $this->addDecision($request, $alreadyApproved, false);
+            $carried->fill(['status' => 'approved', 'channel' => $channel, 'comment' => 'Approved at the step before.', 'decided_at' => now(), 'token_hash' => null, 'token_expires_at' => null])->save();
+            $approvers = array_values(array_diff($approvers, [$alreadyApproved]));
+            if ($step['mode'] !== 'all' || $approvers === []) {
+                return true;
+            }
+        }
+        foreach ($approvers as $userId) {
             [$decision, $token] = $this->addDecision($request, $userId, false);
             $this->tell($request, $decision, $token, 'new');
             $at = $this->time->addMinutes($request->company_id, CarbonImmutable::now(), $step['remind_after_minutes']);
             Check::query()->updateOrCreate(['decision_id' => $decision->id], ['group_id' => $request->group_id, 'check_at' => $at]);
         }
+
+        return false;
     }
 
     /** @return array{0: Decision, 1: string} */

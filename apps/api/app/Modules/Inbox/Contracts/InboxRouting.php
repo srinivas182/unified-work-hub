@@ -17,6 +17,15 @@ interface InboxRouting
     public function brief(string $conversationId): ?array;
 
     /**
+     * The same brief for many conversations in two queries (lists of routed
+     * requests), keyed by conversation id; missing ones are left out.
+     *
+     * @param  list<string>  $conversationIds
+     * @return array<string, array{id: string, channel: string, mailbox_id: string, company_id: string|null, job_id: string|null, subject: string, text: string, contact_name: string|null, contact_email: string|null, contact_phone: string|null}>
+     */
+    public function briefs(array $conversationIds): array;
+
+    /**
      * Links the conversation to the job made from it. With $moveTo, the
      * conversation (and its messages) moves from the group's inbox to that
      * company's inbox so its team can reply.

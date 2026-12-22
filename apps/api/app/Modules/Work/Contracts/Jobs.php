@@ -24,6 +24,15 @@ interface Jobs
     public function find(string $jobId): ?JobRef;
 
     /**
+     * The jobs the signed-in person may see, from these ids, in one query,
+     * keyed by job id (others are left out).
+     *
+     * @param  list<string>  $jobIds
+     * @return array<string, JobRef>
+     */
+    public function findMany(array $jobIds): array;
+
+    /**
      * Open jobs with a deadline in this period: the signed-in person's own
      * (`$ownerId` = them) or, with null, every job they can see.
      *

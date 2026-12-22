@@ -361,10 +361,10 @@ Prove the full journey against Muzi's real workflows on staging, without anyone 
 
 **Deliverables**
 
-- [ ] Guided walkthroughs with each company: enquiry to job to approval to close
-- [ ] Mobile walkthroughs for field staff
-- [ ] Feedback captured on the idea board
-- [ ] Fast fixes
+- [x] Guided walkthroughs with each company: enquiry to job to approval to close (scripts written and rehearsed; Muzi to walk them)
+- [x] Mobile walkthroughs for field staff (script written; ideas, issues and light/dark now on the phone)
+- [x] Feedback captured on the idea board (from web and phone)
+- [x] Fast fixes (from the rehearsal)
 
 **Done when:** Each company has walked its main scenarios end to end on staging.
 

@@ -13,6 +13,7 @@ import { dueLabel, statusesFor, type Job } from '@/lib/jobs';
 import { flush, keepForOffline, myJobsOffline } from '@/lib/offline';
 import { forgetPush, registerForPush } from '@/lib/push';
 import { dueMessage } from '@/lib/twoFactor';
+import { useMode } from '@/lib/useMode';
 
 type State =
   | { kind: 'loading' }
@@ -32,6 +33,7 @@ type State =
 /** "My work" home screen, branded with the active company. Jobs arrive in Sprint 7. */
 export default function MyWorkScreen() {
   const [state, setState] = useState<State>({ kind: 'loading' });
+  const { mode } = useMode();
 
   useEffect(() => {
     void (async () => {
@@ -107,6 +109,7 @@ export default function MyWorkScreen() {
   const active = state.kind === 'ready' ? state.active : null;
   const theme = resolveTheme(
     active?.brand_color ? { primaryColor: active.brand_color } : undefined,
+    mode,
   );
 
   async function onSignOut() {
@@ -155,7 +158,10 @@ export default function MyWorkScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push('/two-factor-setup')}
-              style={[css.notice, { borderColor: theme.colors.border }]}
+              style={[
+                css.notice,
+                { borderColor: theme.colors.warning, backgroundColor: theme.colors.surface },
+              ]}
             >
               <Text style={[css.body, { color: theme.colors.text }]}>
                 {dueMessage(state.twoFactorDueAt)}
@@ -282,6 +288,21 @@ export default function MyWorkScreen() {
       {state.kind === 'ready' ? (
         <Pressable
           accessibilityRole="button"
+          onPress={() => router.push('/ideas')}
+          style={[
+            css.row,
+            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+          ]}
+        >
+          <Text style={[css.rowTitle, { color: theme.colors.text }]}>Ideas and issues</Text>
+          <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
+            Suggest an idea, report a problem, or choose light or dark
+          </Text>
+        </Pressable>
+      ) : null}
+      {state.kind === 'ready' ? (
+        <Pressable
+          accessibilityRole="button"
           onPress={() => router.push('/chat')}
           style={[
             css.row,
@@ -309,7 +330,7 @@ const css = StyleSheet.create({
   hello: { fontSize: 14 },
   switcher: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8 },
-  notice: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 6, backgroundColor: '#FFFBEB' },
+  notice: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 6 },
   list: { gap: 8 },
   row: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 4, minHeight: 44 },
   rowTitle: { fontSize: 16, fontWeight: '600' },

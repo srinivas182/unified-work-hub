@@ -222,3 +222,23 @@ it('keeps approvals private to the people involved and the company', function ()
     api('POST', "approvals/{$request['id']}/decide", ['decision' => 'approve'])->assertStatus(409);
     api('POST', "approvals/{$request['id']}/cancel")->assertOk()->assertJsonPath('data.status', 'cancelled');
 });
+
+it('asks the group owner once when they stand in for a company owner who asked', function (): void {
+    groupQuoteRule();
+
+    // Lerato (the company owner) asks, so the company-owner step falls back to Muzi,
+    // who is also the group owner at step 2: one answer from him settles both steps.
+    actAs($this->ws, $this->ekasiOwner);
+    $request = api('POST', 'approvals', [
+        'company_id' => $this->ekasi, 'subject_type' => 'quote', 'title' => 'Quote Q-2001: hall access points', 'amount' => 185_000_00,
+    ])->assertCreated()->json('data');
+    expect(api('GET', 'approvals')->json('waiting_count'))->toBe(0);
+
+    actAs($this->ws, $this->muzi);
+    expect(api('GET', 'approvals')->json('waiting_count'))->toBe(1);
+    api('POST', "approvals/{$request['id']}/decide", ['decision' => 'approve'])->assertOk()->assertJsonPath('data.status', 'approved');
+    $done = api('GET', "approvals/{$request['id']}")->json('data');
+    expect($done['steps'][1]['people'][0])->toMatchArray(['name' => 'Muzi', 'status' => 'approved'])
+        ->and(api('GET', 'approvals')->json('waiting_count'))->toBe(0);
+    Notification::assertSentToTimes($this->muzi, ApprovalNeeded::class, 1);
+});
