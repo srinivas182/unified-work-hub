@@ -21,9 +21,10 @@ interface WhatsAppActions
      *
      * @param  array<string, string>  $buttons  id (must start with "uwh:") => title
      * @param  list<string>  $templateParameters
+     * @param  string|null  $template  the approved template to use outside the window (default: the approvals one)
      * @return bool false when no number is connected or Meta refused it
      */
-    public function send(?string $companyId, string $toPhone, string $body, array $buttons, array $templateParameters): bool;
+    public function send(?string $companyId, string $toPhone, string $body, array $buttons, array $templateParameters, ?string $template = null): bool;
 
     /**
      * A plain message (e.g. the morning summary): text inside the 24-hour window,

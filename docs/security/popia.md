@@ -117,3 +117,8 @@ Answers never reveal whether an email address or cell number has an account: sig
 - People at a client hold only a name, role, email and cell number, which is what's needed to work with them.
 - A client can be kept to the companies that serve them, so other companies in the group don't see them.
 - Timeline entries come from each module with that module's own permission checks; nothing is copied into the client record.
+
+## Sprint 21D: Leads from messages
+
+- To suggest a lead, the latest customer message (up to 3,000 characters) goes to the AI provider. This happens only when someone presses "Make a lead", and the text is never used for training. Nothing is saved until a person confirms.
+- WhatsApp follow-ups go only to the deal owner's own verified number, and buttons pressed from any other number change nothing.

@@ -138,6 +138,38 @@ final readonly class ConversationController
         return response()->json(['data' => $job->toArray()], 201);
     }
 
+    /**
+     * A suggested lead from this conversation: what they need, who they are,
+     * and a value if they mentioned one. AI drafts; nothing is saved.
+     *
+     * @response array{data: array{title: string, client_name: string, value_minor: int|null, from_ai: bool, company_id: string|null}}
+     */
+    public function leadDraft(string $conversation, Conversations $conversations, InboxAccess $access): JsonResponse
+    {
+        return response()->json(['data' => $conversations->leadDraft($access->conversation($conversation))]);
+    }
+
+    /**
+     * Adds the confirmed lead to the sales board (first stage), finding or
+     * adding the client by their email or number.
+     *
+     * @response 201 array{data: array{id: string, title: string, client_id: string|null}}
+     */
+    public function createLead(Request $request, string $conversation, Conversations $conversations, InboxAccess $access): JsonResponse
+    {
+        $data = $request->validate([
+            'company_id' => ['nullable', 'uuid'],
+            'title' => ['required', 'string', 'min:2', 'max:160'],
+            'client_name' => ['required', 'string', 'min:2', 'max:120'],
+            'value_minor' => ['nullable', 'integer', 'min:0', 'max:100000000000'],
+        ]);
+        $deal = $conversations->createLead($access->conversation($conversation), isset($data['company_id']) ? (string) $data['company_id'] : null, [
+            'title' => trim(strip_tags((string) $data['title'])), 'client_name' => trim(strip_tags((string) $data['client_name'])), 'value_minor' => (int) ($data['value_minor'] ?? 0),
+        ]);
+
+        return response()->json(['data' => $deal], 201);
+    }
+
     /** @response array{url: string} */
     public function attachmentLink(string $attachment, Conversations $conversations): JsonResponse
     {

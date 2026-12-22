@@ -76,7 +76,8 @@
     "inbox.mailbox.created": "Added a forwarding address",
     "inbox.mailbox.disconnected": "Disconnected a mailbox",
     "inbox.conversation.replied": "Replied to an email",
-    "inbox.conversation.job_created": "Turned an email into a job"
+    "inbox.conversation.job_created": "Turned an email into a job",
+    "inbox.conversation.lead_created": "Added a lead from a conversation"
   },
   "publishes": [
     "App\\Modules\\Inbox\\Events\\MessageReceived",
@@ -85,5 +86,19 @@
   "consumes": [
     "App\\Modules\\Work\\Events\\JobStatusChanged",
     "App\\Modules\\Work\\Events\\JobTransferred"
+  ],
+  "actions": [
+    {
+      "key": "inbox.make-lead",
+      "label": "Put a customer's message on the sales board as a lead",
+      "route": "api.v1.inbox.conversations.lead",
+      "permission": "inbox.conversation.view"
+    },
+    {
+      "key": "inbox.make-job",
+      "label": "Turn a customer's message into a job",
+      "route": "api.v1.inbox.conversations.job",
+      "permission": "inbox.conversation.view"
+    }
   ]
 }

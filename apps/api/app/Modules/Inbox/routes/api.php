@@ -44,6 +44,8 @@ Route::middleware('tenant')->group(function (): void {
         Route::post('inbox/conversations/{conversation}/replies', [ConversationController::class, 'reply'])->whereUuid('conversation')->middleware('throttle:jobs')->name('inbox.conversations.reply');
         Route::post('inbox/conversations/{conversation}/template', [ConversationController::class, 'template'])->whereUuid('conversation')->middleware('throttle:jobs')->name('inbox.conversations.template');
         Route::post('inbox/conversations/{conversation}/job', [ConversationController::class, 'createJob'])->whereUuid('conversation')->middleware('throttle:jobs')->name('inbox.conversations.job');
+        Route::get('inbox/conversations/{conversation}/lead-draft', [ConversationController::class, 'leadDraft'])->whereUuid('conversation')->middleware('throttle:ai')->name('inbox.conversations.lead-draft');
+        Route::post('inbox/conversations/{conversation}/lead', [ConversationController::class, 'createLead'])->whereUuid('conversation')->name('inbox.conversations.lead');
         Route::get('inbox/attachments/{attachment}/link', [ConversationController::class, 'attachmentLink'])->whereUuid('attachment')->name('inbox.attachments.link');
     });
 });
