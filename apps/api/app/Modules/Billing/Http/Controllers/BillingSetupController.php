@@ -49,13 +49,20 @@ final readonly class BillingSetupController
             'quote_terms' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'prices_include_vat' => ['sometimes', 'boolean'],
             'quote_approval_from_minor' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000000000'],
+            'invoice_prefix' => ['sometimes', 'string', 'max:10', 'regex:/^[A-Za-z0-9\/-]*$/'],
+            'credit_prefix' => ['sometimes', 'string', 'max:10', 'regex:/^[A-Za-z0-9\/-]*$/'],
+            'invoice_due_days' => ['sometimes', 'integer', 'min:0', 'max:365'],
+            'invoice_terms' => ['sometimes', 'nullable', 'string', 'max:10000'],
+            'bank_details' => ['sometimes', 'nullable', 'string', 'max:1000'],
         ], [
             'vat_number.regex' => 'A South African VAT number has 10 digits and starts with 4.',
             'quote_prefix.regex' => 'Use letters, numbers, - or / only.',
+            'invoice_prefix.regex' => 'Use letters, numbers, - or / only.',
+            'credit_prefix.regex' => 'Use letters, numbers, - or / only.',
         ]);
         $company = (string) $data['company_id'];
         unset($data['company_id']);
-        foreach (['legal_name', 'registration_number', 'address', 'phone', 'quote_terms'] as $key) {
+        foreach (['legal_name', 'registration_number', 'address', 'phone', 'quote_terms', 'invoice_terms', 'bank_details'] as $key) {
             if (array_key_exists($key, $data) && is_string($data[$key])) {
                 $data[$key] = trim(strip_tags($data[$key])) === '' ? null : trim(strip_tags($data[$key]));
             }

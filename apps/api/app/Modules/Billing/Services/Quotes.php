@@ -302,7 +302,7 @@ final readonly class Quotes
             'needs_approval' => self::needsApproval($q, $settings),
             'sent_at' => $q->sent_at?->toIso8601String(), 'sent_via' => $q->sent_via, 'viewed_at' => $q->viewed_at?->toIso8601String(),
             'answered_at' => $q->answered_at?->toIso8601String(), 'answered_by' => $q->answered_by, 'answered_via' => $q->answered_via,
-            'decline_reason' => $q->decline_reason, 'signed' => $q->signature !== null,
+            'decline_reason' => $q->decline_reason, 'signed' => $q->signature !== null, 'invoice_id' => $q->invoice_id,
             'events' => array_values($events->map(fn (QuoteEvent $e): array => [
                 'kind' => $e->kind, 'at' => $e->at->toIso8601String(), 'detail' => $e->detail,
                 'by' => $e->user_id !== null ? ($who[$e->user_id] ?? null) : $e->client_name,
@@ -330,7 +330,7 @@ final readonly class Quotes
     }
 
     /** @return array<string, string|null> */
-    private function rememberedBillTo(string $companyId, string $clientId): array
+    public function rememberedBillTo(string $companyId, string $clientId): array
     {
         $row = DB::table('billing_client_details')->where(['company_id' => $companyId, 'client_id' => $clientId])->value('bill_to');
         $saved = is_string($row) ? json_decode($row, true) : null;
@@ -341,7 +341,7 @@ final readonly class Quotes
     }
 
     /** @param array<string, string|null> $billTo */
-    private function rememberBillTo(string $companyId, string $clientId, array $billTo): void
+    public function rememberBillTo(string $companyId, string $clientId, array $billTo): void
     {
         $group = $this->tenancy->current()->groupId ?? throw new \LogicException('No workspace.');
         DB::statement(
@@ -363,7 +363,7 @@ final readonly class Quotes
      * @param  array<array-key, mixed>  $billTo
      * @return array<string, string|null>
      */
-    private static function cleanBillTo(array $billTo): array
+    public static function cleanBillTo(array $billTo): array
     {
         $clean = [];
         foreach (self::BILL_TO as $key) {
@@ -378,7 +378,7 @@ final readonly class Quotes
      * @param  array<string, mixed>  $line
      * @return array{kind: string, description: string, item_id: string|null, quantity_milli: int, unit: string|null, unit_price_minor: int, discount_bp: int, vat_code: string, optional: bool, selected: bool}
      */
-    private static function cleanLine(array $line): array
+    public static function cleanLine(array $line): array
     {
         $heading = ($line['kind'] ?? 'item') === 'heading';
 
@@ -396,7 +396,7 @@ final readonly class Quotes
         ];
     }
 
-    private static function today(): Carbon
+    public static function today(): Carbon
     {
         // The date in South Africa, stored as a plain date.
         return Carbon::parse(Carbon::now((string) config('uwh.billing.timezone', 'Africa/Johannesburg'))->toDateString(), 'UTC');

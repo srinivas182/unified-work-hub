@@ -39,7 +39,7 @@ export function BillingSettingsPage() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold">
-            <FileText aria-hidden className="h-6 w-6 text-brand" /> Quote details and terms
+            <FileText aria-hidden className="h-6 w-6 text-brand" /> Quote and invoice details
           </h1>
           <p className="text-sm text-text-muted">
             What appears at the top and bottom of each company’s quotes.
@@ -96,6 +96,11 @@ function SettingsForm({ s }: { s: CompanyBilling }) {
         quote_valid_days: Number(d.get('quote_valid_days') ?? 30),
         quote_terms: text('quote_terms'),
         prices_include_vat: d.get('prices_include_vat') === 'on',
+        invoice_prefix: String(d.get('invoice_prefix') ?? '').trim(),
+        credit_prefix: String(d.get('credit_prefix') ?? '').trim(),
+        invoice_due_days: Number(d.get('invoice_due_days') ?? 30),
+        invoice_terms: text('invoice_terms'),
+        bank_details: text('bank_details'),
         quote_approval_from_minor: approval
           ? (toMinor(String(d.get('approval_from') ?? '')) ?? 0)
           : null,
@@ -272,6 +277,62 @@ function SettingsForm({ s }: { s: CompanyBilling }) {
             defaultValue={s.quote_terms ?? ''}
             rows={4}
             placeholder="50% deposit before work starts. Balance on completion."
+            className={`${input} py-2`}
+          />
+        </label>
+      </fieldset>
+
+      <fieldset
+        disabled={locked}
+        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+      >
+        <legend className="px-1 font-semibold">Invoices and credit notes</legend>
+        <p className="flex flex-wrap items-center gap-1">
+          Number invoices
+          <input
+            name="invoice_prefix"
+            defaultValue={s.invoice_prefix}
+            aria-label="Invoice number starts with"
+            className="min-h-9 w-24 rounded-md border border-dashed border-brand bg-brand/5 px-2 text-center font-semibold text-brand"
+          />
+          0001 and credit notes
+          <input
+            name="credit_prefix"
+            defaultValue={s.credit_prefix}
+            aria-label="Credit note number starts with"
+            className="min-h-9 w-24 rounded-md border border-dashed border-brand bg-brand/5 px-2 text-center font-semibold text-brand"
+          />
+          0001. Ask to be paid within
+          <input
+            name="invoice_due_days"
+            type="number"
+            min={0}
+            max={365}
+            defaultValue={s.invoice_due_days}
+            aria-label="Days to pay"
+            className="min-h-9 w-16 rounded-md border border-dashed border-brand bg-brand/5 px-2 text-center font-semibold text-brand"
+          />
+          days.
+        </p>
+        {err('invoice_prefix')}
+        {err('credit_prefix')}
+        <label className="flex flex-col gap-1">
+          <span>Bank details on invoices</span>
+          <textarea
+            name="bank_details"
+            defaultValue={s.bank_details ?? ''}
+            rows={3}
+            placeholder={'FNB · Account 62000000000\nBranch 250655'}
+            className={`${input} py-2`}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span>Terms on every new invoice</span>
+          <textarea
+            name="invoice_terms"
+            defaultValue={s.invoice_terms ?? ''}
+            rows={3}
+            placeholder="Payment within 30 days of the invoice date."
             className={`${input} py-2`}
           />
         </label>

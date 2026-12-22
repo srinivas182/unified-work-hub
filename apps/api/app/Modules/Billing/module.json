@@ -1,7 +1,7 @@
 {
   "key": "billing",
   "name": "Quotes and invoices",
-  "description": "Quotes you edit on the page with South African VAT, approval when needed, and clients who accept online or on WhatsApp (ADR-0046, ADR-0047).",
+  "description": "Quotes and invoices with South African VAT: quotes clients accept online or on WhatsApp, tax invoices with gapless numbers per company, credit notes and the VAT summary (ADR-0046 to ADR-0048).",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -17,11 +17,11 @@
   ],
   "permission_details": {
     "billing.quote.view": {
-      "label": "See quotes and saved items",
+      "label": "See quotes, invoices and saved items",
       "scope": "company"
     },
     "billing.quote.manage": {
-      "label": "Write quotes and save items",
+      "label": "Write quotes and invoices, and save items",
       "scope": "company"
     },
     "billing.settings.manage": {
@@ -71,7 +71,10 @@
     "billing.settings.updated": "Changed the company's billing details",
     "billing.quote.submitted": "Sent a quote for approval",
     "billing.quote.sent": "Sent a quote to the client",
-    "billing.quote.resent": "Sent a quote again"
+    "billing.quote.resent": "Sent a quote again",
+    "billing.invoice.created": "Started an invoice or credit note",
+    "billing.invoice.issued": "Issued an invoice or credit note",
+    "billing.invoice.deleted": "Removed a draft invoice"
   },
   "actions": [
     {
@@ -115,10 +118,35 @@
       "label": "Send a quote to the client by email or WhatsApp, or make a link",
       "route": "api.v1.billing.quotes.send",
       "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.invoice-quote",
+      "label": "Turn an accepted quote into an invoice",
+      "route": "api.v1.billing.quotes.invoice",
+      "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.issue-invoice",
+      "label": "Issue a draft invoice or credit note",
+      "route": "api.v1.billing.invoices.issue",
+      "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.credit-invoice",
+      "label": "Start a credit note for an issued invoice",
+      "route": "api.v1.billing.invoices.credit",
+      "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.vat-summary",
+      "label": "Show output VAT for a period",
+      "route": "api.v1.billing.vat-summary",
+      "permission": "billing.quote.view"
     }
   ],
   "publishes": [
-    "App\\Modules\\Billing\\Events\\QuoteAccepted"
+    "App\\Modules\\Billing\\Events\\QuoteAccepted",
+    "App\\Modules\\Billing\\Events\\InvoiceIssued"
   ],
   "consumes": [
     "App\\Modules\\Approvals\\Events\\ApprovalDecided",

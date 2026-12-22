@@ -44,6 +44,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $answered_ip
  * @property string|null $signature
  * @property string|null $decline_reason
+ * @property string|null $invoice_id
  * @property string|null $created_by
  * @property string|null $updated_by
  * @property Carbon|null $created_at
@@ -75,7 +76,7 @@ final class Quote extends Model
 
     protected $fillable = ['company_id', 'number', 'status', 'client_id', 'deal_id', 'bill_to', 'title', 'issued_on', 'valid_until', 'prices_include_vat',
         'vat_registered', 'currency', 'notes', 'terms', 'subtotal_minor', 'vat_minor', 'total_minor', 'lock_version', 'created_by', 'updated_by',
-        'approval_request_id', 'sent_at', 'sent_via', 'viewed_at', 'answered_at', 'answered_by', 'answered_via', 'answered_ip', 'signature', 'decline_reason'];
+        'approval_request_id', 'sent_at', 'sent_via', 'viewed_at', 'answered_at', 'answered_by', 'answered_via', 'answered_ip', 'signature', 'decline_reason', 'invoice_id'];
 
     protected function casts(): array
     {

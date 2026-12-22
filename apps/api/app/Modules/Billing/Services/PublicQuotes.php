@@ -33,7 +33,7 @@ final readonly class PublicQuotes
         private Organisations $organisations,
         private BillingSettings $settings,
         private QuoteSending $sending,
-        private QuotePdf $pdf,
+        private DocumentPdf $pdf,
         private WhatsAppActions $whatsapp,
     ) {}
 
@@ -78,7 +78,7 @@ final readonly class PublicQuotes
         return $this->withLink($token, function (QuoteLink $l, Quote $quote): string {
             $brand = $this->organisations->mailBrand($quote->company_id);
 
-            return $this->pdf->render($quote, $this->settings->for($quote->company_id), ['name' => $brand->name, 'color' => $brand->toView()['color']]);
+            return $this->pdf->quote($quote, $this->settings->for($quote->company_id), ['name' => $brand->name, 'color' => $brand->toView()['color']]);
         });
     }
 

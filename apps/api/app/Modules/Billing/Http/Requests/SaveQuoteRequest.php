@@ -9,7 +9,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /** Saving a draft quote: its details and all its lines. Every field is optional; lines, when given, replace the lines there. */
-final class SaveQuoteRequest extends FormRequest
+class SaveQuoteRequest extends FormRequest
 {
     /** @return array<string, mixed> */
     public function rules(): array

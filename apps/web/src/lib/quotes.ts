@@ -23,6 +23,11 @@ export interface CompanyBilling {
   quote_terms: string | null;
   prices_include_vat: boolean;
   quote_approval_from_minor: number | null;
+  invoice_prefix: string;
+  credit_prefix: string;
+  invoice_due_days: number;
+  invoice_terms: string | null;
+  bank_details: string | null;
   can_change: boolean;
 }
 
@@ -97,6 +102,7 @@ export interface Quote {
   answered_via: string | null;
   decline_reason: string | null;
   signed: boolean;
+  invoice_id?: string | null;
   events: QuoteEvent[];
   company: CompanyBilling;
   can_manage: boolean;

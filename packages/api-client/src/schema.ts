@@ -1677,6 +1677,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing/quotes/{quote}/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The invoice for an accepted quote, with the lines the client chose */
+        post: operations["v1.billing.quotes.invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A company's invoices and credit notes: drafts first, then newest */
+        get: operations["v1.billing.invoices.index"];
+        put?: never;
+        /** A blank draft invoice */
+        post: operations["v1.billing.invoices.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/vat-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Output VAT for a period (default: the last two full months), with every
+         *     document. `format=csv` downloads it
+         */
+        get: operations["v1.billing.vat-summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/invoices/{invoice}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.billing.invoices.show"];
+        /** Saves a draft's details and lines. The server works out VAT and totals */
+        put: operations["v1.billing.invoices.update"];
+        post?: never;
+        /** Removes a draft */
+        delete: operations["v1.billing.invoices.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/invoices/{invoice}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issues a draft: gives it the company's next number and locks it */
+        post: operations["v1.billing.invoices.issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/invoices/{invoice}/credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starts a credit note for an issued invoice, filled with its lines */
+        post: operations["v1.billing.invoices.credit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/invoices/{invoice}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The invoice or credit note as a PDF */
+        get: operations["v1.billing.invoices.pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jobs": {
         parameters: {
             query?: never;
@@ -4482,6 +4606,45 @@ export interface components {
             permissions: string[];
         };
         /**
+         * SaveInvoiceRequest
+         * @description Saving a draft invoice or credit note: as a quote, with a due date (and a reason on credit notes), and no optional lines.
+         */
+        SaveInvoiceRequest: {
+            lock_version?: number;
+            /** Format: uuid */
+            client_id?: string | null;
+            bill_to?: {
+                name?: string | null;
+                /** Format: email */
+                email?: string | null;
+                phone?: string | null;
+                address?: string | null;
+                vat_number?: string | null;
+            };
+            title?: string | null;
+            /** Format: date */
+            issued_on?: string;
+            prices_include_vat?: boolean;
+            notes?: string | null;
+            terms?: string | null;
+            lines?: {
+                /** @enum {string} */
+                kind: "item" | "heading";
+                description: string | null;
+                /** Format: uuid */
+                item_id?: string | null;
+                quantity_milli?: number;
+                unit?: string | null;
+                unit_price_minor?: number;
+                discount_bp?: number;
+                /** @enum {string} */
+                vat_code?: "standard" | "zero" | "exempt";
+            }[];
+            /** Format: date */
+            due_on?: string | null;
+            credit_reason?: string | null;
+        };
+        /**
          * SaveQuoteRequest
          * @description Saving a draft quote: its details and all its lines. Every field is optional; lines, when given, replace the lines there.
          */
@@ -5145,6 +5308,11 @@ export interface operations {
                     quote_terms?: string | null;
                     prices_include_vat?: boolean;
                     quote_approval_from_minor?: number | null;
+                    invoice_prefix?: string;
+                    credit_prefix?: string;
+                    invoice_due_days?: number;
+                    invoice_terms?: string | null;
+                    bank_details?: string | null;
                 };
             };
         };
@@ -9201,6 +9369,341 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.billing.quotes.invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.billing.invoices.index": {
+        parameters: {
+            query: {
+                company_id: string;
+                kind?: "invoice" | "credit_note" | null;
+                status?: "draft" | "issued" | null;
+                client_id?: string | null;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            invoices: {
+                                id: string;
+                                kind: string;
+                                number: string | null;
+                                status: string;
+                                title: string | null;
+                                bill_to_name: string | null;
+                                client_id: string | null;
+                                issued_on: string;
+                                due_on: string | null;
+                                total_minor: number;
+                                credited_minor: number;
+                                overdue: boolean;
+                            }[];
+                            can_manage: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.billing.invoices.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** Format: uuid */
+                    client_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.billing.vat-summary": {
+        parameters: {
+            query: {
+                company_id: string;
+                from?: string | null;
+                to?: string | null;
+                format?: "json" | "csv" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            from: string;
+                            to: string;
+                            by_code: {
+                                vat_code: string;
+                                net_minor: number;
+                                vat_minor: number;
+                            }[];
+                            totals: {
+                                net_minor: number;
+                                vat_minor: number;
+                                total_minor: number;
+                            };
+                            documents: {
+                                [key: string]: unknown;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.billing.invoices.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.billing.invoices.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SaveInvoiceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.billing.invoices.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.billing.invoices.issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.billing.invoices.credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.billing.invoices.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    "X-Content-Type-Options"?: "nosniff";
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.jobs.index": {

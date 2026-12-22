@@ -28,6 +28,8 @@ import { SalesPage } from './pages/sales/SalesPage';
 import { QuotesPage } from './pages/quotes/QuotesPage';
 import { QuoteEditor } from './pages/quotes/QuoteEditor';
 import { PublicQuotePage } from './pages/quotes/PublicQuotePage';
+import { InvoicesPage } from './pages/invoices/InvoicesPage';
+import { InvoiceEditor } from './pages/invoices/InvoiceEditor';
 import { BillingSettingsPage } from './pages/settings/BillingSettingsPage';
 import { PreferencesPage } from './pages/settings/PreferencesPage';
 import { SetupPage } from './pages/setup/SetupPage';
@@ -110,6 +112,8 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'sales', element: <SalesPage /> },
           { path: 'quotes', element: <QuotesPage /> },
           { path: 'quotes/:quoteId', element: <QuoteEditor /> },
+          { path: 'invoices', element: <InvoicesPage /> },
+          { path: 'invoices/:invoiceId', element: <InvoiceEditor /> },
           { path: 'settings/preferences', element: <PreferencesPage /> },
           { path: 'setup', element: <SetupPage /> },
           { path: 'ideas', element: <IdeasPage /> },

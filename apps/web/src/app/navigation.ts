@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Contact,
   FileText,
+  Receipt,
   Home,
   Inbox,
   KeyRound,
@@ -120,6 +121,13 @@ export const navGroups: NavGroup[] = [
         keywords: 'quote estimate proposal vat price',
       },
       {
+        to: '/invoices',
+        label: 'Invoices',
+        icon: Receipt,
+        permission: 'billing.quote.view',
+        keywords: 'invoice tax invoice credit note vat summary sars',
+      },
+      {
         to: '/settings/people',
         label: 'People',
         icon: Users,
@@ -214,7 +222,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         to: '/settings/billing',
-        label: 'Quote details and terms',
+        label: 'Quote and invoice details',
         icon: FileText,
         permission: 'billing.settings.manage',
         keywords: 'vat number registration address terms numbering prefix',

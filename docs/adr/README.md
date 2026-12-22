@@ -49,6 +49,7 @@
 | 0045 | [The sales board, and how modules publish their actions](0045-sales-board-and-module-actions.md)                                 | Accepted                         |
 | 0046 | [Quotes, South African VAT and the Billing module](0046-quotes-vat-and-billing-module.md)                                        | Accepted                         |
 | 0047 | [Quote approval, sending, and the client's answer](0047-quote-approval-sending-and-acceptance.md)                                | Accepted                         |
+| 0048 | [Invoices, credit notes and the VAT summary](0048-invoices-credit-notes-and-vat-summary.md)                                      | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 
