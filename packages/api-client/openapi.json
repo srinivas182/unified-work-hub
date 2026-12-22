@@ -6791,6 +6791,356 @@
                 "security": []
             }
         },
+        "/dashboard": {
+            "get": {
+                "operationId": "v1.home.dashboard",
+                "summary": "Your dashboard: `view` = me | team | company | group (default: the widest you may see), optional `company_id`",
+                "tags": [
+                    "Home"
+                ],
+                "parameters": [
+                    {
+                        "name": "view",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "me",
+                                "team",
+                                "company",
+                                "group",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "view": {
+                                            "type": "string"
+                                        },
+                                        "views": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "company_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "companies": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "view",
+                                        "views",
+                                        "company_id",
+                                        "companies"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/search": {
+            "get": {
+                "operationId": "v1.home.search",
+                "summary": "Search jobs, messages and documents you can see",
+                "tags": [
+                    "Home"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 2,
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "jobs": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "additionalProperties": {}
+                                            }
+                                        },
+                                        "conversations": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "additionalProperties": {}
+                                            }
+                                        },
+                                        "documents": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "additionalProperties": {}
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "jobs",
+                                        "conversations",
+                                        "documents"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/me/morning-summary": {
+            "get": {
+                "operationId": "v1.home.preferences.show",
+                "tags": [
+                    "Home"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "morning_summary": {
+                                                    "type": "boolean"
+                                                },
+                                                "channel": {
+                                                    "type": "string"
+                                                },
+                                                "hour": {
+                                                    "type": "integer"
+                                                },
+                                                "whatsapp_ready": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "morning_summary",
+                                                "channel",
+                                                "hour",
+                                                "whatsapp_ready"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.home.preferences.save",
+                "summary": "Turn the weekday morning summary on or off, by WhatsApp or email, at an hour from 5 to 10",
+                "tags": [
+                    "Home"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "morning_summary": {
+                                        "type": "boolean"
+                                    },
+                                    "channel": {
+                                        "type": "string",
+                                        "enum": [
+                                            "whatsapp",
+                                            "email"
+                                        ]
+                                    },
+                                    "hour": {
+                                        "type": "integer",
+                                        "minimum": 5,
+                                        "maximum": 10
+                                    }
+                                },
+                                "required": [
+                                    "morning_summary",
+                                    "channel",
+                                    "hour"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "morning_summary": {
+                                                    "type": "boolean"
+                                                },
+                                                "channel": {
+                                                    "type": "string"
+                                                },
+                                                "hour": {
+                                                    "type": "integer"
+                                                },
+                                                "whatsapp_ready": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "morning_summary",
+                                                "channel",
+                                                "hour",
+                                                "whatsapp_ready"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/invitations/open/{token}": {
             "get": {
                 "operationId": "v1.invitations.open",
@@ -9164,6 +9514,13 @@
                                     },
                                     "internal": {
                                         "type": "boolean"
+                                    },
+                                    "client_ref": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
                                     }
                                 },
                                 "required": [

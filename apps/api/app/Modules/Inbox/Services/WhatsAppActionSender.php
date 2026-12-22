@@ -47,6 +47,30 @@ final readonly class WhatsAppActionSender implements WhatsAppActions
         }
     }
 
+    public function message(?string $companyId, string $toPhone, string $body, string $template, array $templateParameters): bool
+    {
+        $mailbox = $this->mailbox($companyId);
+        if ($mailbox === null) {
+            return false;
+        }
+        $to = preg_replace('/\D/', '', $toPhone) ?? '';
+        try {
+            if ($this->windowOpen($mailbox, $to)) {
+                $this->whatsapp->sendText($mailbox, $to, $body);
+            } else {
+                // Template parameters can't hold new lines or tabs (Meta's rule).
+                $params = array_map(fn (string $p): string => trim((string) preg_replace('/\s+/', ' ', $p)), $templateParameters);
+                $this->whatsapp->sendTemplate($mailbox, $to, $template, (string) config('uwh.inbox.whatsapp.action_template_language'), $params);
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('WhatsApp message not sent', ['mailbox' => $mailbox->id, 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
     public function reply(?string $companyId, string $toPhone, string $body): bool
     {
         $mailbox = $this->mailbox($companyId);
@@ -64,13 +88,14 @@ final readonly class WhatsAppActionSender implements WhatsAppActions
         }
     }
 
-    /** The company's own number first, then the group's. */
+    /** The company's own number first, then the group's; with no company, any number in the group. */
     private function mailbox(?string $companyId): ?Mailbox
     {
         $query = fn () => Mailbox::query()->where('kind', Mailbox::KIND_WHATSAPP)->where('status', Mailbox::STATUS_ACTIVE)->oldest();
 
         return ($companyId !== null ? $query()->where('company_id', $companyId)->first() : null)
-            ?? $query()->whereNull('company_id')->first();
+            ?? $query()->whereNull('company_id')->first()
+            ?? ($companyId === null ? $query()->first() : null);
     }
 
     private function windowOpen(Mailbox $mailbox, string $digits): bool

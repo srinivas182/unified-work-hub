@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $sent_at
  * @property Carbon|null $completed_at
  * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  */
 final class Document extends Model
 {

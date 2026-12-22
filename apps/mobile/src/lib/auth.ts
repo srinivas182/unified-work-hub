@@ -1,3 +1,4 @@
+import { forgetOffline } from './offline';
 import Constants from 'expo-constants';
 import { asProblem, type ApiClient, type ApiProblem } from '@uwh/api-client';
 import type { Session, Tokens } from './session';
@@ -63,4 +64,5 @@ export async function completeTwoFactor(
 export async function signOut(api: ApiClient, session: Session): Promise<void> {
   await api.POST('/auth/mobile/sign-out').catch(() => undefined);
   await session.clearTokens();
+  await forgetOffline().catch(() => undefined);
 }

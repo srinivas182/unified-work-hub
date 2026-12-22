@@ -79,6 +79,37 @@ final readonly class Clocks
         }
     }
 
+    /**
+     * Priority changed: running clocks move to the rule for the new priority, keeping the
+     * time already used (a job made urgent after 1 hour has 3 of its 4 hours left). Jobs with
+     * no clock yet get one if a rule now applies.
+     */
+    public function priorityChanged(string $jobId): void
+    {
+        $job = $this->jobs->brief($jobId);
+        if ($job === null) {
+            return;
+        }
+        $clocks = Clock::query()->where('job_id', $jobId)->whereNull('stopped_at')->get();
+        if ($clocks->isEmpty() && ! Clock::query()->where('job_id', $jobId)->exists()) {
+            $this->start($jobId);
+
+            return;
+        }
+        $rule = $this->ruleFor($job->companyId, $job->typeKey, $job->priority);
+        foreach ($clocks as $clock) {
+            $minutes = $rule === null ? null : ($clock->kind === 'respond' ? $rule->respond_minutes : $rule->resolve_minutes);
+            if ($rule === null || $minutes === null) {
+                $clock->fill(['used_minutes' => $this->used($clock), 'running_since' => null, 'stopped_at' => now(), 'outcome' => null])->save();
+                $this->unplan($clock);
+
+                continue;
+            }
+            $clock->fill(['rule_id' => $rule->id, 'target_minutes' => $minutes, 'escalation' => $rule->escalation, 'remind_at' => $rule->remind_at, 'warn_at' => $rule->warn_at])->save();
+            $this->plan($clock);
+        }
+    }
+
     /** Follows the job through its statuses. */
     public function statusChanged(string $jobId, string $from, string $to, string $category): void
     {
@@ -231,8 +262,11 @@ final readonly class Clocks
         $now = CarbonImmutable::now();
         $used = $this->used($clock, $now);
         $left = $clock->target_minutes - $used;
-        $clock->due_at = Carbon::instance($this->time->addMinutes($clock->company_id, $now, max(0, $left)));
-        $clock->save();
+        // Once over time, the due time stays where it was (it's in the past).
+        if ($left > 0 || $clock->due_at === null) {
+            $clock->due_at = Carbon::instance($this->time->addMinutes($clock->company_id, $now, max(0, $left)));
+            $clock->save();
+        }
 
         $marks = [];
         if ($clock->kind === 'resolve' && $clock->reminded_at === null) {

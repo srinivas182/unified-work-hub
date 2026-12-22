@@ -28,6 +28,9 @@ import { ApprovalDetailPage, ApprovalsPage } from './pages/approvals/ApprovalsPa
 import { ApprovalRulesPage } from './pages/approvals/ApprovalRulesPage';
 import { QuickApprovePage } from './pages/approvals/QuickApprovePage';
 import { CalendarPage } from './pages/calendar/CalendarPage';
+import { DashboardPage } from './pages/home/DashboardPage';
+import { MorningSummaryPage } from './pages/home/MorningSummaryPage';
+import { SearchPage } from './pages/home/SearchPage';
 import { TimeTargetsPage } from './pages/targets/TimeTargetsPage';
 import { CalendarSettingsPage } from './pages/calendar/CalendarSettingsPage';
 import { ChatPage } from './pages/chat/ChatPage';
@@ -63,7 +66,10 @@ export const workspaceRoutes: RouteObject[] = [
         path: '/',
         element: <AppShell />,
         children: [
-          { index: true, element: <MyWorkPage /> },
+          { index: true, element: <DashboardPage /> },
+          { path: 'my-work', element: <MyWorkPage /> },
+          { path: 'search', element: <SearchPage /> },
+          { path: 'settings/morning-summary', element: <MorningSummaryPage /> },
           { path: 'jobs', element: <JobsPage /> },
           { path: 'jobs/:jobId', element: <JobPage /> },
           { path: 'calendar', element: <CalendarPage /> },

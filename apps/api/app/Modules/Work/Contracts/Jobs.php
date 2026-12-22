@@ -39,6 +39,30 @@ interface Jobs
      */
     public function deadlinesOwnedBy(string $userId, \DateTimeInterface $from, \DateTimeInterface $to): array;
 
+    /**
+     * Counts for dashboards over the jobs the signed-in person can see.
+     * Filters: company_id (string), owner_id (string).
+     *
+     * @param  array{company_id?: string|null, owner_id?: string|null}  $filters
+     */
+    public function stats(array $filters = []): JobStats;
+
+    /**
+     * Jobs the signed-in person can see, for dashboard lists: `due` = overdue|today|week,
+     * `owner_id`, `company_id`, `unassigned` (bool). Soonest due first.
+     *
+     * @param  array{due?: string|null, owner_id?: string|null, company_id?: string|null, unassigned?: bool}  $filters
+     * @return list<JobRef>
+     */
+    public function list(array $filters, int $limit = 10): array;
+
+    /**
+     * Search by reference or title among jobs the signed-in person can see.
+     *
+     * @return list<JobRef>
+     */
+    public function search(string $term, int $limit = 8, ?string $companyId = null): array;
+
     /** Type, priority and latest news of a job, for time targets and summaries (no person's access checks). */
     public function brief(string $jobId): ?JobBrief;
 

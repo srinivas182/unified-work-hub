@@ -1,0 +1,226 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { ApiClient } from '@uwh/api-client';
+import type { Job, JobDetail, Status } from './jobs';
+
+/**
+ * Offline jobs, v1 (ADR-0027). The phone keeps "My work" and the details of
+ * those jobs, so field staff can open them with no signal. Status changes and
+ * comments made offline wait in an outbox and are sent, in order, when the
+ * phone is back online. Comments carry the phone's own id, so a resend after
+ * a lost reply adds them only once. For status, the last change sent wins
+ * (the job's history keeps both).
+ */
+export interface KeyValue {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+  removeItem(key: string): Promise<void>;
+  getAllKeys(): Promise<readonly string[]>;
+}
+
+export type OutboxItem =
+  | { id: string; kind: 'status'; jobId: string; status: string; statusName: string; at: string }
+  | { id: string; kind: 'comment'; jobId: string; body: string; at: string };
+
+const K = {
+  mine: 'uwh.jobs.mine',
+  job: (id: string) => `uwh.job.${id}`,
+  statuses: (id: string) => `uwh.job.${id}.statuses`,
+  outbox: 'uwh.outbox',
+};
+
+let store: KeyValue = AsyncStorage;
+/** For tests. */
+export function useStore(s: KeyValue): void {
+  store = s;
+}
+
+async function read<T>(key: string): Promise<T | null> {
+  const raw = await store.getItem(key);
+  return raw === null ? null : (JSON.parse(raw) as T);
+}
+async function write(key: string, value: unknown): Promise<void> {
+  await store.setItem(key, JSON.stringify(value));
+}
+
+export function newId(): string {
+  // RFC 4122 v4 from Math.random is enough for an idempotency key.
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+/** True when the request never reached the server (no signal, server unreachable). */
+async function reached<T>(call: () => Promise<T>): Promise<{ ok: true; value: T } | { ok: false }> {
+  try {
+    return { ok: true, value: await call() };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** "My work": fresh when online (and saved), otherwise the last saved copy. */
+export async function myJobsOffline(
+  api: ApiClient,
+): Promise<{ jobs: Job[]; offline: boolean; savedAt: string | null }> {
+  const result = await reached(() =>
+    api.GET('/jobs', { params: { query: { owner: 'me', open: true, sort: 'due' } as never } }),
+  );
+  if (result.ok && result.value.data) {
+    const jobs = (result.value.data as unknown as { data: Job[] }).data;
+    const savedAt = new Date().toISOString();
+    await write(K.mine, { jobs, savedAt });
+    return { jobs, offline: false, savedAt };
+  }
+  const saved = await read<{ jobs: Job[]; savedAt: string }>(K.mine);
+  return { jobs: saved?.jobs ?? [], offline: !result.ok, savedAt: saved?.savedAt ?? null };
+}
+
+/** Saves the details (and possible statuses) of my jobs so they open offline. */
+export async function keepForOffline(
+  api: ApiClient,
+  jobs: Job[],
+  statusesFor: (job: Job) => Promise<Status[]>,
+): Promise<number> {
+  let kept = 0;
+  for (const job of jobs.slice(0, 30)) {
+    const detail = await reached(() =>
+      api.GET('/jobs/{job}', { params: { path: { job: job.id } } }),
+    );
+    if (!detail.ok) break;
+    if (detail.value.data) {
+      await write(K.job(job.id), (detail.value.data as unknown as { data: JobDetail }).data);
+      await write(K.statuses(job.id), await statusesFor(job));
+      kept++;
+    }
+  }
+  return kept;
+}
+
+export async function savedJob(id: string): Promise<{ job: JobDetail | null; statuses: Status[] }> {
+  return {
+    job: await read<JobDetail>(K.job(id)),
+    statuses: (await read<Status[]>(K.statuses(id))) ?? [],
+  };
+}
+
+export async function outbox(): Promise<OutboxItem[]> {
+  return (await read<OutboxItem[]>(K.outbox)) ?? [];
+}
+
+/** Change status: sent now if possible, otherwise queued; the saved copy changes straight away. */
+export async function changeStatus(
+  api: ApiClient,
+  job: JobDetail,
+  status: Status,
+): Promise<{ job: JobDetail; queued: boolean; error?: string }> {
+  const sent = await reached(() =>
+    api.PATCH('/jobs/{job}', {
+      params: { path: { job: job.id } },
+      body: { status: status.key } as never,
+    }),
+  );
+  if (sent.ok) {
+    if (sent.value.data) {
+      const fresh = (sent.value.data as unknown as { data: JobDetail }).data;
+      await write(K.job(job.id), fresh);
+      return { job: fresh, queued: false };
+    }
+    return {
+      job,
+      queued: false,
+      error: (sent.value.error as { detail?: string } | undefined)?.detail ?? 'That didn’t work.',
+    };
+  }
+  const local: JobDetail = {
+    ...job,
+    status: status.key,
+    status_name: status.name,
+    status_category: status.category,
+  };
+  await write(K.job(job.id), local);
+  await write(K.outbox, [
+    ...(await outbox()),
+    {
+      id: newId(),
+      kind: 'status',
+      jobId: job.id,
+      status: status.key,
+      statusName: status.name,
+      at: new Date().toISOString(),
+    },
+  ]);
+  return { job: local, queued: true };
+}
+
+/** Add a comment: sent now if possible, otherwise queued (shown as "waiting to send"). */
+export async function comment(
+  api: ApiClient,
+  job: JobDetail,
+  body: string,
+): Promise<{ queued: boolean; ok: boolean }> {
+  const id = newId();
+  const sent = await reached(() =>
+    api.POST('/jobs/{job}/comments', {
+      params: { path: { job: job.id } },
+      body: { body, internal: false, client_ref: id } as never,
+    }),
+  );
+  if (sent.ok) return { queued: false, ok: sent.value.error === undefined };
+  await write(K.outbox, [
+    ...(await outbox()),
+    { id, kind: 'comment', jobId: job.id, body, at: new Date().toISOString() },
+  ]);
+  return { queued: true, ok: true };
+}
+
+/**
+ * Sends what's waiting, oldest first. Stops at the first item that can't reach the
+ * server (still offline). Items the server refuses (no longer allowed, job gone)
+ * are dropped and reported, so one bad item never blocks the rest.
+ */
+export async function flush(
+  api: ApiClient,
+): Promise<{ sent: number; refused: string[]; left: number }> {
+  const items = await outbox();
+  let sent = 0;
+  const refused: string[] = [];
+  let i = 0;
+  for (; i < items.length; i++) {
+    const item = items[i]!;
+    const result =
+      item.kind === 'status'
+        ? await reached(() =>
+            api.PATCH('/jobs/{job}', {
+              params: { path: { job: item.jobId } },
+              body: { status: item.status } as never,
+            }),
+          )
+        : await reached(() =>
+            api.POST('/jobs/{job}/comments', {
+              params: { path: { job: item.jobId } },
+              body: { body: item.body, internal: false, client_ref: item.id } as never,
+            }),
+          );
+    if (!result.ok) break;
+    const response = (result.value as { response?: { ok: boolean; status: number } }).response;
+    if (response && !response.ok && response.status >= 500) break; // server trouble: try again later
+    if (response && !response.ok)
+      refused.push(
+        item.kind === 'status'
+          ? `Status “${item.statusName}” wasn’t saved.`
+          : 'A comment wasn’t saved.',
+      );
+    else sent++;
+  }
+  const left = items.slice(i);
+  if (left.length === 0) await store.removeItem(K.outbox);
+  else await write(K.outbox, left);
+  return { sent, refused, left: left.length };
+}
+
+/** Forget everything saved for offline use (on sign-out): jobs and anything not yet sent. */
+export async function forgetOffline(): Promise<void> {
+  const keys = (await store.getAllKeys()).filter((k) => k.startsWith('uwh.job') || k === K.outbox);
+  await Promise.all(keys.map((k) => store.removeItem(k)));
+}

@@ -58,4 +58,8 @@ it('keeps query counts flat as a workspace grows', function (string $path, int $
     'roles' => ['roles', 12],
     'audit log' => ['audit-events', 10],
     'invitations' => ['invitations', 10],
+    'group dashboard' => ['dashboard?view=group', 40],
+    'my dashboard' => ['dashboard?view=me', 30],
+    'search' => ['search?q=EKA', 20],
+    'approvals' => ['approvals?show=all', 15],
 ]);

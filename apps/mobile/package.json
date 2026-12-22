@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
     "@uwh/api-client": "workspace:*",
     "@uwh/design-tokens": "workspace:*",
     "@uwh/i18n": "workspace:*",
@@ -46,6 +47,7 @@
   "jest": {
     "preset": "jest-expo",
     "moduleNameMapper": {
+      "^@react-native-async-storage/async-storage$": "@react-native-async-storage/async-storage/jest/async-storage-mock",
       "^@/(.*)$": "<rootDir>/src/$1"
     }
   }

@@ -4,15 +4,18 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { resolveTheme } from '@/lib/theme';
 import { clientFor, session } from '@/lib/api';
 import {
-  addComment,
   dueLabel,
   jobDetail,
   plainMentions,
-  setStatus,
   statusesFor,
   type JobDetail,
   type Status,
 } from '@/lib/jobs';
+import {
+  changeStatus as changeStatusOffline,
+  comment as commentOffline,
+  savedJob,
+} from '@/lib/offline';
 
 /** One job on the phone: status in one tap, and the conversation. */
 export default function JobScreen() {
@@ -30,24 +33,41 @@ export default function JobScreen() {
       const host = await session.workspaceHost();
       if (!host || !id) return;
       const api = clientFor(host);
-      const detail = await jobDetail(api, id);
-      setJob(detail);
-      if (detail) setStatuses(await statusesFor(api, detail));
+      const detail = await jobDetail(api, id).catch(() => null);
+      if (detail) {
+        setJob(detail);
+        setStatuses(await statusesFor(api, detail).catch(() => []));
+        return;
+      }
+      // No signal: the copy saved on this phone.
+      const saved = await savedJob(id);
+      setJob(saved.job);
+      setStatuses(saved.statuses);
+      if (saved.job)
+        setMessage('No signal: this is the saved copy. Changes are sent when you’re back online.');
     })();
   }, [id, reload]);
 
   async function changeStatus(key: string) {
     const host = await session.workspaceHost();
-    if (!host || !job) return;
-    const updated = await setStatus(clientFor(host), job.id, key);
-    if (updated) setJob(updated);
-    else setMessage('That didn’t work. You may not be allowed to change this job.');
+    const status = statuses.find((s) => s.key === key);
+    if (!host || !job || !status) return;
+    const result = await changeStatusOffline(clientFor(host), job, status);
+    setJob(result.job);
+    if (result.queued)
+      setMessage(`Saved on this phone: “${status.name}” is sent when you’re back online.`);
+    else if (result.error)
+      setMessage('That didn’t work. You may not be allowed to change this job.');
   }
 
   async function send() {
     const host = await session.workspaceHost();
     if (!host || !job || comment.trim() === '') return;
-    if (await addComment(clientFor(host), job.id, comment.trim())) {
+    const result = await commentOffline(clientFor(host), job, comment.trim());
+    if (result.queued) {
+      setComment('');
+      setMessage('No signal: your comment is saved and sent when you’re back online.');
+    } else if (result.ok) {
       setComment('');
       setReload((n) => n + 1);
     } else {

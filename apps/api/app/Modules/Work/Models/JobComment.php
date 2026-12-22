@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $author_name
  * @property string $body
  * @property string $visibility
+ * @property string|null $client_ref
  * @property Carbon|null $edited_at
  * @property Carbon|null $deleted_at
  * @property Carbon|null $created_at
@@ -34,7 +35,7 @@ final class JobComment extends Model
 
     protected $table = 'work_job_comments';
 
-    protected $fillable = ['company_id', 'job_id', 'author_id', 'author_name', 'body', 'visibility'];
+    protected $fillable = ['company_id', 'job_id', 'author_id', 'author_name', 'body', 'visibility', 'client_ref'];
 
     protected function casts(): array
     {

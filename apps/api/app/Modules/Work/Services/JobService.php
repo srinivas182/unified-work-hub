@@ -11,6 +11,7 @@ use App\Modules\Work\Data\JobInput;
 use App\Modules\Work\Events\JobAssigned;
 use App\Modules\Work\Events\JobClosed;
 use App\Modules\Work\Events\JobCreated;
+use App\Modules\Work\Events\JobPriorityChanged;
 use App\Modules\Work\Events\JobStatusChanged;
 use App\Modules\Work\Models\Counter;
 use App\Modules\Work\Models\Job;
@@ -147,6 +148,9 @@ final readonly class JobService
                 $this->audit->record('work.job.assigned', 'job', $job->id, $job->company_id, ['before' => ['owner_id' => $changes['owner']['from']], 'after' => ['owner_id' => $changes['owner']['to']]]);
                 JobAssigned::dispatch($job->group_id, $job->company_id, $job->id, $changes['owner']['from'], $changes['owner']['to']);
                 unset($changes['owner']);
+            }
+            if (isset($changes['priority'])) {
+                JobPriorityChanged::dispatch($job->group_id, $job->company_id, $job->id, (string) $changes['priority']['from'], (string) $changes['priority']['to']);
             }
             if ($changes !== []) {
                 $this->history->add($job, 'updated', ['fields' => array_keys($changes)]);

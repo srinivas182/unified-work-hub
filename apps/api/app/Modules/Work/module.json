@@ -171,7 +171,8 @@
     "App\\Modules\\Work\\Events\\JobCreated",
     "App\\Modules\\Work\\Events\\JobAssigned",
     "App\\Modules\\Work\\Events\\JobStatusChanged",
-    "App\\Modules\\Work\\Events\\JobClosed"
+    "App\\Modules\\Work\\Events\\JobClosed",
+    "App\\Modules\\Work\\Events\\JobPriorityChanged"
   ],
   "consumes": [
     "App\\Modules\\Identity\\Events\\InvitationAccepted",

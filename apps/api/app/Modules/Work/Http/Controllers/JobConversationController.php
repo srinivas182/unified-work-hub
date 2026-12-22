@@ -32,8 +32,9 @@ final readonly class JobConversationController
      */
     public function comment(Request $request, string $job, CommentService $comments): JsonResponse
     {
-        $request->validate(['body' => ['required', 'string', 'max:10000'], 'internal' => ['sometimes', 'boolean']]);
-        $comment = $comments->add($this->reader->find($job), $request->string('body')->value(), $request->boolean('internal'));
+        $request->validate(['body' => ['required', 'string', 'max:10000'], 'internal' => ['sometimes', 'boolean'], 'client_ref' => ['nullable', 'uuid']]);
+        $ref = $request->input('client_ref');
+        $comment = $comments->add($this->reader->find($job), $request->string('body')->value(), $request->boolean('internal'), is_string($ref) ? $ref : null);
 
         return response()->json(['data' => ['id' => $comment->id]], 201);
     }

@@ -7,6 +7,7 @@ namespace App\Modules\Work\Services;
 use App\Modules\Work\Contracts\JobBrief;
 use App\Modules\Work\Contracts\JobRef;
 use App\Modules\Work\Contracts\Jobs;
+use App\Modules\Work\Contracts\JobStats;
 use App\Modules\Work\Data\JobInput;
 use App\Modules\Work\Models\Job;
 use App\Modules\Work\Models\JobComment;
@@ -14,7 +15,7 @@ use App\Modules\Work\Models\JobComment;
 /** Work's published Jobs interface (see Contracts\Jobs). */
 final readonly class JobDirectory implements Jobs
 {
-    public function __construct(private JobService $jobs, private JobAccess $access, private JobHistory $history) {}
+    public function __construct(private JobService $jobs, private JobAccess $access, private JobHistory $history, private JobQuery $query) {}
 
     public function createFromSource(string $companyId, string $title, ?string $description, string $sourceModule, string $sourceId, string $sourceLabel, ?string $ownerId = null): JobRef
     {
@@ -64,6 +65,60 @@ final readonly class JobDirectory implements Jobs
         if ($job !== null) {
             $this->history->add($job, $type, $data, $internal ? 'internal' : 'everyone');
         }
+    }
+
+    public function stats(array $filters = []): JobStats
+    {
+        $base = fn () => $this->query->build(['company_id' => $filters['company_id'] ?? null, 'owner' => $filters['owner_id'] ?? null]);
+        $tz = 'Africa/Johannesburg';
+        $todayTo = now($tz)->endOfDay()->utc();
+        $open = ['open', 'active'];
+
+        $totals = $base()->toBase()->selectRaw(
+            "count(*) filter (where status_category in ('open','active')) as open,
+             count(*) filter (where status_category in ('open','active') and due_at < ?) as overdue,
+             count(*) filter (where status_category in ('open','active') and due_at between ? and ?) as due_today,
+             count(*) filter (where status_category in ('open','active') and owner_id is null) as unassigned,
+             count(*) filter (where created_at >= ?) as created_7d,
+             count(*) filter (where status_category = 'done' and closed_at >= ?) as done_7d",
+            [now(), now(), $todayTo, now()->subDays(7), now()->subDays(7)],
+        )->first();
+
+        $byCompany = [];
+        foreach ($base()->toBase()->selectRaw(
+            "company_id, count(*) filter (where status_category in ('open','active')) as open,
+             count(*) filter (where status_category in ('open','active') and due_at < ?) as overdue,
+             count(*) filter (where status_category in ('open','active') and due_at between ? and ?) as due_today,
+             count(*) filter (where status_category = 'done' and closed_at >= ?) as done_7d",
+            [now(), now(), $todayTo, now()->subDays(7)],
+        )->groupBy('company_id')->get() as $row) {
+            $byCompany[(string) $row->company_id] = ['open' => (int) $row->open, 'overdue' => (int) $row->overdue, 'due_today' => (int) $row->due_today, 'done_7d' => (int) $row->done_7d];
+        }
+
+        $byOwner = [];
+        foreach ($base()->whereIn('status_category', $open)->toBase()->selectRaw('owner_id, count(*) as open, count(*) filter (where due_at < ?) as overdue', [now()])
+            ->groupBy('owner_id')->orderByRaw('count(*) desc')->limit(20)->get() as $row) {
+            $byOwner[] = ['owner_id' => $row->owner_id !== null ? (string) $row->owner_id : null, 'open' => (int) $row->open, 'overdue' => (int) $row->overdue];
+        }
+
+        return new JobStats((int) ($totals->open ?? 0), (int) ($totals->overdue ?? 0), (int) ($totals->due_today ?? 0), (int) ($totals->unassigned ?? 0),
+            (int) ($totals->created_7d ?? 0), (int) ($totals->done_7d ?? 0), $byCompany, $byOwner);
+    }
+
+    public function list(array $filters, int $limit = 10): array
+    {
+        $q = $this->query->build(['company_id' => $filters['company_id'] ?? null, 'owner' => $filters['owner_id'] ?? (! empty($filters['unassigned']) ? 'none' : null), 'due' => $filters['due'] ?? null, 'open' => true])
+            ->with('type')->orderByRaw('due_at asc nulls last')->limit(max(1, min(50, $limit)));
+
+        return array_values($q->get()->map(fn (Job $j): JobRef => $this->ref($j))->all());
+    }
+
+    public function search(string $term, int $limit = 8, ?string $companyId = null): array
+    {
+        $q = $this->query->build(['q' => $term, 'company_id' => $companyId])->with('type')
+            ->orderByRaw("status_category in ('open','active') desc")->latest('last_activity_at')->limit(max(1, min(25, $limit)));
+
+        return array_values($q->get()->map(fn (Job $j): JobRef => $this->ref($j))->all());
     }
 
     public function brief(string $jobId): ?JobBrief

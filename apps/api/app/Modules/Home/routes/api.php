@@ -1,0 +1,13 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Home\Http\Controllers\HomeController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void {
+    Route::get('dashboard', [HomeController::class, 'dashboard'])->middleware('throttle:120,1')->name('home.dashboard');
+    Route::get('search', [HomeController::class, 'search'])->middleware('throttle:60,1')->name('home.search');
+    Route::get('me/morning-summary', [HomeController::class, 'preferences'])->name('home.preferences.show');
+    Route::put('me/morning-summary', [HomeController::class, 'savePreferences'])->name('home.preferences.save');
+});

@@ -9,7 +9,8 @@ import { CompanyHeader } from '@/components/CompanyHeader';
 import { clientFor, session } from '@/lib/api';
 import { signOut } from '@/lib/auth';
 import { companies as loadCompanies, type CompanyBranding } from '@/lib/branding';
-import { dueLabel, myJobs, type Job } from '@/lib/jobs';
+import { dueLabel, statusesFor, type Job } from '@/lib/jobs';
+import { flush, keepForOffline, myJobsOffline } from '@/lib/offline';
 import { forgetPush, registerForPush } from '@/lib/push';
 import { dueMessage } from '@/lib/twoFactor';
 
@@ -24,6 +25,8 @@ type State =
       active: CompanyBranding | null;
       twoFactorDueAt: string | null;
       jobs: Job[];
+      offlineSince: string | null;
+      notice: string | null;
     };
 
 /** "My work" home screen, branded with the active company. Jobs arrive in Sprint 7. */
@@ -36,7 +39,23 @@ export default function MyWorkScreen() {
       if (!host) return setState({ kind: 'signed-out', to: '/workspace' });
       if (!(await session.accessToken())) return setState({ kind: 'signed-out', to: '/sign-in' });
       const api = clientFor(host);
-      const { data, error } = await api.GET('/me');
+      const meResult = await api.GET('/me').catch(() => null);
+      if (meResult === null) {
+        // No signal: show the work saved on this phone.
+        const saved = await myJobsOffline(api);
+        return setState({
+          kind: 'ready',
+          name: '',
+          workspace: host,
+          companies: [],
+          active: null,
+          twoFactorDueAt: null,
+          jobs: saved.jobs,
+          offlineSince: saved.savedAt ?? new Date(0).toISOString(),
+          notice: null,
+        });
+      }
+      const { data, error } = meResult;
       if (!data) {
         const setup = problemCode(asProblem(error)) === 'two-factor-setup-required';
         return setState({ kind: 'signed-out', to: setup ? '/two-factor-setup' : '/sign-in' });
@@ -50,7 +69,13 @@ export default function MyWorkScreen() {
           };
         }
       ).data;
-      const [list, jobs] = await Promise.all([loadCompanies(api), myJobs(api)]);
+      const [list, mine, sent] = await Promise.all([
+        loadCompanies(api),
+        myJobsOffline(api),
+        flush(api),
+      ]);
+      const jobs = mine.jobs;
+      void keepForOffline(api, jobs, (j) => statusesFor(api, j)).catch(() => 0);
       void registerForPush(api).catch(() => null);
       const activeId = await session.activeCompanyId();
       setState({
@@ -61,6 +86,18 @@ export default function MyWorkScreen() {
         active: list.find((c) => c.id === activeId) ?? list[0] ?? null,
         twoFactorDueAt: me.two_factor_due_at ?? null,
         jobs,
+        offlineSince: mine.offline ? mine.savedAt : null,
+        notice:
+          sent.sent > 0 || sent.refused.length > 0
+            ? [
+                sent.sent > 0
+                  ? `${sent.sent} change${sent.sent === 1 ? '' : 's'} made offline ${sent.sent === 1 ? 'was' : 'were'} sent.`
+                  : '',
+                ...sent.refused,
+              ]
+                .filter(Boolean)
+                .join(' ')
+            : null,
       });
     })();
   }, []);
@@ -90,6 +127,24 @@ export default function MyWorkScreen() {
   return (
     <View style={[css.screen, { backgroundColor: theme.colors.background }]}>
       <Stack.Screen options={{ title: t('nav.myWork') }} />
+      {state.kind === 'ready' && state.offlineSince ? (
+        <Text
+          accessibilityRole="alert"
+          style={[css.offline, { borderColor: theme.colors.warning, color: theme.colors.text }]}
+        >
+          No signal. Showing your work as saved at{' '}
+          {new Date(state.offlineSince).toLocaleTimeString('en-ZA', {
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
+          . Changes you make are sent when you’re back online.
+        </Text>
+      ) : null}
+      {state.kind === 'ready' && state.notice ? (
+        <Text accessibilityRole="alert" style={{ color: theme.colors.text }}>
+          {state.notice}
+        </Text>
+      ) : null}
       {state.kind === 'ready' ? (
         <>
           <CompanyHeader company={active} fallbackName={state.workspace} theme={theme} />
@@ -249,6 +304,7 @@ export default function MyWorkScreen() {
 }
 
 const css = StyleSheet.create({
+  offline: { borderWidth: 1, borderRadius: 10, padding: 10 },
   screen: { flex: 1, padding: 16, gap: 16 },
   hello: { fontSize: 14 },
   switcher: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

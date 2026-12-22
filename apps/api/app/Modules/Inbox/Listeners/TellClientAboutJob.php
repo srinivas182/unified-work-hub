@@ -10,7 +10,6 @@ use App\Modules\Inbox\Services\WhatsAppTemplates;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Work\Contracts\Jobs;
 use App\Modules\Work\Events\JobStatusChanged;
-use App\Support\Http\ProblemException;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
 
@@ -51,8 +50,8 @@ final readonly class TellClientAboutJob
                     return; // a template needing more than the number and status can't be filled automatically
                 }
                 $this->replies->template($conversation, $template['name'], $template['language'], $parameters, $template['body'], null, checkAccess: false);
-            } catch (ProblemException $e) {
-                report($e); // never block the job change because a message couldn't be sent
+            } catch (\Throwable $e) {
+                report($e); // never block the job change because a message couldn't be sent (Meta down, token expired…)
             }
         });
     }
