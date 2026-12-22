@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { getJson } from './jobs';
 
-export type TimelineKind = 'email' | 'whatsapp' | 'job' | 'note' | 'call' | 'visit' | 'meeting';
+export type TimelineKind =
+  'email' | 'whatsapp' | 'job' | 'deal' | 'note' | 'call' | 'visit' | 'meeting';
 
 export interface TimelineItem {
   kind: TimelineKind;

@@ -11,6 +11,15 @@ use App\Modules\Clients\Models\Client;
 /** The client list for other modules (routing, later invoicing). */
 final readonly class Directory implements ClientDirectory
 {
+    public function names(array $clientIds): array
+    {
+        if ($clientIds === []) {
+            return [];
+        }
+
+        return Client::query()->whereIn('id', $clientIds)->get(['id', 'name'])->mapWithKeys(fn (Client $c): array => [$c->id => $c->name])->all();
+    }
+
     public function exists(string $clientId): bool
     {
         return Client::query()->whereKey($clientId)->exists();

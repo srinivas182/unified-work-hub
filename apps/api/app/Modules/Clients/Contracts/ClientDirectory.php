@@ -8,6 +8,14 @@ namespace App\Modules\Clients\Contracts;
 interface ClientDirectory
 {
     /** The client with this email address or cell number, if the group knows them. */
+    /**
+     * Names of these clients, keyed by id (Sprint 21C).
+     *
+     * @param  list<string>  $clientIds
+     * @return array<string, string>
+     */
+    public function names(array $clientIds): array;
+
     /** The client exists in this workspace (Sprint 21B). */
     public function exists(string $clientId): bool;
 

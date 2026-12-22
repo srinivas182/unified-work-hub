@@ -25,6 +25,7 @@ import {
   SlidersHorizontal,
   Sunrise,
   Timer,
+  TrendingUp,
   Users,
   Wand2,
   Workflow,
@@ -103,6 +104,13 @@ export const navGroups: NavGroup[] = [
         icon: Contact,
         permission: 'clients.client.view',
         keywords: 'customers contacts',
+      },
+      {
+        to: '/sales',
+        label: 'Sales',
+        icon: TrendingUp,
+        permission: 'sales.deal.view',
+        keywords: 'deals pipeline leads forecast won lost',
       },
       {
         to: '/settings/people',

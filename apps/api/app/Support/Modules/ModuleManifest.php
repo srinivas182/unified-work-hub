@@ -24,6 +24,7 @@ final readonly class ModuleManifest
      * @param  array<string, array{label: string, scope: 'group'|'company', sensitive: bool}>  $permissionDetails  Plain-language label and scope per permission.
      * @param  array<string, list<string>>  $roleDefaults  Permissions this module gives each system role, keyed by role key (ADR-0020).
      * @param  array<string, string>  $auditEvents  Audit log actions this module records, with plain-language labels.
+     * @param  list<array{key: string, label: string, route: string, permission: string|null}>  $actions  What a person (or the My Buddy assistant, Sprint 47B) can ask this module to do: one API route each, run with the person's own permissions.
      */
     public function __construct(
         public string $key,
@@ -40,6 +41,7 @@ final readonly class ModuleManifest
         public array $permissionDetails = [],
         public array $roleDefaults = [],
         public array $auditEvents = [],
+        public array $actions = [],
     ) {}
 
     public const ROLE_CELL = 'cell';
@@ -132,6 +134,17 @@ final readonly class ModuleManifest
             $auditEvents[$action] = $label;
         }
 
+        $actions = [];
+        foreach ((is_array($data['actions'] ?? null) ? $data['actions'] : []) as $action) {
+            $permission = is_array($action) ? ($action['permission'] ?? null) : null;
+            if (! is_array($action) || ! is_string($action['key'] ?? null) || ! str_starts_with($action['key'], $data['key'].'.')
+                || ! is_string($action['label'] ?? null) || ! is_string($action['route'] ?? null)
+                || ($permission !== null && (! is_string($permission) || ! in_array($permission, $permissions, true)))) {
+                throw new InvalidArgumentException("actions in {$path} need a \"{$data['key']}.…\" key, a label, a route name and one of the module's permissions (or none).");
+            }
+            $actions[] = ['key' => $action['key'], 'label' => $action['label'], 'route' => $action['route'], 'permission' => $permission];
+        }
+
         $roles = array_key_exists('roles', $data) ? self::stringList($data, 'roles', $path) : [self::ROLE_CELL];
         if ($roles === [] || array_diff($roles, self::ROLES) !== []) {
             throw new InvalidArgumentException('"roles" in '.$path.' must list one or more of: '.implode(', ', self::ROLES).'.');
@@ -152,6 +165,7 @@ final readonly class ModuleManifest
             permissionDetails: $details,
             roleDefaults: $roleDefaults,
             auditEvents: $auditEvents,
+            actions: $actions,
         );
     }
 

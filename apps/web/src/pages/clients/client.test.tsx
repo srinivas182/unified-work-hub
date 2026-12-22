@@ -95,7 +95,7 @@ describe('client page', () => {
     expect(within(timeline).getByText('Printer offline')).toBeTruthy();
     expect(within(timeline).getByText('EKA-1 Printer offline')).toBeTruthy();
 
-    await user.click(screen.getByRole('tab', { name: 'Jobs' }));
+    await user.click(screen.getByRole('tab', { name: 'Jobs and deals' }));
     expect(within(timeline).queryByText('Printer offline')).toBeNull();
     expect(within(timeline).getByText('EKA-1 Printer offline')).toBeTruthy();
 
