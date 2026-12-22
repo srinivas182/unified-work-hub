@@ -32,6 +32,7 @@ import { DashboardPage } from './pages/home/DashboardPage';
 import { MorningSummaryPage } from './pages/home/MorningSummaryPage';
 import { SearchPage } from './pages/home/SearchPage';
 import { TimeTargetsPage } from './pages/targets/TimeTargetsPage';
+import { BuilderPage } from './pages/workflows/builder/BuilderPage';
 import { WorkflowPage } from './pages/workflows/WorkflowPage';
 import { WorkflowsPage } from './pages/workflows/WorkflowsPage';
 import { CalendarSettingsPage } from './pages/calendar/CalendarSettingsPage';
@@ -73,6 +74,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'search', element: <SearchPage /> },
           { path: 'workflows', element: <WorkflowsPage /> },
           { path: 'workflows/:id', element: <WorkflowPage /> },
+          { path: 'workflows/:id/builder', element: <BuilderPage /> },
           { path: 'settings/morning-summary', element: <MorningSummaryPage /> },
           { path: 'jobs', element: <JobsPage /> },
           { path: 'jobs/:jobId', element: <JobPage /> },

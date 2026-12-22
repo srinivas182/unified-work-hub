@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Workflows\Http\Controllers;
 
+use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Workflows\Http\Presenters\WorkflowPresenter;
 use App\Modules\Workflows\Permissions;
+use App\Modules\Workflows\Services\Suggestions;
 use App\Modules\Workflows\Services\Templates;
 use App\Modules\Workflows\Services\WorkflowAccess;
 use App\Modules\Workflows\Services\WorkflowQuery;
@@ -16,7 +18,20 @@ use Illuminate\Http\Request;
 /** Workflows as data: list, create (from a starter), draft, test, switch on and off, runs. */
 final readonly class WorkflowController
 {
-    public function __construct(private Workflows $workflows, private WorkflowQuery $query, private WorkflowAccess $access, private WorkflowPresenter $presenter) {}
+    public function __construct(
+        private Workflows $workflows,
+        private WorkflowQuery $query,
+        private WorkflowAccess $access,
+        private WorkflowPresenter $presenter,
+        private Suggestions $suggestions,
+        private Organisations $organisations,
+    ) {}
+
+    /** @return array<string, string> */
+    private function companies(): array
+    {
+        return $this->organisations->currentGroup()->companies ?? [];
+    }
 
     /** @response array{data: list<array<string, mixed>>, templates: list<array{key: string, name: string, description: string}>} */
     public function index(): JsonResponse
@@ -29,7 +44,7 @@ final readonly class WorkflowController
         }
 
         return response()->json([
-            'data' => $list->map(fn ($w) => $this->presenter->summary($w, $w->active_version_id !== null ? ($active[$w->active_version_id] ?? null) : null))->values(),
+            'data' => $list->map(fn ($w) => $this->presenter->summary($w, $w->active_version_id !== null ? ($active[$w->active_version_id] ?? null) : null, $this->companies()))->values(),
             'templates' => $templates,
         ]);
     }
@@ -54,7 +69,12 @@ final readonly class WorkflowController
         $w = $this->access->workflow($workflow);
 
         return response()->json(['data' => $this->presenter->detail($w, $this->query->versions($w)) + [
-            'can' => ['manage' => $this->access->can(Permissions::MANAGE, $w->company_id), 'publish' => $this->access->can(Permissions::PUBLISH, $w->company_id)],
+            'can' => [
+                'manage' => $this->access->can(Permissions::MANAGE, $w->company_id),
+                'publish' => $this->access->can(Permissions::PUBLISH, $w->company_id),
+                'suggest' => $this->access->can(Permissions::SUGGEST, $w->company_id),
+                'lock' => $this->access->can(Permissions::MANAGE, null),
+            ],
         ]]);
     }
 
@@ -111,6 +131,39 @@ final readonly class WorkflowController
         $w = $this->access->workflow($workflow);
 
         return response()->json(['data' => $this->workflows->test($w, $this->query->version($w, (string) ($data['version'] ?? 'draft')), $data)]);
+    }
+
+    /** Put an earlier version back into the draft (then test and switch on). */
+    public function restore(Request $request, string $workflow): JsonResponse
+    {
+        $number = (int) $request->validate(['version' => ['required', 'integer', 'min:1']])['version'];
+        $w = $this->access->workflow($workflow);
+        $this->workflows->restore($w, $number);
+
+        return response()->json(['data' => $this->presenter->detail($w->refresh(), $this->query->versions($w))]);
+    }
+
+    /** Staff suggest a change (`definition` and a `note`); admins are told. */
+    public function suggest(Request $request, string $workflow): JsonResponse
+    {
+        $data = $request->validate(['definition' => ['required', 'array'], 'definition.steps' => ['required', 'array', 'max:60'], 'note' => ['required', 'string', 'max:1000']]);
+        $s = $this->suggestions->suggest($this->access->workflow($workflow), (array) $data['definition'], $data['note']);
+
+        return response()->json(['data' => $this->presenter->suggestion($s)], 201);
+    }
+
+    /** @response array{data: list<array<string, mixed>>} */
+    public function suggestions(string $workflow): JsonResponse
+    {
+        return response()->json(['data' => $this->suggestions->forWorkflow($this->access->workflow($workflow))->map($this->presenter->suggestion(...))->values()]);
+    }
+
+    /** Accept (into the draft) or decline, with an optional reply. */
+    public function decide(Request $request, string $suggestion): JsonResponse
+    {
+        $data = $request->validate(['accept' => ['required', 'boolean'], 'reply' => ['nullable', 'string', 'max:500']]);
+
+        return response()->json(['data' => $this->presenter->suggestion($this->suggestions->decide($suggestion, (bool) $data['accept'], $data['reply'] ?? null))]);
     }
 
     /** @response array{data: list<array<string, mixed>>} */

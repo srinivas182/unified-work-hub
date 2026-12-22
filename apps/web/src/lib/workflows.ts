@@ -52,6 +52,7 @@ export interface WorkflowSummary {
   status: 'draft' | 'on' | 'off';
   version: number | null;
   template_key: string | null;
+  summary?: string | null;
 }
 
 export interface VersionInfo {
@@ -68,7 +69,9 @@ export interface WorkflowDetail extends WorkflowSummary {
   active: VersionInfo | null;
   draft: VersionInfo | null;
   versions: VersionInfo[];
-  can?: { manage: boolean; publish: boolean };
+  can?: { manage: boolean; publish: boolean; suggest?: boolean; lock?: boolean };
+  draft_summary?: string | null;
+  summary?: string | null;
 }
 
 export interface TraceLine {

@@ -270,12 +270,12 @@ Let owners set up and change everything themselves: workflow builder, chat and v
 
 **Deliverables**
 
-- [ ] Drag-and-drop canvas with step palette
-- [ ] Step settings panel
-- [ ] Plain-English summary of every workflow
-- [ ] Undo and version history
-- [ ] Only admins can switch workflows on; staff can suggest
-- [ ] Locked group-rule steps inside company workflows
+- [x] Drag-and-drop canvas with step palette
+- [x] Step settings panel
+- [x] Plain-English summary of every workflow
+- [x] Undo and version history
+- [x] Only admins can switch workflows on; staff can suggest
+- [x] Locked group-rule steps inside company workflows
 
 **Done when:** A company owner builds a quote workflow by dragging steps, tests it and switches it on.
 

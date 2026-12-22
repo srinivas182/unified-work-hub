@@ -150,6 +150,14 @@ export function WorkflowPage() {
         </div>
         <div className="flex items-center gap-2">
           <WorkflowStatus status={w.status} />
+          {w.can?.manage || w.can?.suggest ? (
+            <Link
+              to={`/workflows/${id}/builder`}
+              className="inline-flex min-h-11 items-center rounded-md border border-border bg-surface px-4 text-sm font-semibold"
+            >
+              {w.can?.manage ? 'Open the builder' : 'Suggest a change'}
+            </Link>
+          ) : null}
           {w.can?.publish && w.draft ? (
             <Button onClick={() => void publish()} loading={form.busy}>
               Switch on {w.version ? 'the changes' : ''}
