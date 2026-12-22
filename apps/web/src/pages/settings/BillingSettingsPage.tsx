@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, FileText } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
+import { toMinor } from '../../lib/approvals';
 import { useSubmit } from '../../lib/forms';
 import { companiesWhere } from '../../lib/permissions';
 import { sendJson, useBillingSettings, type CompanyBilling } from '../../lib/quotes';
@@ -71,6 +73,7 @@ function SettingsForm({ s }: { s: CompanyBilling }) {
   const form = useSubmit();
   const queryClient = useQueryClient();
   const [registered, setRegistered] = useState<boolean>(s.vat_registered === true);
+  const [approval, setApproval] = useState<boolean>(s.quote_approval_from_minor !== null);
   const [done, setDone] = useState(false);
   const locked = !s.can_change;
 
@@ -93,6 +96,9 @@ function SettingsForm({ s }: { s: CompanyBilling }) {
         quote_valid_days: Number(d.get('quote_valid_days') ?? 30),
         quote_terms: text('quote_terms'),
         prices_include_vat: d.get('prices_include_vat') === 'on',
+        quote_approval_from_minor: approval
+          ? (toMinor(String(d.get('approval_from') ?? '')) ?? 0)
+          : null,
       }),
     );
     if (ok) {
@@ -228,6 +234,37 @@ function SettingsForm({ s }: { s: CompanyBilling }) {
           days.
         </p>
         {err('quote_prefix')}
+        <div className="flex flex-wrap items-center gap-1">
+          <label className="inline-flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={approval}
+              onChange={(e) => setApproval(e.target.checked)}
+              className="h-4 w-4"
+            />
+            <span>Quotes from</span>
+          </label>
+          <input
+            name="approval_from"
+            aria-label="Approval needed from (rand)"
+            inputMode="decimal"
+            disabled={!approval}
+            defaultValue={
+              s.quote_approval_from_minor !== null
+                ? String(s.quote_approval_from_minor / 100)
+                : '50000'
+            }
+            className="min-h-9 w-28 rounded-md border border-dashed border-brand bg-brand/5 px-2 text-center font-semibold text-brand disabled:opacity-50"
+          />
+          <span>
+            rand need approval before they go out. Who approves is set in{' '}
+            <Link to="/settings/approvals" className="text-brand underline">
+              Who approves what
+            </Link>
+            .
+          </span>
+        </div>
+        {err('quote_approval_from_minor')}
         <label className="flex flex-col gap-1">
           <span>Terms on every new quote</span>
           <textarea

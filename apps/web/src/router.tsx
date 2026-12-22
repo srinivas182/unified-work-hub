@@ -27,6 +27,7 @@ import { ClientPage } from './pages/clients/ClientPage';
 import { SalesPage } from './pages/sales/SalesPage';
 import { QuotesPage } from './pages/quotes/QuotesPage';
 import { QuoteEditor } from './pages/quotes/QuoteEditor';
+import { PublicQuotePage } from './pages/quotes/PublicQuotePage';
 import { BillingSettingsPage } from './pages/settings/BillingSettingsPage';
 import { PreferencesPage } from './pages/settings/PreferencesPage';
 import { SetupPage } from './pages/setup/SetupPage';
@@ -76,6 +77,7 @@ export const workspaceRoutes: RouteObject[] = [
   { path: '/invitations/accept', element: <AcceptInvitationPage /> },
   { path: '/join', element: <JoinWithLinkPage /> },
   { path: '/sign/:token', element: <SignPage /> },
+  { path: '/q/:token', element: <PublicQuotePage /> },
   { path: '/approve/:token', element: <QuickApprovePage /> },
   {
     element: <RequireAuth />,

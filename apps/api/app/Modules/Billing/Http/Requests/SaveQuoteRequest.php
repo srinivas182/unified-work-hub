@@ -38,6 +38,7 @@ final class SaveQuoteRequest extends FormRequest
             'lines.*.unit_price_minor' => ['required_if:lines.*.kind,item', 'integer', 'min:0', 'max:10000000000'],
             'lines.*.discount_bp' => ['sometimes', 'integer', 'min:0', 'max:10000'],
             'lines.*.vat_code' => ['sometimes', Rule::in(Vat::CODES)],
+            'lines.*.optional' => ['sometimes', 'boolean'],
         ];
     }
 

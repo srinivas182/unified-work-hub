@@ -55,6 +55,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 21D        | Inbox to lead, WhatsApp follow-ups | 9 / 9  | Web forms and the website bot (Sprint 30) will feed leads too; the WhatsApp template needs approval once in Meta |
 | 21E        | Sales numbers and the phone        | 9 / 9  | No sales targets yet (Sprint 22); voice uses the phone keyboard's dictation                                      |
 | 22A        | Quote builder                      | 9 / 9  | Approval, sending and online acceptance come in 22B; no phone editor yet                                         |
+| 22B        | Approval and the client's answer   | 9 / 9  | No questions thread on the quote yet; WhatsApp needs the quote template approved once in Meta                    |
 
 ## Final rating after 20G
 

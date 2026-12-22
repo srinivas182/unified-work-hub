@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiOrigin } from './api';
+import { currentViewAs } from './viewAs';
 import { getJson } from './jobs';
 
 export type VatCode = 'standard' | 'zero' | 'exempt';
@@ -21,7 +22,18 @@ export interface CompanyBilling {
   quote_valid_days: number;
   quote_terms: string | null;
   prices_include_vat: boolean;
+  quote_approval_from_minor: number | null;
   can_change: boolean;
+}
+
+export type QuoteStatus =
+  'draft' | 'awaiting_approval' | 'approved' | 'sent' | 'accepted' | 'declined';
+
+export interface QuoteEvent {
+  kind: string;
+  at: string;
+  detail: Record<string, unknown>;
+  by: string | null;
 }
 
 export interface BillTo {
@@ -44,13 +56,16 @@ export interface QuoteLine {
   discount_bp: number;
   vat_code: VatCode | 'none';
   needs_price?: boolean;
+  /** The client may leave it out; it counts only once chosen. */
+  optional?: boolean;
+  selected?: boolean;
 }
 
 export interface Quote {
   id: string;
   company_id: string;
   number: string;
-  status: 'draft';
+  status: QuoteStatus;
   client_id: string | null;
   client_name: string | null;
   deal_id: string | null;
@@ -72,6 +87,17 @@ export interface Quote {
   totals: Totals;
   lock_version: number;
   updated_at: string | null;
+  expired: boolean;
+  needs_approval: boolean;
+  sent_at: string | null;
+  sent_via: string | null;
+  viewed_at: string | null;
+  answered_at: string | null;
+  answered_by: string | null;
+  answered_via: string | null;
+  decline_reason: string | null;
+  signed: boolean;
+  events: QuoteEvent[];
   company: CompanyBilling;
   can_manage: boolean;
 }
@@ -79,7 +105,8 @@ export interface Quote {
 export interface QuoteRow {
   id: string;
   number: string;
-  status: 'draft';
+  status: QuoteStatus;
+  expired: boolean;
   title: string | null;
   client_id: string | null;
   client_name: string | null;
@@ -148,16 +175,42 @@ export async function searchItems(companyId: string, q: string): Promise<SavedIt
   ).data;
 }
 
-/** Sends JSON with the session cookie; throws the problem details on failure. */
+function readXsrf(): string {
+  const match = (globalThis.document?.cookie ?? '').match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+  return match?.[1] ? decodeURIComponent(match[1]) : '';
+}
+
+/**
+ * Sends JSON the way the shared API client does (ADR-0014): the session
+ * cookie, Laravel's CSRF token as X-XSRF-TOKEN (fetched first if missing),
+ * and no changes while seeing the app as someone else. Throws the problem
+ * details on failure.
+ */
 export async function sendJson<T>(
   method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
 ): Promise<T> {
+  const viewAs = currentViewAs();
+  if (viewAs) {
+    throw {
+      type: 'https://docs.unifiedworkhub.app/problems/viewing-as',
+      title: 'Changes are off',
+      status: 409,
+      detail: `You’re seeing the app as ${viewAs.name}. Stop to make changes.`,
+    };
+  }
+  if (!readXsrf()) {
+    await fetch(`${apiOrigin}/sanctum/csrf-cookie`, { credentials: 'include' });
+  }
   const response = await fetch(`${apiOrigin}/api/v1/${path}`, {
     method,
     credentials: 'include',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'X-XSRF-TOKEN': readXsrf(),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) throw await response.json().catch(() => ({ status: response.status }));
@@ -227,6 +280,7 @@ export function totalsFor(
   let vat = 0;
   let total = 0;
   for (const l of lines) {
+    if (l.optional && !l.selected) continue;
     const w = workOut(l, registered, pricesIncludeVat, standardRateBp);
     net += w.net_minor;
     vat += w.vat_minor;
@@ -297,6 +351,7 @@ export function toSave(
         unit_price_minor: l.unit_price_minor,
         discount_bp: l.discount_bp,
         vat_code: l.vat_code === 'none' ? 'standard' : l.vat_code,
+        optional: l.optional === true,
       })),
   };
 }
@@ -307,3 +362,90 @@ export const vatLabels: Record<string, string> = {
   exempt: 'Exempt',
   none: 'No VAT',
 };
+
+/** What a status is called, for chips and lists. */
+export function statusLabel(status: QuoteStatus, expired = false, viewed = false): string {
+  if (expired) return 'Expired';
+  if (status === 'sent') return viewed ? 'Opened' : 'Sent';
+  return {
+    draft: 'Draft',
+    awaiting_approval: 'Waiting for approval',
+    approved: 'Approved',
+    accepted: 'Accepted',
+    declined: 'Declined',
+  }[status];
+}
+
+export const statusTone: Record<string, string> = {
+  Draft: 'bg-slate-100 text-slate-700',
+  'Waiting for approval': 'bg-amber-100 text-amber-800',
+  Approved: 'bg-sky-100 text-sky-800',
+  Sent: 'bg-indigo-100 text-indigo-800',
+  Opened: 'bg-violet-100 text-violet-800',
+  Accepted: 'bg-emerald-100 text-emerald-800',
+  Declined: 'bg-rose-100 text-rose-800',
+  Expired: 'bg-slate-200 text-slate-600',
+};
+
+/** One line in the quote's history, in plain words. */
+export function eventWords(e: QuoteEvent): string {
+  const to = typeof e.detail.to === 'string' ? ` to ${e.detail.to}` : '';
+  const via =
+    e.detail.channel === 'whatsapp'
+      ? ' on WhatsApp'
+      : e.detail.channel === 'email'
+        ? ' by email'
+        : '';
+  const by = e.by ? `${e.by} ` : '';
+  switch (e.kind) {
+    case 'submitted':
+      return `${by}sent it for approval`;
+    case 'approved':
+      return 'Approved';
+    case 'changes_requested':
+      return 'Sent back for changes';
+    case 'sent':
+      return `${by}sent it${via}${to}`;
+    case 'link_made':
+      return `${by}made a link to share`;
+    case 'viewed':
+      return `${e.by ?? 'The client'} opened it`;
+    case 'accepted':
+      return `${e.by ?? 'The client'} accepted it${e.detail.via === 'whatsapp' ? ' on WhatsApp' : ' online'}`;
+    case 'declined':
+      return `${e.by ?? 'The client'} declined it${typeof e.detail.reason === 'string' && e.detail.reason ? `: “${e.detail.reason}”` : ''}`;
+    case 'call_me':
+      return `${e.by ?? 'The client'} asked you to call`;
+    default:
+      return e.kind;
+  }
+}
+
+export interface PublicQuote {
+  number: string;
+  status: QuoteStatus;
+  expired: boolean;
+  title: string | null;
+  issued_on: string;
+  valid_until: string | null;
+  company: {
+    name: string;
+    logo_url: string | null;
+    color: string;
+    address: string | null;
+    vat_number: string | null;
+    registration_number: string | null;
+    email: string | null;
+    phone: string | null;
+  };
+  bill_to: BillTo;
+  vat_registered: boolean;
+  vat_rate_bp: number;
+  prices_include_vat: boolean;
+  lines: (QuoteLine & { id: string; net_minor: number; vat_minor: number; total_minor: number })[];
+  totals: { subtotal_minor: number; vat_minor: number; total_minor: number };
+  notes: string | null;
+  terms: string | null;
+  answered: { at: string; by: string | null; via: string | null; reason: string | null } | null;
+  notice: string;
+}

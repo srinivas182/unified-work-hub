@@ -7,9 +7,12 @@ namespace App\Modules\Billing\Services;
 use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Billing\Models\Item;
 use App\Modules\Billing\Models\Quote;
+use App\Modules\Billing\Models\QuoteEvent;
 use App\Modules\Billing\Models\QuoteLine;
+use App\Modules\Billing\Models\Settings;
 use App\Modules\Billing\Permissions;
 use App\Modules\Clients\Contracts\ClientDirectory;
+use App\Modules\Identity\Contracts\People;
 use App\Modules\Sales\Contracts\DealDirectory;
 use App\Support\Http\ProblemException;
 use App\Support\Tenancy\TenantContextManager;
@@ -35,6 +38,7 @@ final readonly class Quotes
         private DealDirectory $deals,
         private AuditTrail $audit,
         private TenantContextManager $tenancy,
+        private People $people,
     ) {}
 
     /**
@@ -61,7 +65,7 @@ final readonly class Quotes
 
         return [
             'quotes' => array_values($quotes->map(fn (Quote $x): array => [
-                'id' => $x->id, 'number' => $x->number, 'status' => $x->status, 'title' => $x->title,
+                'id' => $x->id, 'number' => $x->number, 'status' => $x->status, 'expired' => $x->isExpired(), 'title' => $x->title,
                 'client_id' => $x->client_id, 'client_name' => $x->client_id !== null ? ($names[$x->client_id] ?? null) : null,
                 'bill_to_name' => $x->bill_to['name'] ?? null, 'total_minor' => $x->total_minor, 'currency' => $x->currency,
                 'issued_on' => $x->issued_on->toDateString(), 'valid_until' => $x->valid_until?->toDateString(),
@@ -159,7 +163,6 @@ final readonly class Quotes
             $quote->save();
             if (array_key_exists('lines', $data)) {
                 $old = QuoteLine::query()->where('quote_id', $quote->id)->whereNotNull('item_id')->pluck('item_id')->all();
-                /** @var list<array{kind: string, description: string, item_id: string|null, quantity_milli: int, unit: string|null, unit_price_minor: int, discount_bp: int, vat_code: string}> $lines */
                 $lines = array_map(self::cleanLine(...), array_values((array) $data['lines']));
                 $known = Item::query()->where('company_id', $quote->company_id)->whereIn('id', array_values(array_filter(array_column($lines, 'item_id'))))->pluck('id')->all();
                 foreach ($lines as $i => $line) {
@@ -198,9 +201,7 @@ final readonly class Quotes
                 'vat_registered' => $settings->vat_registered === true, 'currency' => $source->currency, 'notes' => $source->notes, 'terms' => $source->terms,
                 'lock_version' => 1, 'created_by' => $this->access->userId(), 'updated_by' => $this->access->userId(),
             ]);
-            $this->writeLines($copy, array_values(array_map(fn (QuoteLine $l): array => ['kind' => $l->kind, 'description' => $l->description, 'item_id' => $l->item_id,
-                'quantity_milli' => $l->quantity_milli, 'unit' => $l->unit, 'unit_price_minor' => $l->unit_price_minor, 'discount_bp' => $l->discount_bp,
-                'vat_code' => $l->vat_code === 'none' ? 'standard' : $l->vat_code], $source->lines->all())));
+            $this->writeLines($copy, array_values(array_map(fn (QuoteLine $l): array => ['selected' => false] + self::lineData($l), $source->lines->all())));
             $this->audit->record('billing.quote.created', 'quote', $copy->id, $copy->company_id, ['after' => ['number' => $copy->number, 'copied_from' => $source->number]]);
 
             return $copy;
@@ -227,8 +228,18 @@ final readonly class Quotes
         return $this->rememberedBillTo($companyId, $clientId);
     }
 
+    /**
+     * Approval is needed when the company set a limit, the quote reaches it,
+     * and nobody has approved it yet.
+     */
+    public static function needsApproval(Quote $quote, Settings $settings): bool
+    {
+        return $settings->quote_approval_from_minor !== null && $quote->total_minor >= $settings->quote_approval_from_minor
+            && in_array($quote->status, [Quote::DRAFT, Quote::AWAITING_APPROVAL], true);
+    }
+
     /** Only quotes in companies where the person sees quotes; anything else is "not found". */
-    private function find(string $id): Quote
+    public function find(string $id): Quote
     {
         $quote = Quote::query()->whereIn('company_id', $this->access->companies(Permissions::VIEW))->with('lines')->find($id);
 
@@ -238,18 +249,21 @@ final readonly class Quotes
     /**
      * Replaces the lines (or recalculates the ones there when null) and stores the totals.
      *
-     * @param  list<array{kind: string, description: string, item_id: string|null, quantity_milli: int, unit: string|null, unit_price_minor: int, discount_bp: int, vat_code: string}>|null  $lines
+     * @param  list<array{kind: string, description: string, item_id: string|null, quantity_milli: int, unit: string|null, unit_price_minor: int, discount_bp: int, vat_code: string, optional?: bool, selected?: bool}>|null  $lines
      */
     private function writeLines(Quote $quote, ?array $lines): void
     {
-        $lines ??= array_map(fn (QuoteLine $l): array => ['kind' => $l->kind, 'description' => $l->description, 'item_id' => $l->item_id,
-            'quantity_milli' => $l->quantity_milli, 'unit' => $l->unit, 'unit_price_minor' => $l->unit_price_minor, 'discount_bp' => $l->discount_bp,
-            'vat_code' => $l->vat_code === 'none' ? 'standard' : $l->vat_code], QuoteLine::query()->where('quote_id', $quote->id)->orderBy('position')->get()->all());
+        $lines ??= array_values(array_map(self::lineData(...), QuoteLine::query()->where('quote_id', $quote->id)->orderBy('position')->get()->all()));
         QuoteLine::query()->where('quote_id', $quote->id)->delete();
         $worked = [];
         foreach ($lines as $i => $line) {
+            $optional = (bool) ($line['optional'] ?? false);
+            $line['optional'] = $optional && $line['kind'] === 'item';
+            $line['selected'] = $line['optional'] ? (bool) ($line['selected'] ?? false) : true;
             $vat = Vat::line($line, $quote->vat_registered, $quote->prices_include_vat);
-            $worked[] = $vat;
+            if ($line['selected']) {
+                $worked[] = $vat;
+            }
             QuoteLine::query()->create(array_merge(['company_id' => $quote->company_id, 'quote_id' => $quote->id, 'position' => $i], $line, $vat));
         }
         $totals = Vat::totals($worked);
@@ -258,10 +272,14 @@ final readonly class Quotes
     }
 
     /** @return array<string, mixed> */
-    private function present(Quote $q): array
+    public function present(Quote $q): array
     {
         $lines = QuoteLine::query()->where('quote_id', $q->id)->orderBy('position')->get();
-        $totals = Vat::totals(array_values($lines->map(fn (QuoteLine $l): array => ['vat_code' => $l->vat_code, 'net_minor' => $l->net_minor, 'vat_minor' => $l->vat_minor, 'total_minor' => $l->total_minor])->all()));
+        $totals = Vat::totals(array_values($lines->filter(fn (QuoteLine $l): bool => $l->selected)
+            ->map(fn (QuoteLine $l): array => ['vat_code' => $l->vat_code, 'net_minor' => $l->net_minor, 'vat_minor' => $l->vat_minor, 'total_minor' => $l->total_minor])->all()));
+        $settings = $this->settings->for($q->company_id);
+        $events = QuoteEvent::query()->where('quote_id', $q->id)->orderByDesc('at')->limit(30)->get();
+        $who = $this->people->names(array_values(array_unique(array_filter($events->pluck('user_id')->all()))));
         $clientName = $q->client_id !== null ? ($this->clients->names([$q->client_id])[$q->client_id] ?? null) : null;
 
         return [
@@ -275,11 +293,21 @@ final readonly class Quotes
                 'id' => $l->id, 'kind' => $l->kind, 'description' => $l->description, 'item_id' => $l->item_id, 'quantity_milli' => $l->quantity_milli,
                 'unit' => $l->unit, 'unit_price_minor' => $l->unit_price_minor, 'discount_bp' => $l->discount_bp, 'vat_code' => $l->vat_code,
                 'vat_rate_bp' => $l->vat_rate_bp, 'net_minor' => $l->net_minor, 'vat_minor' => $l->vat_minor, 'total_minor' => $l->total_minor,
+                'optional' => $l->optional, 'selected' => $l->selected,
             ])->all()),
             'totals' => $totals,
             'lock_version' => $q->lock_version,
             'updated_at' => $q->updated_at?->toIso8601String(),
-            'company' => $this->settings->present($q->company_id, $this->settings->for($q->company_id)),
+            'expired' => $q->isExpired(),
+            'needs_approval' => self::needsApproval($q, $settings),
+            'sent_at' => $q->sent_at?->toIso8601String(), 'sent_via' => $q->sent_via, 'viewed_at' => $q->viewed_at?->toIso8601String(),
+            'answered_at' => $q->answered_at?->toIso8601String(), 'answered_by' => $q->answered_by, 'answered_via' => $q->answered_via,
+            'decline_reason' => $q->decline_reason, 'signed' => $q->signature !== null,
+            'events' => array_values($events->map(fn (QuoteEvent $e): array => [
+                'kind' => $e->kind, 'at' => $e->at->toIso8601String(), 'detail' => $e->detail,
+                'by' => $e->user_id !== null ? ($who[$e->user_id] ?? null) : $e->client_name,
+            ])->all()),
+            'company' => $this->settings->present($q->company_id, $settings),
             'can_manage' => $this->access->can(Permissions::MANAGE, $q->company_id),
         ];
     }
@@ -293,8 +321,11 @@ final readonly class Quotes
 
     private function assertDraft(Quote $quote): void
     {
+        if ($quote->status === Quote::AWAITING_APPROVAL) {
+            throw new ProblemException(409, 'conflict', 'Waiting for approval', 'This quote is waiting for approval, so it can’t be changed right now.');
+        }
         if ($quote->status !== Quote::DRAFT) {
-            throw new ProblemException(409, 'conflict', 'Already sent', 'This quote has been sent, so it can’t be changed. Duplicate it to make a new version.');
+            throw new ProblemException(409, 'conflict', 'Already sent', 'This quote has been approved or sent, so it can’t be changed. Duplicate it to make a new version.');
         }
     }
 
@@ -320,6 +351,14 @@ final readonly class Quotes
         );
     }
 
+    /** @return array{kind: string, description: string, item_id: string|null, quantity_milli: int, unit: string|null, unit_price_minor: int, discount_bp: int, vat_code: string, optional: bool, selected: bool} */
+    private static function lineData(QuoteLine $l): array
+    {
+        return ['kind' => $l->kind, 'description' => $l->description, 'item_id' => $l->item_id, 'quantity_milli' => $l->quantity_milli, 'unit' => $l->unit,
+            'unit_price_minor' => $l->unit_price_minor, 'discount_bp' => $l->discount_bp, 'vat_code' => $l->vat_code === 'none' ? 'standard' : $l->vat_code,
+            'optional' => $l->optional, 'selected' => $l->selected];
+    }
+
     /**
      * @param  array<array-key, mixed>  $billTo
      * @return array<string, string|null>
@@ -337,7 +376,7 @@ final readonly class Quotes
 
     /**
      * @param  array<string, mixed>  $line
-     * @return array{kind: string, description: string, item_id: string|null, quantity_milli: int, unit: string|null, unit_price_minor: int, discount_bp: int, vat_code: string}
+     * @return array{kind: string, description: string, item_id: string|null, quantity_milli: int, unit: string|null, unit_price_minor: int, discount_bp: int, vat_code: string, optional: bool, selected: bool}
      */
     private static function cleanLine(array $line): array
     {
@@ -352,6 +391,8 @@ final readonly class Quotes
             'unit_price_minor' => $heading ? 0 : (int) ($line['unit_price_minor'] ?? 0),
             'discount_bp' => $heading ? 0 : (int) ($line['discount_bp'] ?? 0),
             'vat_code' => in_array($line['vat_code'] ?? null, Vat::CODES, true) ? (string) $line['vat_code'] : 'standard',
+            'optional' => ! $heading && (bool) ($line['optional'] ?? false),
+            'selected' => false,
         ];
     }
 

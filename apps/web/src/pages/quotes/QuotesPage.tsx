@@ -5,7 +5,7 @@ import { Button, EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import { companiesWhere } from '../../lib/permissions';
-import { money, sendJson, useQuotes, type Quote } from '../../lib/quotes';
+import { money, sendJson, statusLabel, statusTone, useQuotes, type Quote } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 
 /** A company's quotes (Sprint 22A): newest change first, searchable, one click to start a new one. */
@@ -137,8 +137,10 @@ export function QuotesPage() {
                     {r.title ?? 'Untitled'}
                   </span>
                 </span>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
-                  Draft
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusTone[statusLabel(r.status, r.expired)] ?? ''}`}
+                >
+                  {statusLabel(r.status, r.expired)}
                 </span>
                 <span className="w-32 text-right font-semibold tabular-nums">
                   {money(r.total_minor)}

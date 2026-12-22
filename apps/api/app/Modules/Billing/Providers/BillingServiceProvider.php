@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing\Providers;
 
+use App\Modules\Approvals\Events\ApprovalDecided;
 use App\Modules\Billing\Services\BillingClientTimeline;
+use App\Modules\Billing\Services\PublicQuotes;
+use App\Modules\Billing\Services\QuoteSending;
 use App\Modules\Clients\Contracts\ClientTimelineSource;
+use App\Modules\Inbox\Events\WhatsAppActionPressed;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 final class BillingServiceProvider extends ServiceProvider
@@ -13,5 +18,11 @@ final class BillingServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag([BillingClientTimeline::class], ClientTimelineSource::TAG);
+    }
+
+    public function boot(): void
+    {
+        Event::listen(ApprovalDecided::class, [QuoteSending::class, 'decided']);
+        Event::listen(WhatsAppActionPressed::class, [PublicQuotes::class, 'fromWhatsApp']);
     }
 }

@@ -48,6 +48,7 @@ final readonly class BillingSetupController
             'quote_valid_days' => ['sometimes', 'integer', 'min:1', 'max:365'],
             'quote_terms' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'prices_include_vat' => ['sometimes', 'boolean'],
+            'quote_approval_from_minor' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000000000'],
         ], [
             'vat_number.regex' => 'A South African VAT number has 10 digits and starts with 4.',
             'quote_prefix.regex' => 'Use letters, numbers, - or / only.',

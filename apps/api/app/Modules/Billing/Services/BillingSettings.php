@@ -17,7 +17,7 @@ use App\Modules\Organisation\Contracts\Organisations;
 final readonly class BillingSettings
 {
     public const FIELDS = ['legal_name', 'registration_number', 'vat_registered', 'vat_number', 'address', 'email', 'phone',
-        'quote_prefix', 'quote_valid_days', 'quote_terms', 'prices_include_vat'];
+        'quote_prefix', 'quote_valid_days', 'quote_terms', 'prices_include_vat', 'quote_approval_from_minor'];
 
     public function __construct(private BillingAccess $access, private Organisations $organisations, private AuditTrail $audit) {}
 
@@ -78,6 +78,7 @@ final readonly class BillingSettings
             'quote_valid_days' => $s->quote_valid_days,
             'quote_terms' => $s->quote_terms,
             'prices_include_vat' => $s->prices_include_vat,
+            'quote_approval_from_minor' => $s->quote_approval_from_minor,
             'can_change' => $this->access->can(Permissions::SETTINGS, $companyId),
         ];
     }

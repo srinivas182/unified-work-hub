@@ -48,6 +48,7 @@
 | 0044 | [One page per client, a shared timeline contract, and sharing per client](0044-client-page-and-timeline.md)                      | Accepted                         |
 | 0045 | [The sales board, and how modules publish their actions](0045-sales-board-and-module-actions.md)                                 | Accepted                         |
 | 0046 | [Quotes, South African VAT and the Billing module](0046-quotes-vat-and-billing-module.md)                                        | Accepted                         |
+| 0047 | [Quote approval, sending, and the client's answer](0047-quote-approval-sending-and-acceptance.md)                                | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 
