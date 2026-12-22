@@ -1,5 +1,6 @@
+import { useTaskTemplates } from '../../lib/recurring';
 import { useState, type FormEvent } from 'react';
-import { ArrowDown, ArrowUp, Check, Plus, Trash2, Workflow } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ListPlus, Plus, Trash2, Workflow } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Avatar, Card } from '../../components/ui';
 import { api, useMe } from '../../lib/api';
@@ -235,7 +236,53 @@ export function JobChecklist({ job, queryKey }: { job: JobDetail; queryKey: read
           </button>
         </form>
       ) : null}
+      {job.can.update ? <AddChecklist job={job} onAdded={refresh} onMessage={setMessage} /> : null}
       <FormMessage message={message} />
     </Card>
+  );
+}
+
+/** Adds a saved checklist (for example "Site survey") to the job in one go. */
+function AddChecklist({
+  job,
+  onAdded,
+  onMessage,
+}: {
+  job: JobDetail;
+  onAdded: () => void;
+  onMessage: (m: string | undefined) => void;
+}) {
+  const templates = useTaskTemplates();
+  const mine = (templates.data ?? []).filter((t) => t.company_id === job.company_id);
+  if (mine.length === 0) return null;
+  async function add(id: string) {
+    const t = mine.find((x) => x.id === id);
+    const result = await api.POST('/jobs/{job}/task-templates', {
+      params: { path: { job: job.id } },
+      body: { template_id: id } as never,
+    });
+    onMessage(
+      result.error
+        ? ((result.error as { detail?: string }).detail ?? 'That didn’t work.')
+        : `Added the “${t?.name}” checklist.`,
+    );
+    onAdded();
+  }
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+      <ListPlus aria-hidden className="h-4 w-4 text-text-muted" />
+      <span className="text-text-muted">Add a checklist:</span>
+      {mine.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          onClick={() => void add(t.id)}
+          className="rounded-full border border-border px-3 py-1 font-semibold hover:border-brand hover:text-brand"
+          title={t.tasks.map((x) => x.title).join(' · ')}
+        >
+          {t.name} <span className="text-xs font-normal text-text-muted">({t.tasks.length})</span>
+        </button>
+      ))}
+    </div>
   );
 }

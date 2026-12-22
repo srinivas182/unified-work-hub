@@ -426,10 +426,10 @@ Added after the review of Sprints 1–20 (see the [ease-of-use scorecard](ux-sco
 
 ### Sprint 20G: Finishing and the final rating
 
-- [ ] Screen designs for the discovery documents; pictures for big empty screens
-- [ ] Recurring jobs and task templates
-- [ ] A speed panel people can see
-- [ ] Final rerating of Sprints 1–20: at least 9 out of 10 for every sprint
+- [x] Screen designs for the discovery documents; pictures for big empty screens
+- [x] Recurring jobs and task templates
+- [x] A speed panel people can see
+- [x] Final rerating of Sprints 1–20: at least 9 out of 10 for every sprint
 
 ## Phase 5: Business modules, wave 1 (sprints 21–26)
 

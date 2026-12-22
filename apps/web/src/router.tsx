@@ -45,6 +45,7 @@ import { WorkflowChat } from './pages/workflows/WorkflowChat';
 import { WorkflowsPage } from './pages/workflows/WorkflowsPage';
 import { CalendarSettingsPage } from './pages/calendar/CalendarSettingsPage';
 import { ChatPage } from './pages/chat/ChatPage';
+import { RecurringPage } from './pages/settings/RecurringPage';
 import { SignPage } from './pages/documents/SignPage';
 import { TemplatesPage } from './pages/documents/TemplatesPage';
 import { InboxPage } from './pages/inbox/InboxPage';
@@ -93,6 +94,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'settings/calendar', element: <CalendarSettingsPage /> },
           { path: 'settings/templates', element: <TemplatesPage /> },
           { path: 'settings/job-forms', element: <JobFormsPage /> },
+          { path: 'settings/recurring', element: <RecurringPage /> },
           { path: 'settings/routing', element: <RoutingPage /> },
           { path: 'triage', element: <TriagePage /> },
           { path: 'clients', element: <ClientsPage /> },
