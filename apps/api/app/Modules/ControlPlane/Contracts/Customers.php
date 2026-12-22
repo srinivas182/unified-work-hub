@@ -33,4 +33,7 @@ interface Customers
      * @return array<string, bool> the cell's resulting values
      */
     public function pushFeatures(string $groupId, array $features): array;
+
+    /** Sends HQ's answer to an idea or issue back to the customer's cell. */
+    public function pushFeedback(string $groupId, string $itemId, string $status, ?string $reply): void;
 }

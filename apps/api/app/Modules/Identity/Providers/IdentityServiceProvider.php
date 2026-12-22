@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Providers;
 
+use App\Modules\Identity\Console\CreateAcceptanceWorkspace;
 use App\Modules\Identity\Console\CreateLoadTestWorkspace;
 use App\Modules\Identity\Contracts\Access;
 use App\Modules\Identity\Contracts\AccessGrants;
@@ -65,7 +66,7 @@ final class IdentityServiceProvider extends ServiceProvider
         Membership::deleted($report);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([CreateLoadTestWorkspace::class]);
+            $this->commands([CreateLoadTestWorkspace::class, CreateAcceptanceWorkspace::class]);
         }
 
         RateLimiter::for('sign-up', fn (Request $r): Limit => Limit::perHour(5)->by('sign-up:'.$r->ip()));

@@ -60,7 +60,8 @@
   "audit_events": {
     "clients.client.created": "Added a client",
     "clients.client.updated": "Changed a client",
-    "clients.client.deleted": "Removed a client"
+    "clients.client.deleted": "Removed a client",
+    "clients.client.imported": "Added clients from a spreadsheet"
   },
   "publishes": [],
   "consumes": []

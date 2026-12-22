@@ -34,6 +34,7 @@
 | 0030 | [Drafting workflows from words and voice, custom job fields and company wording](0030-ai-drafting-custom-fields-wording.md) | Accepted |
 | 0031 | [Request routing, linked jobs, work orders and a shared client list](0031-routing-and-work-between-companies.md) | Accepted |
 | 0032 | [Setup from a description, the built-in guide, template studio v1 and personal preferences](0032-setup-guide-template-studio.md) | Accepted |
+| 0033 | [Ideas and issues, imports for moving over, and the acceptance workspace](0033-feedback-imports-acceptance.md) | Accepted |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

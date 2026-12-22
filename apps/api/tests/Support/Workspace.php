@@ -51,6 +51,18 @@ final class Workspace
         return $workspace;
     }
 
+    /** A workspace made some other way (e.g. by a command), found by its group id. */
+    public static function adopt(string $groupId, User $owner): self
+    {
+        $tenancy = app(TenantContextManager::class);
+        $group = $tenancy->run(new TenantContext($groupId), fn () => app(Organisations::class)->currentGroup()) ?? throw new \InvalidArgumentException('No such group.');
+        $workspace = new self($group);
+        $workspace->companies = array_flip($group->companies);
+        $workspace->owner = $owner;
+
+        return $workspace;
+    }
+
     public function host(): string
     {
         return $this->group->primaryHost;

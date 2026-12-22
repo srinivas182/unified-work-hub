@@ -36,6 +36,7 @@ const nav: { to: string; label: string; permission?: string }[] = [
   { to: '/settings/approvals', label: 'Who approves what', permission: 'approvals.rule.manage' },
   { to: '/settings/time-targets', label: 'Time targets', permission: 'targets.rule.manage' },
   { to: '/settings/morning-summary', label: 'Morning summary' },
+  { to: '/ideas', label: 'Ideas and issues' },
   { to: '/settings/preferences', label: 'Your preferences' },
   { to: '/setup', label: 'Set up a company', permission: 'setup.company.run' },
   { to: '/settings/security', label: 'Security' },

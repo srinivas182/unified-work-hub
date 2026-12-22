@@ -23,6 +23,7 @@ export function ClientsPage() {
   const companies = useCompanies();
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState<Client | 'new' | null>(null);
+  const [importing, setImporting] = useState(false);
   const list = useQuery({
     queryKey: ['clients', q],
     queryFn: () =>
@@ -43,7 +44,12 @@ export function ClientsPage() {
           </p>
         </div>
         {list.data?.can_manage && editing === null ? (
-          <Button onClick={() => setEditing('new')}>Add a client</Button>
+          <span className="flex gap-2">
+            <Button variant="secondary" onClick={() => setImporting(!importing)}>
+              Import from a spreadsheet
+            </Button>
+            <Button onClick={() => setEditing('new')}>Add a client</Button>
+          </span>
         ) : null}
       </div>
       <input
@@ -53,6 +59,7 @@ export function ClientsPage() {
         onChange={(e) => setQ(e.target.value)}
         placeholder="Search by name, email or cell number"
       />
+      {importing ? <ClientImport onDone={() => setImporting(false)} /> : null}
       {editing === 'new' ? <ClientForm onDone={() => setEditing(null)} /> : null}
       {list.data?.data.length === 0 ? (
         <EmptyState
@@ -233,6 +240,143 @@ function ClientForm({ client, onDone }: { client?: Client; onDone: () => void })
           Keep only what your companies need to recognise and contact the client.
         </p>
       </form>
+    </Card>
+  );
+}
+
+interface ImportResult {
+  rows: {
+    row: number;
+    name: string;
+    contact: string;
+    company: string | null;
+    status: 'new' | 'existing' | 'error';
+    message: string;
+  }[];
+  new: number;
+  added_to_company: number;
+  errors: number;
+  saved: boolean;
+}
+
+/** Bring clients over from a spreadsheet: check first, then add the good rows. */
+function ClientImport({ onDone }: { onDone: () => void }) {
+  const companies = useCompanies();
+  const queryClient = useQueryClient();
+  const form = useSubmit();
+  const [file, setFile] = useState<File | null>(null);
+  const [company, setCompany] = useState('');
+  const [result, setResult] = useState<ImportResult | null>(null);
+
+  async function run(save: boolean) {
+    if (!file) return;
+    const body = new FormData();
+    body.append('file', file);
+    if (company) body.append('company_id', company);
+    if (save) body.append('save', '1');
+    const r = await form.run(async () =>
+      unwrap(
+        await api.POST('/clients/import', {
+          body: body as never,
+          bodySerializer: (b: unknown) => b as FormData,
+        } as never),
+      ),
+    );
+    if (r) {
+      const data = (r as unknown as { data: ImportResult }).data;
+      setResult(data);
+      if (data.saved) void queryClient.invalidateQueries({ queryKey: ['clients'] });
+    }
+  }
+
+  return (
+    <Card title="Import clients from a spreadsheet">
+      <div className="flex flex-col gap-3 text-sm">
+        <p className="text-text-muted">
+          Save your spreadsheet as CSV. The first row needs headings: <strong>Name</strong>, and{' '}
+          <strong>Email</strong> or <strong>Phone</strong> (or Cell). A <strong>Company</strong>{' '}
+          column is optional. We check every row before anything is added.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            aria-label="Spreadsheet (CSV)"
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null);
+              setResult(null);
+            }}
+          />
+          <select
+            aria-label="Usual company"
+            className={input}
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
+          >
+            <option value="">No usual company (unless the file says)</option>
+            {companies.data?.data.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <Button
+            variant="secondary"
+            disabled={!file}
+            loading={form.busy && !result}
+            onClick={() => void run(false)}
+          >
+            Check it
+          </Button>
+        </div>
+        <FormMessage
+          message={form.message ?? form.fieldErrors.file ?? form.fieldErrors.company_id}
+        />
+        {result ? (
+          <>
+            <p role="status">
+              {result.saved ? 'Done: ' : ''}
+              {result.new} new, {result.added_to_company} already known
+              {result.errors ? `, ${result.errors} need fixing` : ''}.
+            </p>
+            <div className="max-h-72 overflow-auto rounded-md border border-border">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50">
+                  <tr>
+                    <th className="p-2">Row</th>
+                    <th className="p-2">Name</th>
+                    <th className="p-2">Contact</th>
+                    <th className="p-2">What happens</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.rows.map((r) => (
+                    <tr key={r.row} className="border-t border-border">
+                      <td className="p-2">{r.row}</td>
+                      <td className="p-2">{r.name}</td>
+                      <td className="p-2">{r.contact}</td>
+                      <td className={`p-2 ${r.status === 'error' ? 'text-danger' : ''}`}>
+                        {r.message}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex gap-2">
+              {!result.saved && result.new + result.added_to_company > 0 ? (
+                <Button loading={form.busy} onClick={() => void run(true)}>
+                  Add {result.new + result.added_to_company}{' '}
+                  {result.new + result.added_to_company === 1 ? 'client' : 'clients'}
+                </Button>
+              ) : null}
+              <Button variant="ghost" onClick={onDone}>
+                {result.saved ? 'Close' : 'Cancel'}
+              </Button>
+            </div>
+          </>
+        ) : null}
+      </div>
     </Card>
   );
 }
