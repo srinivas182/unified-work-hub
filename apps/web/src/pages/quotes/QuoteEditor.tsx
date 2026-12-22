@@ -923,7 +923,7 @@ function LinesTable({
                       disabled={!editable}
                       placeholder="–"
                       onCommit={(t) => {
-                        const n = Number(t.replace(',', '.').replace('%', '') || '0');
+                        const n = Number(t.replace(/,/g, '.').replace(/%/g, '') || '0');
                         if (Number.isFinite(n) && n >= 0 && n <= 100)
                           onPatch(l.key, { discount_bp: Math.round(n * 100) });
                       }}

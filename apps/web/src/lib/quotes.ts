@@ -176,7 +176,7 @@ export function money(minor: number): string {
 
 /** "1.5" or "1,5" → 1500 thousandths; nothing sensible → null. */
 export function parseQuantity(typed: string): number | null {
-  const clean = typed.trim().replace(/\s/g, '').replace(',', '.');
+  const clean = typed.trim().replace(/\s/g, '').replace(/,/g, '.');
   if (clean === '' || !/^\d*\.?\d{0,3}$/.test(clean)) return null;
   const value = Math.round(Number(clean) * 1000);
   return Number.isFinite(value) ? value : null;
