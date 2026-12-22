@@ -1,5 +1,13 @@
 import type { ApiClient } from '@uwh/api-client';
-import { dueLabel, myJobs, plainMentions, setStatus, statusesFor } from '@/lib/jobs';
+import {
+  dueLabel,
+  myJobs,
+  plainMentions,
+  setStatus,
+  statusesFor,
+  statusesLookup,
+  type Job,
+} from '@/lib/jobs';
 
 const job = {
   id: 'j1',
@@ -67,5 +75,19 @@ describe('jobs on the phone', () => {
     expect(
       dueLabel({ due_at: '2026-12-20T08:00:00Z', overdue: true }, new Date('2026-12-22T08:00:00Z')),
     ).toMatch(/^Overdue · /);
+  });
+});
+
+describe('saving work for offline', () => {
+  it('asks for each company’s job types once', async () => {
+    const GET = jest.fn(async () => ({
+      data: { data: [{ id: 't1', statuses: [{ key: 'done', name: 'Done', category: 'done' }] }] },
+    }));
+    const lookup = statusesLookup({ GET } as unknown as ApiClient);
+    const job = (id: string, company: string) =>
+      ({ id, company_id: company, job_type_id: 't1' }) as unknown as Job;
+    await Promise.all([lookup(job('j1', 'c1')), lookup(job('j2', 'c1')), lookup(job('j3', 'c2'))]);
+    expect((await lookup(job('j4', 'c1')))[0]!.name).toBe('Done');
+    expect(GET).toHaveBeenCalledTimes(2);
   });
 });

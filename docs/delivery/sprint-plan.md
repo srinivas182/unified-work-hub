@@ -377,9 +377,9 @@ Prove the full journey against Muzi's real workflows on staging, without anyone 
 
 **Deliverables**
 
-- [ ] Fix and polish from walkthrough feedback
-- [ ] Performance improvements
-- [ ] Decide changes for the rest of the build
+- [x] Fix and polish from walkthrough feedback (from the rehearsal; Muzi's findings to add)
+- [x] Performance improvements
+- [x] Decide changes for the rest of the build
 
 **Done when:** Muzi accepts the full journey on staging. Milestone M4.
 

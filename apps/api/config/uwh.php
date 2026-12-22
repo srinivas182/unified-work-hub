@@ -314,7 +314,7 @@ return [
     'ai' => [
         'anthropic_key' => env('UWH_ANTHROPIC_API_KEY'),
         'anthropic_url' => env('UWH_ANTHROPIC_URL', 'https://api.anthropic.com/v1'),
-        'model' => env('UWH_AI_MODEL', 'claude-sonnet-4-5'),
+        'model' => env('UWH_AI_MODEL', 'claude-sonnet-5-5'),
         // OpenAI-compatible speech-to-text (OpenAI or a self-hosted Whisper server).
         'transcribe_url' => env('UWH_TRANSCRIBE_URL'),
         'transcribe_key' => env('UWH_TRANSCRIBE_API_KEY'),
