@@ -17,11 +17,15 @@ export function SendDialog({
   quote,
   onClose,
   onSent,
+  kind = 'quote',
 }: {
-  quote: Pick<Quote, 'id' | 'number' | 'bill_to' | 'totals' | 'company_id'>;
+  quote: Pick<Quote, 'id' | 'number' | 'bill_to' | 'totals'>;
   onClose: () => void;
-  onSent: (q: Quote) => void;
+  /** The quote (or invoice) as it now stands. */
+  onSent: (doc: never) => void;
+  kind?: 'quote' | 'invoice';
 }) {
+  const noun = kind === 'invoice' ? 'invoice' : 'quote';
   const [channel, setChannel] = useState<Channel>(
     quote.bill_to.email ? 'email' : quote.bill_to.phone ? 'whatsapp' : 'email',
   );
@@ -37,14 +41,18 @@ export function SendDialog({
 
   async function send() {
     const res = await form.run(() =>
-      sendJson<{ data: { quote: Quote; url: string } }>('POST', `billing/quotes/${quote.id}/send`, {
-        channel,
-        ...(channel === 'link' ? {} : { to: to[channel].trim() }),
-        ...(message.trim() ? { message: message.trim() } : {}),
-      }),
+      sendJson<{ data: { quote?: Quote; invoice?: unknown; url: string } }>(
+        'POST',
+        `billing/${noun}s/${quote.id}/send`,
+        {
+          channel,
+          ...(channel === 'link' ? {} : { to: to[channel].trim() }),
+          ...(message.trim() ? { message: message.trim() } : {}),
+        },
+      ),
     );
     if (res) {
-      onSent(res.data.quote);
+      onSent((res.data.quote ?? res.data.invoice) as never);
       setDone({ url: res.data.url, channel });
     }
   }
@@ -68,13 +76,15 @@ export function SendDialog({
       <section
         role="dialog"
         aria-modal="true"
-        aria-label={`Send quote ${quote.number}`}
+        aria-label={`Send ${noun} ${quote.number}`}
         className="flex w-full max-w-lg flex-col gap-4 rounded-lg bg-background p-5 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex items-start gap-2">
           <div className="flex-1">
-            <h2 className="text-lg font-semibold">Send quote {quote.number}</h2>
+            <h2 className="text-lg font-semibold">
+              Send {noun} {quote.number}
+            </h2>
             <p className="text-sm text-text-muted">
               {quote.bill_to.name ?? 'The client'} · {money(quote.totals.total_minor)}
             </p>
@@ -99,7 +109,7 @@ export function SendDialog({
               {done.channel === 'email'
                 ? `Sent to ${to.email}, with the PDF attached.`
                 : done.channel === 'whatsapp'
-                  ? `Sent on WhatsApp to ${to.whatsapp}, with Accept and Call me buttons.`
+                  ? `Sent on WhatsApp to ${to.whatsapp}${kind === 'quote' ? ', with Accept and Call me buttons' : ', with the link to pay'}.`
                   : 'Here’s the client’s link. Paste it anywhere.'}
             </p>
             <div className="flex gap-2">
@@ -114,7 +124,9 @@ export function SendDialog({
               </Button>
             </div>
             <p className="text-text-muted">
-              You’ll hear when they open it, accept it or decline it.
+              {kind === 'quote'
+                ? 'You’ll hear when they open it, accept it or decline it.'
+                : 'You’ll hear when they pay online.'}
             </p>
             <div>
               <Button type="button" onClick={onClose}>
@@ -165,7 +177,11 @@ export function SendDialog({
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   rows={3}
-                  placeholder="Thanks for your time on Monday. Here’s the quote we discussed."
+                  placeholder={
+                    kind === 'quote'
+                      ? 'Thanks for your time on Monday. Here’s the quote we discussed.'
+                      : 'Thank you for your business. Here’s the invoice for the work.'
+                  }
                   className="rounded-md border border-border bg-surface p-2"
                 />
               </label>
@@ -176,7 +192,10 @@ export function SendDialog({
                 <Link to="/settings/integrations" className="underline">
                   Integrations
                 </Link>{' '}
-                page, with “Accept quote” and “Call me” buttons.
+                page,{' '}
+                {kind === 'quote'
+                  ? 'with “Accept quote” and “Call me” buttons.'
+                  : 'with the link to view and pay.'}
               </p>
             ) : null}
             <FormMessage message={form.message} />

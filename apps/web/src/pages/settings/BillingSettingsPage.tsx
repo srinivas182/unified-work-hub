@@ -74,6 +74,8 @@ function SettingsForm({ s }: { s: CompanyBilling }) {
   const queryClient = useQueryClient();
   const [registered, setRegistered] = useState<boolean>(s.vat_registered === true);
   const [approval, setApproval] = useState<boolean>(s.quote_approval_from_minor !== null);
+  const [remindersOn, setRemindersOn] = useState<boolean>(s.reminders_on);
+  const [days, setDays] = useState<number[]>(s.reminder_days);
   const [done, setDone] = useState(false);
   const locked = !s.can_change;
 
@@ -101,6 +103,8 @@ function SettingsForm({ s }: { s: CompanyBilling }) {
         invoice_due_days: Number(d.get('invoice_due_days') ?? 30),
         invoice_terms: text('invoice_terms'),
         bank_details: text('bank_details'),
+        reminders_on: remindersOn,
+        reminder_days: days,
         quote_approval_from_minor: approval
           ? (toMinor(String(d.get('approval_from') ?? '')) ?? 0)
           : null,
@@ -336,6 +340,49 @@ function SettingsForm({ s }: { s: CompanyBilling }) {
             className={`${input} py-2`}
           />
         </label>
+      </fieldset>
+
+      <fieldset
+        disabled={locked}
+        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+      >
+        <legend className="px-1 font-semibold">Polite payment reminders</legend>
+        <label className="inline-flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={remindersOn}
+            onChange={(e) => setRemindersOn(e.target.checked)}
+            className="h-4 w-4"
+          />
+          <span>Remind clients about unpaid invoices, on WhatsApp first, otherwise by email</span>
+        </label>
+        {remindersOn ? (
+          <div role="group" aria-label="When to remind" className="flex flex-wrap gap-2">
+            {[-7, -3, -1, 0, 3, 7, 14, 30].map((d) => {
+              const on = days.includes(d);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() =>
+                    setDays((ds) =>
+                      on ? ds.filter((x) => x !== d) : [...ds, d].sort((a, b) => a - b),
+                    )
+                  }
+                  className={`min-h-9 rounded-full border px-3 text-sm ${on ? 'border-brand bg-brand/10 font-semibold text-brand' : 'border-border'}`}
+                >
+                  {d < 0
+                    ? `${-d} day${d === -1 ? '' : 's'} before`
+                    : d === 0
+                      ? 'On the due date'
+                      : `${d} days after`}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+        {err('reminder_days')}
       </fieldset>
 
       <FormMessage message={form.message} />

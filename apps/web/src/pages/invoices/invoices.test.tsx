@@ -43,6 +43,8 @@ const company = {
   invoice_due_days: 14,
   invoice_terms: null,
   bank_details: 'FNB 62000000000',
+  reminders_on: true,
+  reminder_days: [-3, 0, 7, 14],
   can_change: true,
 };
 
@@ -71,6 +73,10 @@ const invoice = (over: Record<string, unknown> = {}) => ({
   credit_notes: [],
   credited_minor: 0,
   balance_minor: 575000,
+  paid_minor: 0,
+  payments: [],
+  reminders: [],
+  next_reminder_at: null,
   full_tax_invoice: true,
   lines: [
     {

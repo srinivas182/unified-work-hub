@@ -144,3 +144,9 @@ Answers never reveal whether an email address or cell number has an account: sig
 - An invoice keeps the client's name, address, email and VAT number as they were when it was issued, because SARS requires them on a tax invoice over R5 000 and tax records must be kept for five years.
 - The company's bank details are its own business information, shown only on its invoices; changes are in the audit log.
 - The VAT summary CSV holds only what the tax invoices already show.
+
+## Sprint 22D: Payments and reminders
+
+- Card details never reach us: the payer types them on Paystack's or Payfast's own page. We keep the provider's reference, the amount and (for Paystack) the payer's email for the receipt.
+- Provider notifications are accepted only when signed (Paystack) or signed and confirmed by the provider (Payfast).
+- Reminders go only to the email or cell number on the invoice, for invoices still owed, and each company can turn them off.

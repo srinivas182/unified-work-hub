@@ -28,6 +28,8 @@ export interface CompanyBilling {
   invoice_due_days: number;
   invoice_terms: string | null;
   bank_details: string | null;
+  reminders_on: boolean;
+  reminder_days: number[];
   can_change: boolean;
 }
 

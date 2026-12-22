@@ -1,7 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, FileMinus2, Lock, Printer, Stamp, Trash2, TriangleAlert } from 'lucide-react';
+import {
+  ArrowLeft,
+  FileMinus2,
+  Lock,
+  Printer,
+  Send,
+  Stamp,
+  Trash2,
+  TriangleAlert,
+} from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
 import {
   documentTitle,
@@ -30,6 +39,8 @@ import {
   type SaveState,
 } from '../quotes/paper';
 import { longDate, paperInput } from '../quotes/paperUtils';
+import { SendDialog } from '../quotes/SendDialog';
+import { PaymentPanel } from './PaymentPanel';
 
 type Header = Pick<
   Invoice,
@@ -94,6 +105,7 @@ function Editor({ initial }: { initial: Invoice }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
   const [confirming, setConfirming] = useState(false);
+  const [sending, setSending] = useState(false);
   const version = useRef(initial.lock_version);
   const saving = useRef(false);
   const again = useRef(false);
@@ -108,12 +120,19 @@ function Editor({ initial }: { initial: Invoice }) {
     () => totalsFor(lines, registered, header.prices_include_vat, doc.company.vat_rate_bp),
     [lines, registered, header.prices_include_vat, doc.company.vat_rate_bp],
   );
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const label = invoiceLabel({
     kind: doc.kind,
     status: doc.status,
-    overdue: false,
+    overdue:
+      !credit &&
+      doc.status === 'issued' &&
+      doc.balance_minor > 0 &&
+      doc.due_on !== null &&
+      doc.due_on < today,
     total_minor: doc.totals.total_minor,
     credited_minor: doc.credited_minor,
+    paid_minor: doc.paid_minor,
   });
   const nameWord = credit ? 'credit note' : 'invoice';
   const needsAddress =
@@ -249,6 +268,11 @@ function Editor({ initial }: { initial: Invoice }) {
           </Button>
         ) : null}
         {doc.can_manage && !credit && doc.status === 'issued' && doc.balance_minor > 0 ? (
+          <Button type="button" onClick={() => setSending(true)}>
+            <Send aria-hidden className="h-4 w-4" /> Send
+          </Button>
+        ) : null}
+        {doc.can_manage && !credit && doc.status === 'issued' && doc.balance_minor > 0 ? (
           <Button
             type="button"
             variant="secondary"
@@ -368,6 +392,34 @@ function Editor({ initial }: { initial: Invoice }) {
             </>
           )}
         </p>
+      ) : null}
+
+      {sending && doc.number ? (
+        <SendDialog
+          kind="invoice"
+          quote={{
+            id: doc.id,
+            number: doc.number,
+            bill_to: header.bill_to,
+            totals: { ...doc.totals, total_minor: doc.balance_minor },
+          }}
+          onClose={() => setSending(false)}
+          onSent={(i: Invoice) => {
+            setDoc(i);
+            queryClient.setQueryData(['invoice', doc.id], i);
+          }}
+        />
+      ) : null}
+
+      {!credit && doc.status === 'issued' ? (
+        <PaymentPanel
+          invoice={doc}
+          onChange={(i) => {
+            setDoc(i);
+            queryClient.setQueryData(['invoice', doc.id], i);
+            void queryClient.invalidateQueries({ queryKey: ['invoices'] });
+          }}
+        />
       ) : null}
 
       {editable && !credit ? (

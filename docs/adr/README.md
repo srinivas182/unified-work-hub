@@ -50,6 +50,7 @@
 | 0046 | [Quotes, South African VAT and the Billing module](0046-quotes-vat-and-billing-module.md)                                        | Accepted                         |
 | 0047 | [Quote approval, sending, and the client's answer](0047-quote-approval-sending-and-acceptance.md)                                | Accepted                         |
 | 0048 | [Invoices, credit notes and the VAT summary](0048-invoices-credit-notes-and-vat-summary.md)                                      | Accepted                         |
+| 0049 | [Online payments, who owes us, and payment reminders](0049-payments-receivables-and-reminders.md)                                | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

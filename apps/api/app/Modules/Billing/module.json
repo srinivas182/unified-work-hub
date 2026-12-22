@@ -1,7 +1,7 @@
 {
   "key": "billing",
   "name": "Quotes and invoices",
-  "description": "Quotes and invoices with South African VAT: quotes clients accept online or on WhatsApp, tax invoices with gapless numbers per company, credit notes and the VAT summary (ADR-0046 to ADR-0048).",
+  "description": "Quotes and invoices with South African VAT: quotes clients accept online or on WhatsApp, tax invoices with gapless numbers, credit notes, online payments, who owes us and polite reminders (ADR-0046 to ADR-0049).",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -74,7 +74,11 @@
     "billing.quote.resent": "Sent a quote again",
     "billing.invoice.created": "Started an invoice or credit note",
     "billing.invoice.issued": "Issued an invoice or credit note",
-    "billing.invoice.deleted": "Removed a draft invoice"
+    "billing.invoice.deleted": "Removed a draft invoice",
+    "billing.invoice.sent": "Sent an invoice to the client",
+    "billing.payment.recorded": "Recorded a payment",
+    "billing.payment.removed": "Removed a payment recorded by mistake",
+    "billing.invoice.reminded": "Sent a payment reminder"
   },
   "actions": [
     {
@@ -142,11 +146,36 @@
       "label": "Show output VAT for a period",
       "route": "api.v1.billing.vat-summary",
       "permission": "billing.quote.view"
+    },
+    {
+      "key": "billing.send-invoice",
+      "label": "Send an invoice by email or WhatsApp, or make a pay link",
+      "route": "api.v1.billing.invoices.send",
+      "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.record-payment",
+      "label": "Record money received against an invoice",
+      "route": "api.v1.billing.invoices.payments.store",
+      "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.remind",
+      "label": "Send a polite payment reminder now",
+      "route": "api.v1.billing.invoices.remind",
+      "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.who-owes-us",
+      "label": "Show who owes us and how late",
+      "route": "api.v1.billing.receivables",
+      "permission": "billing.quote.view"
     }
   ],
   "publishes": [
     "App\\Modules\\Billing\\Events\\QuoteAccepted",
-    "App\\Modules\\Billing\\Events\\InvoiceIssued"
+    "App\\Modules\\Billing\\Events\\InvoiceIssued",
+    "App\\Modules\\Billing\\Events\\PaymentReceived"
   ],
   "consumes": [
     "App\\Modules\\Approvals\\Events\\ApprovalDecided",

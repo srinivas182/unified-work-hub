@@ -9,8 +9,11 @@ use App\Modules\Billing\Events\InvoiceIssued;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\InvoiceLine;
 use App\Modules\Billing\Models\Item;
+use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\Quote;
 use App\Modules\Billing\Models\QuoteLine;
+use App\Modules\Billing\Models\Reminder;
+use App\Modules\Billing\Models\ReminderDue;
 use App\Modules\Billing\Permissions;
 use App\Modules\Clients\Contracts\ClientDirectory;
 use App\Modules\Organisation\Contracts\Organisations;
@@ -39,6 +42,7 @@ final readonly class Invoices
         private TenantContextManager $tenancy,
         private Organisations $organisations,
         private DocumentPdf $pdf,
+        private PaymentReminders $reminders,
     ) {}
 
     /**
@@ -62,6 +66,8 @@ final readonly class Invoices
             })
             ->orderByRaw("status = 'draft' desc")->orderByDesc('issued_on')->orderByDesc('created_at')->limit(300)->get();
         $credited = $this->creditedTotals(array_values($rows->where('kind', Invoice::INVOICE)->pluck('id')->all()));
+        $paid = array_map('intval', Payment::query()->whereIn('invoice_id', $rows->pluck('id')->all())->groupBy('invoice_id')
+            ->selectRaw('invoice_id, sum(amount_minor) as s')->pluck('s', 'invoice_id')->all());
         $today = Quotes::today();
 
         return [
@@ -69,8 +75,9 @@ final readonly class Invoices
                 'id' => $i->id, 'kind' => $i->kind, 'number' => $i->number, 'status' => $i->status, 'title' => $i->title,
                 'bill_to_name' => $i->bill_to['name'] ?? null, 'client_id' => $i->client_id,
                 'issued_on' => $i->issued_on->toDateString(), 'due_on' => $i->due_on?->toDateString(),
-                'total_minor' => $i->total_minor, 'credited_minor' => $credited[$i->id] ?? 0,
-                'overdue' => $i->kind === Invoice::INVOICE && $i->status === Invoice::ISSUED && $i->due_on !== null && $i->due_on->lt($today) && ($credited[$i->id] ?? 0) < $i->total_minor,
+                'total_minor' => $i->total_minor, 'credited_minor' => $credited[$i->id] ?? 0, 'paid_minor' => $paid[$i->id] ?? 0,
+                'overdue' => $i->kind === Invoice::INVOICE && $i->status === Invoice::ISSUED && $i->due_on !== null && $i->due_on->lt($today)
+                    && ($credited[$i->id] ?? 0) + ($paid[$i->id] ?? 0) < $i->total_minor,
             ])->all()),
             'can_manage' => $this->access->can(Permissions::MANAGE, $companyId),
         ];
@@ -227,6 +234,14 @@ final readonly class Invoices
             $this->audit->record('billing.invoice.issued', 'invoice', $invoice->id, $invoice->company_id, ['after' => ['number' => $number, 'total_minor' => $invoice->total_minor]]);
             $sign = $credit ? -1 : 1;
             $group = (string) $this->tenancy->current()?->groupId;
+            if (! $credit) {
+                DB::afterCommit(fn () => $this->reminders->schedule($invoice->refresh()));
+            } else {
+                $original = Invoice::query()->find($invoice->credited_invoice_id);
+                if ($original instanceof Invoice) {
+                    DB::afterCommit(fn () => $this->reminders->schedule($original));
+                }
+            }
             DB::afterCommit(fn () => InvoiceIssued::dispatch($group, $invoice->company_id, $invoice->id, $invoice->kind, $number, $invoice->issued_on->toDateString(),
                 $invoice->client_id, $sign * $invoice->subtotal_minor, $sign * $invoice->vat_minor, $sign * $invoice->total_minor));
         });
@@ -320,7 +335,7 @@ final readonly class Invoices
         ];
     }
 
-    private function find(string $id): Invoice
+    public function find(string $id): Invoice
     {
         $invoice = Invoice::query()->whereIn('company_id', $this->access->companies(Permissions::VIEW))->find($id);
 
@@ -415,7 +430,12 @@ final readonly class Invoices
             'notes' => $i->notes, 'terms' => $i->terms, 'credit_reason' => $i->credit_reason,
             'credited_invoice' => $original instanceof Invoice ? ['id' => $original->id, 'number' => $original->number, 'total_minor' => $original->total_minor] : null,
             'credit_notes' => array_values($credits->map(fn (Invoice $c): array => ['id' => $c->id, 'number' => $c->number, 'status' => $c->status, 'total_minor' => $c->total_minor])->all()),
-            'credited_minor' => $creditedMinor, 'balance_minor' => $i->kind === Invoice::INVOICE ? $i->total_minor - $creditedMinor : 0,
+            'credited_minor' => $creditedMinor, 'balance_minor' => $i->kind === Invoice::INVOICE ? Payments::balance($i) + ($i->status === Invoice::DRAFT ? $i->total_minor : 0) : 0,
+            'paid_minor' => (int) Payment::query()->where('invoice_id', $i->id)->sum('amount_minor'),
+            'payments' => Payments::forInvoice($i->id),
+            'reminders' => array_values(Reminder::query()->where('invoice_id', $i->id)->orderByDesc('sent_at')->limit(10)->get()
+                ->map(fn (Reminder $r): array => ['channel' => $r->channel, 'sent_at' => $r->sent_at->toIso8601String(), 'by_hand' => $r->sent_by !== null])->all()),
+            'next_reminder_at' => ReminderDue::query()->find($i->id)?->remind_at->toIso8601String(),
             'full_tax_invoice' => $i->vat_registered && $i->total_minor > self::FULL_TAX_INVOICE_FROM_MINOR,
             'lines' => array_values($lines->map(fn (InvoiceLine $l): array => [
                 'id' => $l->id, 'kind' => $l->kind, 'description' => $l->description, 'item_id' => $l->item_id, 'quantity_milli' => $l->quantity_milli,

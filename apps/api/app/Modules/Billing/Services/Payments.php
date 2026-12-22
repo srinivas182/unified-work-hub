@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Billing\Services;
+
+use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Billing\Events\PaymentReceived;
+use App\Modules\Billing\Models\Invoice;
+use App\Modules\Billing\Models\Payment;
+use App\Modules\Billing\Models\PaymentAttempt;
+use App\Modules\Billing\Models\ReminderDue;
+use App\Modules\Billing\Notifications\InvoicePaid;
+use App\Modules\Billing\Permissions;
+use App\Modules\Identity\Contracts\People;
+use App\Modules\Integrations\Contracts\PaymentResult;
+use App\Modules\Organisation\Contracts\Organisations;
+use App\Support\Http\ProblemException;
+use App\Support\Tenancy\TenantContextManager;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Money received against invoices (Sprint 22D, ADR-0049): online payments
+ * confirmed by the provider, and payments recorded by hand (EFT, cash, card).
+ * What's owed = total − issued credit notes − payments; never paid past zero.
+ */
+final readonly class Payments
+{
+    public const METHODS = ['eft', 'cash', 'card', 'other'];
+
+    public function __construct(
+        private BillingAccess $access,
+        private AuditTrail $audit,
+        private People $people,
+        private Organisations $organisations,
+        private TenantContextManager $tenancy,
+        private PaymentReminders $reminders,
+    ) {}
+
+    /** What is still owed on an issued invoice. */
+    public static function balance(Invoice $invoice): int
+    {
+        if ($invoice->kind !== Invoice::INVOICE || $invoice->status !== Invoice::ISSUED) {
+            return 0;
+        }
+        $credited = (int) Invoice::query()->where('credited_invoice_id', $invoice->id)->where('status', Invoice::ISSUED)->sum('total_minor');
+        $paid = (int) Payment::query()->where('invoice_id', $invoice->id)->sum('amount_minor');
+
+        return max(0, $invoice->total_minor - $credited - $paid);
+    }
+
+    /**
+     * Records money received by hand.
+     *
+     * @return array<string, mixed>
+     */
+    public function record(Invoice $invoice, int $amountMinor, string $method, string $receivedOn, ?string $reference, ?string $note): array
+    {
+        $this->access->assert(Permissions::MANAGE, $invoice->company_id, 'You can’t record payments for this company.');
+        $owed = self::balance($invoice);
+        if ($invoice->status !== Invoice::ISSUED || $invoice->kind !== Invoice::INVOICE) {
+            throw new ProblemException(409, 'not-issued', 'Not an issued invoice', 'Payments are recorded against issued invoices.');
+        }
+        if ($amountMinor > $owed) {
+            throw new ProblemException(422, 'too-much', 'More than is owed', 'That’s more than what’s owed ('.self::rand($owed).').');
+        }
+        $payment = DB::transaction(fn (): Payment => $this->store($invoice, $amountMinor, $method, $receivedOn, $reference, $note, null, $this->access->userId()));
+
+        return self::present($payment);
+    }
+
+    public function remove(string $paymentId): void
+    {
+        $payment = Payment::query()->whereIn('company_id', $this->access->companies(Permissions::VIEW))->find($paymentId);
+        if (! $payment instanceof Payment) {
+            throw new ProblemException(404, 'not-found', 'Not found', 'That payment doesn’t exist.');
+        }
+        $this->access->assert(Permissions::MANAGE, $payment->company_id, 'You can’t change this company’s payments.');
+        if ($payment->attempt_id !== null) {
+            throw new ProblemException(409, 'online', 'Paid online', 'An online payment can’t be removed here. Refund it with the payment provider and make a credit note.');
+        }
+        $this->audit->record('billing.payment.removed', 'invoice', $payment->invoice_id, $payment->company_id, ['before' => ['amount_minor' => $payment->amount_minor, 'method' => $payment->method]]);
+        $payment->delete();
+        $invoice = Invoice::query()->find($payment->invoice_id);
+        if ($invoice instanceof Invoice) {
+            $this->reminders->schedule($invoice);
+        }
+    }
+
+    /**
+     * An online payment the provider confirmed. Only the exact amount we
+     * asked for counts; repeats are ignored. Call inside the workspace.
+     */
+    public function fromProvider(PaymentAttempt $attempt, PaymentResult $result): void
+    {
+        DB::transaction(function () use ($attempt, $result): void {
+            $attempt = PaymentAttempt::query()->lockForUpdate()->find($attempt->id) ?? $attempt;
+            if ($attempt->status === 'paid') {
+                return;
+            }
+            if ($result->status === PaymentResult::FAILED) {
+                $attempt->forceFill(['status' => 'failed', 'provider_reference' => $result->providerReference])->save();
+
+                return;
+            }
+            if ($result->status !== PaymentResult::PAID || $result->amountMinor !== $attempt->amount_minor) {
+                return;
+            }
+            $attempt->forceFill(['status' => 'paid', 'provider_reference' => $result->providerReference])->save();
+            $invoice = Invoice::query()->findOrFail($attempt->invoice_id);
+            $this->store($invoice, $attempt->amount_minor, $attempt->provider, Quotes::today()->toDateString(), $result->providerReference, null, $attempt->id, null);
+        });
+    }
+
+    /** @return list<array<string, mixed>> */
+    public static function forInvoice(string $invoiceId): array
+    {
+        return array_values(Payment::query()->where('invoice_id', $invoiceId)->orderBy('received_on')->orderBy('created_at')->get()->map(fn (Payment $p): array => self::present($p))->all());
+    }
+
+    private function store(Invoice $invoice, int $amount, string $method, string $receivedOn, ?string $reference, ?string $note, ?string $attemptId, ?string $by): Payment
+    {
+        $payment = Payment::query()->create(['company_id' => $invoice->company_id, 'invoice_id' => $invoice->id, 'amount_minor' => $amount, 'method' => $method,
+            'reference' => $reference, 'received_on' => $receivedOn, 'attempt_id' => $attemptId, 'recorded_by' => $by, 'note' => $note]);
+        $left = self::balance($invoice);
+        if ($left === 0) {
+            ReminderDue::query()->whereKey($invoice->id)->delete();
+        }
+        $this->audit->record('billing.payment.recorded', 'invoice', $invoice->id, $invoice->company_id, ['after' => ['amount_minor' => $amount, 'method' => $method]]);
+        $group = (string) $this->tenancy->current()?->groupId;
+        DB::afterCommit(fn () => PaymentReceived::dispatch($group, $invoice->company_id, $invoice->id, $payment->id, $amount, $method, $receivedOn, $left === 0));
+        if ($attemptId !== null && $invoice->created_by !== null) {
+            $host = $this->organisations->companyHost($invoice->company_id) ?? $this->organisations->currentGroup()->primaryHost ?? '';
+            $port = config('uwh.web.port');
+            $url = (string) config('uwh.web.scheme', 'https').'://'.$host.(is_numeric($port) ? ':'.$port : '').'/invoices/'.$invoice->id;
+            $this->people->notify([$invoice->created_by], (new InvoicePaid((string) $invoice->number, self::rand($amount), $left === 0, $url))
+                ->withBrand($this->organisations->mailBrand($invoice->company_id)));
+        }
+
+        return $payment;
+    }
+
+    /** @return array<string, mixed> */
+    private static function present(Payment $p): array
+    {
+        return ['id' => $p->id, 'amount_minor' => $p->amount_minor, 'method' => $p->method, 'reference' => $p->reference,
+            'received_on' => $p->received_on->toDateString(), 'online' => $p->attempt_id !== null, 'note' => $p->note];
+    }
+
+    public static function rand(int $minor): string
+    {
+        return 'R '.number_format($minor / 100, 2, '.', ' ');
+    }
+}

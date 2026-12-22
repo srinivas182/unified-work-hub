@@ -57,6 +57,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 22A        | Quote builder                       | 9 / 9  | Approval, sending and online acceptance come in 22B; no phone editor yet                                         |
 | 22B        | Approval and the client's answer    | 9 / 9  | No questions thread on the quote yet; WhatsApp needs the quote template approved once in Meta                    |
 | 22C        | Invoices, credit notes, VAT summary | 9 / 9  | Input VAT joins with supplier invoices (23C); payments and reminders come in 22D                                 |
+| 22D        | Payments, who owes us, reminders    | 9 / 9  | Ozow, Yoco and Peach don't take invoice payments yet; WhatsApp templates need Meta approval once                 |
 
 ## Final rating after 20G
 

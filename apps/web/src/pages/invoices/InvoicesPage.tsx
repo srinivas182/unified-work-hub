@@ -16,6 +16,7 @@ import { companiesWhere } from '../../lib/permissions';
 import { money, sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 import { longDate } from '../quotes/paperUtils';
+import { WhoOwesUs } from './WhoOwesUs';
 
 /** Invoices and credit notes, and the VAT summary for any period (Sprint 22C). */
 export function InvoicesPage() {
@@ -26,7 +27,8 @@ export function InvoicesPage() {
   const [companyId, setCompanyId] = useState<string>();
   const company = companyId ?? companies[0]?.id;
   const [params, setParams] = useSearchParams();
-  const view = params.get('view') === 'vat' ? 'vat' : 'list';
+  const view =
+    params.get('view') === 'vat' ? 'vat' : params.get('view') === 'owed' ? 'owed' : 'list';
 
   if (me.data && companies.length === 0) {
     return (
@@ -68,16 +70,16 @@ export function InvoicesPage() {
             aria-label="Show"
             className="flex rounded-lg border border-border bg-surface p-0.5"
           >
-            {(['list', 'vat'] as const).map((v) => (
+            {(['list', 'owed', 'vat'] as const).map((v) => (
               <button
                 key={v}
                 type="button"
                 role="tab"
                 aria-selected={view === v}
-                onClick={() => setParams(v === 'vat' ? { view: 'vat' } : {})}
+                onClick={() => setParams(v === 'list' ? {} : { view: v })}
                 className={`min-h-9 rounded-md px-3 text-sm ${view === v ? 'bg-brand text-white' : 'text-text-muted'}`}
               >
-                {v === 'list' ? 'Invoices' : 'VAT summary'}
+                {v === 'list' ? 'Invoices' : v === 'owed' ? 'Who owes us' : 'VAT summary'}
               </button>
             ))}
           </div>
@@ -86,6 +88,8 @@ export function InvoicesPage() {
       {company ? (
         view === 'vat' ? (
           <VatView companyId={company} />
+        ) : view === 'owed' ? (
+          <WhoOwesUs companyId={company} />
         ) : (
           <ListView companyId={company} />
         )
