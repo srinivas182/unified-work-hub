@@ -214,11 +214,11 @@ Make the everyday journey work end to end: inbox, jobs, WhatsApp, calendar, appr
 
 **Deliverables**
 
-- [ ] Approval chains by amount, type or company
-- [ ] Approve in the app, by email or from WhatsApp
-- [ ] Time targets counted in working hours and SA public holidays
-- [ ] Reminders at 50% and warnings at 75% of time
-- [ ] Escalation chain with an automatic summary
+- [x] Approval chains by amount, type or company
+- [x] Approve in the app, by email or from WhatsApp
+- [x] Time targets counted in working hours and SA public holidays
+- [x] Reminders at 50% and warnings at 75% of time
+- [x] Escalation chain with an automatic summary
 
 **Done when:** A R185,000 quote reaches Muzi on WhatsApp and is approved; a stalled job escalates on its own.
 

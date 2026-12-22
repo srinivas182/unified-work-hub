@@ -1,0 +1,307 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Approvals\Services;
+
+use App\Modules\Approvals\Events\ApprovalDecided;
+use App\Modules\Approvals\Models\ApprovalRequest;
+use App\Modules\Approvals\Models\Check;
+use App\Modules\Approvals\Models\Decision;
+use App\Modules\Approvals\Notifications\ApprovalNeeded;
+use App\Modules\Approvals\Notifications\ApprovalOutcome;
+use App\Modules\Approvals\Permissions;
+use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Identity\Contracts\People;
+use App\Modules\Inbox\Contracts\WhatsAppActions;
+use App\Modules\Organisation\Contracts\Organisations;
+use App\Modules\Targets\Contracts\WorkingTime;
+use App\Modules\Work\Contracts\Jobs;
+use App\Support\Http\ProblemException;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Asking for approval and deciding. Each step's approvers get an email with
+ * a personal link, a push, and (when the amount allows quick approval and
+ * they have a verified cell number) a WhatsApp with Approve and Reject buttons.
+ * A step is done when one approver says yes ("any") or all of them do ("all");
+ * one "no" ends the request.
+ */
+final readonly class Approvals
+{
+    public function __construct(
+        private ApprovalAccess $access,
+        private ApprovalRules $rules,
+        private Approvers $approvers,
+        private ApprovalLinks $links,
+        private People $people,
+        private Jobs $jobs,
+        private WhatsAppActions $whatsapp,
+        private WorkingTime $time,
+        private Organisations $organisations,
+        private AuditTrail $audit,
+    ) {}
+
+    /** @param array{company_id: string, subject_type: string, title: string, details?: string|null, amount?: int|null, currency?: string|null, job_id?: string|null} $data */
+    public function ask(array $data): ApprovalRequest
+    {
+        if (! $this->access->can(Permissions::CREATE, $data['company_id'])) {
+            throw new ProblemException(403, 'forbidden', 'Not allowed', 'You can’t ask for approvals in this company.');
+        }
+        $jobId = $data['job_id'] ?? null;
+        if ($jobId !== null) {
+            $job = $this->jobs->find($jobId);
+            if ($job === null || $job->companyId !== $data['company_id']) {
+                throw new ProblemException(422, 'bad-job', 'Check the job', 'That job isn’t in this company, or you can’t see it.');
+            }
+        }
+        $amount = $data['amount'] ?? null;
+        $rule = $this->rules->match($data['company_id'], $data['subject_type'], $amount);
+        $steps = $rule !== null ? $rule->steps : [[
+            'name' => 'Company owner', 'approvers' => [['kind' => 'role', 'role' => 'company_owner']], 'mode' => 'any',
+            'remind_after_minutes' => 240, 'escalate_after_minutes' => 960, 'escalate_to' => [['kind' => 'role', 'role' => 'group_owner']],
+        ]];
+
+        $request = DB::transaction(function () use ($data, $rule, $steps, $amount, $jobId): ApprovalRequest {
+            $request = ApprovalRequest::create([
+                'company_id' => $data['company_id'],
+                'rule_id' => $rule?->id,
+                'subject_type' => $data['subject_type'],
+                'title' => $data['title'],
+                'details' => $data['details'] ?? null,
+                'amount' => $amount,
+                'currency' => $data['currency'] ?? 'ZAR',
+                'job_id' => $jobId,
+                'source_module' => $jobId !== null ? 'work' : null,
+                'source_id' => $jobId,
+                'requested_by' => $this->access->me(),
+                'status' => 'pending',
+                'current_step' => 0,
+                'steps' => $steps,
+                'quick_approve_limit' => $rule?->quick_approve_limit,
+            ]);
+            $this->openStep($request);
+
+            return $request;
+        });
+        if ($jobId !== null) {
+            $this->jobs->note($jobId, 'approval_requested', ['request_id' => $request->id, 'title' => $request->title, 'amount' => Money::format($request->amount, $request->currency)]);
+        }
+
+        return $request;
+    }
+
+    /** Your answer, signed in. */
+    public function decideInApp(ApprovalRequest $request, bool $approve, ?string $comment, ?string $ip): ApprovalRequest
+    {
+        $me = $this->access->me();
+        $decision = Decision::query()->where('request_id', $request->id)->where('step', $request->current_step)
+            ->where('approver_id', $me)->where('status', 'waiting')->first();
+        if ($decision === null || $request->status !== 'pending') {
+            throw new ProblemException(409, 'not-yours', 'Nothing to decide', $request->status === 'pending'
+                ? 'You’re not asked to decide this step, or you already answered.'
+                : 'This request is already '.$request->status.'.');
+        }
+
+        return $this->decide($decision, $approve, 'app', $comment, $ip);
+    }
+
+    /** Records an answer from any channel and moves the request on. */
+    public function decide(Decision $decision, bool $approve, string $channel, ?string $comment, ?string $ip): ApprovalRequest
+    {
+        $request = DB::transaction(function () use ($decision, $approve, $channel, $comment, $ip): ApprovalRequest {
+            $request = ApprovalRequest::query()->lockForUpdate()->findOrFail($decision->request_id);
+            $decision->refresh();
+            if ($request->status !== 'pending' || $decision->status !== 'waiting' || $decision->step !== $request->current_step) {
+                throw new ProblemException(409, 'already-decided', 'Already decided', 'This was already answered. Nothing more to do.');
+            }
+            $decision->fill(['status' => $approve ? 'approved' : 'rejected', 'channel' => $channel, 'comment' => $comment, 'ip' => $ip, 'decided_at' => now()])->save();
+            Check::query()->whereKey($decision->id)->delete();
+            $this->audit->record('approvals.request.decided', 'approval_request', $request->id, $request->company_id, ['after' => ['decision' => $decision->status, 'channel' => $channel]]);
+
+            $waiting = Decision::query()->where('request_id', $request->id)->where('step', $request->current_step)->where('status', 'waiting');
+            $step = $request->steps[$request->current_step];
+            if (! $approve) {
+                $this->skip($this->ids(clone $waiting));
+                $this->finish($request, 'rejected', $decision);
+
+                return $request;
+            }
+            $stillNeeded = $step['mode'] === 'all' && ! $decision->escalated_to && (clone $waiting)->where('escalated_to', false)->exists();
+            if ($stillNeeded) {
+                return $request;
+            }
+            $this->skip($this->ids(clone $waiting));
+            if (isset($request->steps[$request->current_step + 1])) {
+                $request->current_step++;
+                $request->save();
+                $this->openStep($request);
+            } else {
+                $this->finish($request, 'approved', $decision);
+            }
+
+            return $request;
+        });
+
+        return $request->refresh();
+    }
+
+    public function cancel(ApprovalRequest $request): ApprovalRequest
+    {
+        if ($request->requested_by !== $this->access->me() && ! $this->access->can(Permissions::MANAGE, $request->company_id)) {
+            throw new ProblemException(403, 'forbidden', 'Not allowed', 'Only the person who asked can cancel this.');
+        }
+        if ($request->status !== 'pending') {
+            throw new ProblemException(409, 'already-decided', 'Already decided', 'This request is already '.$request->status.'.');
+        }
+        DB::transaction(function () use ($request): void {
+            $this->skip($this->ids(Decision::query()->where('request_id', $request->id)->where('status', 'waiting')));
+            $request->fill(['status' => 'cancelled', 'decided_at' => now()])->save();
+        });
+        ApprovalDecided::dispatch($request->group_id, $request->company_id, $request->id, 'cancelled', $request->subject_type, $request->source_module, $request->source_id, $request->job_id);
+
+        return $request;
+    }
+
+    /** Sends a reminder, or after that brings in the escalation people with a summary. */
+    public function chase(Decision $decision): void
+    {
+        $request = ApprovalRequest::query()->find($decision->request_id);
+        if ($request === null || $request->status !== 'pending' || $decision->status !== 'waiting' || $decision->step !== $request->current_step) {
+            Check::query()->whereKey($decision->id)->delete();
+
+            return;
+        }
+        $step = $request->steps[$decision->step];
+        if ($decision->reminded_at === null) {
+            $token = $this->newToken($decision);
+            $decision->reminded_at = now();
+            $decision->save();
+            $this->tell($request, $decision, $token, 'reminder');
+            $at = $this->time->addMinutes($request->company_id, $decision->created_at, $step['escalate_after_minutes']);
+            Check::query()->updateOrCreate(['decision_id' => $decision->id], ['group_id' => $decision->group_id, 'check_at' => $at]);
+
+            return;
+        }
+        Check::query()->whereKey($decision->id)->delete();
+        if ($decision->escalated_at !== null || $decision->escalated_to) {
+            return;
+        }
+        $decision->escalated_at = now();
+        $decision->save();
+        $already = Decision::query()->where('request_id', $request->id)->where('step', $decision->step)->pluck('approver_id')->all();
+        $waited = $this->time->minutesBetween($request->company_id, $decision->created_at, now());
+        $names = $this->people->names([$decision->approver_id, $request->requested_by]);
+        $summary = [
+            'It has waited '.Duration::format($waited).' (working time) for '.($names[$decision->approver_id] ?? 'the approver').'.',
+            'Asked by '.($names[$request->requested_by] ?? 'someone').' on '.$request->created_at->setTimezone((string) config('uwh.targets.timezone'))->format('D j M \a\t H:i').'.',
+            'You can approve or reject it yourself.',
+        ];
+        foreach (array_diff($this->approvers->resolve($step['escalate_to'], $request->company_id, $request->requested_by), $already) as $userId) {
+            [$extra, $token] = $this->addDecision($request, $userId, true);
+            $this->tell($request, $extra, $token, 'escalated', $summary);
+        }
+        if ($request->job_id !== null) {
+            $this->jobs->note($request->job_id, 'approval_escalated', ['request_id' => $request->id, 'title' => $request->title, 'waited_minutes' => $waited]);
+        }
+    }
+
+    private function openStep(ApprovalRequest $request): void
+    {
+        $step = $request->steps[$request->current_step];
+        foreach ($this->approvers->resolve($step['approvers'], $request->company_id, $request->requested_by) as $userId) {
+            [$decision, $token] = $this->addDecision($request, $userId, false);
+            $this->tell($request, $decision, $token, 'new');
+            $at = $this->time->addMinutes($request->company_id, CarbonImmutable::now(), $step['remind_after_minutes']);
+            Check::query()->updateOrCreate(['decision_id' => $decision->id], ['group_id' => $request->group_id, 'check_at' => $at]);
+        }
+    }
+
+    /** @return array{0: Decision, 1: string} */
+    private function addDecision(ApprovalRequest $request, string $userId, bool $escalated): array
+    {
+        $token = Str::random(40);
+        $decision = Decision::create([
+            'company_id' => $request->company_id,
+            'request_id' => $request->id,
+            'step' => $request->current_step,
+            'approver_id' => $userId,
+            'status' => 'waiting',
+            'escalated_to' => $escalated,
+            'token_hash' => hash('sha256', $token),
+            'token_expires_at' => now()->addDays((int) config('uwh.approvals.link_days')),
+        ]);
+
+        return [$decision, $token];
+    }
+
+    private function newToken(Decision $decision): string
+    {
+        $token = Str::random(40);
+        $decision->fill(['token_hash' => hash('sha256', $token), 'token_expires_at' => now()->addDays((int) config('uwh.approvals.link_days'))]);
+
+        return $token;
+    }
+
+    /** @param list<string> $summary */
+    private function tell(ApprovalRequest $request, Decision $decision, string $token, string $stage, array $summary = []): void
+    {
+        $names = $this->people->names([$request->requested_by]);
+        $requester = $names[$request->requested_by] ?? 'Someone';
+        $quick = $request->quickAllowed();
+        $amount = Money::format($request->amount, $request->currency);
+        $url = $quick ? $this->links->quick($request->company_id, $token) : $this->links->request($request->company_id, $request->id);
+        $this->people->notify([$decision->approver_id], (new ApprovalNeeded($stage, $request->title, $amount, $requester, $request->details, $url, $quick, $summary))
+            ->withBrand($this->organisations->mailBrand($request->company_id)));
+
+        if (! $quick) {
+            return;
+        }
+        $phone = $this->people->verifiedPhones([$decision->approver_id])[$decision->approver_id] ?? null;
+        if ($phone === null || ! $this->whatsapp->available($request->company_id)) {
+            return;
+        }
+        $what = $request->title.($amount !== '' ? " – {$amount}" : '');
+        $body = ($stage === 'reminder' ? 'Reminder: ' : '')."{$requester} asks you to approve: {$what}."
+            .($request->details !== null ? "\n\n".mb_strimwidth($request->details, 0, 400, '…') : '');
+        $this->whatsapp->send($request->company_id, $phone, $body, [
+            "uwh:apr:{$token}:a" => 'Approve',
+            "uwh:apr:{$token}:r" => 'Reject',
+        ], [$requester, $what]);
+    }
+
+    /**
+     * @param  Builder<Decision>  $query
+     * @return list<string>
+     */
+    private function ids(Builder $query): array
+    {
+        return array_values(array_map(strval(...), $query->pluck('id')->all()));
+    }
+
+    /** @param list<string> $ids */
+    private function skip(array $ids): void
+    {
+        if ($ids === []) {
+            return;
+        }
+        Decision::query()->whereIn('id', $ids)->update(['status' => 'skipped', 'updated_at' => now()]);
+        Check::query()->whereIn('decision_id', $ids)->delete();
+    }
+
+    private function finish(ApprovalRequest $request, string $status, Decision $last): void
+    {
+        $request->fill(['status' => $status, 'decided_at' => now()])->save();
+        $names = $this->people->names([$last->approver_id]);
+        $by = $names[$last->approver_id] ?? 'Someone';
+        $this->people->notify([$request->requested_by], (new ApprovalOutcome($status, $request->title, $by, $last->comment, $this->links->request($request->company_id, $request->id)))
+            ->withBrand($this->organisations->mailBrand($request->company_id)));
+        if ($request->job_id !== null) {
+            $this->jobs->note($request->job_id, 'approval_'.$status, ['request_id' => $request->id, 'title' => $request->title, 'by' => $by, 'channel' => $last->channel]);
+        }
+        DB::afterCommit(fn () => ApprovalDecided::dispatch($request->group_id, $request->company_id, $request->id, $status, $request->subject_type, $request->source_module, $request->source_id, $request->job_id));
+    }
+}

@@ -197,6 +197,21 @@ export default function MyWorkScreen() {
       {state.kind === 'ready' ? (
         <Pressable
           accessibilityRole="button"
+          onPress={() => router.push('/approvals')}
+          style={[
+            css.row,
+            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+          ]}
+        >
+          <Text style={[css.rowTitle, { color: theme.colors.text }]}>Approvals</Text>
+          <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>
+            Approve or reject what’s waiting for you
+          </Text>
+        </Pressable>
+      ) : null}
+      {state.kind === 'ready' ? (
+        <Pressable
+          accessibilityRole="button"
           onPress={() => router.push('/schedule')}
           style={[
             css.row,

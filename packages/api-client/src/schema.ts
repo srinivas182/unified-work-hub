@@ -4,6 +4,125 @@
  */
 
 export interface paths {
+    "/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `show=waiting` (for me to decide, default), `mine` (I asked), `all` (that I can see).
+         *     Optional `job_id`, `status`, `company_id`
+         */
+        get: operations["v1.approvals.index"];
+        put?: never;
+        /** Ask for approval: a quote, purchase, expense… with an amount in cents (minor units) */
+        post: operations["v1.approvals.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/{approval}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.approvals.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/{approval}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or reject (`decision`: approve|reject), with an optional comment */
+        post: operations["v1.approvals.decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/{approval}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.approvals.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approval-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.approvals.rules.index"];
+        put?: never;
+        post: operations["v1.approvals.rules.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approval-rules/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Who would approve a R185 000 quote at Ekasi?": the rule that applies and the people at each step */
+        get: operations["v1.approvals.rules.preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approval-rules/{rule}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.approvals.rules.update"];
+        post?: never;
+        delete: operations["v1.approvals.rules.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-events": {
         parameters: {
             query?: never;
@@ -1750,6 +1869,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/approve/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.approvals.quick.show"];
+        put?: never;
+        post: operations["v1.approvals.quick.decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/realtime": {
         parameters: {
             query?: never;
@@ -2017,6 +2152,89 @@ export interface paths {
         put: operations["v1.document-templates.update"];
         post?: never;
         delete: operations["v1.document-templates.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time-targets/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.targets.hours.show"];
+        /** Set working hours: up to three opening times per weekday ("1" = Monday), public holidays, extra closed days */
+        put: operations["v1.targets.hours.save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time-targets/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** South African public holidays for a year */
+        get: operations["v1.targets.holidays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time-targets/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.targets.rules.index"];
+        put?: never;
+        post: operations["v1.targets.rules.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time-targets/rules/{rule}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.targets.rules.update"];
+        post?: never;
+        delete: operations["v1.targets.rules.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{job}/time-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A job's time target clocks: time used, due time, stage */
+        get: operations["v1.targets.job"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2507,6 +2725,317 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "v1.approvals.index": {
+        parameters: {
+            query?: {
+                show?: "waiting" | "mine" | "all" | null;
+                status?: "pending" | "approved" | "rejected" | "cancelled" | null;
+                company_id?: string | null;
+                job_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        }[];
+                        waiting_count: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.approvals.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** @enum {string} */
+                    subject_type: "quote" | "purchase" | "expense" | "discount" | "leave" | "contract" | "other";
+                    title: string;
+                    details?: string | null;
+                    amount?: number | null;
+                    currency?: string | null;
+                    /** Format: uuid */
+                    job_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.approvals.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.approvals.decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    decision: "approve" | "reject";
+                    comment?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.approvals.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.approvals.rules.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        }[];
+                        can_manage_group: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.approvals.rules.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            name: string;
+                            subject_type: string;
+                            min_amount: string;
+                            currency: string;
+                            steps: unknown[];
+                            quick_approve_limit: string;
+                            active: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.approvals.rules.preview": {
+        parameters: {
+            query: {
+                company_id: string;
+                subject_type: "quote" | "purchase" | "expense" | "discount" | "leave" | "contract" | "other";
+                amount?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            rule: {
+                                [key: string]: unknown;
+                            } | null;
+                            steps: {
+                                name: string;
+                                people: string[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.approvals.rules.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string | null;
+                            name: string;
+                            subject_type: string | null;
+                            min_amount: number | null;
+                            currency: string;
+                            steps: unknown[];
+                            quick_approve_limit: number | null;
+                            active: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.approvals.rules.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "v1.audit-events.index": {
         parameters: {
             query?: {
@@ -4153,8 +4682,16 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
-                            signed_in_phones: string[];
-                            known_devices: string[];
+                            signed_in_phones: {
+                                id: string;
+                                name: string;
+                                last_active_at: string | null;
+                            }[];
+                            known_devices: {
+                                id: string;
+                                label: string;
+                                last_seen_at: string;
+                            }[];
                         };
                     };
                 };
@@ -4318,11 +4855,23 @@ export interface operations {
                             sent_at: string | null;
                             completed_at: string | null;
                             created_at: string | null;
-                            signers: string[];
+                            signers: {
+                                id: string;
+                                name: string;
+                                email: string;
+                                status: string;
+                                viewed_at: string | null;
+                                signed_at: string | null;
+                                decline_reason: string | null;
+                            }[];
                             can: {
                                 manage: boolean;
                             };
-                            trail: string[];
+                            trail: {
+                                action: string;
+                                signer_id: string | null;
+                                occurred_at: string;
+                            }[];
                         };
                     };
                 };
@@ -4385,11 +4934,23 @@ export interface operations {
                             sent_at: string | null;
                             completed_at: string | null;
                             created_at: string | null;
-                            signers: string[];
+                            signers: {
+                                id: string;
+                                name: string;
+                                email: string;
+                                status: string;
+                                viewed_at: string | null;
+                                signed_at: string | null;
+                                decline_reason: string | null;
+                            }[];
                             can: {
                                 manage: boolean;
                             };
-                            trail: string[];
+                            trail: {
+                                action: string;
+                                signer_id: string | null;
+                                occurred_at: string;
+                            }[];
                         };
                     };
                 };
@@ -4476,11 +5037,23 @@ export interface operations {
                             sent_at: string | null;
                             completed_at: string | null;
                             created_at: string | null;
-                            signers: string[];
+                            signers: {
+                                id: string;
+                                name: string;
+                                email: string;
+                                status: string;
+                                viewed_at: string | null;
+                                signed_at: string | null;
+                                decline_reason: string | null;
+                            }[];
                             can: {
                                 manage: boolean;
                             };
-                            trail: string[];
+                            trail: {
+                                action: string;
+                                signer_id: string | null;
+                                occurred_at: string;
+                            }[];
                         };
                     };
                 };
@@ -4530,11 +5103,23 @@ export interface operations {
                             sent_at: string | null;
                             completed_at: string | null;
                             created_at: string | null;
-                            signers: string[];
+                            signers: {
+                                id: string;
+                                name: string;
+                                email: string;
+                                status: string;
+                                viewed_at: string | null;
+                                signed_at: string | null;
+                                decline_reason: string | null;
+                            }[];
                             can: {
                                 manage: boolean;
                             };
-                            trail: string[];
+                            trail: {
+                                action: string;
+                                signer_id: string | null;
+                                occurred_at: string;
+                            }[];
                         };
                     };
                 };
@@ -4951,7 +5536,22 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: string[];
+                        data: {
+                            id: string;
+                            company_id: string;
+                            email: string | null;
+                            phone: string | null;
+                            hidden_fields: string[] | [
+                                "email",
+                                "phone"
+                            ];
+                            role: string;
+                            role_id: string | null;
+                            /** @enum {string} */
+                            status: "accepted" | "cancelled" | "expired" | "pending";
+                            expires_at: string;
+                            created_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -5243,7 +5843,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: string[];
+                        data: {
+                            id: string;
+                            company_id: string;
+                            role: string;
+                            role_id: string | null;
+                            role_name: string;
+                            allowed_domain: string | null;
+                            auto_approve: boolean;
+                            max_uses: number | null;
+                            uses: number;
+                            /** @enum {string} */
+                            status: "off" | "expired" | "used_up" | "open";
+                            expires_at: string;
+                            created_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -6443,7 +7057,12 @@ export interface operations {
                                     name: string;
                                 }[];
                             } | null;
-                            memberships: string[];
+                            memberships: {
+                                company_id: string | null;
+                                role: string;
+                                role_id: string | null;
+                                role_name: string;
+                            }[];
                             /** @description What the person may do, so screens can hide what they can't (the API still checks every call). */
                             permissions: {
                                 owner: boolean;
@@ -6894,6 +7513,87 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.approvals.quick.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.approvals.quick.decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    decision: "approve" | "reject";
+                    comment?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        status: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.realtime": {
@@ -7580,6 +8280,257 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.targets.hours.show": {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.targets.hours.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id?: string | null;
+                    inherit?: boolean;
+                    week?: string[][][];
+                    public_holidays?: boolean;
+                    closed_days?: string[] | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            company_id: (string | null) | unknown;
+                            inherited: boolean | unknown;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } | {
+                        data: {
+                            company_id: string | unknown;
+                            inherited: boolean | unknown;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.targets.holidays": {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            date: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.targets.rules.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        }[];
+                        can_manage_group: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.targets.rules.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    company_id?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            name: string;
+                            job_type: string;
+                            priority: string;
+                            respond_minutes: string;
+                            resolve_minutes: string;
+                            pause_statuses: string;
+                            remind_at: string;
+                            warn_at: string;
+                            escalation: unknown[];
+                            active: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.targets.rules.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string | null;
+                            name: string;
+                            job_type: string | null;
+                            priority: string | null;
+                            respond_minutes: number | null;
+                            resolve_minutes: number;
+                            pause_statuses: string[];
+                            remind_at: number;
+                            warn_at: number;
+                            escalation: unknown[];
+                            active: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.targets.rules.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.targets.job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
             };
             401: components["responses"]["AuthenticationException"];
         };

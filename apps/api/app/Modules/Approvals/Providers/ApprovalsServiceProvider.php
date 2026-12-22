@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Approvals\Providers;
+
+use App\Modules\Approvals\Console\ChaseApprovalsCommand;
+use App\Modules\Approvals\Listeners\DecideFromWhatsApp;
+use App\Modules\Inbox\Events\WhatsAppActionPressed;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+final class ApprovalsServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        Event::listen(WhatsAppActionPressed::class, DecideFromWhatsApp::class);
+
+        RateLimiter::for('approval-links', fn (Request $r): array => [
+            Limit::perMinute(30)->by('approval-links:'.$r->ip()),
+            Limit::perMinute(10)->by('approval-link:'.hash('sha256', (string) $r->route('token'))),
+        ]);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([ChaseApprovalsCommand::class]);
+        }
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('approvals:chase')
+                ->cron('*/'.max(1, (int) config('uwh.approvals.check_every_minutes')).' * * * *')
+                ->onOneServer()->withoutOverlapping();
+        });
+    }
+}

@@ -1,0 +1,45 @@
+{
+  "key": "targets",
+  "name": "Time targets and escalation",
+  "description": "Time targets on jobs counted in working hours and South African public holidays, reminders, warnings and an escalation chain with an automatic summary (ADR-0026).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Targets\\Providers\\TargetsServiceProvider"
+  ],
+  "permissions": [
+    "targets.rule.manage"
+  ],
+  "permission_details": {
+    "targets.rule.manage": {
+      "label": "Set up working hours, time targets and escalation",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ]
+  },
+  "audit_events": {
+    "targets.rule.saved": "Changed a time target",
+    "targets.rule.deleted": "Removed a time target",
+    "targets.hours.saved": "Changed working hours"
+  },
+  "publishes": [
+    "App\\Modules\\Targets\\Events\\TimeTargetMissed"
+  ],
+  "consumes": [
+    "App\\Modules\\Work\\Events\\JobCreated",
+    "App\\Modules\\Work\\Events\\JobStatusChanged"
+  ]
+}

@@ -25,6 +25,8 @@ const nav: { to: string; label: string; permission?: string }[] = [
     label: 'Document templates',
     permission: 'documents.template.manage',
   },
+  { to: '/settings/approvals', label: 'Who approves what', permission: 'approvals.rule.manage' },
+  { to: '/settings/time-targets', label: 'Time targets', permission: 'targets.rule.manage' },
   { to: '/settings/security', label: 'Security' },
   { to: '/design', label: 'Design system' },
 ];

@@ -136,7 +136,24 @@ return [
             'app_secret' => env('UWH_WHATSAPP_APP_SECRET'),
             'verify_token' => env('UWH_WHATSAPP_VERIFY_TOKEN'),
             'window_hours' => 24,
+            // Template used to reach someone with buttons outside the 24-hour window
+            // (e.g. approvals). Each group creates it in WhatsApp Manager with two quick-reply buttons.
+            'action_template' => env('UWH_WHATSAPP_ACTION_TEMPLATE', 'uwh_approval_request'),
+            'action_template_language' => env('UWH_WHATSAPP_ACTION_TEMPLATE_LANGUAGE', 'en'),
         ],
+    ],
+
+    // Approvals (ADR-0026).
+    'approvals' => [
+        'link_days' => 7,
+        'check_every_minutes' => 5,
+    ],
+
+    // Time targets and escalation (ADR-0026).
+    'targets' => [
+        'timezone' => 'Africa/Johannesburg',
+        // One-off national days declared by the President (e.g. election days), on top of the Public Holidays Act.
+        'declared_holidays' => ['2024-05-29'],
     ],
 
     // Calendar (ADR-0025). Uses the same Microsoft and Google apps as the inbox.

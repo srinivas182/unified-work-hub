@@ -62,18 +62,49 @@ final class WhatsAppCloud
     }
 
     /**
-     * @param  list<string>  $parameters  Body variables {{1}}, {{2}}…
+     * Up to three reply buttons (only inside the 24-hour window).
+     *
+     * @param  array<string, string>  $buttons  id => title (max 20 characters)
      *
      * @throws MailboxNeedsReconnect
      */
-    public function sendTemplate(Mailbox $mailbox, string $to, string $name, string $language, array $parameters): string
+    public function sendButtons(Mailbox $mailbox, string $to, string $body, array $buttons): string
+    {
+        $replies = [];
+        foreach (array_slice($buttons, 0, 3, true) as $id => $title) {
+            $replies[] = ['type' => 'reply', 'reply' => ['id' => (string) $id, 'title' => mb_substr($title, 0, 20)]];
+        }
+
+        return $this->send($mailbox, [
+            'messaging_product' => 'whatsapp',
+            'recipient_type' => 'individual',
+            'to' => $to,
+            'type' => 'interactive',
+            'interactive' => ['type' => 'button', 'body' => ['text' => mb_substr($body, 0, 1024)], 'action' => ['buttons' => $replies]],
+        ]);
+    }
+
+    /**
+     * @param  list<string>  $parameters  Body variables {{1}}, {{2}}…
+     * @param  list<string>  $quickReplies  Payloads for the template's quick-reply buttons, in order
+     *
+     * @throws MailboxNeedsReconnect
+     */
+    public function sendTemplate(Mailbox $mailbox, string $to, string $name, string $language, array $parameters, array $quickReplies = []): string
     {
         $template = ['name' => $name, 'language' => ['code' => $language]];
+        $components = [];
         if ($parameters !== []) {
-            $template['components'] = [[
+            $components[] = [
                 'type' => 'body',
                 'parameters' => array_map(fn (string $p): array => ['type' => 'text', 'text' => $p], $parameters),
-            ]];
+            ];
+        }
+        foreach (array_values($quickReplies) as $i => $payload) {
+            $components[] = ['type' => 'button', 'sub_type' => 'quick_reply', 'index' => (string) $i, 'parameters' => [['type' => 'payload', 'payload' => $payload]]];
+        }
+        if ($components !== []) {
+            $template['components'] = $components;
         }
 
         return $this->send($mailbox, ['messaging_product' => 'whatsapp', 'to' => $to, 'type' => 'template', 'template' => $template]);

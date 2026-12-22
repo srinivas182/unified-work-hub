@@ -39,6 +39,9 @@ interface Jobs
      */
     public function deadlinesOwnedBy(string $userId, \DateTimeInterface $from, \DateTimeInterface $to): array;
 
+    /** Type, priority and latest news of a job, for time targets and summaries (no person's access checks). */
+    public function brief(string $jobId): ?JobBrief;
+
     /**
      * Adds a line to a job's history (e.g. "email received") without a person
      * being signed in. Unknown jobs are ignored.

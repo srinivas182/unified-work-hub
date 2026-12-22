@@ -1,0 +1,82 @@
+{
+  "key": "approvals",
+  "name": "Approvals",
+  "description": "Approval chains by amount, type or company; approve in the app, by email or from WhatsApp; reminders and escalation (ADR-0026).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Approvals\\Providers\\ApprovalsServiceProvider"
+  ],
+  "permissions": [
+    "approvals.request.create",
+    "approvals.request.view",
+    "approvals.rule.manage"
+  ],
+  "permission_details": {
+    "approvals.request.create": {
+      "label": "Ask for approval (quotes, purchases, expenses…)",
+      "scope": "company"
+    },
+    "approvals.request.view": {
+      "label": "See all approvals in the company",
+      "scope": "company"
+    },
+    "approvals.rule.manage": {
+      "label": "Set up who approves what",
+      "scope": "company",
+      "sensitive": true
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_executive": [
+      "approvals.request.view"
+    ],
+    "group_finance": [
+      "approvals.request.view",
+      "approvals.request.create"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "approvals.request.create",
+      "approvals.request.view"
+    ],
+    "job_lead": [
+      "approvals.request.create"
+    ],
+    "staff": [
+      "approvals.request.create"
+    ],
+    "finance": [
+      "approvals.request.create",
+      "approvals.request.view"
+    ],
+    "hr": [
+      "approvals.request.create"
+    ],
+    "auditor": [
+      "approvals.request.view"
+    ]
+  },
+  "audit_events": {
+    "approvals.rule.saved": "Changed who approves what",
+    "approvals.rule.deleted": "Removed an approval rule",
+    "approvals.request.decided": "Approved or rejected a request"
+  },
+  "publishes": [
+    "App\\Modules\\Approvals\\Events\\ApprovalDecided"
+  ],
+  "consumes": [
+    "App\\Modules\\Inbox\\Events\\WhatsAppActionPressed"
+  ]
+}

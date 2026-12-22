@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Inbox\Providers;
 
 use App\Modules\Inbox\Console\SyncMailboxes;
+use App\Modules\Inbox\Contracts\WhatsAppActions;
 use App\Modules\Inbox\Listeners\TellClientAboutJob;
+use App\Modules\Inbox\Services\WhatsAppActionSender;
 use App\Modules\Work\Events\JobStatusChanged;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
@@ -13,6 +15,11 @@ use Illuminate\Support\ServiceProvider;
 
 final class InboxServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->bind(WhatsAppActions::class, WhatsAppActionSender::class);
+    }
+
     public function boot(): void
     {
         Event::listen(JobStatusChanged::class, TellClientAboutJob::class);
