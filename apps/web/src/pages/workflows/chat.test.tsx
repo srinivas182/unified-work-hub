@@ -93,19 +93,15 @@ describe('building by chat', () => {
       [at('/workflows/new', <WorkflowChat />), at('/workflows/:id/chat', <WorkflowChat />)],
       '/workflows/new',
     );
-    await user.type(
-      await screen.findByLabelText('What should happen?'),
-      'When an urgent job comes in, tell the supervisor',
-    );
+    await user.click(await screen.findByLabelText('What should happen?'));
+    await user.paste('When an urgent job comes in, tell the supervisor');
     await user.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText(/I drafted “Urgent jobs”/)).toBeTruthy();
     expect(router.state.location.pathname).toBe('/workflows/w1/chat');
     expect(await screen.findByRole('article', { name: 'Message step' })).toBeTruthy();
 
-    await user.type(
-      screen.getByLabelText('What should change?'),
-      'also tell the client we are on it',
-    );
+    await user.click(screen.getByLabelText('What should change?'));
+    await user.paste('also tell the client we are on it');
     await user.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('Done. Here’s what changed:')).toBeTruthy();
     expect(screen.getByText('Added')).toBeTruthy();
@@ -145,10 +141,8 @@ describe('building by chat', () => {
       [at('/workflows/new', <WorkflowChat />), at('/workflows/:id/chat', <WorkflowChat />)],
       '/workflows/new',
     );
-    await user.type(
-      await screen.findByLabelText('What should happen?'),
-      'Tell the supervisor about urgent jobs',
-    );
+    await user.click(await screen.findByLabelText('What should happen?'));
+    await user.paste('Tell the supervisor about urgent jobs');
     await user.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText(/Build it step by step on the right/)).toBeTruthy();
     expect(await screen.findByRole('article', { name: 'Starts when step' })).toBeTruthy();
