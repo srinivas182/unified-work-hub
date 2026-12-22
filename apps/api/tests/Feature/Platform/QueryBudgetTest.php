@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Audit\Contracts\AuditTrail;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Tests\Support\Workspace;
 
 /*
@@ -63,3 +64,36 @@ it('keeps query counts flat as a workspace grows', function (string $path, int $
     'search' => ['search?q=EKA', 20],
     'approvals' => ['approvals?show=all', 15],
 ]);
+
+/*
+ * Sprint 20: the screens added in Sprints 13–19 hold their query counts as
+ * work grows (jobs, comments, clients, ideas, approvals), not just people.
+ */
+it('keeps query counts flat as work grows', function (): void {
+    Notification::fake();
+    $ekasi = $this->ws->companyId('Ekasi iT Solutions');
+    actAs($this->ws, $this->ws->owner);
+    $first = api('POST', 'jobs', ['company_id' => $ekasi, 'title' => 'Job 0'])->assertCreated()->json('data');
+    $add = function (int $from, int $to) use ($ekasi, $first): void {
+        foreach (range($from, $to) as $i) {
+            api('POST', 'jobs', ['company_id' => $ekasi, 'title' => "Job {$i}"])->assertCreated();
+            api('POST', "jobs/{$first['id']}/comments", ['body' => "Note {$i}"])->assertCreated();
+            api('POST', 'clients', ['name' => "Client {$i}", 'emails' => ["client{$i}@example.invalid"], 'home_company_id' => $ekasi])->assertCreated();
+            api('POST', 'feedback', ['kind' => 'idea', 'title' => "Idea number {$i}"])->assertCreated();
+            api('POST', 'approvals', ['company_id' => $ekasi, 'subject_type' => 'expense', 'title' => "Fuel {$i}", 'amount' => 10_000])->assertCreated();
+        }
+    };
+    $paths = ['jobs', "jobs/{$first['id']}", "jobs/{$first['id']}/links", 'clients', 'feedback?kind=idea', 'workflows', 'approvals?show=all', 'inbox/conversations', 'routing/rules', 'me/preferences', 'setup/packs'];
+    $add(1, 2);
+    $small = [];
+    foreach ($paths as $path) {
+        queriesFor($path);
+        $small[$path] = queriesFor($path);
+    }
+    $add(3, 12);
+    foreach ($paths as $path) {
+        $large = queriesFor($path);
+        expect($large)->toBe($small[$path], "{$path}: {$small[$path]} queries with 3 of each, {$large} with 13")
+            ->and($large)->toBeLessThanOrEqual(25);
+    }
+});

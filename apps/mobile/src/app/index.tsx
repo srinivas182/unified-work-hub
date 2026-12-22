@@ -9,7 +9,7 @@ import { CompanyHeader } from '@/components/CompanyHeader';
 import { clientFor, session } from '@/lib/api';
 import { signOut } from '@/lib/auth';
 import { companies as loadCompanies, type CompanyBranding } from '@/lib/branding';
-import { dueLabel, statusesFor, type Job } from '@/lib/jobs';
+import { dueLabel, statusesLookup, type Job } from '@/lib/jobs';
 import { flush, keepForOffline, myJobsOffline } from '@/lib/offline';
 import { forgetPush, registerForPush } from '@/lib/push';
 import { dueMessage } from '@/lib/twoFactor';
@@ -77,7 +77,7 @@ export default function MyWorkScreen() {
         flush(api),
       ]);
       const jobs = mine.jobs;
-      void keepForOffline(api, jobs, (j) => statusesFor(api, j)).catch(() => 0);
+      void keepForOffline(api, jobs, statusesLookup(api)).catch(() => 0);
       void registerForPush(api).catch(() => null);
       const activeId = await session.activeCompanyId();
       setState({

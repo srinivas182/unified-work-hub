@@ -50,14 +50,35 @@ export async function jobDetail(api: ApiClient, id: string): Promise<JobDetail |
   return data ? (data as unknown as { data: JobDetail }).data : null;
 }
 
-export async function statusesFor(api: ApiClient, job: Job): Promise<Status[]> {
+type JobTypes = { id: string; statuses: Status[] }[];
+
+async function jobTypes(api: ApiClient, companyId: string): Promise<JobTypes> {
   const { data } = await api
-    .GET('/companies/{company}/job-types', { params: { path: { company: job.company_id } } })
+    .GET('/companies/{company}/job-types', { params: { path: { company: companyId } } })
     .catch(() => ({ data: undefined }));
-  const types = data
-    ? (data as unknown as { data: { id: string; statuses: Status[] }[] }).data
-    : [];
-  return types.find((t) => t.id === job.job_type_id)?.statuses ?? [];
+  return data ? (data as unknown as { data: JobTypes }).data : [];
+}
+
+export async function statusesFor(api: ApiClient, job: Job): Promise<Status[]> {
+  return (
+    (await jobTypes(api, job.company_id)).find((t) => t.id === job.job_type_id)?.statuses ?? []
+  );
+}
+
+/**
+ * Like statusesFor, but asks for each company's job types once, however many
+ * of its jobs are saved for offline (fewer calls on a slow connection).
+ */
+export function statusesLookup(api: ApiClient): (job: Job) => Promise<Status[]> {
+  const byCompany = new Map<string, Promise<JobTypes>>();
+  return async (job) => {
+    let types = byCompany.get(job.company_id);
+    if (!types) {
+      types = jobTypes(api, job.company_id);
+      byCompany.set(job.company_id, types);
+    }
+    return (await types).find((t) => t.id === job.job_type_id)?.statuses ?? [];
+  };
 }
 
 export async function setStatus(
