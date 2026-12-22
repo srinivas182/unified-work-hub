@@ -37,6 +37,13 @@ interface Organisations
     public function companyIds(): array;
 
     /**
+     * Names of the active companies in the current group.
+     *
+     * @return array<string, string> company id => name
+     */
+    public function companyNames(): array;
+
+    /**
      * Name, logo and colour for emails about a company (or, with null, the
      * group). Falls back to the platform's look without a workspace.
      */

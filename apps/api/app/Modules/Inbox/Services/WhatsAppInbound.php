@@ -106,7 +106,7 @@ final readonly class WhatsAppInbound
                 'contact_name' => $name,
             ]);
             $message = Message::create([
-                'company_id' => $mailbox->company_id,
+                'company_id' => $conversation->company_id,
                 'conversation_id' => $conversation->id,
                 'mailbox_id' => $mailbox->id,
                 'direction' => 'in',

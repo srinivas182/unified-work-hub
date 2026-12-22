@@ -83,6 +83,7 @@
     "App\\Modules\\Inbox\\Events\\WhatsAppActionPressed"
   ],
   "consumes": [
-    "App\\Modules\\Work\\Events\\JobStatusChanged"
+    "App\\Modules\\Work\\Events\\JobStatusChanged",
+    "App\\Modules\\Work\\Events\\JobTransferred"
   ]
 }

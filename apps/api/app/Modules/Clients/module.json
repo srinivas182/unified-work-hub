@@ -1,0 +1,67 @@
+{
+  "key": "clients",
+  "name": "Clients",
+  "description": "One client list shared by the companies of a group: names, contact details and which companies serve them (ADR-0031).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Clients\\Providers\\ClientsServiceProvider"
+  ],
+  "permissions": [
+    "clients.client.view",
+    "clients.client.manage"
+  ],
+  "permission_details": {
+    "clients.client.view": {
+      "label": "See the group's client list",
+      "scope": "company"
+    },
+    "clients.client.manage": {
+      "label": "Add, change and remove clients",
+      "scope": "company",
+      "sensitive": true
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_coordinator": [
+      "*"
+    ],
+    "group_executive": [
+      "clients.client.view"
+    ],
+    "group_finance": [
+      "clients.client.view"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "*"
+    ],
+    "job_lead": [
+      "clients.client.view"
+    ],
+    "staff": [
+      "clients.client.view"
+    ],
+    "finance": [
+      "clients.client.view"
+    ]
+  },
+  "audit_events": {
+    "clients.client.created": "Added a client",
+    "clients.client.updated": "Changed a client",
+    "clients.client.deleted": "Removed a client"
+  },
+  "publishes": [],
+  "consumes": []
+}

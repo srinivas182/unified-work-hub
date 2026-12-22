@@ -96,6 +96,8 @@ final readonly class JobPresenter
                 'share' => ! $guestView && $this->access->can('work.job.share', $job->company_id),
                 'comment' => $this->access->can('work.comment.create', $job->company_id),
                 'internal' => $this->access->seesInternal($job->company_id),
+                'order' => ! $guestView && $this->access->can('work.job.order', $job->company_id),
+                'transfer' => ! $guestView && $this->access->can('work.job.transfer', $job->company_id),
             ],
             'comments' => $comments->map(fn (JobComment $c): array => [
                 'id' => $c->id,

@@ -8,13 +8,17 @@ use App\Modules\Inbox\Console\SyncMailboxes;
 use App\Modules\Inbox\Contracts\ClientMessages;
 use App\Modules\Inbox\Contracts\InboxFiles;
 use App\Modules\Inbox\Contracts\InboxOverview;
+use App\Modules\Inbox\Contracts\InboxRouting;
 use App\Modules\Inbox\Contracts\WhatsAppActions;
+use App\Modules\Inbox\Listeners\FollowJobTransfer;
 use App\Modules\Inbox\Listeners\TellClientAboutJob;
 use App\Modules\Inbox\Services\ClientMessenger;
 use App\Modules\Inbox\Services\InboxFileReader;
 use App\Modules\Inbox\Services\InboxOverviewService;
+use App\Modules\Inbox\Services\RoutingBridge;
 use App\Modules\Inbox\Services\WhatsAppActionSender;
 use App\Modules\Work\Events\JobStatusChanged;
+use App\Modules\Work\Events\JobTransferred;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -27,11 +31,13 @@ final class InboxServiceProvider extends ServiceProvider
         $this->app->bind(InboxFiles::class, InboxFileReader::class);
         $this->app->bind(ClientMessages::class, ClientMessenger::class);
         $this->app->bind(InboxOverview::class, InboxOverviewService::class);
+        $this->app->bind(InboxRouting::class, RoutingBridge::class);
     }
 
     public function boot(): void
     {
         Event::listen(JobStatusChanged::class, TellClientAboutJob::class);
+        Event::listen(JobTransferred::class, FollowJobTransfer::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([SyncMailboxes::class]);

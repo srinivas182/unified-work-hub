@@ -7,7 +7,6 @@ namespace App\Modules\Inbox\Services;
 use App\Modules\Inbox\Models\InboxRoute;
 use App\Modules\Inbox\Models\Mailbox;
 use App\Support\Http\ProblemException;
-use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
 
 /**
@@ -17,7 +16,7 @@ use App\Support\Tenancy\TenantContextManager;
  */
 final readonly class InboundRouter
 {
-    public function __construct(private TenantContextManager $tenancy, private InboundMail $inbound) {}
+    public function __construct(private TenantContextManager $tenancy, private InboundMail $inbound, private InboxContext $contexts) {}
 
     public function deliver(string $recipient, string $raw): void
     {
@@ -33,7 +32,7 @@ final readonly class InboundRouter
             throw new ProblemException(404, 'unknown-address', 'Unknown address', 'Nobody receives email at this address.');
         }
 
-        $context = new TenantContext($route->group_id, $route->company_id !== null ? [$route->company_id] : []);
+        $context = $this->contexts->for($route->group_id, $route->company_id);
         $this->tenancy->run($context, function () use ($route, $recipient, $raw): void {
             $mailbox = Mailbox::query()->find($route->mailbox_id);
             if ($mailbox === null || $mailbox->address !== $recipient) {

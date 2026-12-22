@@ -22,7 +22,9 @@
     "work.comment.create",
     "work.comment.internal",
     "work.type.manage",
-    "work.view.share"
+    "work.view.share",
+    "work.job.order",
+    "work.job.transfer"
   ],
   "permission_details": {
     "work.job.view": {
@@ -73,6 +75,15 @@
     "work.view.share": {
       "label": "Share saved views with the company",
       "scope": "company"
+    },
+    "work.job.order": {
+      "label": "Send work orders to other companies in the group",
+      "scope": "company"
+    },
+    "work.job.transfer": {
+      "label": "Move jobs to another company in the group",
+      "scope": "company",
+      "sensitive": true
     }
   },
   "role_defaults": {
@@ -86,7 +97,9 @@
       "work.job.assign",
       "work.comment.create",
       "work.comment.internal",
-      "work.view.share"
+      "work.view.share",
+      "work.job.order",
+      "work.job.transfer"
     ],
     "group_executive": [
       "work.job.view",
@@ -110,7 +123,9 @@
       "work.job.share",
       "work.comment.create",
       "work.comment.internal",
-      "work.view.share"
+      "work.view.share",
+      "work.job.order",
+      "work.job.transfer"
     ],
     "job_lead": [
       "work.job.view",
@@ -119,7 +134,8 @@
       "work.job.assign",
       "work.job.share",
       "work.comment.create",
-      "work.comment.internal"
+      "work.comment.internal",
+      "work.job.order"
     ],
     "staff": [
       "work.job.view",
@@ -165,14 +181,17 @@
     "work.job.shared": "Shared a job with a guest",
     "work.job.unshared": "Stopped sharing a job",
     "work.job.assigned": "Gave a job to someone",
-    "work.type.saved": "Changed a job type"
+    "work.type.saved": "Changed a job type",
+    "work.job.work_order_sent": "Sent a work order to another company",
+    "work.job.transferred": "Moved a job to another company"
   },
   "publishes": [
     "App\\Modules\\Work\\Events\\JobCreated",
     "App\\Modules\\Work\\Events\\JobAssigned",
     "App\\Modules\\Work\\Events\\JobStatusChanged",
     "App\\Modules\\Work\\Events\\JobClosed",
-    "App\\Modules\\Work\\Events\\JobPriorityChanged"
+    "App\\Modules\\Work\\Events\\JobPriorityChanged",
+    "App\\Modules\\Work\\Events\\JobTransferred"
   ],
   "consumes": [
     "App\\Modules\\Identity\\Events\\InvitationAccepted",

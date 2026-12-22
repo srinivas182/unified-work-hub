@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Work\Http\Controllers\JobController;
 use App\Modules\Work\Http\Controllers\JobConversationController;
+use App\Modules\Work\Http\Controllers\WorkBetweenCompaniesController;
 use App\Modules\Work\Http\Controllers\WorkSettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,9 @@ Route::middleware('tenant')->group(function (): void {
         Route::post('jobs/{job}/archive', [JobController::class, 'archive'])->whereUuid('job')->name('jobs.archive');
         Route::post('jobs/{job}/restore', [JobController::class, 'restore'])->whereUuid('job')->name('jobs.restore');
         Route::put('jobs/{job}/watch', [JobController::class, 'watch'])->whereUuid('job')->name('jobs.watch');
+        Route::get('jobs/{job}/links', [WorkBetweenCompaniesController::class, 'links'])->whereUuid('job')->name('jobs.links');
+        Route::post('jobs/{job}/work-orders', [WorkBetweenCompaniesController::class, 'order'])->whereUuid('job')->middleware('throttle:jobs')->name('jobs.work-orders.store');
+        Route::post('jobs/{job}/transfer', [WorkBetweenCompaniesController::class, 'transfer'])->whereUuid('job')->name('jobs.transfer');
 
         Route::post('jobs/{job}/comments', [JobConversationController::class, 'comment'])->whereUuid('job')->middleware('throttle:jobs')->name('jobs.comments.store');
         Route::patch('job-comments/{comment}', [JobConversationController::class, 'editComment'])->whereUuid('comment')->name('job-comments.update');

@@ -9,12 +9,14 @@ use App\Modules\Targets\Contracts\TimeTargets;
 use App\Modules\Targets\Contracts\WorkingTime;
 use App\Modules\Targets\Listeners\FollowJobPriority;
 use App\Modules\Targets\Listeners\FollowJobStatus;
+use App\Modules\Targets\Listeners\FollowJobTransfer;
 use App\Modules\Targets\Listeners\StartTimeTargets;
 use App\Modules\Targets\Services\TargetOverview;
 use App\Modules\Targets\Services\WorkingClock;
 use App\Modules\Work\Events\JobCreated;
 use App\Modules\Work\Events\JobPriorityChanged;
 use App\Modules\Work\Events\JobStatusChanged;
+use App\Modules\Work\Events\JobTransferred;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -33,6 +35,7 @@ final class TargetsServiceProvider extends ServiceProvider
         Event::listen(JobCreated::class, StartTimeTargets::class);
         Event::listen(JobStatusChanged::class, FollowJobStatus::class);
         Event::listen(JobPriorityChanged::class, FollowJobPriority::class);
+        Event::listen(JobTransferred::class, FollowJobTransfer::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([CheckTargets::class]);

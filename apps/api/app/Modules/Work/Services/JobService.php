@@ -208,8 +208,13 @@ final readonly class JobService
             : JobWatcher::query()->where('job_id', $job->id)->where('user_id', $me)->delete();
     }
 
-    /** @return array{0: int, 1: string} next number and prefix, taken under a row lock */
-    private function nextNumber(string $companyId): array
+    /**
+     * The company's next job number and prefix, taken under a row lock
+     * (also used when a job moves to another company).
+     *
+     * @return array{0: int, 1: string}
+     */
+    public function nextNumber(string $companyId): array
     {
         $counter = Counter::query()->lockForUpdate()->find($companyId);
         if ($counter === null) {
@@ -268,7 +273,8 @@ final readonly class JobService
         if ($job->owner_id === null) {
             return;
         }
-        $by = $this->people->names([$this->access->userId()])[$this->access->userId()] ?? 'Someone';
+        $me = $this->access->userIdOrNull();
+        $by = $me !== null ? ($this->people->names([$me])[$me] ?? 'Someone') : 'An automation';
         $this->people->notify([$job->owner_id], (new JobAssignedToYou($job->reference, $job->title, $by,
             $this->links->job($job->company_id, $job->id), $job->due_at?->setTimezone('Africa/Johannesburg')->format('j M Y, H:i'),
             $this->organisations->wording($job->company_id)['job.singular'] ?? 'job'))

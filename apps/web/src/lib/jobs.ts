@@ -40,6 +40,10 @@ export interface JobDetail extends JobSummary {
     share: boolean;
     comment: boolean;
     internal: boolean;
+    /** Send a work order to another company in the group. */
+    order?: boolean;
+    /** Move the job to another company in the group. */
+    transfer?: boolean;
   };
   comments: {
     id: string;
@@ -224,4 +228,22 @@ export function term(
 
 export function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** A job in another company linked to this one: the other half of a split request, or a work order. */
+export interface LinkedJob {
+  id: string;
+  kind: 'split' | 'work_order';
+  direction: 'in' | 'out';
+  reference: string;
+  title: string;
+  company_id: string;
+  company: string | null;
+  status: string;
+  status_category: string;
+  owner: string | null;
+  due_at: string | null;
+  closed_at: string | null;
+  /** Only when you may open it. */
+  url: string | null;
 }

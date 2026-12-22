@@ -98,4 +98,15 @@ interface Jobs
      * @param  array<string, mixed>  $data
      */
     public function note(string $jobId, string $type, array $data = [], bool $internal = true): void;
+
+    /**
+     * How many open jobs each company has (for sharing work between companies).
+     *
+     * @param  list<string>  $companyIds
+     * @return array<string, int> company id => open jobs
+     */
+    public function openInCompanies(array $companyIds): array;
+
+    /** Links two jobs (e.g. the jobs made from one request that needed two companies). */
+    public function link(string $fromJobId, string $toJobId): void;
 }

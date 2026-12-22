@@ -8,7 +8,7 @@ use App\Modules\Inbox\MailProviders\MailboxNeedsReconnect;
 use App\Modules\Inbox\MailProviders\MailProviders;
 use App\Modules\Inbox\Models\Mailbox;
 use App\Modules\Inbox\Services\InboundMail;
-use App\Support\Tenancy\TenantContext;
+use App\Modules\Inbox\Services\InboxContext;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -42,9 +42,9 @@ final class SyncMailbox implements ShouldBeUnique, ShouldQueue
         return $this->mailboxId;
     }
 
-    public function handle(TenantContextManager $tenancy, MailProviders $providers, InboundMail $inbound): void
+    public function handle(TenantContextManager $tenancy, MailProviders $providers, InboundMail $inbound, InboxContext $contexts): void
     {
-        $context = new TenantContext($this->groupId, $this->companyId !== null ? [$this->companyId] : []);
+        $context = $contexts->for($this->groupId, $this->companyId);
         $tenancy->run($context, function () use ($providers, $inbound): void {
             $mailbox = Mailbox::query()->find($this->mailboxId);
             if ($mailbox === null || ! $mailbox->isConnected() || $mailbox->status !== Mailbox::STATUS_ACTIVE) {
