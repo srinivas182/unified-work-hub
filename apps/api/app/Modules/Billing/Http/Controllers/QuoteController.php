@@ -5,27 +5,30 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Http\Controllers;
 
 use App\Modules\Billing\Http\Requests\SaveQuoteRequest;
+use App\Modules\Billing\Models\Quote;
 use App\Modules\Billing\Services\LineWriter;
 use App\Modules\Billing\Services\Quotes;
+use App\Modules\Billing\Services\QuoteSending;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 
 /** Quotes (Sprint 22A, ADR-0046). */
 final readonly class QuoteController
 {
-    public function __construct(private Quotes $quotes, private LineWriter $writer) {}
+    public function __construct(private Quotes $quotes, private LineWriter $writer, private QuoteSending $sending) {}
 
     /**
      * A company's quotes, newest change first.
      *
-     * @response array{data: array{quotes: list<array{id: string, number: string, status: string, title: string|null, client_id: string|null, client_name: string|null, bill_to_name: string|null, total_minor: int, currency: string, issued_on: string, valid_until: string|null, updated_at: string|null}>, can_manage: bool}}
+     * @response array{data: array{quotes: list<array{id: string, number: string, status: string, expired: bool, title: string|null, client_id: string|null, client_name: string|null, bill_to_name: string|null, total_minor: int, currency: string, issued_on: string, valid_until: string|null, updated_at: string|null}>, can_manage: bool}}
      */
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate([
             'company_id' => ['required', 'uuid'],
-            'status' => ['nullable', 'in:draft'],
+            'status' => ['nullable', 'in:'.implode(',', Quote::STATUSES)],
             'client_id' => ['nullable', 'uuid'],
             'deal_id' => ['nullable', 'uuid'],
             'q' => ['nullable', 'string', 'max:100'],
@@ -124,5 +127,48 @@ final readonly class QuoteController
         $data = $request->validate(['company_id' => ['required', 'uuid']]);
 
         return response()->json(['data' => (object) $this->quotes->billToFor((string) $data['company_id'], $client)]);
+    }
+
+    /**
+     * Sends a quote that reaches the company's limit for approval, using
+     * "Who approves what". The answer comes back on the quote.
+     *
+     * @response array{data: array<string, mixed>}
+     */
+    public function submit(string $quote): JsonResponse
+    {
+        return response()->json(['data' => $this->sending->submit($quote)]);
+    }
+
+    /**
+     * Sends the quote: by email with the PDF, by WhatsApp with Accept and
+     * Call me buttons, or as a link to share. Returns the client's link.
+     *
+     * @response array{data: array{quote: array<string, mixed>, url: string}}
+     */
+    public function send(Request $request, string $quote): JsonResponse
+    {
+        $data = $request->validate([
+            'channel' => ['required', Rule::in(QuoteSending::CHANNELS)],
+            'to' => [Rule::requiredIf(fn (): bool => in_array($request->input('channel'), ['email', 'whatsapp'], true)), 'nullable', 'string', 'max:160',
+                $request->input('channel') === 'email' ? 'email:rfc' : 'regex:/^\+?[0-9 ]{9,16}$/'],
+            'message' => ['nullable', 'string', 'max:2000'],
+        ], ['to.regex' => 'Enter a cell number, for example +27 82 555 0142.']);
+        $to = isset($data['to']) ? trim((string) $data['to']) : null;
+        if ($data['channel'] === 'whatsapp' && $to !== null) {
+            $digits = (string) preg_replace('/\D/', '', $to);
+            $to = '+'.(str_starts_with($digits, '0') ? '27'.substr($digits, 1) : $digits);
+        }
+
+        return response()->json(['data' => $this->sending->send($quote, (string) $data['channel'], $to, isset($data['message']) ? strip_tags((string) $data['message']) : null)]);
+    }
+
+    /** The quote as a PDF. */
+    public function pdf(string $quote): Response
+    {
+        [$name, $bytes] = $this->sending->pdfFor($quote);
+
+        return response($bytes, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.addcslashes($name, '"\\').'"',
+            'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
     }
 }

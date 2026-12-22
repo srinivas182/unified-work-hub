@@ -1,7 +1,7 @@
 {
   "key": "billing",
   "name": "Quotes and invoices",
-  "description": "Quotes you edit on the page with South African VAT, saved items and each company's details and numbers (ADR-0046).",
+  "description": "Quotes you edit on the page with South African VAT, approval when needed, and clients who accept online or on WhatsApp (ADR-0046, ADR-0047).",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -68,7 +68,10 @@
     "billing.quote.updated": "Changed a quote",
     "billing.quote.deleted": "Removed a quote",
     "billing.item.saved": "Saved an item",
-    "billing.settings.updated": "Changed the company's billing details"
+    "billing.settings.updated": "Changed the company's billing details",
+    "billing.quote.submitted": "Sent a quote for approval",
+    "billing.quote.sent": "Sent a quote to the client",
+    "billing.quote.resent": "Sent a quote again"
   },
   "actions": [
     {
@@ -100,8 +103,25 @@
       "label": "Save a product or service with its price",
       "route": "api.v1.billing.items.store",
       "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.submit-quote",
+      "label": "Send a quote for approval",
+      "route": "api.v1.billing.quotes.submit",
+      "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.send-quote",
+      "label": "Send a quote to the client by email or WhatsApp, or make a link",
+      "route": "api.v1.billing.quotes.send",
+      "permission": "billing.quote.manage"
     }
   ],
-  "publishes": [],
-  "consumes": []
+  "publishes": [
+    "App\\Modules\\Billing\\Events\\QuoteAccepted"
+  ],
+  "consumes": [
+    "App\\Modules\\Approvals\\Events\\ApprovalDecided",
+    "App\\Modules\\Inbox\\Events\\WhatsAppActionPressed"
+  ]
 }

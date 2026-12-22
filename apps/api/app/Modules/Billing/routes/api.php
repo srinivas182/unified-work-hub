@@ -3,8 +3,17 @@
 declare(strict_types=1);
 
 use App\Modules\Billing\Http\Controllers\BillingSetupController;
+use App\Modules\Billing\Http\Controllers\PublicQuoteController;
 use App\Modules\Billing\Http\Controllers\QuoteController;
 use Illuminate\Support\Facades\Route;
+
+// The client's quote page: the personal link is the key (Sprint 22B).
+Route::middleware(['tenant', 'throttle:signing'])->group(function (): void {
+    Route::get('quote-links/{token}', [PublicQuoteController::class, 'show'])->name('billing.public.show');
+    Route::get('quote-links/{token}/pdf', [PublicQuoteController::class, 'pdf'])->name('billing.public.pdf');
+    Route::post('quote-links/{token}/accept', [PublicQuoteController::class, 'accept'])->name('billing.public.accept');
+    Route::post('quote-links/{token}/decline', [PublicQuoteController::class, 'decline'])->name('billing.public.decline');
+});
 
 Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void {
     Route::get('billing/settings', [BillingSetupController::class, 'settings'])->name('billing.settings');
@@ -19,6 +28,9 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::get('billing/quotes/{quote}', [QuoteController::class, 'show'])->whereUuid('quote')->name('billing.quotes.show');
     Route::put('billing/quotes/{quote}', [QuoteController::class, 'update'])->whereUuid('quote')->middleware('throttle:120,1')->name('billing.quotes.update');
     Route::post('billing/quotes/{quote}/duplicate', [QuoteController::class, 'duplicate'])->whereUuid('quote')->name('billing.quotes.duplicate');
+    Route::post('billing/quotes/{quote}/submit', [QuoteController::class, 'submit'])->whereUuid('quote')->name('billing.quotes.submit');
+    Route::post('billing/quotes/{quote}/send', [QuoteController::class, 'send'])->whereUuid('quote')->middleware('throttle:invitations')->name('billing.quotes.send');
+    Route::get('billing/quotes/{quote}/pdf', [QuoteController::class, 'pdf'])->whereUuid('quote')->middleware('throttle:60,1')->name('billing.quotes.pdf');
     Route::delete('billing/quotes/{quote}', [QuoteController::class, 'destroy'])->whereUuid('quote')->name('billing.quotes.destroy');
     Route::get('billing/clients/{client}/bill-to', [QuoteController::class, 'billTo'])->whereUuid('client')->name('billing.clients.bill-to');
 });

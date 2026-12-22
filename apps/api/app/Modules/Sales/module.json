@@ -118,5 +118,7 @@
     }
   ],
   "publishes": [],
-  "consumes": []
+  "consumes": [
+    "App\\Modules\\Billing\\Events\\QuoteAccepted"
+  ]
 }

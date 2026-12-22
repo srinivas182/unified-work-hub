@@ -28,6 +28,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $net_minor
  * @property int $vat_minor
  * @property int $total_minor
+ * @property bool $optional the client may leave it out
+ * @property bool $selected counted in the total
  */
 final class QuoteLine extends Model
 {
@@ -41,11 +43,11 @@ final class QuoteLine extends Model
     protected $table = 'billing_quote_lines';
 
     protected $fillable = ['company_id', 'quote_id', 'position', 'kind', 'description', 'item_id', 'quantity_milli', 'unit', 'unit_price_minor',
-        'discount_bp', 'vat_code', 'vat_rate_bp', 'net_minor', 'vat_minor', 'total_minor'];
+        'discount_bp', 'vat_code', 'vat_rate_bp', 'net_minor', 'vat_minor', 'total_minor', 'optional', 'selected'];
 
     protected function casts(): array
     {
         return ['position' => 'integer', 'quantity_milli' => 'integer', 'unit_price_minor' => 'integer', 'discount_bp' => 'integer',
-            'vat_rate_bp' => 'integer', 'net_minor' => 'integer', 'vat_minor' => 'integer', 'total_minor' => 'integer'];
+            'vat_rate_bp' => 'integer', 'net_minor' => 'integer', 'vat_minor' => 'integer', 'total_minor' => 'integer', 'optional' => 'boolean', 'selected' => 'boolean'];
     }
 }

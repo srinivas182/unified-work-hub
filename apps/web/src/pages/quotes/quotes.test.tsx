@@ -44,6 +44,7 @@ const company = (vat: boolean | null) => ({
   quote_valid_days: 30,
   quote_terms: null,
   prices_include_vat: false,
+  quote_approval_from_minor: null as number | null,
   can_change: true,
 });
 
@@ -74,6 +75,17 @@ const quote = (vat: boolean | null, lines: unknown[] = []) => ({
   totals: { subtotal_minor: 0, vat_minor: 0, total_minor: 0, by_code: [] },
   lock_version: 1,
   updated_at: null,
+  expired: false,
+  needs_approval: false,
+  sent_at: null,
+  sent_via: null,
+  viewed_at: null,
+  answered_at: null,
+  answered_by: null,
+  answered_via: null,
+  decline_reason: null,
+  signed: false,
+  events: [] as unknown[],
   company: company(vat),
   can_manage: true,
 });

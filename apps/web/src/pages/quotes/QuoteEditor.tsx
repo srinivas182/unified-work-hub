@@ -8,6 +8,9 @@ import {
   BookmarkPlus,
   Check,
   Copy,
+  Lock,
+  Send,
+  ShieldCheck,
   Heading,
   Plus,
   Printer,
@@ -19,14 +22,18 @@ import {
 import { Button, EmptyState } from '../../components/ui';
 import { toMinor } from '../../lib/approvals';
 import { getJson } from '../../lib/jobs';
+import { SendDialog } from './SendDialog';
 import {
   blankLine,
+  eventWords,
   formatQuantity,
   money,
   newKey,
   parseQuantity,
   searchItems,
   sendJson,
+  statusLabel,
+  statusTone,
   toSave,
   totalsFor,
   useQuote,
@@ -104,12 +111,21 @@ function Editor({ initial }: { initial: Quote }) {
   const again = useRef(false);
   const latest = useRef({ header, lines });
   latest.current = { header, lines };
-  const editable = initial.can_manage && initial.status === 'draft';
+  const [meta, setMeta] = useState<Quote>(initial);
+  const [sending, setSending] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string>();
+  const editable = initial.can_manage && meta.status === 'draft';
   const registered = company.vat_registered === true;
   const totals = useMemo(
     () => totalsFor(lines, registered, header.prices_include_vat, company.vat_rate_bp),
     [lines, registered, header.prices_include_vat, company.vat_rate_bp],
   );
+  const needsApproval =
+    meta.status === 'draft' &&
+    company.quote_approval_from_minor !== null &&
+    totals.total_minor >= company.quote_approval_from_minor;
+  const label = statusLabel(meta.status, meta.expired, meta.viewed_at !== null);
 
   function touch() {
     setChanged((n) => n + 1);
@@ -147,6 +163,7 @@ function Editor({ initial }: { initial: Quote }) {
         toSave(h, ls, version.current),
       );
       version.current = res.data.lock_version;
+      setMeta(res.data);
       queryClient.setQueryData(['quote', initial.id], res.data);
       void queryClient.invalidateQueries({ queryKey: ['quotes'] });
       setState(again.current ? 'waiting' : 'saved');
@@ -179,6 +196,22 @@ function Editor({ initial }: { initial: Quote }) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [state]);
 
+  async function submitForApproval() {
+    setBusy(true);
+    setActionError(undefined);
+    try {
+      if (state !== 'saved') await save();
+      const res = await sendJson<{ data: Quote }>('POST', `billing/quotes/${initial.id}/submit`);
+      version.current = res.data.lock_version;
+      setMeta(res.data);
+      void queryClient.invalidateQueries({ queryKey: ['quotes'] });
+    } catch (e) {
+      setActionError((e as { detail?: string }).detail ?? 'That didn’t work. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function duplicate() {
     const copy = await sendJson<{ data: Quote }>('POST', `billing/quotes/${initial.id}/duplicate`);
     navigate(`/quotes/${copy.data.id}`);
@@ -199,8 +232,38 @@ function Editor({ initial }: { initial: Quote }) {
         >
           <ArrowLeft aria-hidden className="h-4 w-4" /> Quotes
         </Link>
+        <span
+          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusTone[label] ?? ''}`}
+        >
+          {label}
+        </span>
         <span className="flex-1" />
-        <SaveBadge state={state} onRetry={() => void save()} />
+        {editable ? <SaveBadge state={state} onRetry={() => void save()} /> : null}
+        {initial.can_manage && meta.status === 'draft' ? (
+          needsApproval ? (
+            <Button type="button" onClick={() => void submitForApproval()} loading={busy}>
+              <ShieldCheck aria-hidden className="h-4 w-4" /> Send for approval
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              onClick={() => {
+                if (state !== 'saved') void save();
+                setSending(true);
+              }}
+            >
+              <Send aria-hidden className="h-4 w-4" /> Send
+            </Button>
+          )
+        ) : null}
+        {initial.can_manage &&
+        (meta.status === 'approved' || meta.status === 'sent') &&
+        !meta.expired ? (
+          <Button type="button" onClick={() => setSending(true)}>
+            <Send aria-hidden className="h-4 w-4" />{' '}
+            {meta.status === 'sent' ? 'Send again' : 'Send'}
+          </Button>
+        ) : null}
         <Button type="button" variant="secondary" onClick={() => window.print()}>
           <Printer aria-hidden className="h-4 w-4" /> Print or save as PDF
         </Button>
@@ -220,6 +283,26 @@ function Editor({ initial }: { initial: Quote }) {
           </Button>
         ) : null}
       </div>
+
+      {actionError ? (
+        <p role="alert" className="rounded-md bg-rose-50 p-3 text-sm text-danger print:hidden">
+          {actionError}
+        </p>
+      ) : null}
+
+      {meta.status !== 'draft' ? <StatusBanner quote={meta} /> : null}
+
+      {sending ? (
+        <SendDialog
+          quote={{ ...meta, bill_to: header.bill_to }}
+          onClose={() => setSending(false)}
+          onSent={(q) => {
+            version.current = q.lock_version;
+            setMeta(q);
+            void queryClient.invalidateQueries({ queryKey: ['quotes'] });
+          }}
+        />
+      ) : null}
 
       {state === 'conflict' ? (
         <p
@@ -481,6 +564,23 @@ function Editor({ initial }: { initial: Quote }) {
           />
         </section>
       </article>
+
+      {meta.events.length > 0 ? (
+        <section
+          aria-label="What happened"
+          className="mx-auto w-full max-w-[860px] rounded-lg border border-border bg-surface p-4 text-sm print:hidden"
+        >
+          <h2 className="mb-2 font-semibold">What happened</h2>
+          <ol className="flex flex-col gap-1.5">
+            {meta.events.map((e, i) => (
+              <li key={i} className="flex gap-3">
+                <span className="w-32 shrink-0 text-text-muted">{whenWords(e.at)}</span>
+                <span>{eventWords(e)}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -496,6 +596,52 @@ function longDate(iso: string | null): string {
     month: 'short',
     year: 'numeric',
   });
+}
+
+function whenWords(iso: string): string {
+  return new Date(iso).toLocaleString('en-ZA', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/** Why the quote can't be changed now, and what happens next. */
+function StatusBanner({ quote }: { quote: Quote }) {
+  const text = (() => {
+    if (quote.expired)
+      return 'This quote has expired without an answer. Duplicate it to send a new one.';
+    switch (quote.status) {
+      case 'awaiting_approval':
+        return 'Waiting for approval. You’ll hear as soon as it’s approved or sent back.';
+      case 'approved':
+        return 'Approved and ready to send.';
+      case 'sent':
+        return quote.viewed_at
+          ? `Sent, and the client opened it on ${whenWords(quote.viewed_at)}. To change it, duplicate it and send the new one.`
+          : 'Sent. You’ll hear when the client opens it. To change it, duplicate it and send the new one.';
+      case 'accepted':
+        return `Accepted by ${quote.answered_by ?? 'the client'}${quote.answered_via === 'whatsapp' ? ' on WhatsApp' : ' online'}${quote.answered_at ? ` on ${whenWords(quote.answered_at)}` : ''}.`;
+      case 'declined':
+        return `Declined${quote.decline_reason ? `: “${quote.decline_reason}”` : '.'}`;
+      default:
+        return '';
+    }
+  })();
+  const tone =
+    quote.status === 'accepted'
+      ? 'bg-emerald-50 text-emerald-800'
+      : quote.status === 'declined'
+        ? 'bg-rose-50 text-rose-800'
+        : 'bg-slate-50 text-slate-700';
+  return (
+    <p
+      className={`mx-auto flex w-full max-w-[860px] items-center gap-2 rounded-md p-3 text-sm print:hidden ${tone}`}
+    >
+      <Lock aria-hidden className="h-4 w-4 shrink-0" /> {text}
+    </p>
+  );
 }
 
 function SaveBadge({ state, onRetry }: { state: SaveState; onRetry: () => void }) {
@@ -883,7 +1029,10 @@ function LinesTable({
               );
             }
             return (
-              <tr key={l.key} className="group border-b border-slate-100 align-top">
+              <tr
+                key={l.key}
+                className={`group border-b border-slate-100 align-top ${l.optional && !l.selected ? 'text-slate-400' : ''}`}
+              >
                 <td className="py-1 pr-2">
                   <DescriptionCell
                     companyId={companyId}
@@ -891,6 +1040,24 @@ function LinesTable({
                     editable={editable}
                     onPatch={(p) => onPatch(l.key, p)}
                   />
+                  {l.optional ? (
+                    <span className="ml-1 inline-flex items-center gap-1 rounded bg-sky-50 px-1.5 text-xs font-semibold text-sky-700">
+                      Optional{l.selected ? ', chosen' : ': the client can add it'}
+                    </span>
+                  ) : null}
+                  {editable ? (
+                    <label className="ml-2 inline-flex items-center gap-1 text-xs text-text-muted print:hidden">
+                      <input
+                        type="checkbox"
+                        checked={l.optional === true}
+                        onChange={(e) =>
+                          onPatch(l.key, { optional: e.target.checked, selected: false })
+                        }
+                        className="h-3 w-3"
+                      />
+                      Optional
+                    </label>
+                  ) : null}
                 </td>
                 <td className="py-1">
                   <NumberCell

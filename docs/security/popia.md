@@ -132,3 +132,9 @@ Answers never reveal whether an email address or cell number has an account: sig
 
 - A quote keeps only what a quote needs about the client: name, email, phone, address and VAT number. Each company keeps its own copy of what it last used for a client, under its own row-level security.
 - "Write the lines for me" sends the description of the work (up to 3,000 characters) and the company's saved item names to the AI provider, only when someone presses "Suggest lines". It is never used for training, and nothing is saved until the person adds the lines.
+
+## Sprint 22B: Sending quotes and the client's answer
+
+- A quote link opens that one quote and nothing else; only a hash of the link is stored, and the page is rate-limited.
+- When a client accepts online we keep their typed name, the time, their IP address and, if they drew one, their signature: the minimum needed to show they agreed. On WhatsApp we keep the number the quote was sent to.
+- Notices to staff on the phone never name the client.

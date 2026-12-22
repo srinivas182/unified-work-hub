@@ -343,6 +343,9 @@ return [
         'vat_rate_bp' => 1500,
         // Document dates are South African dates.
         'timezone' => 'Africa/Johannesburg',
+        // The Meta-approved WhatsApp template for quotes sent outside the 24-hour window,
+        // with Accept quote / Call me quick replies (parameters: name, number, company, total, link).
+        'whatsapp_quote_template' => env('UWH_WHATSAPP_QUOTE_TEMPLATE', 'uwh_quote'),
     ],
 
     // Calendar (ADR-0025). Uses the same Microsoft and Google apps as the inbox.

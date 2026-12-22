@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Providers;
 
+use App\Modules\Billing\Events\QuoteAccepted;
 use App\Modules\Clients\Contracts\ClientTimelineSource;
 use App\Modules\Inbox\Events\WhatsAppActionPressed;
 use App\Modules\Sales\Console\SendFollowUpsCommand;
 use App\Modules\Sales\Contracts\DealDirectory;
 use App\Modules\Sales\Contracts\Leads;
 use App\Modules\Sales\Listeners\FollowUpFromWhatsApp;
+use App\Modules\Sales\Listeners\WinDealFromQuote;
 use App\Modules\Sales\Services\DealLookup;
 use App\Modules\Sales\Services\LeadService;
 use App\Modules\Sales\Services\SalesClientTimeline;
@@ -29,6 +31,7 @@ final class SalesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(WhatsAppActionPressed::class, FollowUpFromWhatsApp::class);
+        Event::listen(QuoteAccepted::class, WinDealFromQuote::class);
         if ($this->app->runningInConsole()) {
             $this->commands([SendFollowUpsCommand::class]);
         }
