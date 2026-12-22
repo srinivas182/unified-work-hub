@@ -80,6 +80,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - For passkeys we store the public key, a counter and the device name the person chose. The private key never leaves their device.
 - "See the app as someone else" shows the menus and buttons a person gets, not their data. Each use is recorded in the audit log.
 
+## Chat ticks, saved replies, HQ overview (Sprint 20E)
+
+- In team chat, the other members of a chat can see how far you've read in that chat ("seen" ticks). Nobody outside the chat can, admins included.
+- Saved replies are company text. A customer's name is filled in on the person's device when they use one, and is not stored with the reply.
+- The HQ overview shows counts only: customers by status, seats, revenue and cell health. No customer business data.
+
 ## Data residency
 
 > **Pilot-blocking (before real personal information is loaded in Sprint 48):** interim hosting is DigitalOcean, which has no African datacenter. See [ADR-0010](../adr/0010-cloud-provider.md) for the safeguards or move required before real personal information is loaded.

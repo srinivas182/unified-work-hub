@@ -9,6 +9,7 @@ import { kindLabel, useMailboxes, type Mailbox, type WhatsAppTemplate } from '..
 import { getJson } from '../../lib/jobs';
 import { can } from '../../lib/permissions';
 import { FormMessage } from '../auth/AuthLayout';
+import { SavedRepliesCard } from './SavedRepliesCard';
 
 const selectClass = 'min-h-11 rounded-md border border-border bg-surface px-2 text-sm';
 
@@ -151,6 +152,7 @@ export function InboxSettingsPage() {
           Bring customer email into one shared inbox per company, or one for the whole group.
         </p>
       </div>
+      {companies.length > 0 || groupWide ? <SavedRepliesCard companyId={companyId} /> : null}
       {notice ? <FormMessage tone={notice.tone} message={notice.text} /> : null}
 
       <Card title="Add a mailbox">

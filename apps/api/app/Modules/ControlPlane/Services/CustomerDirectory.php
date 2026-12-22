@@ -6,6 +6,7 @@ namespace App\Modules\ControlPlane\Services;
 
 use App\Modules\ControlPlane\Contracts\Customers;
 use App\Modules\ControlPlane\Data\CustomerSummary;
+use App\Modules\ControlPlane\Models\Cell;
 use App\Modules\ControlPlane\Models\DirectoryGroup;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,6 +35,54 @@ final readonly class CustomerDirectory implements Customers
         $group = DirectoryGroup::query()->with(['cell', 'primaryHost'])->find($groupId);
 
         return $group === null ? null : self::summary($group);
+    }
+
+    public function overview(int $weeks = 12): array
+    {
+        $byStatus = DirectoryGroup::query()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')
+            ->map(fn ($n): int => (int) $n)->all();
+
+        $start = now()->startOfWeek()->subWeeks($weeks - 1);
+        $perWeek = DirectoryGroup::query()->where('created_at', '>=', $start)
+            ->selectRaw("to_char(date_trunc('week', created_at), 'YYYY-MM-DD') as week, count(*) as n")
+            ->groupBy('week')->pluck('n', 'week')->all();
+        $series = [];
+        for ($i = 0; $i < $weeks; $i++) {
+            $week = $start->copy()->addWeeks($i)->toDateString();
+            $series[] = ['week' => $week, 'count' => (int) ($perWeek[$week] ?? 0)];
+        }
+
+        $seats = (int) DirectoryGroup::query()->sum('paid_seats');
+        $guests = (int) DirectoryGroup::query()->sum('guests');
+
+        // A cell is healthy when its customers reported usage in the last day.
+        $stale = now()->subDay();
+        $cells = Cell::query()->orderBy('key')->get()->map(fn (Cell $cell): array => [
+            'key' => $cell->key,
+            'region' => $cell->region,
+            'status' => $cell->status,
+            'customers' => DirectoryGroup::query()->where('cell_id', $cell->id)->count(),
+            'not_reporting' => DirectoryGroup::query()->where('cell_id', $cell->id)->where('status', '!=', 'suspended')
+                ->where(fn (Builder $q) => $q->whereNull('usage_reported_at')->orWhere('usage_reported_at', '<', $stale))->count(),
+        ])->values()->all();
+
+        return [
+            'by_status' => $byStatus,
+            'new_per_week' => $series,
+            'paid_seats' => $seats,
+            'guests' => $guests,
+            'cells' => array_values($cells),
+        ];
+    }
+
+    public function paidSeats(array $groupIds): array
+    {
+        if ($groupIds === []) {
+            return [];
+        }
+
+        return DirectoryGroup::query()->whereIn('group_id', $groupIds)->pluck('paid_seats', 'group_id')
+            ->map(fn ($n): int => (int) $n)->all();
     }
 
     public function setStatus(string $groupId, string $status, ?string $reason): void

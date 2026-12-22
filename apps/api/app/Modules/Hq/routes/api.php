@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Hq\Http\Controllers\CustomerController;
 use App\Modules\Hq\Http\Controllers\FeedbackInboxController;
 use App\Modules\Hq\Http\Controllers\HqAuthController;
+use App\Modules\Hq\Http\Controllers\OverviewController;
 use App\Modules\Hq\Http\Controllers\PackageController;
 use App\Modules\Hq\Http\Controllers\RegistryController;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +20,7 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('two-factor', [HqAuthController::class, 'beginTwoFactor'])->name('two-factor.begin');
         Route::post('two-factor/confirm', [HqAuthController::class, 'confirmTwoFactor'])->name('two-factor.confirm');
 
+        Route::get('overview', OverviewController::class)->name('overview');
         Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('customers/{group}', [CustomerController::class, 'show'])->whereUuid('group')->name('customers.show');
         Route::post('customers/{group}/pause', [CustomerController::class, 'pause'])->whereUuid('group')->name('customers.pause');

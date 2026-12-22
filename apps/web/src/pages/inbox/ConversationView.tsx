@@ -5,6 +5,8 @@ import { draftFromInboxAudio, isAudio } from '../../lib/drafts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card } from '../../components/ui';
 import { api, unwrap, useMe } from '../../lib/api';
+import { countUse, fillPlaceholders, useSavedReplyMenu } from './SavedReplies';
+import { useBranding } from '../../lib/branding-context';
 import { useSubmit } from '../../lib/forms';
 import { getJson, useAssignable } from '../../lib/jobs';
 import {
@@ -270,6 +272,22 @@ function ReplyBox({
   const someoneTyping = typing !== null && now - typing.at < 5000 ? typing.name : null;
   const [after, setAfter] = useState<ConversationStatus>('waiting');
   const collision = form.code === 'new-message';
+  const { company } = useBranding();
+  const fill = (text: string) =>
+    fillPlaceholders(text, {
+      name: c.contact.name,
+      myName: me.data?.user.name ?? '',
+      company: company?.name ?? '',
+    });
+  const saved = useSavedReplyMenu(
+    body,
+    c.company_id ?? null,
+    (reply, slashAt) => {
+      setBody(body.slice(0, slashAt) + fill(reply.body));
+      countUse(reply);
+    },
+    fill,
+  );
 
   async function send(e: FormEvent, anyway = false) {
     e.preventDefault();
@@ -294,23 +312,37 @@ function ReplyBox({
       <label htmlFor="reply" className="text-sm font-semibold">
         Reply to {who(c.contact)}
       </label>
-      <textarea
-        id="reply"
-        required
-        rows={5}
-        value={body}
-        onChange={(e) => {
-          setBody(e.currentTarget.value);
-          if (me.data) tellTyping({ id: me.data.user.id, name: me.data.user.name });
-        }}
-        className="rounded-md border border-border bg-surface p-2 text-sm"
-      />
+      <div className="relative">
+        {saved.menu}
+        <textarea
+          id="reply"
+          required
+          rows={5}
+          value={body}
+          placeholder={saved.count > 0 ? 'Type / for a saved reply' : undefined}
+          onKeyDown={(e) => {
+            if (saved.onKeyDown(e)) return;
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && body.trim()) {
+              e.preventDefault();
+              void send(e as unknown as FormEvent);
+            }
+          }}
+          onChange={(e) => {
+            setBody(e.currentTarget.value);
+            if (me.data) tellTyping({ id: me.data.user.id, name: me.data.user.name });
+          }}
+          className="w-full rounded-md border border-border bg-surface p-2 text-sm"
+        />
+      </div>
       {someoneTyping ? (
         <p role="status" className="text-xs font-semibold text-warning">
           {someoneTyping} is replying…
         </p>
       ) : null}
-      <p className="text-xs text-text-muted">Sends from {c.mailbox?.sends_from}</p>
+      <p className="text-xs text-text-muted">
+        Sends from {c.mailbox?.sends_from} · Ctrl+Enter to send
+        {saved.count > 0 ? ' · / for saved replies' : ''}
+      </p>
       <FormMessage message={form.message} />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" loading={form.busy} disabled={!body.trim()}>

@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  * @property string $room_id
  * @property string $author_id
  * @property string $body
+ * @property string|null $reply_to_id
  * @property Carbon|null $edited_at
  * @property Carbon|null $deleted_at
  * @property Carbon|null $created_at
@@ -25,7 +26,7 @@ final class ChatMessage extends Model
 
     protected $table = 'chat_messages';
 
-    protected $fillable = ['room_id', 'author_id', 'body', 'edited_at', 'deleted_at'];
+    protected $fillable = ['room_id', 'author_id', 'body', 'reply_to_id', 'edited_at', 'deleted_at'];
 
     protected function casts(): array
     {

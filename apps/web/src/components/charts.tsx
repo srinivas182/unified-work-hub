@@ -197,6 +197,157 @@ export function TrendChart({
   );
 }
 
+/**
+ * One series of bars over time (for example new customers per week), with a
+ * hover or focus tooltip and a table view. Use `onPick` to open what's behind a bar.
+ */
+export function SeriesBars({
+  points,
+  title,
+  unit,
+  label = short,
+  onPick,
+}: {
+  points: { key: string; value: number }[];
+  title: string;
+  unit: string;
+  label?: (key: string) => string;
+  onPick?: (key: string) => void;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+  const width = 640;
+  const height = 170;
+  const pad = { top: 12, right: 8, bottom: 26, left: 28 };
+  const max = Math.max(1, ...points.map((p) => p.value));
+  const nice = max <= 4 ? 4 : Math.ceil(max / 4) * 4;
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+  const slot = plotW / Math.max(1, points.length);
+  const bar = Math.max(4, Math.min(24, slot - 8));
+  const y = (v: number) => pad.top + plotH - (v / nice) * plotH;
+  const hp = hover === null ? null : points[hover];
+  const total = points.reduce((t, p) => t + p.value, 0);
+
+  return (
+    <figure className="flex flex-col gap-2">
+      <figcaption className="flex items-center justify-between gap-2">
+        <span className="text-sm font-semibold">{title}</span>
+        <span className="text-xs text-text-muted">
+          Total <strong className="text-text">{total}</strong>
+        </span>
+      </figcaption>
+      <div className="relative">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="h-auto w-full"
+          role="img"
+          aria-label={`${title}: ${total} ${unit}`}
+        >
+          {[0, nice / 2, nice].map((v) => (
+            <g key={v}>
+              <line
+                x1={pad.left}
+                x2={width - pad.right}
+                y1={y(v)}
+                y2={y(v)}
+                stroke="currentColor"
+                strokeOpacity={0.1}
+              />
+              <text
+                x={pad.left - 6}
+                y={y(v) + 3}
+                textAnchor="end"
+                fontSize="10"
+                fill="currentColor"
+                fillOpacity={0.6}
+              >
+                {v}
+              </text>
+            </g>
+          ))}
+          {points.map((p, i) => {
+            const cx = pad.left + slot * i + slot / 2;
+            const h = Math.max(0, y(0) - y(p.value));
+            return (
+              <g key={p.key}>
+                {p.value > 0 ? (
+                  <path
+                    d={roundedTop(cx - bar / 2, y(p.value), bar, h)}
+                    fill="var(--series-1)"
+                    opacity={hover === null || hover === i ? 1 : 0.45}
+                  />
+                ) : null}
+                {i % Math.ceil(points.length / 6) === 0 || i === points.length - 1 ? (
+                  <text
+                    x={cx}
+                    y={height - 8}
+                    textAnchor="middle"
+                    fontSize="10"
+                    fill="currentColor"
+                    fillOpacity={0.6}
+                  >
+                    {label(p.key)}
+                  </text>
+                ) : null}
+                <rect
+                  x={cx - slot / 2}
+                  y={0}
+                  width={slot}
+                  height={height}
+                  fill="transparent"
+                  tabIndex={0}
+                  role={onPick ? 'button' : undefined}
+                  style={{ cursor: onPick ? 'pointer' : undefined }}
+                  aria-label={`${label(p.key)}: ${p.value} ${unit}`}
+                  onMouseEnter={() => setHover(i)}
+                  onMouseLeave={() => setHover(null)}
+                  onFocus={() => setHover(i)}
+                  onBlur={() => setHover(null)}
+                  onClick={() => onPick?.(p.key)}
+                  onKeyDown={(e) => {
+                    if (onPick && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      onPick(p.key);
+                    }
+                  }}
+                />
+              </g>
+            );
+          })}
+        </svg>
+        {hp && hover !== null ? (
+          <div
+            role="status"
+            className="pointer-events-none absolute top-0 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs shadow-lg"
+            style={{
+              left: `clamp(0px, calc(${((pad.left + slot * hover + slot / 2) / width) * 100}% - 50px), calc(100% - 110px))`,
+            }}
+          >
+            <p className="font-semibold">{label(hp.key)}</p>
+            <p>
+              {hp.value} {unit}
+            </p>
+            {onPick ? <p className="text-text-muted">Click to see them</p> : null}
+          </div>
+        ) : null}
+      </div>
+      <details className="text-xs text-text-muted">
+        <summary className="cursor-pointer">See as a table</summary>
+        <table className="mt-1 w-full">
+          <tbody>
+            {points.map((p) => (
+              <tr key={p.key}>
+                <td>{label(p.key)}</td>
+                <td className="text-right">{p.value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </figure>
+  );
+}
+
 /** A bar with a 4px rounded top anchored to the baseline. */
 function roundedTop(x: number, top: number, w: number, h: number): string {
   const r = Math.min(4, w / 2, h);

@@ -1,5 +1,14 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { createElement, useState, type FormEvent, type ReactNode } from 'react';
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router';
+import {
+  Blocks,
+  Building2,
+  LayoutDashboard,
+  Lightbulb,
+  Package,
+  ScrollText,
+  type LucideIcon,
+} from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Field } from '../components/ui';
 import { field, useSubmit } from '../lib/forms';
@@ -132,12 +141,13 @@ export function HqTwoFactorPage() {
   );
 }
 
-const nav = [
-  { to: '/customers', label: 'Customers' },
-  { to: '/packages', label: 'Packages' },
-  { to: '/registry', label: 'Modules and templates' },
-  { to: '/feedback', label: 'Ideas and issues' },
-  { to: '/audit', label: 'HQ audit log', ability: 'audit.view' },
+const nav: { to: string; label: string; icon: LucideIcon; ability?: string }[] = [
+  { to: '/overview', label: 'Overview', icon: LayoutDashboard },
+  { to: '/customers', label: 'Customers', icon: Building2 },
+  { to: '/packages', label: 'Packages', icon: Package },
+  { to: '/registry', label: 'Modules and templates', icon: Blocks },
+  { to: '/feedback', label: 'Ideas and issues', icon: Lightbulb },
+  { to: '/audit', label: 'HQ audit log', icon: ScrollText, ability: 'audit.view' },
 ];
 
 export function HqShell() {
@@ -162,9 +172,10 @@ export function HqShell() {
                 key={n.to}
                 to={n.to}
                 className={({ isActive }) =>
-                  `rounded-md px-3 py-2 text-sm ${isActive ? 'bg-white/10 font-semibold text-white' : 'hover:bg-white/5'}`
+                  `flex items-center gap-3 rounded-md px-3 py-2 text-sm ${isActive ? 'bg-white/10 font-semibold text-white' : 'hover:bg-white/5'}`
                 }
               >
+                {createElement(n.icon, { 'aria-hidden': true, className: 'h-4 w-4' })}
                 {n.label}
               </NavLink>
             ))}

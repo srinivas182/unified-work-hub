@@ -1,32 +1,82 @@
 import { useState } from 'react';
-import { Lightbulb as LightbulbIcon } from 'lucide-react';
+import {
+  Bug,
+  CalendarCheck,
+  CheckCircle2,
+  ChevronUp,
+  CircleSlash,
+  Hammer,
+  Lightbulb as LightbulbIcon,
+  MessageSquareReply,
+  Plus,
+  Sparkles,
+  type LucideIcon,
+} from 'lucide-react';
 import { useLocation } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Card, EmptyState } from '../../components/ui';
+import { Avatar, Button, Card, EmptyState } from '../../components/ui';
 import { api, unwrap } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
 import { statusName, type FeedbackItem } from '../../lib/feedback';
 
-/** The group's ideas (vote on them) and issues (yours, or all for group admins). */
+const columns: { status: FeedbackItem['status']; tone: string; icon: LucideIcon }[] = [
+  { status: 'new', tone: 'bg-sky-500', icon: Sparkles },
+  { status: 'planned', tone: 'bg-violet-500', icon: CalendarCheck },
+  { status: 'working', tone: 'bg-amber-500', icon: Hammer },
+  { status: 'done', tone: 'bg-emerald-500', icon: CheckCircle2 },
+  { status: 'declined', tone: 'bg-slate-400', icon: CircleSlash },
+];
+
+/**
+ * The group's ideas as a board people vote on (Sprint 20E), and issues (yours,
+ * or all for group admins). Group admins drag a card to change its status.
+ */
 export function IdeasPage() {
   const [kind, setKind] = useState<'idea' | 'issue'>('idea');
+  const [suggesting, setSuggesting] = useState(false);
+  const [dragging, setDragging] = useState<string>();
+  const [over, setOver] = useState<string>();
   const queryClient = useQueryClient();
   const list = useQuery({
     queryKey: ['feedback', kind],
     queryFn: () => getJson<{ data: FeedbackItem[]; can_manage: boolean }>(`feedback?kind=${kind}`),
   });
   const reload = () => void queryClient.invalidateQueries({ queryKey: ['feedback'] });
+  const items = list.data?.data ?? [];
+  const canManage = Boolean(list.data?.can_manage);
+  const shown = columns.filter(
+    (c) => c.status !== 'declined' || items.some((i) => i.status === 'declined'),
+  );
+
+  async function move(id: string, status: FeedbackItem['status']) {
+    queryClient.setQueryData<{ data: FeedbackItem[]; can_manage: boolean }>(
+      ['feedback', kind],
+      (old) =>
+        old ? { ...old, data: old.data.map((i) => (i.id === id ? { ...i, status } : i)) } : old,
+    );
+    await api.PUT('/feedback/{item}', {
+      params: { path: { item: id } },
+      body: { status } as never,
+    });
+    reload();
+  }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold">Ideas and issues</h1>
-        <p className="text-sm text-text-muted">
-          Everyone in the group can suggest ideas and vote. Issues you report are seen by you and
-          the group admins. The Unified Work Hub team reads every one.
-        </p>
+    <div className="mx-auto flex max-w-7xl flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Ideas and issues</h1>
+          <p className="max-w-2xl text-sm text-text-muted">
+            Everyone in the group can suggest ideas and vote. Issues you report are seen by you and
+            the group admins. The Unified Work Hub team reads every one.
+          </p>
+        </div>
+        <Button onClick={() => setSuggesting((v) => !v)}>
+          <Plus aria-hidden className="h-4 w-4" />{' '}
+          {kind === 'idea' ? 'Suggest an idea' : 'Report an issue'}
+        </Button>
       </div>
       <div role="tablist" className="flex gap-2">
         {(['idea', 'issue'] as const).map((k) => (
@@ -35,25 +85,76 @@ export function IdeasPage() {
             role="tab"
             aria-selected={kind === k}
             onClick={() => setKind(k)}
-            className={`rounded-md px-3 py-1.5 text-sm font-semibold ${kind === k ? 'bg-brand text-brand-contrast' : 'border border-border'}`}
+            className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-semibold ${kind === k ? 'bg-brand text-brand-contrast' : 'border border-border'}`}
           >
-            {k === 'idea' ? 'Ideas' : list.data?.can_manage ? 'Issues' : 'My issues'}
+            {k === 'idea' ? (
+              <LightbulbIcon aria-hidden className="h-4 w-4" />
+            ) : (
+              <Bug aria-hidden className="h-4 w-4" />
+            )}
+            {k === 'idea' ? 'Ideas' : canManage ? 'Issues' : 'My issues'}
           </button>
         ))}
       </div>
-      <FeedbackForm kind={kind} onDone={reload} />
-      {list.data?.data.length === 0 ? (
+      {suggesting ? (
+        <div className="max-w-2xl">
+          <FeedbackForm kind={kind} onDone={reload} />
+        </div>
+      ) : null}
+      {list.data && items.length === 0 ? (
         <EmptyState
           icon={LightbulbIcon}
           title="Nothing yet"
           message={kind === 'idea' ? 'Be the first to suggest something.' : 'No issues reported.'}
         />
-      ) : null}
-      <ul className="flex flex-col gap-2">
-        {list.data?.data.map((i) => (
-          <Item key={i.id} item={i} canManage={!!list.data?.can_manage} onChanged={reload} />
-        ))}
-      </ul>
+      ) : (
+        <div className="grid gap-3 overflow-x-auto pb-2 md:grid-flow-col md:auto-cols-[minmax(15rem,1fr)]">
+          {shown.map((col) => {
+            const cards = items
+              .filter((i) => i.status === col.status)
+              .sort((a, b) => b.votes - a.votes);
+            return (
+              <section
+                key={col.status}
+                aria-label={statusName[col.status]}
+                onDragOver={(e) => {
+                  if (!canManage || !dragging) return;
+                  e.preventDefault();
+                  setOver(col.status);
+                }}
+                onDragLeave={() => setOver(undefined)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setOver(undefined);
+                  if (dragging) void move(dragging, col.status);
+                  setDragging(undefined);
+                }}
+                className={`flex min-h-40 flex-col gap-2 rounded-lg p-2 ${over === col.status ? 'bg-brand/10 ring-2 ring-brand' : 'bg-slate-100/70 dark:bg-slate-800/50'}`}
+              >
+                <h2 className="flex items-center gap-2 px-1 py-1 text-sm font-semibold">
+                  <span className={`h-2.5 w-2.5 rounded-full ${col.tone}`} />
+                  {statusName[col.status]}
+                  <span className="ml-auto rounded-full bg-surface px-2 text-xs text-text-muted">
+                    {cards.length}
+                  </span>
+                </h2>
+                <ul className="flex flex-col gap-2">
+                  {cards.map((i) => (
+                    <Item
+                      key={i.id}
+                      item={i}
+                      canManage={canManage}
+                      onChanged={reload}
+                      onDragStart={() => setDragging(i.id)}
+                      onDragEnd={() => setDragging(undefined)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -62,10 +163,14 @@ function Item({
   item,
   canManage,
   onChanged,
+  onDragStart,
+  onDragEnd,
 }: {
   item: FeedbackItem;
   canManage: boolean;
   onChanged: () => void;
+  onDragStart: () => void;
+  onDragEnd: () => void;
 }) {
   const form = useSubmit();
   async function vote() {
@@ -90,39 +195,48 @@ function Item({
       onChanged();
   }
   return (
-    <li className="flex gap-3 rounded-md border border-border bg-surface p-3 text-sm">
+    <li
+      draggable={canManage}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+      className={`flex gap-3 rounded-lg border border-border bg-surface p-3 text-sm shadow-sm ${canManage ? 'cursor-grab active:cursor-grabbing' : ''}`}
+    >
       {item.kind === 'idea' ? (
         <button
           type="button"
           aria-pressed={item.voted}
           aria-label={`${item.voted ? 'Take back your vote for' : 'Vote for'} ${item.title}`}
           onClick={() => void vote()}
-          className={`flex h-14 w-12 shrink-0 flex-col items-center justify-center rounded-md border font-semibold ${item.voted ? 'border-brand text-brand' : 'border-border'}`}
+          className={`flex h-14 w-11 shrink-0 flex-col items-center justify-center rounded-md border font-semibold transition ${item.voted ? 'border-brand bg-brand text-brand-contrast' : 'border-border hover:border-brand'}`}
         >
-          <span aria-hidden>▲</span>
+          <ChevronUp aria-hidden className="h-4 w-4" />
           {item.votes}
         </button>
       ) : null}
-      <div className="flex flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-semibold">{item.title}</span>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold">
-            {statusName[item.status]}
-          </span>
-        </div>
-        {item.details ? <p className="whitespace-pre-wrap">{item.details}</p> : null}
-        <span className="text-xs text-text-muted">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="font-semibold">{item.title}</span>
+        {item.details ? (
+          <p className="line-clamp-3 whitespace-pre-wrap text-text-muted">{item.details}</p>
+        ) : null}
+        <span className="flex items-center gap-1.5 text-xs text-text-muted">
+          <Avatar name={item.by ?? ''} size="sm" />
           {item.by ?? 'Someone'}
-          {item.page ? ` · on ${item.page}` : ''}
-          {item.created_at ? ` · ${new Date(item.created_at).toLocaleDateString('en-ZA')}` : ''}
+          {item.created_at
+            ? ` · ${new Date(item.created_at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })}`
+            : ''}
         </span>
-        {item.reply ? <p className="rounded-md bg-slate-50 p-2">Reply: {item.reply}</p> : null}
+        {item.reply ? (
+          <p className="flex gap-1.5 rounded-md bg-brand/5 p-2 text-xs">
+            <MessageSquareReply aria-hidden className="h-3.5 w-3.5 shrink-0 text-brand" />
+            <span>Reply: {item.reply}</span>
+          </p>
+        ) : null}
         {canManage ? (
-          <label className="flex items-center gap-2 text-xs">
-            Status
+          <label className="flex items-center gap-2 text-xs whitespace-nowrap text-text-muted">
+            Move to
             <select
               aria-label={`Status of ${item.title}`}
-              className="min-h-8 rounded-md border border-border bg-surface px-1"
+              className="min-h-8 min-w-0 flex-1 rounded-md border border-border bg-surface px-1 text-text"
               value={item.status}
               onChange={(e) => void answer(e.target.value as FeedbackItem['status'])}
             >

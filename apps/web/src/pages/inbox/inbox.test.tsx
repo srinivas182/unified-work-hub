@@ -276,4 +276,73 @@ describe('InboxSettingsPage', () => {
       public_address: 'info@ekasi.co.za',
     });
   });
+
+  it('inserts a saved reply with "/" and fills in the customer’s first name', async () => {
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /inbox/mailboxes': () =>
+        json({ data: [mailbox], providers: { microsoft: false, google: false } }),
+      'GET /inbox/conversations': () => json({ data: [summary], next_cursor: null }),
+      'GET /inbox/conversations/cv1': () => json({ data: detail }),
+      'GET /inbox/saved-replies': () =>
+        json({
+          data: [
+            {
+              id: 's1',
+              company_id: 'c1',
+              shortcut: 'thanks',
+              title: 'Thanks, on it',
+              body: 'Hi {first_name}, we’re on it.',
+              times_used: 4,
+            },
+            {
+              id: 's2',
+              company_id: null,
+              shortcut: 'hours',
+              title: 'Opening hours',
+              body: 'We’re open 8–5.',
+              times_used: 1,
+            },
+          ],
+          placeholders: [],
+        }),
+      'POST /inbox/saved-replies/s1/used': () => new Response(null, { status: 204 }),
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/inbox/:conversationId', <InboxPage />)], '/inbox/cv1');
+
+    const box = await screen.findByLabelText(/Reply to/);
+    await user.type(box, '/than');
+    expect(await screen.findByRole('listbox', { name: 'Saved replies' })).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect((box as HTMLTextAreaElement).value).toBe('Hi Thandi, we’re on it.');
+    await waitFor(() =>
+      expect(seen.some((r) => r.url.endsWith('/saved-replies/s1/used'))).toBe(true),
+    );
+  });
+
+  it('moves between emails with j and k and shows the shortcuts with ?', async () => {
+    const second = { ...summary, id: 'cv2', subject: 'Wi-Fi slow' };
+    mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /inbox/mailboxes': () =>
+        json({ data: [mailbox], providers: { microsoft: false, google: false } }),
+      'GET /inbox/conversations': () => json({ data: [summary, second], next_cursor: null }),
+      'GET /inbox/conversations/cv1': () => json({ data: detail }),
+      'GET /inbox/conversations/cv2': () => json({ data: { ...detail, ...second } }),
+      'GET /inbox/saved-replies': () => json({ data: [], placeholders: [] }),
+    });
+    const user = userEvent.setup();
+    const { router } = renderRoutes(
+      [at('/inbox', <InboxPage />), at('/inbox/:conversationId', <InboxPage />)],
+      '/inbox/cv1',
+    );
+    await screen.findByText('The printer is offline again.');
+    await user.keyboard('j');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/inbox/cv2'));
+    await user.keyboard('k');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/inbox/cv1'));
+    await user.keyboard('?');
+    expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
+  });
 });

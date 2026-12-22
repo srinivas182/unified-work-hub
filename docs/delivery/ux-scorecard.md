@@ -2,29 +2,29 @@
 
 Each sprint rated out of 10 for **ease of use** (for the person using it) and **against the leaders** (Zoho, Odoo, monday.com, Bitrix24). Ratings are honest, not hopeful: a 10 means a first-time user gets it without help and it beats the leaders. Updated after each ease-of-use sprint (20A–20G). The goal is at least 9/10 for every sprint, and 10 where it can be earned.
 
-| #   | Sprint                            | Review (22 Dec) | After 20A     | After 20B     | After 20C     | After 20D     | After 20E | After 20F | After 20G | Biggest gap left                                                |
-| --- | --------------------------------- | --------------- | ------------- | ------------- | ------------- | ------------- | --------- | --------- | --------- | --------------------------------------------------------------- |
-| 1   | Discovery and architecture        | 7 / 8           | 7 / 8         | 7 / 8         | 7 / 8         | 7 / 8         |           |           |           | Screen designs weren't part of discovery                        |
-| 2   | Repo, pipelines, design system    | 5 / 6           | 8 / 8         | 9 / 9         | 9 / 9         | 9 / 9         |           |           |           | Illustrations for big empty states; motion (20G)                |
-| 3   | Sign-in and invites               | 7 / 6           | 7 / 6         | 7 / 6         | 7 / 6         | 9 / 9         |           |           |           | Official Google and Microsoft button artwork at launch          |
-| 4   | Companies, branding, switcher     | 8 / 8           | 8 / 8         | 8 / 8         | 8 / 8         | 9 / 9         |           |           |           | Nothing major                                                   |
-| 5   | Roles, permissions, audit         | 5 / 6           | 5 / 6         | 5 / 6         | 5 / 6         | 9 / 9         |           |           |           | "See as" lists still show your own data, by design              |
-| 6   | HQ console                        | 6 / 6           | 6 / 6         | 6 / 6         | 6 / 6         | 6 / 6         |           |           |           | Tables only (20E)                                               |
-| 7   | Jobs and tasks                    | 5 / 4           | 6 / 5         | 9 / 9         | 9 / 9         | 9 / 9         |           |           |           | Recurring jobs and task templates (20G)                         |
-| 8   | Inbox (email)                     | 6 / 6           | 6 / 6         | 8 / 8         | 8 / 8         | 8 / 8         |           |           |           | Saved replies and keyboard shortcuts (20E)                      |
-| 9   | WhatsApp and team chat            | 6 / 6           | 6 / 6         | 6 / 6         | 6 / 6         | 6 / 6         |           |           |           | Looks basic (20E)                                               |
-| 10  | Calendar and documents            | 6 / 5           | 6 / 5         | 8 / 8         | 8 / 8         | 8 / 8         |           |           |           | Drag to resize; documents still a list (20F)                    |
-| 11  | Approvals, time targets           | 7 / 8           | 8 / 8         | 8 / 8         | 9 / 9         | 9 / 9         |           |           |           | Approving several at once on the phone (20F)                    |
-| 12  | Dashboards                        | 5 / 4           | 6 / 5         | 8 / 8         | 8 / 8         | 8 / 8         |           |           |           | Drill-down from a chart into the jobs behind it (20F)           |
-| 13  | Workflow engine                   | 7 / 7           | 7 / 7         | 7 / 7         | 8 / 8         | 8 / 8         |           |           |           | Run history as a picture (20F)                                  |
-| 14  | Visual workflow builder           | 4 / 5           | 4 / 5         | 4 / 5         | 9 / 9         | 9 / 9         |           |           |           | Drag to rearrange steps in the simple view (20F)                |
-| 15  | Build by chat/voice; custom forms | 5 / 7           | 6 / 7         | 6 / 7         | 9 / 9         | 9 / 9         |           |           |           | Chat building on the phone waits for the EAS build              |
-| 16  | Routing, work between companies   | 6 / 9           | 7 / 9         | 7 / 9         | 8 / 9         | 8 / 9         |           |           |           | Editing routing rules as sentences, not only reading them (20F) |
-| 17  | Setup from a description; guide   | 7 / 8           | 8 / 8         | 8 / 8         | 9 / 9         | 9 / 9         |           |           |           | Guide still mostly text (20E)                                   |
-| 18  | Acceptance prep (ideas, imports)  | 7 / 7           | 7 / 7         | 7 / 7         | 7 / 7         | 7 / 7         |           |           |           | Ideas board is a list (20E)                                     |
-| 19  | Walkthroughs, phone ideas screen  | 7 / 7           | 8 / 8         | 9 / 9         | 9 / 9         | 9 / 9         |           |           |           | Device screenshots wait for the EAS build                       |
-| 20  | Learnings, performance            | 7 / 7           | 7 / 7         | 8 / 8         | 8 / 8         | 8 / 8         |           |           |           | Invisible by nature; shows as speed                             |
-|     | **Average**                       | **6.2 / 6.5**   | **6.7 / 6.9** | **7.3 / 7.5** | **7.8 / 8.0** | **8.2 / 8.3** |           |           |           |                                                                 |
+| #   | Sprint                            | Review (22 Dec) | After 20A     | After 20B     | After 20C     | After 20D     | After 20E     | After 20F | After 20G | Biggest gap left                                                |
+| --- | --------------------------------- | --------------- | ------------- | ------------- | ------------- | ------------- | ------------- | --------- | --------- | --------------------------------------------------------------- |
+| 1   | Discovery and architecture        | 7 / 8           | 7 / 8         | 7 / 8         | 7 / 8         | 7 / 8         | 7 / 8         |           |           | Screen designs weren't part of discovery                        |
+| 2   | Repo, pipelines, design system    | 5 / 6           | 8 / 8         | 9 / 9         | 9 / 9         | 9 / 9         | 9 / 9         |           |           | Illustrations for big empty states; motion (20G)                |
+| 3   | Sign-in and invites               | 7 / 6           | 7 / 6         | 7 / 6         | 7 / 6         | 9 / 9         | 9 / 9         |           |           | Official Google and Microsoft button artwork at launch          |
+| 4   | Companies, branding, switcher     | 8 / 8           | 8 / 8         | 8 / 8         | 8 / 8         | 9 / 9         | 9 / 9         |           |           | Nothing major                                                   |
+| 5   | Roles, permissions, audit         | 5 / 6           | 5 / 6         | 5 / 6         | 5 / 6         | 9 / 9         | 9 / 9         |           |           | "See as" lists still show your own data, by design              |
+| 6   | HQ console                        | 6 / 6           | 6 / 6         | 6 / 6         | 6 / 6         | 6 / 6         | 9 / 9         |           |           | Charts recount on each visit; a summary table at scale          |
+| 7   | Jobs and tasks                    | 5 / 4           | 6 / 5         | 9 / 9         | 9 / 9         | 9 / 9         | 9 / 9         |           |           | Recurring jobs and task templates (20G)                         |
+| 8   | Inbox (email)                     | 6 / 6           | 6 / 6         | 8 / 8         | 8 / 8         | 8 / 8         | 9 / 9         |           |           | Shared drafts between agents                                    |
+| 9   | WhatsApp and team chat            | 6 / 6           | 6 / 6         | 6 / 6         | 6 / 6         | 6 / 6         | 9 / 9         |           |           | Voice notes and photos in team chat                             |
+| 10  | Calendar and documents            | 6 / 5           | 6 / 5         | 8 / 8         | 8 / 8         | 8 / 8         | 8 / 8         |           |           | Drag to resize; documents still a list (20F)                    |
+| 11  | Approvals, time targets           | 7 / 8           | 8 / 8         | 8 / 8         | 9 / 9         | 9 / 9         | 9 / 9         |           |           | Approving several at once on the phone (20F)                    |
+| 12  | Dashboards                        | 5 / 4           | 6 / 5         | 8 / 8         | 8 / 8         | 8 / 8         | 8 / 8         |           |           | Drill-down from a chart into the jobs behind it (20F)           |
+| 13  | Workflow engine                   | 7 / 7           | 7 / 7         | 7 / 7         | 8 / 8         | 8 / 8         | 8 / 8         |           |           | Run history as a picture (20F)                                  |
+| 14  | Visual workflow builder           | 4 / 5           | 4 / 5         | 4 / 5         | 9 / 9         | 9 / 9         | 9 / 9         |           |           | Drag to rearrange steps in the simple view (20F)                |
+| 15  | Build by chat/voice; custom forms | 5 / 7           | 6 / 7         | 6 / 7         | 9 / 9         | 9 / 9         | 9 / 9         |           |           | Chat building on the phone waits for the EAS build              |
+| 16  | Routing, work between companies   | 6 / 9           | 7 / 9         | 7 / 9         | 8 / 9         | 8 / 9         | 8 / 9         |           |           | Editing routing rules as sentences, not only reading them (20F) |
+| 17  | Setup from a description; guide   | 7 / 8           | 8 / 8         | 8 / 8         | 9 / 9         | 9 / 9         | 9 / 9         |           |           | Guide still mostly text (20E)                                   |
+| 18  | Acceptance prep (ideas, imports)  | 7 / 7           | 7 / 7         | 7 / 7         | 7 / 7         | 7 / 7         | 9 / 9         |           |           | Merging duplicate ideas                                         |
+| 19  | Walkthroughs, phone ideas screen  | 7 / 7           | 8 / 8         | 9 / 9         | 9 / 9         | 9 / 9         | 9 / 9         |           |           | Device screenshots wait for the EAS build                       |
+| 20  | Learnings, performance            | 7 / 7           | 7 / 7         | 8 / 8         | 8 / 8         | 8 / 8         | 8 / 8         |           |           | Invisible by nature; shows as speed                             |
+|     | **Average**                       | **6.2 / 6.5**   | **6.7 / 6.9** | **7.3 / 7.5** | **7.8 / 8.0** | **8.2 / 8.3** | **8.7 / 8.8** |           |           |                                                                 |
 
 ## What changed the ratings after 20A
 
@@ -42,6 +42,13 @@ Each sprint rated out of 10 for **ease of use** (for the person using it) and **
 - **10:** month, week and day calendars with drag to move.
 - **12:** a trend chart, bars per company and person, and tiles each person chooses.
 - **2, 19, 20:** charts join the visual language; the phone shows My tasks and the checklist, offline; query budgets cover the new screens.
+
+## What changed the ratings after 20E
+
+- **6:** HQ opens on an overview: tiles, new customers per week, customers by status, what needs attention and cell health.
+- **8:** saved replies with "/" and placeholders; keyboard shortcuts like an email app.
+- **9:** team chat looks and feels like WhatsApp on the web and the phone: replies, reactions, seen ticks, faces and the latest words.
+- **18:** ideas are a board by status, most votes first, which admins rearrange by dragging.
 
 ## What changed the ratings after 20D
 

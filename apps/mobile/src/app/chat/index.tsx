@@ -1,3 +1,5 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Avatar } from '@/components/Avatar';
 import { useEffect, useState } from 'react';
 import { router, Stack } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -39,10 +41,23 @@ export default function ChatListScreen() {
             { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
           ]}
         >
-          <Text style={[css.name, { color: theme.colors.text }]}>
-            {r.kind === 'group' ? '# ' : ''}
-            {r.name}
-          </Text>
+          {r.kind === 'group' ? (
+            <View style={[css.face, { backgroundColor: '#E2E8F0' }]}>
+              <Ionicons name="people" size={20} color="#475569" />
+            </View>
+          ) : (
+            <Avatar name={r.name ?? ''} />
+          )}
+          <View style={{ flex: 1 }}>
+            <Text style={[css.name, { color: theme.colors.text }]} numberOfLines={1}>
+              {r.name}
+            </Text>
+            <Text numberOfLines={1} style={{ color: theme.colors.textMuted, fontSize: 13 }}>
+              {r.last_message
+                ? `${r.last_message.mine ? 'You: ' : ''}${r.last_message.body}`
+                : 'No messages yet'}
+            </Text>
+          </View>
           {r.unread > 0 ? (
             <View style={[css.badge, { backgroundColor: theme.colors.brand }]}>
               <Text style={{ color: theme.colors.brandContrast, fontWeight: '700' }}>
@@ -64,9 +79,10 @@ const css = StyleSheet.create({
     padding: 14,
     minHeight: 44,
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    gap: 12,
     alignItems: 'center',
   },
+  face: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 16, fontWeight: '600' },
   badge: { borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2 },
 });

@@ -25,8 +25,9 @@ final readonly class ChatController
     public function index(): JsonResponse
     {
         $rooms = $this->chat->rooms();
+        $ids = array_values($rooms->map(fn ($r): string => $r->id)->all());
 
-        return response()->json(['data' => $this->presenter->rooms($rooms, $this->chat->state(array_values($rooms->map(fn ($r): string => $r->id)->all())), $this->chat->me())]);
+        return response()->json(['data' => $this->presenter->rooms($rooms, $this->chat->state($ids), $this->chat->me(), $this->chat->latest($ids))]);
     }
 
     /**
@@ -97,17 +98,38 @@ final readonly class ChatController
         $before = $request->query('before');
         $me = $this->chat->me();
 
-        return response()->json(['data' => $this->chat->messages($model, is_string($before) ? $before : null)
-            ->map(fn (ChatMessage $m): array => $this->presenter->message($m, $me))->values()->all()]);
+        $messages = $this->chat->messages($model, is_string($before) ? $before : null);
+        $ids = array_values($messages->map(fn (ChatMessage $m): string => $m->id)->all());
+        $reactions = $this->chat->reactions($ids);
+        $replyIds = array_values(array_filter($messages->map(fn (ChatMessage $m): ?string => $m->reply_to_id)->all()));
+        $replies = $replyIds === [] ? [] : ChatMessage::query()->whereIn('id', $replyIds)->get()->keyBy('id')->all();
+
+        return response()->json([
+            'data' => $messages->map(fn (ChatMessage $m): array => $this->presenter->message($m, $me, $reactions, $replies))->values()->all(),
+            // How far the others have read, for "seen" ticks.
+            'reads' => $this->chat->readsOf($model),
+        ]);
     }
 
-    /** Send a message. Mention people as @[Name](user id). */
+    /** Send a message. Mention people as @[Name](user id); reply with `reply_to_id`. */
     public function send(Request $request, string $room): JsonResponse
     {
-        $data = $request->validate(['body' => ['required', 'string', 'max:5000']]);
-        $message = $this->chat->send($this->chat->room($room), $data['body']);
+        $data = $request->validate(['body' => ['required', 'string', 'max:5000'], 'reply_to_id' => ['nullable', 'uuid']]);
+        $message = $this->chat->send($this->chat->room($room), $data['body'], isset($data['reply_to_id']) ? (string) $data['reply_to_id'] : null);
 
         return response()->json(['data' => $this->presenter->message($message, $this->chat->me())], 201);
+    }
+
+    /**
+     * Put an emoji on a message, or take yours off again.
+     *
+     * @response array{on: bool}
+     */
+    public function react(Request $request, string $message): JsonResponse
+    {
+        $data = $request->validate(['emoji' => ['required', 'string', 'max:16']]);
+
+        return response()->json(['on' => $this->chat->react($message, (string) $data['emoji'])]);
     }
 
     public function read(string $room): Response

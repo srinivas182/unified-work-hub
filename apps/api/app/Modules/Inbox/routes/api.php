@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Inbox\Http\Controllers\ConversationController;
 use App\Modules\Inbox\Http\Controllers\MailboxController;
+use App\Modules\Inbox\Http\Controllers\SavedReplyController;
 use App\Modules\Inbox\Http\Controllers\WhatsAppWebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +30,12 @@ Route::middleware('tenant')->group(function (): void {
         Route::put('inbox/mailboxes/{mailbox}/job-updates', [MailboxController::class, 'jobUpdates'])->whereUuid('mailbox')->name('inbox.mailboxes.job-updates');
         Route::patch('inbox/mailboxes/{mailbox}', [MailboxController::class, 'update'])->whereUuid('mailbox')->name('inbox.mailboxes.update');
         Route::delete('inbox/mailboxes/{mailbox}', [MailboxController::class, 'destroy'])->whereUuid('mailbox')->name('inbox.mailboxes.destroy');
+
+        Route::get('inbox/saved-replies', [SavedReplyController::class, 'index'])->name('inbox.saved-replies.index');
+        Route::post('inbox/saved-replies', [SavedReplyController::class, 'store'])->middleware('throttle:30,1')->name('inbox.saved-replies.store');
+        Route::patch('inbox/saved-replies/{reply}', [SavedReplyController::class, 'update'])->whereUuid('reply')->name('inbox.saved-replies.update');
+        Route::delete('inbox/saved-replies/{reply}', [SavedReplyController::class, 'destroy'])->whereUuid('reply')->name('inbox.saved-replies.destroy');
+        Route::post('inbox/saved-replies/{reply}/used', [SavedReplyController::class, 'used'])->whereUuid('reply')->middleware('throttle:120,1')->name('inbox.saved-replies.used');
 
         Route::get('inbox/conversations', [ConversationController::class, 'index'])->name('inbox.conversations.index');
         Route::get('inbox/conversations/{conversation}', [ConversationController::class, 'show'])->whereUuid('conversation')->name('inbox.conversations.show');

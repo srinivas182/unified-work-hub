@@ -349,7 +349,7 @@ export interface paths {
         /** Messages, oldest first (50 at a time; `before` = a message id for older ones) */
         get: operations["v1.chat.messages.index"];
         put?: never;
-        /** Send a message. Mention people as @[Name](user id) */
+        /** Send a message. Mention people as @[Name](user id); reply with `reply_to_id` */
         post: operations["v1.chat.messages.store"];
         delete?: never;
         options?: never;
@@ -388,6 +388,23 @@ export interface paths {
         head?: never;
         /** Change your message (for 15 minutes) */
         patch: operations["v1.chat.messages.update"];
+        trace?: never;
+    };
+    "/chat/messages/{message}/reactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put an emoji on a message, or take yours off again */
+        post: operations["v1.chat.messages.react"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/clients": {
@@ -2410,6 +2427,56 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["v1.routing.test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inbox/saved-replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved replies you can use */
+        get: operations["v1.inbox.saved-replies.index"];
+        put?: never;
+        post: operations["v1.inbox.saved-replies.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inbox/saved-replies/{reply}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["v1.inbox.saved-replies.destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["v1.inbox.saved-replies.update"];
+        trace?: never;
+    };
+    "/inbox/saved-replies/{reply}/used": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Counts a use, so the most used come first */
+        post: operations["v1.inbox.saved-replies.used"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4898,6 +4965,8 @@ export interface operations {
             content: {
                 "application/json": {
                     body: string;
+                    /** Format: uuid */
+                    reply_to_id?: string | null;
                 };
             };
         };
@@ -4909,6 +4978,12 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            reply_to: {
+                                id: string;
+                                author_id: string;
+                                body: string | null;
+                            } | null;
+                            reactions: string | string[];
                             id: string;
                             author_id: string;
                             mine: boolean;
@@ -5002,6 +5077,12 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            reply_to: {
+                                id: string;
+                                author_id: string;
+                                body: string | null;
+                            } | null;
+                            reactions: string | string[];
                             id: string;
                             author_id: string;
                             mine: boolean;
@@ -5015,6 +5096,49 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.chat.messages.react": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    emoji: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        on: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.clients.index": {
@@ -10108,6 +10232,182 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.inbox.saved-replies.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string | null;
+                            shortcut: string;
+                            title: string;
+                            body: string;
+                            times_used: number;
+                        }[];
+                        placeholders: string[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.inbox.saved-replies.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id?: string | null;
+                    shortcut: string;
+                    title: string;
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string | null;
+                            shortcut: string;
+                            title: string;
+                            body: string;
+                            times_used: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.inbox.saved-replies.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reply: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.inbox.saved-replies.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reply: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    shortcut?: string;
+                    title?: string;
+                    body?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string | null;
+                            shortcut: string;
+                            title: string;
+                            body: string;
+                            times_used: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.inbox.saved-replies.used": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reply: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.setup.packs": {

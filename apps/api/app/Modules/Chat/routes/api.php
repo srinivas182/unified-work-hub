@@ -14,5 +14,6 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::post('chat/rooms/{room}/messages', [ChatController::class, 'send'])->whereUuid('room')->middleware('throttle:chat')->name('chat.messages.store');
     Route::post('chat/rooms/{room}/read', [ChatController::class, 'read'])->whereUuid('room')->name('chat.rooms.read');
     Route::patch('chat/messages/{message}', [ChatController::class, 'edit'])->whereUuid('message')->name('chat.messages.update');
+    Route::post('chat/messages/{message}/reactions', [ChatController::class, 'react'])->whereUuid('message')->middleware('throttle:chat')->name('chat.messages.react');
     Route::delete('chat/messages/{message}', [ChatController::class, 'destroy'])->whereUuid('message')->name('chat.messages.destroy');
 });
