@@ -2719,6 +2719,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sales/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The sales board for a company
+         * @description Stages in order with their deals, count, total and weighted total
+         *     (value × chance of winning), and a summary: open value, forecast,
+         *     stuck deals and value won in the last 30 days. Money in minor units.
+         */
+        get: operations["v1.sales.board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change the open stages (in order), with each stage's chance, "stuck after" and follow-up days */
+        put: operations["v1.sales.stages"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a deal (to the first stage unless another is chosen) */
+        post: operations["v1.sales.deals.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/deals/{deal}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["v1.sales.deals.destroy"];
+        options?: never;
+        head?: never;
+        /** Move a deal or change it (only the fields sent change). Moving to Won or Lost closes it */
+        patch: operations["v1.sales.deals.update"];
+        trace?: never;
+    };
+    "/sales/deals/{deal}/won": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.sales.deals.won"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/deals/{deal}/lost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.sales.deals.lost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inbox/saved-replies": {
         parameters: {
             query?: never;
@@ -11339,6 +11444,350 @@ export interface operations {
                             outcome: string;
                             reason: string;
                             companies: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.sales.board": {
+        parameters: {
+            query: {
+                company_id: string;
+                owner_id?: string | null;
+                closed?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.sales.stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    stages: {
+                        /** Format: uuid */
+                        id?: string | null;
+                        name: string;
+                        probability: number;
+                        stuck_after_days?: number | null;
+                        remind_after_days?: number | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            position: number;
+                            kind: string;
+                            probability: number;
+                            stuck_after_days: number | null;
+                            remind_after_days: number | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.sales.deals.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    title: string;
+                    value_minor?: number;
+                    /** Format: uuid */
+                    client_id?: string | null;
+                    /** Format: uuid */
+                    owner_id?: string | null;
+                    /** Format: date-time */
+                    expected_close_on?: string | null;
+                    /** Format: uuid */
+                    stage_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            stage_id: string;
+                            title: string;
+                            value_minor: number;
+                            currency: string;
+                            status: string;
+                            lost_reason: string | null;
+                            client: {
+                                id: string | null;
+                                name: string;
+                            } | null;
+                            owner: {
+                                id: string | null;
+                                name: string;
+                            } | null;
+                            expected_close_on: string | null;
+                            days_in_stage: number;
+                            days_quiet: number;
+                            stuck: boolean;
+                            source: {
+                                module: string | null;
+                                id: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.sales.deals.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.sales.deals.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    stage_id?: string;
+                    title?: string;
+                    value_minor?: number;
+                    /** Format: uuid */
+                    client_id?: string | null;
+                    /** Format: uuid */
+                    owner_id?: string | null;
+                    /** Format: date-time */
+                    expected_close_on?: string | null;
+                    position?: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            stage_id: string;
+                            title: string;
+                            value_minor: number;
+                            currency: string;
+                            status: string;
+                            lost_reason: string | null;
+                            client: {
+                                id: string | null;
+                                name: string;
+                            } | null;
+                            owner: {
+                                id: string | null;
+                                name: string;
+                            } | null;
+                            expected_close_on: string | null;
+                            days_in_stage: number;
+                            days_quiet: number;
+                            stuck: boolean;
+                            source: {
+                                module: string | null;
+                                id: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.sales.deals.won": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            stage_id: string;
+                            title: string;
+                            value_minor: number;
+                            currency: string;
+                            status: string;
+                            lost_reason: string;
+                            client: {
+                                id: string | null;
+                                name: string;
+                            } | null;
+                            owner: {
+                                id: string | null;
+                                name: string;
+                            } | null;
+                            expected_close_on: string | null;
+                            days_in_stage: number;
+                            days_quiet: number;
+                            stuck: boolean;
+                            source: {
+                                module: string | null;
+                                id: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.sales.deals.lost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            stage_id: string;
+                            title: string;
+                            value_minor: number;
+                            currency: string;
+                            status: string;
+                            lost_reason: string;
+                            client: {
+                                id: string | null;
+                                name: string;
+                            } | null;
+                            owner: {
+                                id: string | null;
+                                name: string;
+                            } | null;
+                            expected_close_on: string | null;
+                            days_in_stage: number;
+                            days_quiet: number;
+                            stuck: boolean;
+                            source: {
+                                module: string | null;
+                                id: string | null;
+                            } | null;
                         };
                     };
                 };

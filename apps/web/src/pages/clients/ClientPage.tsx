@@ -15,6 +15,7 @@ import {
   StickyNote,
   Star,
   Trash2,
+  TrendingUp,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -41,12 +42,13 @@ const kinds: Record<TimelineKind, { icon: LucideIcon; label: string; tone: strin
   call: { icon: PhoneCall, label: 'Call', tone: 'bg-teal-100 text-teal-700' },
   visit: { icon: MapPin, label: 'Visit', tone: 'bg-rose-100 text-rose-700' },
   meeting: { icon: Users, label: 'Meeting', tone: 'bg-indigo-100 text-indigo-700' },
+  deal: { icon: TrendingUp, label: 'Deal', tone: 'bg-emerald-100 text-emerald-700' },
 };
 
 const filters = [
   { key: 'all', label: 'Everything' },
   { key: 'messages', label: 'Messages', kinds: ['email', 'whatsapp'] },
-  { key: 'jobs', label: 'Jobs', kinds: ['job'] },
+  { key: 'jobs', label: 'Jobs and deals', kinds: ['job', 'deal'] },
   { key: 'logged', label: 'Notes, calls and visits', kinds: ['note', 'call', 'visit', 'meeting'] },
 ] as const;
 

@@ -64,5 +64,31 @@
     "clients.client.imported": "Added clients from a spreadsheet"
   },
   "publishes": [],
-  "consumes": []
+  "consumes": [],
+  "actions": [
+    {
+      "key": "clients.add-client",
+      "label": "Add a client",
+      "route": "api.v1.clients.store",
+      "permission": "clients.client.manage"
+    },
+    {
+      "key": "clients.show-client",
+      "label": "Show a client's page: people, timeline and counts",
+      "route": "api.v1.clients.show",
+      "permission": "clients.client.view"
+    },
+    {
+      "key": "clients.log-activity",
+      "label": "Log a call, visit, meeting or note for a client",
+      "route": "api.v1.clients.activities.store",
+      "permission": "clients.client.view"
+    },
+    {
+      "key": "clients.add-contact",
+      "label": "Add a person at a client",
+      "route": "api.v1.clients.contacts.store",
+      "permission": "clients.client.manage"
+    }
+  ]
 }

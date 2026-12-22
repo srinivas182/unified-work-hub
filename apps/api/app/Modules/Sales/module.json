@@ -1,0 +1,44 @@
+{
+  "key": "sales",
+  "name": "Sales",
+  "description": "Deals on a pipeline board: value per stage, stuck deals that glow, follow-ups written as sentences (ADR-0045).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": ["cell"],
+  "providers": ["App\\Modules\\Sales\\Providers\\SalesServiceProvider"],
+  "permissions": ["sales.deal.view", "sales.deal.manage", "sales.pipeline.manage"],
+  "permission_details": {
+    "sales.deal.view": { "label": "See deals and the sales board", "scope": "company" },
+    "sales.deal.manage": { "label": "Add deals, move them and mark them won or lost", "scope": "company" },
+    "sales.pipeline.manage": { "label": "Change the sales stages and their follow-ups", "scope": "company", "sensitive": true }
+  },
+  "role_defaults": {
+    "group_admin": ["*"],
+    "group_coordinator": ["sales.deal.view", "sales.deal.manage"],
+    "group_executive": ["sales.deal.view"],
+    "group_finance": ["sales.deal.view"],
+    "company_owner": ["*"],
+    "company_admin": ["*"],
+    "supervisor": ["sales.deal.view", "sales.deal.manage"],
+    "job_lead": ["sales.deal.view", "sales.deal.manage"],
+    "staff": ["sales.deal.view"],
+    "finance": ["sales.deal.view"]
+  },
+  "audit_events": {
+    "sales.deal.created": "Added a deal",
+    "sales.deal.updated": "Changed a deal",
+    "sales.deal.won": "Marked a deal won",
+    "sales.deal.lost": "Marked a deal lost",
+    "sales.deal.deleted": "Removed a deal",
+    "sales.pipeline.updated": "Changed the sales stages"
+  },
+  "actions": [
+    { "key": "sales.add-deal", "label": "Add a deal", "route": "api.v1.sales.deals.store", "permission": "sales.deal.manage" },
+    { "key": "sales.move-deal", "label": "Move a deal to another stage, or change its value, owner or close date", "route": "api.v1.sales.deals.update", "permission": "sales.deal.manage" },
+    { "key": "sales.win-deal", "label": "Mark a deal won", "route": "api.v1.sales.deals.won", "permission": "sales.deal.manage" },
+    { "key": "sales.lose-deal", "label": "Mark a deal lost, with the reason", "route": "api.v1.sales.deals.lost", "permission": "sales.deal.manage" },
+    { "key": "sales.show-board", "label": "Show the sales board", "route": "api.v1.sales.board", "permission": "sales.deal.view" }
+  ],
+  "publishes": [],
+  "consumes": []
+}

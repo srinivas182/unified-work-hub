@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Sales\Providers;
+
+use App\Modules\Clients\Contracts\ClientTimelineSource;
+use App\Modules\Sales\Console\SendFollowUpsCommand;
+use App\Modules\Sales\Services\SalesClientTimeline;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\ServiceProvider;
+
+final class SalesServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->tag([SalesClientTimeline::class], ClientTimelineSource::TAG);
+    }
+
+    public function boot(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->commands([SendFollowUpsCommand::class]);
+        }
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('sales:follow-ups')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
+        });
+    }
+}

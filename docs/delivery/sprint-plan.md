@@ -446,7 +446,7 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 
 - [x] 21A: Integrations hub: payments, email in and out, WhatsApp and calendars on one page, with keys tested before saving; platform keys in HQ ([ADR-0043](../adr/0043-integrations-hub-and-platform-keys.md))
 - [x] 21B: One page per client: contacts, messages, jobs, quotes and money on a timeline; clients shared with the group per client
-- [ ] 21C: Sales pipeline board: drag deals, value per stage, stuck deals glow, stage rules as sentences
+- [x] 21C: Sales pipeline board: drag deals, value per stage, stuck deals glow, stage rules as sentences
 - [ ] 21D: Inbox to lead in one tap (AI fills it in, a person confirms); follow-up reminders on WhatsApp
 - [ ] 21E: Sales dashboard you click into; sales on the phone (log a visit by voice, move a deal)
 

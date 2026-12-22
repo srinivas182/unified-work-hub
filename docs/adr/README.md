@@ -46,6 +46,7 @@
 | 0042 | [Repeating jobs, reusable checklists, and showing speed](0042-recurring-jobs-checklists-and-speed.md)                            | Accepted                         |
 | 0043 | [One Integrations page, keys tested before saving, platform keys set in HQ](0043-integrations-hub-and-platform-keys.md)          | Accepted                         |
 | 0044 | [One page per client, a shared timeline contract, and sharing per client](0044-client-page-and-timeline.md)                      | Accepted                         |
+| 0045 | [The sales board, and how modules publish their actions](0045-sales-board-and-module-actions.md)                                 | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 
