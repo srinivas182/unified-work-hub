@@ -1,3 +1,5 @@
+import { CheckCircle2, Flag, Hand, Siren } from 'lucide-react';
+import { RuleFlow } from '../../components/RuleFlow';
 import { useState, type FormEvent } from 'react';
 import { Timer as TimerIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -73,21 +75,47 @@ export function TimeTargetsPage() {
             >
               <span className="flex flex-col">
                 <span className="font-semibold">{r.name}</span>
-                <span>
-                  {priorities[r.priority ?? '']}
-                  {r.job_type ? ` ${r.job_type}` : ''} jobs:{' '}
-                  {r.respond_minutes ? `picked up within ${hoursText(r.respond_minutes)}, ` : ''}
-                  finished within {hoursText(r.resolve_minutes)}.
+                <span className="my-1">
+                  <RuleFlow
+                    label={`${priorities[r.priority ?? '']}${r.job_type ? ` ${r.job_type}` : ''} jobs: finished within ${hoursText(r.resolve_minutes)}`}
+                    chips={[
+                      {
+                        tone: 'when',
+                        icon: Flag,
+                        label:
+                          `${priorities[r.priority ?? '']}${r.job_type ? ` ${r.job_type}` : ''} jobs`.trim(),
+                      },
+                      ...(r.respond_minutes
+                        ? [
+                            {
+                              tone: 'who' as const,
+                              icon: Hand,
+                              label: 'Picked up',
+                              hint: `within ${hoursText(r.respond_minutes)}`,
+                            },
+                          ]
+                        : []),
+                      {
+                        tone: 'then',
+                        icon: CheckCircle2,
+                        label: 'Finished',
+                        hint: `within ${hoursText(r.resolve_minutes)}`,
+                      },
+                      ...r.escalation.map((e) => ({
+                        tone: 'warn' as const,
+                        icon: Siren,
+                        label: e.to.map(whoText).join(' and '),
+                        hint:
+                          e.after_minutes === 0
+                            ? 'if late'
+                            : `${hoursText(e.after_minutes)} after it’s late`,
+                      })),
+                    ]}
+                  />
                 </span>
                 <span className="text-xs text-text-muted">
                   {companyName(r.company_id)} · reminder at {r.remind_at}%, warning at {r.warn_at}%
-                  · if late:{' '}
-                  {r.escalation
-                    .map(
-                      (s) =>
-                        `${s.after_minutes === 0 ? 'right away' : `after ${hoursText(s.after_minutes)}`} ${s.to.map(whoText).join(' and ').toLowerCase()}`,
-                    )
-                    .join(', then ')}
+                  of the time
                 </span>
               </span>
               <Button variant="secondary" onClick={() => setEditing(r)}>

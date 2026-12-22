@@ -267,7 +267,9 @@ function Review({
 }
 
 function Done({ results, companyName }: { results: SetupResult[]; companyName: string }) {
-  useEffect(() => window.scrollTo?.({ top: 0 }), []);
+  useEffect(() => {
+    window.scrollTo?.({ top: 0 });
+  }, []);
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <h1 className="text-2xl font-bold">{companyName} is set up</h1>

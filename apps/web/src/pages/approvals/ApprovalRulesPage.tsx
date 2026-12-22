@@ -1,3 +1,5 @@
+import { BadgeCheck, Receipt, UserCheck } from 'lucide-react';
+import { RuleFlow } from '../../components/RuleFlow';
 import { useState, type FormEvent } from 'react';
 import { ShieldCheck as ShieldCheckIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -90,7 +92,31 @@ export function ApprovalRulesPage() {
               <span className="font-semibold">
                 {r.name} {!r.active ? <span className="text-xs text-text-muted">(off)</span> : null}
               </span>
-              <span className="text-sm">{ruleSummary(r)}</span>
+              <span className="my-1">
+                <RuleFlow
+                  label={ruleSummary(r)}
+                  chips={[
+                    {
+                      tone: 'when',
+                      icon: Receipt,
+                      label: r.subject_type ? subjectLabel[r.subject_type] + 's' : 'Anything',
+                      hint:
+                        r.min_amount !== null
+                          ? `from ${formatMoney(r.min_amount, r.currency)}`
+                          : undefined,
+                    },
+                    ...r.steps.map((st) => ({
+                      tone: 'who' as const,
+                      icon: UserCheck,
+                      label: st.approvers.map(whoText).join(st.mode === 'all' ? ' and ' : ' or '),
+                      hint: st.escalate_after_minutes
+                        ? `after ${hoursText(st.escalate_after_minutes)}: ${st.escalate_to.map(whoText).join(', ').toLowerCase() || 'escalate'}`
+                        : undefined,
+                    })),
+                    { tone: 'then', icon: BadgeCheck, label: 'Approved' },
+                  ]}
+                />
+              </span>
               <span className="text-xs text-text-muted">
                 {companyName(r.company_id)}
                 {r.quick_approve_limit !== null

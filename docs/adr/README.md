@@ -39,6 +39,7 @@
 | 0035 | [Acceptance rehearsals and query budgets for every new module](0035-acceptance-as-a-habit.md)                                    | Accepted                         |
 | 0036 | [Grouped navigation, quick bar and a visual language](0036-navigation-and-visual-language.md)                                    | Accepted                         |
 | 0037 | [Tasks inside jobs, bulk changes and visual work screens](0037-tasks-in-jobs-and-visual-work.md)                                 | Accepted                         |
+| 0038 | [Build workflows by chat, edit them as sentences](0038-chat-first-builder.md)                                                    | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

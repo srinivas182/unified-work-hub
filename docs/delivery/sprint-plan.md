@@ -398,10 +398,10 @@ Added after the review of Sprints 1–20 (see the [ease-of-use scorecard](ux-sco
 
 ### Sprint 20C: A builder anyone can use, with AI
 
-- [ ] Build by chat or voice first: describe it, watch the flow appear, change it by asking, confirm to switch on
-- [ ] Simple builder: steps as sentences with blanks, "+" between steps; the detailed builder behind "Advanced"
-- [ ] Visual template gallery; drag-and-drop forms with a live preview
-- [ ] The same sentence style for approval rules, time targets and routing
+- [x] Build by chat or voice first: describe it, watch the flow appear, change it by asking, confirm to switch on
+- [x] Simple builder: steps as sentences with blanks, "+" between steps; the detailed builder behind "Advanced"
+- [x] Visual template gallery; drag-and-drop forms with a live preview
+- [x] The same sentence style for approval rules, time targets and routing
 
 ### Sprint 20D: Close the remaining gaps
 

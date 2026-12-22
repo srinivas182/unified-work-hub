@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
+import { Sparkles } from 'lucide-react';
+import { SimpleFlow } from './simple/SimpleFlow';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Field } from '../../components/ui';
 import { api, unwrap } from '../../lib/api';
@@ -7,24 +9,13 @@ import { useCompanies } from '../../lib/branding-context';
 import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import {
-  describe,
-  ordered,
   type RunInfo,
   type TraceLine,
   type WorkflowDetail,
+  type Definition,
 } from '../../lib/workflows';
 import { FormMessage } from '../auth/AuthLayout';
 import { WorkflowStatus } from './WorkflowsPage';
-
-const typeLabel: Record<string, string> = {
-  trigger: 'Starts',
-  task: 'Task',
-  condition: 'Check',
-  approval: 'Approval',
-  message: 'Message',
-  escalation: 'Escalate',
-  handover: 'Hand over',
-};
 
 export function Trace({ lines }: { lines: TraceLine[] }) {
   return (
@@ -104,6 +95,23 @@ export function WorkflowPage() {
     if (r) setResult((r as { data: { starts: boolean; status: string; trace: TraceLine[] } }).data);
   }
 
+  async function saveDraft(definition: Definition) {
+    queryClient.setQueryData(['workflow', id], (old: WorkflowDetail | undefined) =>
+      old
+        ? { ...old, draft: { ...(old.draft ?? { id: 'draft', number: null }), definition } }
+        : old,
+    );
+    await form.run(async () =>
+      unwrap(
+        await api.PUT('/workflows/{workflow}/draft', {
+          params: { path: { workflow: id } },
+          body: { definition } as never,
+        }),
+      ),
+    );
+    refresh();
+  }
+
   async function publish() {
     if (
       await form.run(async () =>
@@ -150,12 +158,20 @@ export function WorkflowPage() {
         </div>
         <div className="flex items-center gap-2">
           <WorkflowStatus status={w.status} />
+          {w.can?.manage ? (
+            <Link
+              to={`/workflows/${id}/chat`}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-brand/10 px-4 text-sm font-semibold text-brand"
+            >
+              <Sparkles aria-hidden className="h-4 w-4" /> Change it by chatting
+            </Link>
+          ) : null}
           {w.can?.manage || w.can?.suggest ? (
             <Link
               to={`/workflows/${id}/builder`}
               className="inline-flex min-h-11 items-center rounded-md border border-border bg-surface px-4 text-sm font-semibold"
             >
-              {w.can?.manage ? 'Open the builder' : 'Suggest a change'}
+              {w.can?.manage ? 'Advanced builder' : 'Suggest a change'}
             </Link>
           ) : null}
           {w.can?.publish && w.draft ? (
@@ -181,20 +197,17 @@ export function WorkflowPage() {
       ) : null}
       <FormMessage message={form.message} />
 
-      <Card title={w.draft ? 'Steps (draft)' : 'Steps'}>
-        <ol className="flex flex-col gap-2">
-          {ordered(shown).map(({ step, depth, via }) => (
-            <li key={step.id} className="flex gap-3 text-sm" style={{ marginLeft: depth * 24 }}>
-              <span className="w-24 shrink-0 rounded bg-background px-2 py-1 text-center text-xs font-semibold">
-                {typeLabel[step.type]}
-              </span>
-              <span className="pt-0.5">
-                {via ? <span className="font-semibold">{via}: </span> : null}
-                {describe(step, names)}
-              </span>
-            </li>
-          ))}
-        </ol>
+      <Card title={w.draft ? 'Steps (draft: not switched on yet)' : 'Steps'}>
+        <p className="mb-3 text-sm text-text-muted">
+          {w.can?.manage
+            ? 'Click any underlined word to change it, or “+” to add a step. Changes are saved as a draft until you switch them on.'
+            : 'What this workflow does, step by step.'}
+        </p>
+        <SimpleFlow
+          definition={shown}
+          companies={names}
+          onChange={w.can?.manage ? (d) => void saveDraft(d) : undefined}
+        />
       </Card>
 
       <Card title="Test run">
