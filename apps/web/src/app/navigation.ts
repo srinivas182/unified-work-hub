@@ -113,6 +113,13 @@ export const navGroups: NavGroup[] = [
         keywords: 'deals pipeline leads forecast won lost',
       },
       {
+        to: '/quotes',
+        label: 'Quotes',
+        icon: FileText,
+        permission: 'billing.quote.view',
+        keywords: 'quote estimate proposal vat price',
+      },
+      {
         to: '/settings/people',
         label: 'People',
         icon: Users,
@@ -204,6 +211,13 @@ export const navGroups: NavGroup[] = [
         permission: 'integrations.connection.view',
         keywords:
           'connect payments paystack payfast ozow yoco email smtp gmail outlook whatsapp keys',
+      },
+      {
+        to: '/settings/billing',
+        label: 'Quote details and terms',
+        icon: FileText,
+        permission: 'billing.settings.manage',
+        keywords: 'vat number registration address terms numbering prefix',
       },
       {
         to: '/settings/inbox',

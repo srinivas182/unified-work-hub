@@ -466,6 +466,13 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 - [ ] Online payment links (e.g. Paystack, PayFast)
 - [ ] Payment reminders
 
+**Sub-sprints** (each with a leader review and a rating; see the definition of done)
+
+- [x] 22A: Quote builder you edit on the page: SA VAT per line, saved items, "write the lines for me" (AI suggests, a person checks), numbers and details per company ([ADR-0046](../adr/0046-quotes-vat-and-billing-module.md))
+- [ ] 22B: Approval before sending; the client accepts and signs online or on WhatsApp
+- [ ] 22C: Quote to invoice, credit notes, numbering per company, VAT summary
+- [ ] 22D: Payment links through the Integrations connections, a "who owes us" board, polite reminders (WhatsApp first)
+
 **Done when:** A quote is approved, accepted, invoiced and paid online.
 
 ### Sprint 23: Purchasing, suppliers and supplier invoices

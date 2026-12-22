@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   Briefcase,
   ChevronLeft,
+  FileText,
   Globe,
   Lock,
   Mail,
@@ -33,6 +34,7 @@ import {
 } from '../../lib/clients';
 import { useSubmit } from '../../lib/forms';
 import { FormMessage } from '../auth/AuthLayout';
+import { StartQuote } from '../quotes/StartQuote';
 
 const kinds: Record<TimelineKind, { icon: LucideIcon; label: string; tone: string }> = {
   email: { icon: Mail, label: 'Email', tone: 'bg-sky-100 text-sky-700' },
@@ -43,12 +45,13 @@ const kinds: Record<TimelineKind, { icon: LucideIcon; label: string; tone: strin
   visit: { icon: MapPin, label: 'Visit', tone: 'bg-rose-100 text-rose-700' },
   meeting: { icon: Users, label: 'Meeting', tone: 'bg-indigo-100 text-indigo-700' },
   deal: { icon: TrendingUp, label: 'Deal', tone: 'bg-emerald-100 text-emerald-700' },
+  quote: { icon: FileText, label: 'Quote', tone: 'bg-orange-100 text-orange-700' },
 };
 
 const filters = [
   { key: 'all', label: 'Everything' },
   { key: 'messages', label: 'Messages', kinds: ['email', 'whatsapp'] },
-  { key: 'jobs', label: 'Jobs and deals', kinds: ['job', 'deal'] },
+  { key: 'jobs', label: 'Jobs, deals and quotes', kinds: ['job', 'deal', 'quote'] },
   { key: 'logged', label: 'Notes, calls and visits', kinds: ['note', 'call', 'visit', 'meeting'] },
 ] as const;
 
@@ -140,6 +143,10 @@ export function ClientPage() {
                 </a>
               </>
             ) : null}
+            <StartQuote
+              companyId={client.home_company_id ?? client.company_ids[0]}
+              clientId={client.id}
+            />
             <Link
               to={`/jobs?new=1&client=${client.id}`}
               className="inline-flex min-h-9 items-center gap-1 rounded-full bg-brand px-3 text-sm font-semibold text-brand-contrast"

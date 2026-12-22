@@ -188,6 +188,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A company's details for quotes and invoices */
+        get: operations["v1.billing.settings"];
+        /** Changes a company's details for quotes and invoices. Only the fields given change */
+        put: operations["v1.billing.settings.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A company's saved items, most used first; `q` searches by name */
+        get: operations["v1.billing.items.index"];
+        put?: never;
+        /** Saves a product or service with its price */
+        post: operations["v1.billing.items.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/items/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changes a saved item, or archives it */
+        patch: operations["v1.billing.items.update"];
+        trace?: never;
+    };
     "/broadcasting/auth": {
         parameters: {
             query?: never;
@@ -2535,6 +2588,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A company's quotes, newest change first */
+        get: operations["v1.billing.quotes.index"];
+        put?: never;
+        /** Starts a draft quote, from a deal or a client when given */
+        post: operations["v1.billing.quotes.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/quotes/write-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggested lines from a description of the work, priced from saved
+         *     items. A suggestion only; nothing is saved
+         */
+        post: operations["v1.billing.quotes.write-lines"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/quotes/{quote}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A quote with its lines, totals and the company's details */
+        get: operations["v1.billing.quotes.show"];
+        /**
+         * Saves a draft: details and, when given, all its lines. The server works
+         *     out VAT and the totals. Send `lock_version` to avoid overwriting
+         *     someone else's changes (409 if it has changed)
+         */
+        put: operations["v1.billing.quotes.update"];
+        post?: never;
+        /** Removes a draft quote */
+        delete: operations["v1.billing.quotes.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/quotes/{quote}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A new draft copied from this quote, with a new number and today's date */
+        post: operations["v1.billing.quotes.duplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/clients/{client}/bill-to": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What this company last put in "Bill to" for a client */
+        get: operations["v1.billing.clients.bill-to"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/realtime": {
         parameters: {
             query?: never;
@@ -4208,6 +4356,44 @@ export interface components {
             company_id?: string | null;
             permissions: string[];
         };
+        /**
+         * SaveQuoteRequest
+         * @description Saving a draft quote: its details and all its lines. Every field is optional; lines, when given, replace the lines there.
+         */
+        SaveQuoteRequest: {
+            lock_version?: number;
+            /** Format: uuid */
+            client_id?: string | null;
+            bill_to?: {
+                name?: string | null;
+                /** Format: email */
+                email?: string | null;
+                phone?: string | null;
+                address?: string | null;
+                vat_number?: string | null;
+            };
+            title?: string | null;
+            /** Format: date */
+            issued_on?: string;
+            /** Format: date */
+            valid_until?: string | null;
+            prices_include_vat?: boolean;
+            notes?: string | null;
+            terms?: string | null;
+            lines?: {
+                /** @enum {string} */
+                kind: "item" | "heading";
+                description: string | null;
+                /** Format: uuid */
+                item_id?: string | null;
+                quantity_milli?: number;
+                unit?: string | null;
+                unit_price_minor?: number;
+                discount_bp?: number;
+                /** @enum {string} */
+                vat_code?: "standard" | "zero" | "exempt";
+            }[];
+        };
         /** SignInInput */
         SignInInput: {
             identifier: string;
@@ -4778,6 +4964,202 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.billing.settings": {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.billing.settings.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    legal_name?: string | null;
+                    registration_number?: string | null;
+                    vat_registered?: boolean;
+                    vat_number?: string | null;
+                    address?: string | null;
+                    /** Format: email */
+                    email?: string | null;
+                    phone?: string | null;
+                    quote_prefix?: string;
+                    quote_valid_days?: number;
+                    quote_terms?: string | null;
+                    prices_include_vat?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.billing.items.index": {
+        parameters: {
+            query: {
+                company_id: string;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            name: string;
+                            unit: string | null;
+                            unit_price_minor: number;
+                            vat_code: string;
+                            archived: boolean;
+                            used_count: number;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.billing.items.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    name: string;
+                    unit?: string | null;
+                    unit_price_minor: number;
+                    /** @enum {string} */
+                    vat_code?: "standard" | "zero" | "exempt";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.billing.items.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    unit?: string | null;
+                    unit_price_minor?: number;
+                    /** @enum {string} */
+                    vat_code?: "standard" | "zero" | "exempt";
+                    archived?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            name: string;
+                            unit: string | null;
+                            unit_price_minor: number;
+                            vat_code: string;
+                            archived: boolean;
+                            used_count: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -10910,6 +11292,295 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "v1.billing.quotes.index": {
+        parameters: {
+            query: {
+                company_id: string;
+                status?: "draft" | null;
+                client_id?: string | null;
+                deal_id?: string | null;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            quotes: {
+                                id: string;
+                                number: string;
+                                status: string;
+                                title: string | null;
+                                client_id: string | null;
+                                client_name: string | null;
+                                bill_to_name: string | null;
+                                total_minor: number;
+                                currency: string;
+                                issued_on: string;
+                                valid_until: string | null;
+                                updated_at: string | null;
+                            }[];
+                            can_manage: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.billing.quotes.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** Format: uuid */
+                    client_id?: string | null;
+                    /** Format: uuid */
+                    deal_id?: string | null;
+                    title?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.billing.quotes.write-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    text: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            lines: {
+                                description: string;
+                                quantity_milli: number;
+                                unit: string | null;
+                                unit_price_minor: number;
+                                vat_code: string;
+                                item_id: string | null;
+                                needs_price: boolean;
+                            }[];
+                            from_ai: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.billing.quotes.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.billing.quotes.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SaveQuoteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.billing.quotes.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.billing.quotes.duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.billing.clients.bill-to": {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path: {
+                client: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            name?: string;
+                            email?: string;
+                            phone?: string;
+                            address?: string;
+                            vat_number?: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.realtime": {
