@@ -1,5 +1,5 @@
 import { clientFor } from '@/lib/api';
-import { completeTwoFactor, signIn } from '@/lib/auth';
+import { completeTwoFactor, signIn, signInWithProvider } from '@/lib/auth';
 import { Session, type KeyValueStore } from '@/lib/session';
 import { normaliseWorkspace } from '@/lib/workspace';
 
@@ -126,5 +126,53 @@ describe('mobile sign-in', () => {
 
     expect(response.status).toBe(401);
     expect(await session.accessToken()).toBeNull();
+  });
+});
+
+describe('sign in with Google or Microsoft', () => {
+  it('opens the browser, swaps the code that comes back for tokens', async () => {
+    const store = memoryStore();
+    const session = new Session(store);
+    const api = clientFor('ekasi.uwh.localhost', session, async (input) => {
+      const request = input as Request;
+      if (request.url.endsWith('/auth/social/google/start')) {
+        expect(await request.json()).toEqual({ client: 'phone' });
+        return json({ data: { url: 'https://accounts.google.com/o/oauth2/v2/auth?state=x' } });
+      }
+      if (request.url.endsWith('/auth/mobile/handoff')) {
+        expect(((await request.json()) as { code: string }).code).toBe('one-time');
+        return json({ status: 'signed_in', tokens: tokens(2) });
+      }
+      return json({}, 404);
+    });
+
+    const opened: string[] = [];
+    const result = await signInWithProvider(api, session, 'google', async (url, back) => {
+      opened.push(url, back);
+      return 'unifiedworkhub://sign-in?code=one-time&host=ekasi.uwh.localhost';
+    });
+
+    expect(result).toEqual({ status: 'signed_in' });
+    expect(opened).toEqual([
+      'https://accounts.google.com/o/oauth2/v2/auth?state=x',
+      'unifiedworkhub://sign-in',
+    ]);
+    expect(await session.accessToken()).toBe('access-2');
+  });
+
+  it('returns nothing when the browser is closed, and explains a no-match plainly', async () => {
+    const session = new Session(memoryStore());
+    const api = clientFor('ekasi.uwh.localhost', session, async () =>
+      json({ data: { url: 'https://login.microsoftonline.com/x' } }),
+    );
+    expect(await signInWithProvider(api, session, 'microsoft', async () => null)).toBeNull();
+    await expect(
+      signInWithProvider(
+        api,
+        session,
+        'microsoft',
+        async () => 'unifiedworkhub://sign-in?social=no-match',
+      ),
+    ).rejects.toMatchObject({ detail: expect.stringContaining('connect it on the web') });
   });
 });

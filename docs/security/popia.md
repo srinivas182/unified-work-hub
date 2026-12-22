@@ -74,6 +74,12 @@ How Sprint 3 meets "collect the minimum" and "security safeguards" for sign-in d
 
 Answers never reveal whether an email address or cell number has an account: sign-up, password reset, "find my workspace" and sign-in failures all give the same message.
 
+## Google, Microsoft and passkeys (Sprint 20D)
+
+- For a connected Google or Microsoft account we store the provider's account id and the email it reported. Nothing else from the provider is kept. People can disconnect it under Security.
+- For passkeys we store the public key, a counter and the device name the person chose. The private key never leaves their device.
+- "See the app as someone else" shows the menus and buttons a person gets, not their data. Each use is recorded in the audit log.
+
 ## Data residency
 
 > **Pilot-blocking (before real personal information is loaded in Sprint 48):** interim hosting is DigitalOcean, which has no African datacenter. See [ADR-0010](../adr/0010-cloud-provider.md) for the safeguards or move required before real personal information is loaded.

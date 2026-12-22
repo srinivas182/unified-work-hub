@@ -13,7 +13,7 @@ import {
   ResetPasswordPage,
 } from './pages/auth/AccountPages';
 import { ConfirmSignUpPage, WelcomePage } from './pages/auth/ConfirmSignUpPage';
-import { SignInPage } from './pages/auth/SignInPage';
+import { SignInContinuePage, SignInPage } from './pages/auth/SignInPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
 import { JobPage } from './pages/jobs/JobPage';
 import { JobsPage } from './pages/jobs/JobsPage';
@@ -62,6 +62,7 @@ export const sharedRoutes: RouteObject[] = [
 /** A workspace's own address. */
 export const workspaceRoutes: RouteObject[] = [
   { path: '/sign-in', element: <SignInPage /> },
+  { path: '/sign-in/continue', element: <SignInContinuePage /> },
   { path: '/welcome', element: <WelcomePage /> },
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },

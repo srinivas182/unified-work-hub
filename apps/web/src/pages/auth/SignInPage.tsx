@@ -1,16 +1,118 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
+import { Fingerprint } from 'lucide-react';
 import { Button, Field } from '../../components/ui';
 import { api, unwrap } from '../../lib/api';
 import { field, useSubmit } from '../../lib/forms';
 import { AuthLayout, FormMessage } from './AuthLayout';
+import { getPasskey, passkeysSupported } from '../../lib/passkeys';
+import { useSignInOptions, type Provider } from '../../lib/signInOptions';
+
+const providerNames: Record<Provider, string> = { google: 'Google', microsoft: 'Microsoft' };
+
+/** What happened when coming back from Google or Microsoft. Never says whether an account exists. */
+const socialMessages: Record<string, string> = {
+  'no-match':
+    'We couldn’t sign you in with that account here. Sign in with your email and password, then connect it under Security.',
+  cancelled: 'Signing in was cancelled.',
+  failed: 'That didn’t work. Please try again.',
+  expired: 'Too much time passed. Please try again.',
+};
+
+/** Letter badge for each provider (their official buttons are added with their artwork at launch). */
+function ProviderMark({ provider }: { provider: Provider }) {
+  return (
+    <span
+      aria-hidden
+      className="grid h-6 w-6 place-items-center rounded-full border border-border bg-white text-xs font-bold text-slate-700"
+    >
+      {providerNames[provider].charAt(0)}
+    </span>
+  );
+}
+
+/** Google, Microsoft and passkey buttons above the password form. */
+function OtherWays({ onSignedIn }: { onSignedIn: (status: string) => Promise<void> }) {
+  const options = useSignInOptions();
+  const form = useSubmit();
+  const providers = options.data?.providers ?? [];
+  const passkeys = Boolean(options.data?.passkeys) && passkeysSupported();
+  if (providers.length === 0 && !passkeys) return null;
+
+  async function social(provider: Provider) {
+    const result = await form.run(async () =>
+      unwrap(await api.POST('/auth/social/{provider}/start', { params: { path: { provider } } })),
+    );
+    if (result) window.location.assign((result as unknown as { data: { url: string } }).data.url);
+  }
+
+  async function passkey() {
+    const result = await form.run(async () => {
+      const start = (
+        unwrap(await api.POST('/auth/passkey/options')) as unknown as {
+          data: { ticket: string; options: Record<string, unknown> };
+        }
+      ).data;
+      let credential: Record<string, unknown>;
+      try {
+        credential = await getPasskey(start.options);
+      } catch {
+        throw {
+          type: 'about:blank',
+          title: 'Passkey not used',
+          status: 400,
+          detail: 'Your device didn’t use a passkey. Try again, or sign in with your password.',
+        };
+      }
+      return unwrap(
+        await api.POST('/auth/passkey', { body: { ticket: start.ticket, credential } as never }),
+      );
+    });
+    if (result) await onSignedIn('signed_in');
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <FormMessage message={form.message} />
+      {providers.map((p) => (
+        <Button
+          key={p}
+          type="button"
+          variant="secondary"
+          loading={form.busy}
+          onClick={() => void social(p)}
+        >
+          <ProviderMark provider={p} /> Continue with {providerNames[p]}
+        </Button>
+      ))}
+      {passkeys ? (
+        <Button
+          type="button"
+          variant="secondary"
+          loading={form.busy}
+          onClick={() => void passkey()}
+        >
+          <Fingerprint aria-hidden className="h-5 w-5" /> Sign in with a passkey
+        </Button>
+      ) : null}
+      <p className="flex items-center gap-3 text-xs text-text-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+        or with your password
+      </p>
+    </div>
+  );
+}
 
 type Step = 'password' | 'code';
 
 /** Sign in to this workspace, with the two-step code when it's on. */
 export function SignInPage() {
-  const [step, setStep] = useState<Step>('password');
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const [step, setStep] = useState<Step>(
+    (location.state as { step?: Step } | null)?.step === 'code' ? 'code' : 'password',
+  );
+  const socialMessage = socialMessages[params.get('social') ?? ''];
   const [useRecovery, setUseRecovery] = useState(false);
   const form = useSubmit();
   const navigate = useNavigate();
@@ -94,8 +196,9 @@ export function SignInPage() {
         </Link>
       }
     >
-      <form className="flex flex-col gap-4" onSubmit={onPassword} noValidate>
-        <FormMessage message={form.code === 'two-factor-expired' ? form.message : form.message} />
+      <OtherWays onSignedIn={finish} />
+      <form className="mt-4 flex flex-col gap-4" onSubmit={onPassword} noValidate>
+        <FormMessage message={form.message ?? socialMessage} />
         <Field
           name="identifier"
           label="Email or cell number"
@@ -116,6 +219,45 @@ export function SignInPage() {
           Continue
         </Button>
       </form>
+    </AuthLayout>
+  );
+}
+
+/** Back from Google or Microsoft: swaps the one-time code for a signed-in session. */
+export function SignInContinuePage() {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const form = useSubmit();
+  const started = useRef(false);
+
+  useEffect(() => {
+    const code = params.get('code');
+    if (!code || started.current) return;
+    started.current = true;
+    void form
+      .run(async () => unwrap(await api.POST('/auth/handoff', { body: { code } })))
+      .then(async (result) => {
+        if (!result) return;
+        if (result.status === 'two_factor_required') {
+          navigate('/sign-in', { replace: true, state: { step: 'code' } });
+          return;
+        }
+        await queryClient.invalidateQueries({ queryKey: ['me'] });
+        navigate(result.status === 'two_factor_setup_required' ? '/two-factor/setup' : '/', {
+          replace: true,
+        });
+      });
+  }, [form, navigate, params, queryClient]); // runs once: guarded by `started`
+
+  return (
+    <AuthLayout title={form.message || !params.get('code') ? 'Please sign in' : 'Signing you in…'}>
+      <FormMessage message={params.get('code') ? form.message : 'This link is missing its code.'} />
+      {form.message || !params.get('code') ? (
+        <Link to="/sign-in" className="font-semibold text-brand underline">
+          Back to sign in
+        </Link>
+      ) : null}
     </AuthLayout>
   );
 }

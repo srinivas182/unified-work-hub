@@ -76,3 +76,35 @@ it('removes people, who then lose access', function (): void {
     $this->flushSession();
     signInWeb($this->ws, (string) $staff->email)->assertUnprocessable();
 });
+
+it('shows an admin what someone else can do, and records it', function (): void {
+    $staff = $this->ws->addMember(Membership::ROLE_STAFF, 'Ekasi iT Solutions');
+    $row = membershipOf($this->ws, $staff->id, $this->ekasi);
+
+    actAs($this->ws, $this->ws->owner);
+    $view = $this->getJson($this->ws->url("people/{$row->id}/view-as"))->assertOk();
+    expect($view->json('data.permissions.owner'))->toBeFalse()
+        ->and($view->json('data.name'))->toBe($staff->name)
+        ->and($view->json("data.permissions.companies.{$this->ekasi}"))->toContain('work.job.view')
+        ->and($view->json('data.permissions.companies.'.$this->ws->companyId('Julocode')))->toBe([]);
+
+    expect(collect($this->getJson($this->ws->url('audit-events'))->assertOk()->json('data'))->pluck('action'))->toContain('identity.person.viewed_as');
+});
+
+it('only lets people who manage roles see the app as someone else', function (): void {
+    $staff = $this->ws->addMember(Membership::ROLE_STAFF, 'Ekasi iT Solutions');
+    $colleague = $this->ws->addMember(Membership::ROLE_STAFF, 'Ekasi iT Solutions');
+    $row = membershipOf($this->ws, $colleague->id, $this->ekasi);
+
+    actAs($this->ws, $staff);
+    $this->getJson($this->ws->url("people/{$row->id}/view-as"))->assertForbidden();
+});
+
+it('can’t see the app as someone in another workspace', function (): void {
+    $other = Workspace::create();
+    $stranger = $other->addMember(Membership::ROLE_STAFF);
+    $row = $other->within(fn () => Membership::query()->where('user_id', $stranger->id)->firstOrFail());
+
+    actAs($this->ws, $this->ws->owner);
+    $this->getJson($this->ws->url("people/{$row->id}/view-as"))->assertNotFound();
+});

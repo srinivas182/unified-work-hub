@@ -10,6 +10,7 @@ use App\Modules\Identity\Http\Requests\SignInInput;
 use App\Modules\Identity\Http\Requests\TwoFactorCodeInput;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\DeviceService;
+use App\Modules\Identity\Services\HandoffService;
 use App\Modules\Identity\Services\MobileTokenService;
 use App\Modules\Identity\Services\SignInService;
 use App\Modules\Identity\Services\TwoFactorService;
@@ -55,6 +56,39 @@ final readonly class MobileAuthController
         }
 
         return $this->signedIn($request, $outcome->user, $groupId, $outcome->status);
+    }
+
+    /**
+     * Sign in with a handoff code (mobile).
+     *
+     * Used after signing in with Google or Microsoft in the phone's browser.
+     *
+     * @unauthenticated
+     */
+    public function handoff(Request $request, HandoffService $handoffs, SignInService $signIn): JsonResponse
+    {
+        $request->validate([
+            'code' => ['required', 'string', 'max:100'],
+            'device_name' => ['required', 'string', 'max:100'],
+            'device_id' => ['required', 'string', 'min:32', 'max:100'],
+        ]);
+        $groupId = (string) $request->attributes->get('uwh.group_id');
+        $handoff = $handoffs->redeem($request->string('code')->value(), $groupId)
+            ?? throw new ProblemException(422, 'handoff-failed', 'Please sign in', 'This sign-in has expired. Try again, or sign in with your email and password.');
+        $user = $handoff['user'];
+        $status = $signIn->nextStep($user);
+
+        if ($status === SignInOutcome::TWO_FACTOR_REQUIRED) {
+            return response()->json([
+                'status' => $status,
+                'challenge_token' => Crypt::encryptString(json_encode(
+                    ['u' => $user->id, 'g' => $groupId, 'exp' => time() + self::CHALLENGE_SECONDS],
+                    JSON_THROW_ON_ERROR,
+                )),
+            ]);
+        }
+
+        return $this->signedIn($request, $user, $groupId, $status);
     }
 
     /**

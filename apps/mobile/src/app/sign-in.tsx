@@ -4,7 +4,15 @@ import { Pressable, Text, View } from 'react-native';
 import { problemCode, type ApiProblem } from '@uwh/api-client';
 import { Field, Message, PrimaryButton, screen } from '@/components/Form';
 import { clientFor, session } from '@/lib/api';
-import { completeTwoFactor, signIn } from '@/lib/auth';
+import * as WebBrowser from 'expo-web-browser';
+import {
+  completeTwoFactor,
+  signIn,
+  signInWithProvider,
+  socialProviders,
+  type Provider,
+  type SignInResult,
+} from '@/lib/auth';
 import { workspaceBranding, type CompanyBranding } from '@/lib/branding';
 import { CompanyHeader } from '@/components/CompanyHeader';
 import { resolveTheme } from '@/lib/theme';
@@ -18,11 +26,14 @@ export default function SignInScreen() {
   const [problem, setProblem] = useState<ApiProblem>();
   const [busy, setBusy] = useState(false);
   const [company, setCompany] = useState<CompanyBranding | null>(null);
+  const [providers, setProviders] = useState<Provider[]>([]);
 
   useEffect(() => {
     void session.workspaceHost().then(async (h) => {
       setHost(h);
-      if (h) setCompany((await workspaceBranding(clientFor(h)))?.company ?? null);
+      if (!h) return;
+      setCompany((await workspaceBranding(clientFor(h)))?.company ?? null);
+      setProviders(await socialProviders(clientFor(h)).catch(() => []));
     });
   }, []);
   const theme = resolveTheme(
@@ -44,13 +55,27 @@ export default function SignInScreen() {
 
   const api = host ? clientFor(host) : undefined;
 
+  function after(result: SignInResult | null) {
+    if (!result) return;
+    if (result.status === 'two_factor_required') setChallenge(result.challengeToken);
+    else router.replace(result.status === 'two_factor_setup_required' ? '/two-factor-setup' : '/');
+  }
+
   const onPassword = () =>
     run(async () => {
       if (!api) return;
-      const result = await signIn(api, session, identifier.trim(), password);
-      if (result.status === 'two_factor_required') setChallenge(result.challengeToken);
-      else
-        router.replace(result.status === 'two_factor_setup_required' ? '/two-factor-setup' : '/');
+      after(await signIn(api, session, identifier.trim(), password));
+    });
+
+  const onProvider = (provider: Provider) =>
+    run(async () => {
+      if (!api) return;
+      after(
+        await signInWithProvider(api, session, provider, async (url, returnUrl) => {
+          const result = await WebBrowser.openAuthSessionAsync(url, returnUrl);
+          return result.type === 'success' ? result.url : null;
+        }),
+      );
     });
 
   const onCode = () =>
@@ -82,6 +107,30 @@ export default function SignInScreen() {
         </>
       ) : (
         <>
+          {providers.map((p) => (
+            <Pressable
+              key={p}
+              accessibilityRole="button"
+              onPress={() => void onProvider(p)}
+              disabled={busy}
+              style={{
+                minHeight: 48,
+                borderRadius: 8,
+                borderWidth: 1,
+                borderColor: '#cbd5e1',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 10,
+              }}
+            >
+              <Text style={{ fontSize: 16, fontWeight: '600' }}>
+                Continue with {p === 'google' ? 'Google' : 'Microsoft'}
+              </Text>
+            </Pressable>
+          ))}
+          {providers.length > 0 ? (
+            <Text style={[screen.intro, { textAlign: 'center' }]}>or with your password</Text>
+          ) : null}
           <Field
             label="Email or cell number"
             value={identifier}

@@ -363,6 +363,12 @@ return [
         'mobile_refresh_days' => 30,
         'handoff_seconds' => 120,
         'password_min_length' => 12,
+        // Sign in with Google or Microsoft (ADR-0039). Uses the same Microsoft and Google
+        // apps as the inbox; this one fixed address on the shared app host must also be
+        // registered with both, and hands the browser back to the workspace that started.
+        'social_redirect' => env('UWH_SIGN_IN_OAUTH_REDIRECT', 'https://app.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost').'/api/v1/auth/social/relay'),
+        // Where the phone app is sent back to after signing in with Google or Microsoft.
+        'phone_scheme' => 'unifiedworkhub',
         // Invite links can't let people in automatically for these domains: anyone can get an address there.
         'public_email_domains' => [
             'gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'yahoo.com', 'ymail.com',

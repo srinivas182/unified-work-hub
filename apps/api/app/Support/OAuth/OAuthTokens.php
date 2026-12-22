@@ -38,6 +38,49 @@ final class OAuthTokens
     }
 
     /**
+     * Exchanges a sign-in code and returns the claims of the OpenID Connect ID token.
+     *
+     * The token comes straight from the provider's token endpoint over TLS, in
+     * exchange for our client secret, so its signature needs no separate check
+     * (OpenID Connect Core 3.1.3.7). Audience, expiry and nonce are still checked.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws \RuntimeException when the provider refuses or the token doesn't fit
+     */
+    public static function exchangeForIdToken(string $tokenUrl, string $clientId, string $clientSecret, string $redirectUri, string $code, string $nonce): array
+    {
+        $response = self::http()->asForm()->post($tokenUrl, [
+            'grant_type' => 'authorization_code',
+            'code' => $code,
+            'redirect_uri' => $redirectUri,
+            'client_id' => $clientId,
+            'client_secret' => $clientSecret,
+        ]);
+        $idToken = $response->successful() ? $response->json('id_token') : null;
+        if (! is_string($idToken)) {
+            throw new \RuntimeException('The provider did not accept the sign-in.');
+        }
+
+        $parts = explode('.', $idToken);
+        $payload = count($parts) === 3 ? base64_decode(strtr($parts[1], '-_', '+/'), true) : false;
+        $claims = is_string($payload) ? json_decode($payload, true) : null;
+        if (! is_array($claims)) {
+            throw new \RuntimeException('The sign-in answer could not be read.');
+        }
+        $audience = $claims['aud'] ?? null;
+        $audiences = is_array($audience) ? $audience : [$audience];
+        if (! in_array($clientId, $audiences, true)
+            || ! is_int($claims['exp'] ?? null) || $claims['exp'] < time() - 60
+            || ! is_string($claims['nonce'] ?? null) || ! hash_equals($nonce, $claims['nonce'])) {
+            throw new \RuntimeException('The sign-in answer was not meant for us.');
+        }
+
+        /** @var array<string, mixed> $claims */
+        return $claims;
+    }
+
+    /**
      * A valid access token, refreshed when it is about to expire.
      *
      * @param  array<string, mixed>  $credentials

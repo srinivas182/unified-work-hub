@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { at, json, mockApi, renderRoutes } from '../../test/render';
 import { can } from '../../lib/permissions';
 import type { Me } from '../../lib/api';
+import { stopViewAs } from '../../lib/viewAs';
 import { RolesPage } from './RolesPage';
 import { PeoplePage } from './PeoplePage';
 import { AuditLogPage } from './AuditLogPage';
@@ -158,6 +159,10 @@ describe('roles page', () => {
     renderRoutes([at('/', <RolesPage />)], '/');
 
     await userEvent.click(await screen.findByRole('button', { name: 'New role' }));
+    // Each area is a simple choice; the switches are under "Details".
+    for (const details of screen.queryAllByRole('button', { name: 'Details' })) {
+      await userEvent.click(details);
+    }
     expect(screen.getByText('Hidden field')).toBeTruthy();
     // A company role can't get group-wide permissions, so they aren't offered.
     expect(screen.queryByText('Rename the group')).toBeNull();
@@ -186,7 +191,41 @@ describe('roles page', () => {
     renderRoutes([at('/', <RolesPage />)], '/');
     await userEvent.click(await screen.findByRole('button', { name: 'Compare roles' }));
     const row = screen.getByRole('row', { name: /Invite people/ });
-    expect(within(row).getAllByLabelText('Yes')).toHaveLength(1); // supervisor only
+    expect(within(row).getAllByLabelText('Yes')).toHaveLength(2); // the owner (everything) and the supervisor
+  });
+});
+
+describe('area access', () => {
+  it('sets a whole area with one tap: no access, can see, full access', async () => {
+    const seen = mockApi({
+      'GET /me': () => json({ data: admin }),
+      'GET /roles': () => json(rolesResponse),
+      'POST /roles': () => json({ data: { id: 'r1' } }, 201),
+    });
+    renderRoutes([at('/', <RolesPage />)], '/');
+    await userEvent.click(await screen.findByRole('button', { name: 'New role' }));
+    const area = screen.getByRole('group', { name: /access$/ });
+    await userEvent.click(within(area).getByRole('button', { name: 'Full access' }));
+    await userEvent.type(screen.getByLabelText(/^Name/), 'Office lead');
+    await userEvent.click(screen.getByRole('button', { name: 'Create role' }));
+    await waitFor(() => expect(seen.some((r) => r.method === 'POST')).toBe(true));
+    const body = await seen
+      .find((r) => r.method === 'POST')!
+      .clone()
+      .json();
+    expect(body.permissions).toEqual(expect.arrayContaining(['identity.invitation.create']));
+  });
+
+  it('tries a role out by seeing the app as it', async () => {
+    mockApi({ 'GET /me': () => json({ data: admin }), 'GET /roles': () => json(rolesResponse) });
+    renderRoutes([at('/', <RolesPage />)], '/');
+    const tries = await screen.findAllByRole('button', { name: 'Try it' });
+    await userEvent.click(tries[0]!);
+    expect(JSON.parse(sessionStorage.getItem('uwh.viewAs') ?? '{}')).toMatchObject({
+      kind: 'role',
+      name: 'Staff',
+    });
+    stopViewAs();
   });
 });
 

@@ -142,7 +142,7 @@ it('sets a subscription, works out the monthly amount and pushes package feature
 
     $call = collect($this->cellCalls)->last();
     expect($call->url())->toBe("https://za-1.example/internal/v1/groups/{$this->group}/features")
-        ->and($call['features'])->toBe(['passkeys' => true])
+        ->and($call['features'])->toBe(['passkeys' => true, 'social-sign-in' => null])
         ->and($call->header(RequestSignature::HEADER_KEY_ID)[0])->toBe('control-plane');
     $path = (string) parse_url($call->url(), PHP_URL_PATH);
     expect(hash_equals(RequestSignature::compute('PUT', $path, $call->body(), (int) $call->header(RequestSignature::HEADER_TIMESTAMP)[0],
@@ -156,7 +156,7 @@ it('overrides a feature for one customer and can go back to the package', functi
     expect(collect($features)->firstWhere('key', 'passkeys'))->toMatchArray(['enabled' => true, 'source' => 'override']);
     $features = hq('PUT', "customers/{$this->group}/features/passkeys", ['enabled' => null])->assertOk()->json('data.features');
     expect(collect($features)->firstWhere('key', 'passkeys'))->toMatchArray(['enabled' => false, 'source' => 'default'])
-        ->and(collect($this->cellCalls)->last()['features'])->toBe(['passkeys' => null]);
+        ->and(collect($this->cellCalls)->last()['features'])->toBe(['passkeys' => null, 'social-sign-in' => null]);
     hq('PUT', "customers/{$this->group}/features/unknown", ['enabled' => true])->assertUnprocessable();
 });
 

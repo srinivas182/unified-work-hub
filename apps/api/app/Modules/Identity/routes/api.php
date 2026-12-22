@@ -16,7 +16,9 @@ use App\Modules\Identity\Http\Controllers\PushTokenController;
 use App\Modules\Identity\Http\Controllers\RoleController;
 use App\Modules\Identity\Http\Controllers\SignInController;
 use App\Modules\Identity\Http\Controllers\SignUpController;
+use App\Modules\Identity\Http\Controllers\SocialSignInController;
 use App\Modules\Identity\Http\Controllers\TwoFactorController;
+use App\Modules\Identity\Services\SocialSignIn;
 use Illuminate\Support\Facades\Route;
 
 // Shared address (app.<platform domain>): no workspace yet.
@@ -25,9 +27,17 @@ Route::middleware(['shared.host'])->group(function (): void {
     Route::post('sign-up/confirm', [SignUpController::class, 'confirm'])->middleware('throttle:sign-up-confirm')->name('sign-up.confirm');
 });
 
+// Google and Microsoft return to one shared address; it only bounces to the workspace (ADR-0039).
+Route::get('auth/social/relay', [SocialSignInController::class, 'relay'])->middleware('throttle:30,1')->name('auth.social.relay');
+
 // A workspace's own address.
 Route::middleware(['tenant'])->group(function (): void {
     Route::prefix('auth')->name('auth.')->group(function (): void {
+        Route::get('options', [SocialSignInController::class, 'options'])->middleware('throttle:60,1')->name('options');
+        Route::post('social/{provider}/start', [SocialSignInController::class, 'start'])->whereIn('provider', SocialSignIn::PROVIDERS)->middleware('throttle:20,1')->name('social.start');
+        Route::get('social/callback', [SocialSignInController::class, 'callback'])->middleware('throttle:30,1')->name('social.callback');
+        Route::post('passkey/options', [PasskeyController::class, 'signInOptions'])->middleware('throttle:30,1')->name('passkey.options');
+        Route::post('passkey', [PasskeyController::class, 'signIn'])->middleware('throttle:30,1')->name('passkey');
         Route::post('sign-in', [SignInController::class, 'store'])->name('sign-in');
         Route::post('two-factor-challenge', [SignInController::class, 'twoFactor'])->name('two-factor-challenge');
         Route::post('handoff', [SignInController::class, 'handoff'])->middleware('throttle:sign-up-confirm')->name('handoff');
@@ -38,6 +48,7 @@ Route::middleware(['tenant'])->group(function (): void {
             Route::post('sign-in', [MobileAuthController::class, 'signIn'])->name('sign-in');
             Route::post('two-factor-challenge', [MobileAuthController::class, 'twoFactor'])->name('two-factor-challenge');
             Route::post('refresh', [MobileAuthController::class, 'refresh'])->name('refresh');
+            Route::post('handoff', [MobileAuthController::class, 'handoff'])->middleware('throttle:sign-up-confirm')->name('handoff');
         });
     });
 
@@ -62,7 +73,14 @@ Route::middleware(['tenant'])->group(function (): void {
         Route::post('me/two-factor/disable', [TwoFactorController::class, 'destroy'])->name('me.two-factor.destroy');
         Route::post('me/two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('me.two-factor.recovery-codes');
 
-        Route::post('me/passkeys/options', [PasskeyController::class, 'options'])->name('me.passkeys.options');
+        Route::get('me/passkeys', [PasskeyController::class, 'index'])->name('me.passkeys.index');
+        Route::post('me/passkeys/options', [PasskeyController::class, 'options'])->middleware('throttle:10,1')->name('me.passkeys.options');
+        Route::post('me/passkeys', [PasskeyController::class, 'store'])->middleware('throttle:10,1')->name('me.passkeys.store');
+        Route::delete('me/passkeys/{passkey}', [PasskeyController::class, 'destroy'])->whereUuid('passkey')->name('me.passkeys.destroy');
+
+        Route::get('me/social-accounts', [SocialSignInController::class, 'index'])->name('me.social-accounts.index');
+        Route::post('me/social-accounts/{provider}', [SocialSignInController::class, 'connect'])->whereIn('provider', SocialSignIn::PROVIDERS)->middleware('throttle:10,1')->name('me.social-accounts.connect');
+        Route::delete('me/social-accounts/{provider}', [SocialSignInController::class, 'destroy'])->whereIn('provider', SocialSignIn::PROVIDERS)->name('me.social-accounts.destroy');
 
         Route::get('me/devices', [DeviceController::class, 'index'])->name('me.devices.index');
         Route::delete('me/devices/phones/{family}', [DeviceController::class, 'destroyPhone'])->whereUuid('family')->name('me.devices.destroy-phone');
@@ -81,6 +99,7 @@ Route::middleware(['tenant'])->group(function (): void {
         Route::get('people', [PeopleController::class, 'index'])->name('people.index');
         Route::put('people/{membership}', [PeopleController::class, 'update'])->whereUuid('membership')->name('people.update');
         Route::delete('people/{membership}', [PeopleController::class, 'destroy'])->whereUuid('membership')->name('people.destroy');
+        Route::get('people/{membership}/view-as', [PeopleController::class, 'viewAs'])->whereUuid('membership')->name('people.view-as');
         Route::post('people/{membership}/approve', [PeopleController::class, 'approve'])->whereUuid('membership')->name('people.approve');
 
         Route::get('roles', [RoleController::class, 'index'])->name('roles.index');

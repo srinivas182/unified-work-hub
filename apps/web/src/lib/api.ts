@@ -1,5 +1,6 @@
 import { asProblem, createApiClient, type ApiProblem } from '@uwh/api-client';
 import { useQuery } from '@tanstack/react-query';
+import { currentViewAs, useViewAs, withViewAs } from './viewAs';
 
 // Absolute URL: the browser's own origin unless the API lives elsewhere (VITE_API_URL).
 export const apiOrigin: string = import.meta.env.VITE_API_URL ?? globalThis.location?.origin ?? '';
@@ -12,6 +13,24 @@ export const apiOrigin: string = import.meta.env.VITE_API_URL ?? globalThis.loca
 export const api = createApiClient({
   baseUrl: `${apiOrigin}/api/v1`,
   csrf: { cookieUrl: `${apiOrigin}/sanctum/csrf-cookie` },
+});
+
+// While seeing the app as someone else, nothing can be changed (lib/viewAs).
+api.use({
+  onRequest({ request }) {
+    const viewAs = currentViewAs();
+    if (!viewAs || request.method === 'GET' || request.url.includes('/auth/sign-out'))
+      return undefined;
+    return new Response(
+      JSON.stringify({
+        type: 'https://docs.unifiedworkhub.app/problems/viewing-as',
+        title: 'Changes are off',
+        status: 409,
+        detail: `You’re seeing the app as ${viewAs.name}. Stop to make changes.`,
+      }),
+      { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+    );
+  },
 });
 
 /** True on the shared address (`app.<platform domain>`): sign-up and "find my workspace". */
@@ -74,10 +93,12 @@ export interface Me {
 
 /** The signed-in person. A 401 means "not signed in" and is not retried. */
 export function useMe() {
-  return useQuery({
+  const query = useQuery({
     queryKey: ['me'],
     queryFn: async () => unwrap(await api.GET('/me')).data as unknown as Me,
     retry: false,
     staleTime: 60_000,
   });
+  const viewAs = useViewAs();
+  return viewAs ? { ...query, data: withViewAs(query.data, viewAs) } : query;
 }
