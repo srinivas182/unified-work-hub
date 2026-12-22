@@ -29,6 +29,7 @@
 | 0025 | [Calendar, documents and e-signature v1](0025-calendar-documents-e-signature.md) | Accepted |
 | 0026 | [Approvals, time targets and escalation](0026-approvals-time-targets-escalation.md) | Accepted |
 | 0027 | [Dashboards, search, morning summary and offline jobs](0027-dashboards-search-offline.md) | Accepted |
+| 0028 | [Workflow engine](0028-workflow-engine.md) | Accepted |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

@@ -27,5 +27,8 @@ final readonly class JobBrief
         public ?string $lastActivityAt,
         public ?string $lastComment,
         public ?string $client,
+        /** @var array<string, mixed> */
+        public array $customFields = [],
+        public ?string $sourceModule = null,
     ) {}
 }

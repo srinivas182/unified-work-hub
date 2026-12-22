@@ -63,6 +63,23 @@ interface Jobs
      */
     public function search(string $term, int $limit = 8, ?string $companyId = null): array;
 
+    /**
+     * Creates a job for a published workflow (no person's permission checks; no creator).
+     * The workflow module is responsible for only doing what its publisher allowed.
+     */
+    public function createForWorkflow(string $companyId, string $title, ?string $description, ?string $ownerId, ?\DateTimeInterface $dueAt, string $sourceModule, string $sourceId, string $sourceLabel, string $priority = 'normal'): JobRef;
+
+    /**
+     * Open jobs per person in a company (no person's access checks), to give work to the least busy.
+     *
+     * @param  list<string>  $userIds
+     * @return array<string, int>
+     */
+    public function openCounts(array $userIds, string $companyId): array;
+
+    /** Gives a job to someone, for a published workflow (they must work in the company). */
+    public function handOver(string $jobId, string $ownerId): ?JobRef;
+
     /** Type, priority and latest news of a job, for time targets and summaries (no person's access checks). */
     public function brief(string $jobId): ?JobBrief;
 

@@ -254,10 +254,10 @@ Let owners set up and change everything themselves: workflow builder, chat and v
 
 **Deliverables**
 
-- [ ] Workflow definitions stored as data, with versions
-- [ ] Running work stays on the version it started on
-- [ ] Steps: trigger, task, condition, approval, message, escalation, handover
-- [ ] Test-run mode with sample requests
+- [x] Workflow definitions stored as data, with versions
+- [x] Running work stays on the version it started on
+- [x] Steps: trigger, task, condition, approval, message, escalation, handover
+- [x] Test-run mode with sample requests
 
 **Done when:** A workflow is changed and tested without any code change; running jobs are unaffected.
 

@@ -34,9 +34,11 @@ final readonly class Replies
      * @param  list<string>  $cc
      * @param  string|null  $seenMessageId  The newest message the person saw; if the customer wrote since, ask before sending.
      */
-    public function reply(Conversation $conversation, string $body, array $cc, ?string $seenMessageId, bool $sendAnyway, ?string $status): Message
+    public function reply(Conversation $conversation, string $body, array $cc, ?string $seenMessageId, bool $sendAnyway, ?string $status, bool $checkAccess = true): Message
     {
-        $this->access->assert(Permissions::REPLY, $conversation->company_id, 'You can’t reply to these emails.');
+        if ($checkAccess) {
+            $this->access->assert(Permissions::REPLY, $conversation->company_id, 'You can’t reply to these emails.');
+        }
         $mailbox = $conversation->mailbox ?? throw new \LogicException('Conversation without a mailbox.');
         if ($mailbox->status === Mailbox::STATUS_DISCONNECTED || $mailbox->status === Mailbox::STATUS_NEEDS_RECONNECT) {
             throw new ProblemException(409, 'mailbox-unavailable', 'Can’t send from this mailbox', 'This mailbox needs to be connected again before replies can go out.');

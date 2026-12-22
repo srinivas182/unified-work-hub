@@ -20,6 +20,7 @@ import { useCan } from '../../lib/permissions';
 import { JobApprovals } from '../approvals/JobApprovals';
 import { JobVisits } from '../calendar/JobVisits';
 import { JobTimeTarget } from '../targets/JobTimeTarget';
+import { JobWorkflowRuns } from '../workflows/JobWorkflowRuns';
 import { JobDocuments } from '../documents/JobDocuments';
 
 const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
@@ -158,6 +159,7 @@ export function JobPage() {
         {canSeeDocs ? (
           <JobDocuments jobId={j.id} companyId={j.company_id} canManage={canMakeDocs} />
         ) : null}
+        <JobWorkflowRuns jobId={j.id} />
         <Card title="History">
           <ul className="flex flex-col gap-1 text-xs text-text-muted">
             {j.activity.map((a, i) => (

@@ -51,8 +51,25 @@ final readonly class Approvals
         if (! $this->access->can(Permissions::CREATE, $data['company_id'])) {
             throw new ProblemException(403, 'forbidden', 'Not allowed', 'You can’t ask for approvals in this company.');
         }
+
+        return $this->create($data, $this->access->me(), null, null, true);
+    }
+
+    /**
+     * For another module (a workflow): no personal permission check; the request is made for $requestedBy.
+     *
+     * @param  array{company_id: string, subject_type: string, title: string, details?: string|null, amount?: int|null, currency?: string|null, job_id?: string|null}  $data
+     */
+    public function askFor(array $data, string $requestedBy, string $sourceModule, string $sourceId): ApprovalRequest
+    {
+        return $this->create($data, $requestedBy, $sourceModule, $sourceId, false);
+    }
+
+    /** @param array{company_id: string, subject_type: string, title: string, details?: string|null, amount?: int|null, currency?: string|null, job_id?: string|null} $data */
+    private function create(array $data, string $requestedBy, ?string $sourceModule, ?string $sourceId, bool $checkJob): ApprovalRequest
+    {
         $jobId = $data['job_id'] ?? null;
-        if ($jobId !== null) {
+        if ($jobId !== null && $checkJob) {
             $job = $this->jobs->find($jobId);
             if ($job === null || $job->companyId !== $data['company_id']) {
                 throw new ProblemException(422, 'bad-job', 'Check the job', 'That job isn’t in this company, or you can’t see it.');
@@ -65,7 +82,7 @@ final readonly class Approvals
             'remind_after_minutes' => 240, 'escalate_after_minutes' => 960, 'escalate_to' => [['kind' => 'role', 'role' => 'group_owner']],
         ]];
 
-        $request = DB::transaction(function () use ($data, $rule, $steps, $amount, $jobId): ApprovalRequest {
+        $request = DB::transaction(function () use ($data, $rule, $steps, $amount, $jobId, $requestedBy, $sourceModule, $sourceId): ApprovalRequest {
             $request = ApprovalRequest::create([
                 'company_id' => $data['company_id'],
                 'rule_id' => $rule?->id,
@@ -75,9 +92,9 @@ final readonly class Approvals
                 'amount' => $amount,
                 'currency' => $data['currency'] ?? 'ZAR',
                 'job_id' => $jobId,
-                'source_module' => $jobId !== null ? 'work' : null,
-                'source_id' => $jobId,
-                'requested_by' => $this->access->me(),
+                'source_module' => $sourceModule ?? ($jobId !== null ? 'work' : null),
+                'source_id' => $sourceId ?? $jobId,
+                'requested_by' => $requestedBy,
                 'status' => 'pending',
                 'current_step' => 0,
                 'steps' => $steps,
