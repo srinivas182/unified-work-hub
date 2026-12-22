@@ -6,6 +6,7 @@ namespace App\Modules\Work\Providers;
 
 use App\Modules\Identity\Events\InvitationAccepted;
 use App\Modules\Inbox\Events\MessageReceived;
+use App\Modules\Work\Console\RunRecurringJobsCommand;
 use App\Modules\Work\Contracts\Jobs;
 use App\Modules\Work\Events\JobClosed;
 use App\Modules\Work\Listeners\AddMessageToJobHistory;
@@ -13,6 +14,7 @@ use App\Modules\Work\Listeners\ShareJobsWithNewGuest;
 use App\Modules\Work\Listeners\TellWhoAskedForWorkOrder;
 use App\Modules\Work\Services\JobDirectory;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
@@ -31,5 +33,12 @@ final class WorkServiceProvider extends ServiceProvider
         Event::listen(MessageReceived::class, AddMessageToJobHistory::class);
         Event::listen(JobClosed::class, TellWhoAskedForWorkOrder::class);
         RateLimiter::for('jobs', fn (Request $r): Limit => Limit::perMinute(60)->by('jobs:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([RunRecurringJobsCommand::class]);
+        }
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('work:recurring')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
+        });
     }
 }

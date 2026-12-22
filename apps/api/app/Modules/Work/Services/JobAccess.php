@@ -90,6 +90,12 @@ final readonly class JobAccess
         }
     }
 
+    /** @return list<string> */
+    public function companiesWhere(string $permission): array
+    {
+        return array_values(array_filter($this->access->companiesWhere($permission), fn (string $c): bool => ! $this->access->isGuestIn($c)));
+    }
+
     public function can(string $permission, string $companyId): bool
     {
         return in_array($companyId, $this->access->companiesWhere($permission), true);

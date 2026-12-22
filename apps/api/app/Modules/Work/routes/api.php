@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Work\Http\Controllers\JobController;
 use App\Modules\Work\Http\Controllers\JobConversationController;
 use App\Modules\Work\Http\Controllers\JobTaskController;
+use App\Modules\Work\Http\Controllers\RecurringWorkController;
 use App\Modules\Work\Http\Controllers\WorkBetweenCompaniesController;
 use App\Modules\Work\Http\Controllers\WorkSettingsController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,16 @@ Route::middleware('tenant')->group(function (): void {
         Route::post('jobs/{job}/transfer', [WorkBetweenCompaniesController::class, 'transfer'])->whereUuid('job')->name('jobs.transfer');
 
         Route::get('me/tasks', [JobTaskController::class, 'mine'])->name('tasks.mine');
+
+        Route::get('task-templates', [RecurringWorkController::class, 'templates'])->name('task-templates.index');
+        Route::post('task-templates', [RecurringWorkController::class, 'storeTemplate'])->middleware('throttle:jobs')->name('task-templates.store');
+        Route::put('task-templates/{template}', [RecurringWorkController::class, 'updateTemplate'])->whereUuid('template')->name('task-templates.update');
+        Route::delete('task-templates/{template}', [RecurringWorkController::class, 'destroyTemplate'])->whereUuid('template')->name('task-templates.destroy');
+        Route::post('jobs/{job}/task-templates', [RecurringWorkController::class, 'apply'])->whereUuid('job')->middleware('throttle:jobs')->name('jobs.task-templates.apply');
+        Route::get('recurring-jobs', [RecurringWorkController::class, 'recurring'])->name('recurring-jobs.index');
+        Route::post('recurring-jobs', [RecurringWorkController::class, 'storeRecurring'])->middleware('throttle:jobs')->name('recurring-jobs.store');
+        Route::put('recurring-jobs/{recurring}', [RecurringWorkController::class, 'updateRecurring'])->whereUuid('recurring')->name('recurring-jobs.update');
+        Route::delete('recurring-jobs/{recurring}', [RecurringWorkController::class, 'destroyRecurring'])->whereUuid('recurring')->name('recurring-jobs.destroy');
         Route::post('jobs/{job}/tasks', [JobTaskController::class, 'store'])->whereUuid('job')->middleware('throttle:jobs')->name('jobs.tasks.store');
         Route::put('jobs/{job}/tasks/order', [JobTaskController::class, 'reorder'])->whereUuid('job')->name('jobs.tasks.reorder');
         Route::patch('job-tasks/{task}', [JobTaskController::class, 'update'])->whereUuid('task')->name('job-tasks.update');

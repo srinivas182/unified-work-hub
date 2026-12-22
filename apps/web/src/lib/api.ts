@@ -1,6 +1,7 @@
 import { asProblem, createApiClient, type ApiProblem } from '@uwh/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { currentViewAs, useViewAs, withViewAs } from './viewAs';
+import { endTiming, startTiming } from './speed';
 
 // Absolute URL: the browser's own origin unless the API lives elsewhere (VITE_API_URL).
 export const apiOrigin: string = import.meta.env.VITE_API_URL ?? globalThis.location?.origin ?? '';
@@ -13,6 +14,18 @@ export const apiOrigin: string = import.meta.env.VITE_API_URL ?? globalThis.loca
 export const api = createApiClient({
   baseUrl: `${apiOrigin}/api/v1`,
   csrf: { cookieUrl: `${apiOrigin}/sanctum/csrf-cookie` },
+});
+
+// How fast the server answers, for the speed panel (lib/speed). Stays in this tab.
+api.use({
+  onRequest({ request }) {
+    startTiming(request);
+    return undefined;
+  },
+  onResponse({ request }) {
+    endTiming(request);
+    return undefined;
+  },
 });
 
 // While seeing the app as someone else, nothing can be changed (lib/viewAs).

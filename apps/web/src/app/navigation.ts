@@ -12,9 +12,11 @@ import {
   Lightbulb,
   ListTodo,
   Lock,
+  type LucideIcon,
   Mail,
   MessageCircle,
   Palette,
+  Repeat,
   Route,
   ScrollText,
   ShieldCheck,
@@ -25,7 +27,6 @@ import {
   Users,
   Wand2,
   Workflow,
-  type LucideIcon,
 } from 'lucide-react';
 import { t } from '@uwh/i18n';
 
@@ -143,6 +144,13 @@ export const navGroups: NavGroup[] = [
         icon: Route,
         permission: 'routing.rule.manage',
         keywords: 'routing rules',
+      },
+      {
+        to: '/settings/recurring',
+        label: 'Repeating jobs',
+        icon: Repeat,
+        permission: 'work.job.create',
+        keywords: 'recurring monthly weekly checklist template',
       },
       {
         to: '/settings/job-forms',

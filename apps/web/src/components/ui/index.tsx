@@ -151,13 +151,48 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border bg-surface px-6 py-10 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand/10">
-        <Icon aria-hidden className="h-7 w-7 text-brand" />
-      </span>
+      <EmptyPicture icon={Icon} />
       <h3 className="text-base font-semibold">{title}</h3>
       <p className="max-w-md text-sm text-text-muted">{message}</p>
       {action}
     </div>
+  );
+}
+
+/**
+ * A small scene for empty screens (Sprint 20G): the thing that will be here on
+ * a card, with soft shapes around it, in the company's colour.
+ */
+function EmptyPicture({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <span aria-hidden className="relative block h-28 w-40">
+      <svg viewBox="0 0 160 112" className="absolute inset-0 h-full w-full text-brand">
+        <ellipse cx="80" cy="96" rx="54" ry="8" fill="currentColor" opacity="0.08" />
+        <path
+          d="M30 60c0-26 22-46 50-46s50 18 50 44-20 40-50 40S30 86 30 60Z"
+          fill="currentColor"
+          opacity="0.08"
+        />
+        <rect x="104" y="18" width="22" height="14" rx="4" fill="currentColor" opacity="0.18" />
+        <rect x="108" y="22" width="10" height="2.5" rx="1.25" fill="currentColor" opacity="0.35" />
+        <rect
+          x="108"
+          y="26.5"
+          width="14"
+          height="2.5"
+          rx="1.25"
+          fill="currentColor"
+          opacity="0.25"
+        />
+        <circle cx="34" cy="30" r="5" fill="currentColor" opacity="0.2" />
+        <circle cx="128" cy="74" r="3.5" fill="currentColor" opacity="0.25" />
+        <path d="M22 76l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="currentColor" opacity="0.3" />
+        <path d="M134 40l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="currentColor" opacity="0.3" />
+      </svg>
+      <span className="absolute top-1/2 left-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-[58%] -rotate-3 items-center justify-center rounded-2xl bg-surface shadow-lg ring-1 ring-border">
+        <Icon className="h-8 w-8 text-brand" />
+      </span>
+    </span>
   );
 }
 
