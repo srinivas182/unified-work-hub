@@ -45,6 +45,9 @@ final class Mailbox extends Model
 
     public const KIND_WHATSAPP = 'whatsapp';
 
+    /** Any email account with IMAP and SMTP (Sprint 21A). */
+    public const KIND_IMAP = 'imap';
+
     public const STATUS_ACTIVE = 'active';
 
     public const STATUS_NEEDS_RECONNECT = 'needs_reconnect';
@@ -69,10 +72,10 @@ final class Mailbox extends Model
         return ['credentials' => 'encrypted:array', 'sync_cursor' => 'encrypted', 'last_synced_at' => 'datetime', 'settings' => 'array'];
     }
 
-    /** A connected email mailbox (Microsoft 365 or Google): synced and sends as itself. */
+    /** A connected email mailbox (Microsoft 365, Google or IMAP): synced and sends as itself. */
     public function isConnected(): bool
     {
-        return in_array($this->kind, [self::KIND_MICROSOFT, self::KIND_GOOGLE], true);
+        return in_array($this->kind, [self::KIND_MICROSOFT, self::KIND_GOOGLE, self::KIND_IMAP], true);
     }
 
     public function isWhatsApp(): bool

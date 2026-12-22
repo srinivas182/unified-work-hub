@@ -25,6 +25,7 @@ Route::middleware('tenant')->group(function (): void {
         Route::get('inbox/mailboxes', [MailboxController::class, 'index'])->name('inbox.mailboxes.index');
         Route::post('inbox/mailboxes', [MailboxController::class, 'store'])->middleware('throttle:20,1')->name('inbox.mailboxes.store');
         Route::post('inbox/mailboxes/connect', [MailboxController::class, 'connect'])->middleware('throttle:20,1')->name('inbox.mailboxes.connect');
+        Route::post('inbox/mailboxes/imap', [MailboxController::class, 'connectImap'])->middleware('throttle:10,1')->name('inbox.mailboxes.imap');
         Route::post('inbox/mailboxes/whatsapp', [MailboxController::class, 'connectWhatsApp'])->middleware('throttle:20,1')->name('inbox.mailboxes.whatsapp');
         Route::get('inbox/mailboxes/{mailbox}/templates', [MailboxController::class, 'templates'])->whereUuid('mailbox')->name('inbox.mailboxes.templates');
         Route::put('inbox/mailboxes/{mailbox}/job-updates', [MailboxController::class, 'jobUpdates'])->whereUuid('mailbox')->name('inbox.mailboxes.job-updates');

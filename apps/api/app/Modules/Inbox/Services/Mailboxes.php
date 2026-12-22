@@ -5,16 +5,22 @@ declare(strict_types=1);
 namespace App\Modules\Inbox\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Inbox\Jobs\SyncMailbox;
+use App\Modules\Inbox\MailProviders\ImapConnector;
+use App\Modules\Inbox\MailProviders\MailboxNeedsReconnect;
 use App\Modules\Inbox\MailProviders\WhatsAppCloud;
 use App\Modules\Inbox\Models\InboxRoute;
 use App\Modules\Inbox\Models\Mailbox;
 use App\Modules\Inbox\Permissions;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Http\ProblemException;
+use App\Support\Mail\SmtpServer;
+use App\Support\Security\PublicHost;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Mailboxes that feed shared inboxes (ADR-0023). A company (or the group)
@@ -31,6 +37,8 @@ final readonly class Mailboxes
         private AuditTrail $audit,
         private WhatsAppCloud $whatsapp,
         private InboxLinks $links,
+        private ImapConnector $imap,
+        private SmtpServer $smtp,
     ) {}
 
     /** @return Collection<int, Mailbox> */
@@ -83,6 +91,48 @@ final readonly class Mailboxes
 
             return $mailbox;
         });
+    }
+
+    /**
+     * Connects any email account with IMAP and SMTP (Sprint 21A). We sign in
+     * to both servers first, so a wrong password is caught here, not later.
+     *
+     * @param  array{name: string, address: string, password: string, imap_host: string, imap_port: int, smtp_host: string, smtp_port: int}  $d
+     */
+    public function connectImap(?string $companyId, array $d): Mailbox
+    {
+        $this->assertManage($companyId);
+        $problems = [];
+        if (($p = PublicHost::problem($d['imap_host'], $d['imap_port'], [993, 143])) !== null) {
+            $problems['values.imap_host'] = $p;
+        }
+        if (($p = PublicHost::problem($d['smtp_host'], $d['smtp_port'], [465, 587])) !== null) {
+            $problems['values.smtp_host'] = $p;
+        }
+        if ($problems !== []) {
+            throw ValidationException::withMessages($problems);
+        }
+        try {
+            $this->imap->open($d['imap_host'], $d['imap_port'], $d['address'], $d['password'])->close();
+        } catch (MailboxNeedsReconnect) {
+            throw new ProblemException(422, 'connection-failed', 'That didn’t connect', 'The incoming mail server didn’t accept that email address and password. For Gmail or Yahoo, use an app password.');
+        } catch (\RuntimeException $e) {
+            throw new ProblemException(422, 'connection-failed', 'That didn’t connect', $e->getMessage());
+        }
+        $smtpProblem = $this->smtp->problem($d['smtp_host'], $d['smtp_port'], $d['smtp_port'] === 465 ? 'ssl' : 'tls', $d['address'], $d['password']);
+        if ($smtpProblem !== null) {
+            throw new ProblemException(422, 'connection-failed', 'That didn’t connect', 'Email can come in, but replies can’t go out yet. '.$smtpProblem);
+        }
+
+        $address = strtolower($d['address']);
+        $mailbox = $this->saveConnected($companyId, $d['name'], Mailbox::KIND_IMAP, $address, [
+            'address' => $address, 'password' => $d['password'],
+            'imap_host' => strtolower($d['imap_host']), 'imap_port' => $d['imap_port'],
+            'smtp_host' => strtolower($d['smtp_host']), 'smtp_port' => $d['smtp_port'],
+        ], $this->access->userId());
+        SyncMailbox::dispatch($mailbox->group_id, $mailbox->company_id, $mailbox->id);
+
+        return $mailbox;
     }
 
     /**

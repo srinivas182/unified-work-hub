@@ -23,11 +23,12 @@ arch('shared support code does not depend on modules')
     ->not->toUse('App\Modules');
 
 arch('php preset')->preset()->php();
-arch('security preset')->preset()->security()->ignoring('App\Support\Tenancy\Rls');
+// Payfast's API signs requests with MD5 (their protocol, not our hashing).
+arch('security preset')->preset()->security()->ignoring(['App\Support\Tenancy\Rls', 'App\Modules\Integrations\Catalogue\PayFast']);
 
 // Module boundaries: a module's models and services are private to it. Other
 // modules go through its Contracts (published interfaces) and events.
-foreach (['Approvals', 'Audit', 'Calendar', 'Chat', 'Clients', 'Documents', 'Home', 'Hq', 'Identity', 'Inbox', 'Organisation', 'Routing', 'Setup', 'Targets', 'Feedback', 'Work', 'Workflows'] as $module) {
+foreach (['Approvals', 'Audit', 'Calendar', 'Chat', 'Clients', 'Documents', 'Home', 'Hq', 'Identity', 'Inbox', 'Integrations', 'Organisation', 'Routing', 'Setup', 'Targets', 'Feedback', 'Work', 'Workflows'] as $module) {
     arch("{$module} models are used only inside the {$module} module")
         ->expect("App\\Modules\\{$module}\\Models")
         ->toOnlyBeUsedIn("App\\Modules\\{$module}")

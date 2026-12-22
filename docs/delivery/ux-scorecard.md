@@ -43,6 +43,14 @@ Each sprint rated out of 10 for **ease of use** (for the person using it) and **
 - **12:** a trend chart, bars per company and person, and tiles each person chooses.
 - **2, 19, 20:** charts join the visual language; the phone shows My tasks and the checklist, offline; query budgets cover the new screens.
 
+## Sprints 21 onwards: rated after each sub-sprint
+
+From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use / against the leaders) before it is done; see the [definition of done](definition-of-done.md).
+
+| Sub-sprint | Subject          | Rating | Biggest gap left                                                              |
+| ---------- | ---------------- | ------ | ----------------------------------------------------------------------------- |
+| 21A        | Integrations hub | 9 / 9  | No one-click "Connect" for SA gateways (keys only); payment links come in 22D |
+
 ## Final rating after 20G
 
 Every sprint from 1 to 20 is now at least 9 out of 10, for ease of use and against the leaders.

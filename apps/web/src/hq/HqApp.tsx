@@ -3,6 +3,7 @@ import { NavLink, Navigate, Outlet, useNavigate } from 'react-router';
 import {
   Blocks,
   Building2,
+  KeyRound,
   LayoutDashboard,
   Lightbulb,
   Package,
@@ -147,6 +148,7 @@ const nav: { to: string; label: string; icon: LucideIcon; ability?: string }[] =
   { to: '/packages', label: 'Packages', icon: Package },
   { to: '/registry', label: 'Modules and templates', icon: Blocks },
   { to: '/feedback', label: 'Ideas and issues', icon: Lightbulb },
+  { to: '/platform', label: 'Platform keys', icon: KeyRound, ability: 'platform.manage' },
   { to: '/audit', label: 'HQ audit log', icon: ScrollText, ability: 'audit.view' },
 ];
 

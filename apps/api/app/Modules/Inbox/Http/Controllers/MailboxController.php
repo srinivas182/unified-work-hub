@@ -74,6 +74,33 @@ final readonly class MailboxController
      * Manager: the phone number id, the WhatsApp Business Account id and a
      * permanent (system user) access token.
      */
+    /**
+     * Connects any email account with IMAP and SMTP (website hosts, Gmail or
+     * Yahoo with an app password). Both servers are signed in to first.
+     */
+    public function connectImap(Request $request, Mailboxes $mailboxes, InboxPresenter $presenter): JsonResponse
+    {
+        $data = $request->validate([
+            'company_id' => ['present', 'nullable', 'uuid'],
+            'values' => ['required', 'array'],
+            'values.name' => ['required', 'string', 'max:80'],
+            'values.address' => ['required', 'email:strict', 'max:200'],
+            'values.password' => ['required', 'string', 'max:500'],
+            'values.imap_host' => ['required', 'string', 'max:253'],
+            'values.imap_port' => ['required', 'in:993,143'],
+            'values.smtp_host' => ['required', 'string', 'max:253'],
+            'values.smtp_port' => ['required', 'in:465,587'],
+        ]);
+        $v = (array) $data['values'];
+        $mailbox = $mailboxes->connectImap(isset($data['company_id']) ? (string) $data['company_id'] : null, [
+            'name' => (string) $v['name'], 'address' => (string) $v['address'], 'password' => (string) $v['password'],
+            'imap_host' => trim((string) $v['imap_host']), 'imap_port' => (int) $v['imap_port'],
+            'smtp_host' => trim((string) $v['smtp_host']), 'smtp_port' => (int) $v['smtp_port'],
+        ]);
+
+        return response()->json(['data' => $presenter->mailbox($mailbox)], 201);
+    }
+
     public function connectWhatsApp(Request $request, Mailboxes $mailboxes, InboxPresenter $presenter): JsonResponse
     {
         $data = $request->validate([

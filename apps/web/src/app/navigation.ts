@@ -16,6 +16,7 @@ import {
   Mail,
   MessageCircle,
   Palette,
+  Plug,
   Repeat,
   Route,
   ScrollText,
@@ -187,6 +188,14 @@ export const navGroups: NavGroup[] = [
         icon: KeyRound,
         permission: 'identity.person.view',
         keywords: 'permissions access',
+      },
+      {
+        to: '/settings/integrations',
+        label: 'Integrations',
+        icon: Plug,
+        permission: 'integrations.connection.view',
+        keywords:
+          'connect payments paystack payfast ozow yoco email smtp gmail outlook whatsapp keys',
       },
       {
         to: '/settings/inbox',

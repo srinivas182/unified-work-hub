@@ -1,0 +1,239 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Hq\Services;
+
+use App\Modules\ControlPlane\Contracts\Cells;
+use App\Modules\Hq\Models\HqStaff;
+use App\Modules\Hq\Models\PlatformSetting;
+use App\Support\Http\ProblemException;
+use App\Support\Platform\PlatformConfig;
+use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Platform keys set in the HQ console (ADR-0043). Saving sends them to every
+ * cell straight away; cells also fetch them every ten minutes. Secrets are
+ * never shown again: the page says whether each is set here, in the server
+ * file, or not at all.
+ */
+final readonly class PlatformSettings
+{
+    public function __construct(private Cells $cells, private HqAudit $audit, private Config $config) {}
+
+    /** @return list<array<string, mixed>> */
+    public function list(): array
+    {
+        $stored = PlatformSetting::query()->get()->keyBy('key');
+        $out = [];
+        foreach (PlatformKeys::groups() as $group => $def) {
+            $fields = [];
+            $complete = true;
+            foreach ($def['fields'] as $field) {
+                $key = "{$group}.{$field['key']}";
+                $row = $stored->get($key);
+                $fromServer = $this->serverValue($key);
+                $source = $row !== null ? 'hq' : ($fromServer !== '' ? 'server' : null);
+                if ($source === null && ! isset($field['default']) && ! ($field['optional'] ?? false)) {
+                    $complete = false;
+                }
+                $fields[] = $field + [
+                    'source' => $source,
+                    'value' => $field['kind'] === 'text' ? ($row->value ?? ($fromServer !== '' ? $fromServer : null)) : null,
+                    'updated_at' => $row?->updated_at?->toIso8601String(),
+                ];
+            }
+            $out[] = [
+                'key' => $group,
+                'name' => $def['name'],
+                'used_for' => $def['used_for'],
+                'console_url' => $def['console_url'],
+                'steps' => $def['steps'],
+                'redirects' => array_values(array_filter(array_map(fn (string $path): string => (string) $this->config->get($path), $def['redirects'] ?? []))),
+                'fields' => $fields,
+                'ready' => $complete,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Saves a group's keys. An empty secret keeps the saved one; an empty
+     * text field goes back to the server file (or the default).
+     *
+     * @param  array<string, string>  $values
+     * @return array{reached: int, failed: list<string>}
+     */
+    public function save(string $group, array $values, HqStaff $staff): array
+    {
+        $def = PlatformKeys::groups()[$group] ?? throw new ProblemException(404, 'not-found', 'Not found', 'There are no keys called that.');
+        $problems = [];
+        foreach ($def['fields'] as $field) {
+            $value = trim($values[$field['key']] ?? '');
+            if ($value !== '' && isset($field['pattern']) && preg_match('/'.$field['pattern'].'/', $value) !== 1) {
+                $problems["values.{$field['key']}"] = (string) ($field['pattern_hint'] ?? 'That doesn’t look right.');
+            }
+            if (strlen($value) > 4000) {
+                $problems["values.{$field['key']}"] = 'That’s too long.';
+            }
+        }
+        if ($problems !== []) {
+            throw ValidationException::withMessages($problems);
+        }
+
+        $changed = [];
+        DB::transaction(function () use ($group, $def, $values, $staff, &$changed): void {
+            foreach ($def['fields'] as $field) {
+                $key = "{$group}.{$field['key']}";
+                $value = trim($values[$field['key']] ?? '');
+                if ($value === '') {
+                    if ($field['kind'] === 'text' && PlatformSetting::query()->whereKey($key)->delete() > 0) {
+                        $changed[] = $key;
+                    }
+
+                    continue;
+                }
+                PlatformSetting::query()->updateOrCreate(['key' => $key], ['value' => $value, 'updated_by' => $staff->id]);
+                $changed[] = $key;
+            }
+            $this->audit->record('hq.platform.saved', 'platform_keys', $group, ['after' => ['changed' => $changed]], $staff);
+        });
+
+        return $this->cells->putToAll('platform/settings', ['settings' => $this->feed()]);
+    }
+
+    /**
+     * Checks a group's keys with the provider, where the provider allows it.
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function test(string $group): array
+    {
+        $v = fn (string $field): string => $this->effective("{$group}.{$field}");
+        try {
+            return match ($group) {
+                'microsoft' => $this->testMicrosoft($v('client_id'), $v('client_secret'), $v('tenant')),
+                'google' => $v('client_id') !== '' && $v('client_secret') !== ''
+                    ? ['ok' => true, 'message' => 'Both are set. Google checks them the first time someone connects; if that fails, check the redirect addresses.']
+                    : ['ok' => false, 'message' => 'Add the client ID and client secret first.'],
+                'meta' => $this->testMeta($v('app_id'), $v('app_secret')),
+                'ai' => $this->testAi($v('anthropic_key')),
+                'transcribe' => $this->testTranscribe($v('url'), $v('key')),
+                'expo' => $v('access_token') !== ''
+                    ? ['ok' => true, 'message' => 'Set. Expo checks it with the first notification.']
+                    : ['ok' => false, 'message' => 'Add the access token first.'],
+                default => throw new ProblemException(404, 'not-found', 'Not found', 'There are no keys called that.'),
+            };
+        } catch (ConnectionException) {
+            return ['ok' => false, 'message' => 'We couldn’t reach the provider just now. Try again in a minute.'];
+        }
+    }
+
+    /**
+     * Every key set in HQ, for cells (signed internal call).
+     *
+     * @return array<string, string>
+     */
+    public function feed(): array
+    {
+        return PlatformSetting::query()->get()->mapWithKeys(fn (PlatformSetting $s): array => [$s->key => $s->value])->all();
+    }
+
+    private function effective(string $key): string
+    {
+        $row = PlatformSetting::query()->find($key);
+        if ($row !== null) {
+            return $row->value;
+        }
+        $fromServer = $this->serverValue($key);
+        if ($fromServer !== '') {
+            return $fromServer;
+        }
+        [$group, $field] = explode('.', $key, 2);
+        foreach (PlatformKeys::groups()[$group]['fields'] ?? [] as $f) {
+            if ($f['key'] === $field && isset($f['default'])) {
+                return (string) $f['default'];
+            }
+        }
+
+        return '';
+    }
+
+    private function serverValue(string $key): string
+    {
+        $path = PlatformConfig::MAP[$key][0] ?? null;
+        $value = $path !== null ? $this->config->get($path) : null;
+
+        return is_string($value) ? $value : '';
+    }
+
+    /** @return array{ok: bool, message: string} */
+    private function testMicrosoft(string $clientId, string $secret, string $tenant): array
+    {
+        if ($clientId === '' || $secret === '') {
+            return ['ok' => false, 'message' => 'Add the client ID and client secret first.'];
+        }
+        if (in_array(strtolower($tenant), ['', 'common', 'organizations', 'consumers'], true)) {
+            // App-only tokens need one directory, so a multi-company app can only be checked when someone connects.
+            return ['ok' => true, 'message' => 'Both are set. Microsoft checks the secret the first time someone connects; if that fails, check the redirect addresses and the secret’s value.'];
+        }
+        $response = Http::asForm()->timeout(10)->post('https://login.microsoftonline.com/'.rawurlencode($tenant).'/oauth2/v2.0/token', [
+            'client_id' => $clientId, 'client_secret' => $secret, 'grant_type' => 'client_credentials', 'scope' => 'https://graph.microsoft.com/.default',
+        ]);
+
+        return $response->successful()
+            ? ['ok' => true, 'message' => 'Microsoft accepted the client ID and secret.']
+            : ['ok' => false, 'message' => 'Microsoft didn’t accept the client ID or secret. Copy the secret’s value (not its ID) again.'];
+    }
+
+    /** @return array{ok: bool, message: string} */
+    private function testMeta(string $appId, string $secret): array
+    {
+        if ($appId === '' || $secret === '') {
+            return ['ok' => false, 'message' => 'Add the App ID and App secret first.'];
+        }
+        $response = Http::acceptJson()->timeout(10)->get('https://graph.facebook.com/'.$this->config->get('uwh.inbox.whatsapp.graph_version').'/'.rawurlencode($appId), [
+            'fields' => 'id,name', 'access_token' => "{$appId}|{$secret}",
+        ]);
+
+        return $response->successful()
+            ? ['ok' => true, 'message' => 'Meta accepted the app “'.(string) $response->json('name', $appId).'”.']
+            : ['ok' => false, 'message' => 'Meta didn’t accept that App ID and secret.'];
+    }
+
+    /** @return array{ok: bool, message: string} */
+    private function testAi(string $key): array
+    {
+        if ($key === '') {
+            return ['ok' => false, 'message' => 'Add the API key first.'];
+        }
+        $response = Http::acceptJson()->timeout(10)->withHeaders(['x-api-key' => $key, 'anthropic-version' => '2023-06-01'])
+            ->get(rtrim((string) $this->config->get('uwh.ai.anthropic_url'), '/').'/models');
+
+        return $response->successful()
+            ? ['ok' => true, 'message' => 'The AI key works.']
+            : ['ok' => false, 'message' => $response->status() === 401 ? 'That AI key wasn’t accepted.' : 'The AI service answered with an error ('.$response->status().').'];
+    }
+
+    /** @return array{ok: bool, message: string} */
+    private function testTranscribe(string $url, string $key): array
+    {
+        if ($url === '') {
+            return ['ok' => false, 'message' => 'Add the service address first.'];
+        }
+        $request = Http::acceptJson()->timeout(10);
+        if ($key !== '') {
+            $request = $request->withToken($key);
+        }
+        $response = $request->get(rtrim($url, '/').'/models');
+
+        return $response->successful()
+            ? ['ok' => true, 'message' => 'The voice-to-text service answered.']
+            : ['ok' => false, 'message' => $response->status() === 401 ? 'That key wasn’t accepted.' : 'The service answered with an error ('.$response->status().').'];
+    }
+}

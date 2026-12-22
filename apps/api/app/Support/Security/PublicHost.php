@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Security;
+
+/**
+ * Checks a host a customer typed (their own mail server, for example) before
+ * the API connects to it, so a form can't be used to reach our private
+ * network: the name must resolve, and only to public addresses, and the port
+ * must be one the service really uses.
+ */
+final class PublicHost
+{
+    /** @var (callable(string): list<string>)|null replaced in tests */
+    private static $resolver = null;
+
+    /**
+     * @param  list<int>  $allowedPorts
+     * @return string|null a plain-language problem, or null when the host is fine
+     */
+    public static function problem(string $host, int $port, array $allowedPorts): ?string
+    {
+        if (! in_array($port, $allowedPorts, true)) {
+            return 'Use port '.implode(', ', array_slice($allowedPorts, 0, -1)).' or '.end($allowedPorts).'.';
+        }
+        $host = strtolower(trim($host));
+        if ($host === '' || strlen($host) > 253 || preg_match('/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/', $host) !== 1) {
+            return 'That doesn’t look like a server name. It usually looks like mail.yourcompany.co.za.';
+        }
+        $addresses = (self::$resolver ?? self::resolve(...))($host);
+        if ($addresses === []) {
+            return "We couldn’t find {$host}. Check the spelling.";
+        }
+        foreach ($addresses as $ip) {
+            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+                return "{$host} points to a private address, so we can’t connect to it.";
+            }
+        }
+
+        return null;
+    }
+
+    /** @param (callable(string): list<string>)|null $resolver */
+    public static function resolveWith(?callable $resolver): void
+    {
+        self::$resolver = $resolver;
+    }
+
+    /** @return list<string> */
+    private static function resolve(string $host): array
+    {
+        $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+        $ips = [];
+        foreach (is_array($records) ? $records : [] as $record) {
+            $ip = $record['ip'] ?? $record['ipv6'] ?? null;
+            if (is_string($ip)) {
+                $ips[] = $ip;
+            }
+        }
+
+        return $ips;
+    }
+}

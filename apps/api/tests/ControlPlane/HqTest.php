@@ -292,3 +292,53 @@ it('shows the business at a glance: customers, revenue, seats and cell health', 
 it('keeps the overview to HQ staff who may see customers', function (): void {
     $this->getJson('http://hq.uwh.test/api/v1/hq/overview')->assertUnauthorized();
 });
+
+it('lets HQ set platform keys in the console, never shows secrets again, and sends them to every cell', function (): void {
+    hqSignIn(hqStaff())->assertOk();
+
+    $microsoft = collect(hq('GET', 'platform')->assertOk()->json('data'))->firstWhere('key', 'microsoft');
+    expect($microsoft['ready'])->toBeFalse()
+        ->and($microsoft['redirects'])->not->toBeEmpty()
+        ->and(collect($microsoft['fields'])->firstWhere('key', 'tenant')['default'])->toBe('common');
+
+    hq('PUT', 'platform/microsoft', ['values' => ['client_id' => 'not-a-guid']])->assertUnprocessable()->assertJsonValidationErrors(['values.client_id']);
+    $saved = hq('PUT', 'platform/microsoft', ['values' => ['client_id' => '11111111-2222-3333-4444-555555555555', 'client_secret' => 'very-secret-value', 'tenant' => '']])
+        ->assertOk()->assertJsonPath('cells.reached', 1);
+    $fields = collect(collect($saved->json('data'))->firstWhere('key', 'microsoft')['fields'])->keyBy('key');
+    expect($fields['client_id']['value'])->toBe('11111111-2222-3333-4444-555555555555')
+        ->and($fields['client_secret']['source'])->toBe('hq')
+        ->and($fields['client_secret']['value'])->toBeNull()
+        ->and(json_encode($saved->json()))->not->toContain('very-secret-value');
+
+    // The push to the cell carries the keys; the cell can also fetch them, signed.
+    $push = collect($this->cellCalls)->first(fn ($r) => str_ends_with($r->url(), '/internal/v1/platform/settings'));
+    expect($push['settings'])->toMatchArray(['microsoft.client_id' => '11111111-2222-3333-4444-555555555555', 'microsoft.client_secret' => 'very-secret-value']);
+    $feed = test()->call('GET', 'http://control.uwh.test/internal/v1/platform/settings', [], [], [],
+        collect(RequestSignature::headers('za-1', $this->cellSecret, 'GET', '/internal/v1/platform/settings', ''))->mapWithKeys(fn ($v, $k) => ['HTTP_'.strtoupper(str_replace('-', '_', $k)) => $v])->all() + ['HTTP_ACCEPT' => 'application/json']);
+    expect($feed->assertOk()->json('data')['microsoft.client_secret'])->toBe('very-secret-value');
+    test()->call('GET', 'http://control.uwh.test/internal/v1/platform/settings', [], [], [], ['HTTP_ACCEPT' => 'application/json'])->assertUnauthorized();
+
+    // An empty secret keeps the saved one; the database never holds it in plain text.
+    hq('PUT', 'platform/microsoft', ['values' => ['client_id' => '11111111-2222-3333-4444-555555555555', 'client_secret' => '']])->assertOk();
+    expect(DB::table('hq_platform_settings')->where('key', 'microsoft.client_secret')->value('value'))->not->toContain('very-secret-value')
+        ->and(HqAuditEvent::query()->where('action', 'hq.platform.saved')->count())->toBe(2);
+    hq('POST', 'platform/microsoft/test')->assertOk()->assertJsonPath('data.ok', true);
+});
+
+it('checks platform keys with the provider and keeps them to HQ admins', function (): void {
+    Http::fake([
+        'api.anthropic.com/*' => Http::sequence()->push(['data' => []])->push(['error' => 'bad key'], 401),
+        'graph.facebook.com/*' => Http::response(['id' => '123456', 'name' => 'UWH WhatsApp']),
+    ]);
+    hqSignIn(hqStaff())->assertOk();
+    hq('PUT', 'platform/ai', ['values' => ['anthropic_key' => 'sk-ant-test-key', 'model' => '']])->assertOk();
+    hq('POST', 'platform/ai/test')->assertOk()->assertJsonPath('data.ok', true);
+    hq('POST', 'platform/ai/test')->assertOk()->assertJsonPath('data.ok', false)->assertJsonPath('data.message', 'That AI key wasn’t accepted.');
+    hq('PUT', 'platform/meta', ['values' => ['app_id' => '123456', 'app_secret' => str_repeat('a', 32), 'verify_token' => 'tok-123']])->assertOk();
+    hq('POST', 'platform/meta/test')->assertOk()->assertJsonPath('data.message', 'Meta accepted the app “UWH WhatsApp”.');
+    hq('POST', 'platform/google/test')->assertOk()->assertJsonPath('data.ok', false);
+
+    hqSignIn(hqStaff('support'))->assertOk();
+    hq('GET', 'platform')->assertForbidden();
+    hq('PUT', 'platform/ai', ['values' => ['anthropic_key' => 'sk-ant-x']])->assertForbidden();
+});
