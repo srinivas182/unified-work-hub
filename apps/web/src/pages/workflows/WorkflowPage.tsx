@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Field } from '../../components/ui';
 import { api, unwrap } from '../../lib/api';
 import { useCompanies } from '../../lib/branding-context';
+import { RunList, RunPicture } from './RunPicture';
 import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import {
@@ -16,36 +17,6 @@ import {
 } from '../../lib/workflows';
 import { FormMessage } from '../auth/AuthLayout';
 import { WorkflowStatus } from './WorkflowsPage';
-
-export function Trace({ lines }: { lines: TraceLine[] }) {
-  return (
-    <ol className="flex flex-col gap-1 text-sm">
-      {lines.map((l, i) => (
-        <li key={i} className="flex gap-2">
-          <span
-            aria-hidden
-            className={
-              l.outcome === 'skipped' || l.outcome === 'no'
-                ? 'text-text-muted'
-                : l.outcome === 'failed' || l.outcome === 'rejected'
-                  ? 'text-danger'
-                  : 'text-success'
-            }
-          >
-            {l.outcome === 'skipped'
-              ? '–'
-              : l.outcome === 'failed' || l.outcome === 'rejected'
-                ? '✕'
-                : l.outcome === 'waiting'
-                  ? '…'
-                  : '✓'}
-          </span>
-          <span>{l.summary}</span>
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 /** One workflow: its steps in plain words, a test run, switching on, versions and runs. */
 export function WorkflowPage() {
@@ -279,7 +250,7 @@ export function WorkflowPage() {
             <p className="mb-2 font-semibold">
               {result.starts ? 'This would happen:' : 'It wouldn’t start.'}
             </p>
-            <Trace lines={result.trace} />
+            <RunPicture lines={result.trace} />
           </div>
         ) : null}
       </Card>
@@ -306,28 +277,7 @@ export function WorkflowPage() {
           {runs.data?.length === 0 ? (
             <p className="text-sm text-text-muted">It hasn’t run yet.</p>
           ) : null}
-          <ul className="flex flex-col gap-2 text-sm">
-            {runs.data?.slice(0, 8).map((r) => (
-              <li key={r.id}>
-                <span className="font-semibold">
-                  {r.status === 'waiting'
-                    ? 'Waiting'
-                    : r.status === 'done'
-                      ? 'Finished'
-                      : r.status === 'failed'
-                        ? 'Stopped'
-                        : 'Running'}
-                </span>
-                <span className="text-text-muted">
-                  {' '}
-                  · version {r.version} · {new Date(r.started_at).toLocaleString('en-ZA')}
-                </span>
-                <div className="text-xs text-text-muted">
-                  {r.steps[r.steps.length - 1]?.summary}
-                </div>
-              </li>
-            ))}
-          </ul>
+          {runs.data && runs.data.length > 0 ? <RunList runs={runs.data.slice(0, 8)} /> : null}
         </Card>
       </div>
     </div>

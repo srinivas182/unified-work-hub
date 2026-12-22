@@ -9,6 +9,7 @@ use App\Modules\Approvals\Permissions;
 use App\Modules\Approvals\Services\ApprovalAccess;
 use App\Modules\Approvals\Services\ApprovalQuery;
 use App\Modules\Approvals\Services\Approvals;
+use App\Support\Http\ProblemException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -77,6 +78,35 @@ final readonly class ApprovalController
         $done = $this->approvals->decideInApp($this->access->request($approval), $data['decision'] === 'approve', $data['comment'] ?? null, $request->ip());
 
         return response()->json(['data' => $this->presenter->detail($done->load('decisions'), $this->access->me())]);
+    }
+
+    /**
+     * Approve several at once.
+     *
+     * Each one is checked and decided on its own, exactly as if approved one
+     * by one; one that can't be approved doesn't stop the others. Rejecting
+     * always needs a reason, so it stays one at a time.
+     *
+     * @response array{data: list<array{id: string, ok: bool, detail: string|null}>}
+     */
+    public function decideMany(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:50'],
+            'ids.*' => ['uuid', 'distinct'],
+        ]);
+        $results = [];
+        foreach ($data['ids'] as $id) {
+            $id = (string) $id;
+            try {
+                $this->approvals->decideInApp($this->access->request($id), true, null, $request->ip());
+                $results[] = ['id' => $id, 'ok' => true, 'detail' => null];
+            } catch (ProblemException $e) {
+                $results[] = ['id' => $id, 'ok' => false, 'detail' => $e->detail];
+            }
+        }
+
+        return response()->json(['data' => $results]);
     }
 
     public function cancel(string $approval): JsonResponse

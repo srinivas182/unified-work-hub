@@ -28,7 +28,7 @@ import {
   type WorkflowDetail,
 } from '../../../lib/workflows';
 import { FormMessage } from '../../auth/AuthLayout';
-import { Trace } from '../WorkflowPage';
+import { RunPicture } from '../RunPicture';
 import {
   links,
   newStep,
@@ -664,7 +664,7 @@ function TestPanel({
           <p className="mb-1 font-semibold">
             {trace.starts ? 'This would happen:' : 'It wouldn’t start.'}
           </p>
-          <Trace lines={trace.trace} />
+          <RunPicture lines={trace.trace} />
         </div>
       ) : null}
     </form>

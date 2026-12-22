@@ -331,10 +331,25 @@ function RuleForm({
       onDone();
   }
 
+  const chips = words
+    .split(',')
+    .map((w) => w.trim())
+    .filter(Boolean);
+  const [typing, setTyping] = useState('');
+  const addWord = (w: string) => {
+    const clean = w.trim().replace(/,$/, '');
+    if (clean && !chips.includes(clean)) setWords([...chips, clean].join(', '));
+    setTyping('');
+  };
+  const blank =
+    'mx-1 inline-flex min-h-9 items-center rounded-md border border-dashed border-brand bg-brand/5 px-2 font-semibold text-brand';
+  const channelWord =
+    d.channels.length === 1 ? (d.channels[0] === 'whatsapp' ? 'whatsapp' : 'email') : 'any';
+
   return (
     <form
       onSubmit={(e) => void save(e)}
-      className="flex flex-col gap-3 rounded-md border border-brand p-3 text-sm"
+      className="flex flex-col gap-4 rounded-lg border border-brand bg-surface p-4 text-sm"
       noValidate
     >
       <label className="flex flex-col gap-1 font-semibold">
@@ -346,49 +361,71 @@ function RuleForm({
           placeholder="Apps and websites"
         />
       </label>
-      <label className="flex flex-col gap-1 font-semibold">
-        When the email or WhatsApp mentions any of
-        <input
-          className={input}
-          value={words}
-          onChange={(e) => setWords(e.target.value)}
-          placeholder="app, website, mobile"
-        />
-        <span className="text-xs font-normal text-text-muted">
-          Separate with commas. Whole words only, any capitals. Add spellings people use (wifi,
-          wi-fi).
-        </span>
-      </label>
-      <fieldset className="flex gap-3">
-        <legend className="mb-1 font-semibold">Only on (optional)</legend>
-        {(['email', 'whatsapp'] as const).map((c) => (
-          <label key={c} className="flex items-center gap-1">
-            <input
-              type="checkbox"
-              checked={d.channels.includes(c)}
-              onChange={(e) =>
-                setD({
-                  ...d,
-                  channels: e.target.checked
-                    ? [...d.channels, c]
-                    : d.channels.filter((x) => x !== c),
-                })
+
+      {/* The rule as one sentence: every blank can be changed (Sprint 20F). */}
+      <div className="rounded-lg bg-background p-3 text-base leading-[2.6]">
+        <span className="font-semibold">When</span>
+        <select
+          aria-label="Which messages"
+          className={blank}
+          value={channelWord}
+          onChange={(e) =>
+            setD({
+              ...d,
+              channels: e.target.value === 'any' ? [] : [e.target.value as 'email' | 'whatsapp'],
+            })
+          }
+        >
+          <option value="any">an email or WhatsApp</option>
+          <option value="email">an email</option>
+          <option value="whatsapp">a WhatsApp</option>
+        </select>
+        mentions
+        <span className="mx-1 inline-flex flex-wrap items-center gap-1 align-middle">
+          {chips.map((w) => (
+            <span
+              key={w}
+              className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-sm font-semibold text-brand-contrast"
+            >
+              {w}
+              <button
+                type="button"
+                aria-label={`Remove the word ${w}`}
+                onClick={() => setWords(chips.filter((x) => x !== w).join(', '))}
+                className="leading-none"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+          <input
+            aria-label="Add a word"
+            className="min-h-9 w-36 rounded-md border border-dashed border-brand bg-surface px-2 text-sm"
+            value={typing}
+            placeholder={chips.length ? 'or…' : 'app, website…'}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v.endsWith(',')) addWord(v);
+              else setTyping(v);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                addWord(typing);
+              } else if (e.key === 'Backspace' && typing === '' && chips.length > 0) {
+                setWords(chips.slice(0, -1).join(', '));
               }
-            />
-            {c === 'whatsapp' ? 'WhatsApp' : 'Email'}
-          </label>
-        ))}
-      </fieldset>
-      <div className="flex flex-col gap-2">
-        <span className="font-semibold">Send it to</span>
+            }}
+            onBlur={() => typing && addWord(typing)}
+          />
+        </span>
+        <span className="font-semibold">, send it to</span>
         {d.targets.map((t, i) => (
-          <div
-            key={i}
-            className="grid gap-2 rounded-md bg-slate-50 p-2 sm:grid-cols-[1fr_1fr_1fr_auto]"
-          >
+          <span key={i} className="inline">
+            {i > 0 ? <span className="font-semibold"> and to</span> : null}
             <select
               aria-label="Company"
-              className={input}
+              className={blank}
               value={t.company_id}
               onChange={(e) => setTarget(i, { company_id: e.target.value })}
             >
@@ -398,90 +435,103 @@ function RuleForm({
                 </option>
               ))}
             </select>
+            and give it to
             <select
               aria-label="Who gets it"
-              className={input}
+              className={blank}
               value={t.assign.strategy}
               onChange={(e) => setTarget(i, { strategy: e.target.value as Strategy })}
             >
               {Object.entries(strategyLabel).map(([k, v]) => (
                 <option key={k} value={k}>
-                  {v}
+                  {v.toLowerCase()}
                 </option>
               ))}
             </select>
             {t.assign.strategy === 'skill' ? (
-              <input
-                aria-label="Skill"
-                className={input}
-                value={t.assign.skill ?? ''}
-                onChange={(e) => setTarget(i, { skill: e.target.value })}
-                placeholder="Skill, e.g. cctv"
-              />
+              <>
+                who knows
+                <input
+                  aria-label="Skill"
+                  className={`${blank} w-28`}
+                  value={t.assign.skill ?? ''}
+                  onChange={(e) => setTarget(i, { skill: e.target.value })}
+                  placeholder="cctv"
+                />
+              </>
             ) : t.assign.strategy !== 'none' ? (
-              <select
-                aria-label="Among"
-                className={input}
-                value={t.assign.role ?? ''}
-                onChange={(e) => setTarget(i, { role: e.target.value || null })}
+              <>
+                among
+                <select
+                  aria-label="Among"
+                  className={blank}
+                  value={t.assign.role ?? ''}
+                  onChange={(e) => setTarget(i, { role: e.target.value || null })}
+                >
+                  <option value="">everyone in the company</option>
+                  {Object.entries(roleLabel).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v.toLowerCase()}
+                    </option>
+                  ))}
+                </select>
+              </>
+            ) : null}
+            {d.targets.length > 1 ? (
+              <button
+                type="button"
+                aria-label="Remove this company"
+                className="mx-1 align-middle text-text-muted hover:text-danger"
+                onClick={() => setD({ ...d, targets: d.targets.filter((_, j) => j !== i) })}
               >
-                <option value="">Anyone in the company</option>
-                {Object.entries(roleLabel).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <span />
-            )}
-            <button
-              type="button"
-              className="text-sm underline"
-              disabled={d.targets.length === 1}
-              onClick={() => setD({ ...d, targets: d.targets.filter((_, j) => j !== i) })}
-            >
-              Remove
-            </button>
-          </div>
+                ×
+              </button>
+            ) : null}
+          </span>
         ))}
-        <button
-          type="button"
-          className="self-start text-sm underline"
-          onClick={() =>
-            setD({
-              ...d,
-              targets: [
-                ...d.targets,
-                {
-                  company_id:
-                    companies.data?.data.find((c) => !d.targets.some((t) => t.company_id === c.id))
-                      ?.id ?? '',
-                  assign: { strategy: 'workload', role: 'staff' },
-                },
-              ],
-            })
-          }
-        >
-          Add another company
-        </button>
+        .
         {d.targets.length > 1 ? (
-          <label className="flex flex-col gap-1 font-semibold">
-            With more than one company
+          <span className="block">
+            <span className="font-semibold">With more than one company,</span> send to
             <select
-              className={input}
+              aria-label="With more than one company"
+              className={blank}
               value={d.pick}
               onChange={(e) => setD({ ...d, pick: e.target.value as Pick })}
             >
               {Object.entries(pickLabel).map(([k, v]) => (
                 <option key={k} value={k}>
-                  {v}
+                  {v.toLowerCase()}
                 </option>
               ))}
             </select>
-          </label>
+            .
+          </span>
         ) : null}
       </div>
+      <button
+        type="button"
+        className="self-start text-sm font-semibold text-brand underline"
+        onClick={() =>
+          setD({
+            ...d,
+            targets: [
+              ...d.targets,
+              {
+                company_id:
+                  companies.data?.data.find((c) => !d.targets.some((t) => t.company_id === c.id))
+                    ?.id ?? '',
+                assign: { strategy: 'workload', role: 'staff' },
+              },
+            ],
+          })
+        }
+      >
+        + Add another company
+      </button>
+      <p className="text-xs text-text-muted">
+        Whole words, any capitals. Add the spellings people use (wifi, wi-fi).
+      </p>
       <label className="flex items-center gap-2">
         <input
           type="checkbox"

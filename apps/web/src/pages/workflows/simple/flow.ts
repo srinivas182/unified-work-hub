@@ -58,6 +58,58 @@ export function deleteStep(def: Definition, id: string): Definition {
   };
 }
 
+/** Steps that simply carry on to one next step can be moved; branching steps stay put. */
+export function movable(step: Step | undefined): boolean {
+  return (
+    step !== undefined &&
+    step.type !== 'trigger' &&
+    step.type !== 'condition' &&
+    step.type !== 'approval'
+  );
+}
+
+/**
+ * Moves a step to another slot (Sprint 20F): it leaves its place (what came
+ * before joins what came after) and goes in after the slot's step; what used
+ * to follow there carries on after it.
+ */
+export function moveStep(def: Definition, id: string, slot: Slot): Definition {
+  const step = def.steps.find((s) => s.id === id);
+  if (!movable(step) || slot.after === id) return def;
+  const parentNow = def.steps.find((s) => s.id === slot.after);
+  // Dropping it right where it already is changes nothing.
+  if (parentNow?.[slot.link] === id) return def;
+  const without = deleteStep(def, id);
+  const parent = without.steps.find((s) => s.id === slot.after);
+  if (!parent || !step) return def;
+  const following = (parent[slot.link] as string | null | undefined) ?? null;
+  return {
+    steps: [
+      ...without.steps.map((s) => (s.id === slot.after ? { ...s, [slot.link]: id } : s)),
+      { ...step, next: following },
+    ],
+  };
+}
+
+/** The slot just before a step on the main path, and the one after the step that follows it. */
+export function neighbours(def: Definition, id: string): { up: Slot | null; down: Slot | null } {
+  const links = ['next', 'then', 'else', 'approved', 'rejected'] as const;
+  const parent = def.steps.find((s) => links.some((k) => s[k] === id));
+  const parentLink = parent ? links.find((k) => parent[k] === id) : undefined;
+  const grand = parent ? def.steps.find((s) => links.some((k) => s[k] === parent.id)) : undefined;
+  const grandLink = grand && parent ? links.find((k) => grand[k] === parent.id) : undefined;
+  const step = def.steps.find((s) => s.id === id);
+  const next = step?.next ? def.steps.find((s) => s.id === step.next) : undefined;
+  return {
+    // Moving up means going in before the step above, which only works when that step is a plain one.
+    up:
+      parent && grand && grandLink && parentLink === 'next' && movable(parent)
+        ? { after: grand.id, link: grandLink }
+        : null,
+    down: next && movable(next) ? { after: next.id, link: 'next' } : null,
+  };
+}
+
 export function replaceStep(def: Definition, step: Step): Definition {
   return { steps: def.steps.map((s) => (s.id === step.id ? step : s)) };
 }

@@ -1,5 +1,5 @@
 import type { ApiClient } from '@uwh/api-client';
-import { decide, waitingForMe } from '@/lib/approvals';
+import { approveMany, decide, waitingForMe } from '@/lib/approvals';
 
 describe('approvals on the phone', () => {
   it('lists what is waiting and sends the answer', async () => {
@@ -35,5 +35,22 @@ describe('approvals on the phone', () => {
     expect(await decide({ POST } as unknown as ApiClient, 'a1', 'approve')).toBe(
       'This was already answered. Nothing more to do.',
     );
+  });
+});
+
+describe('approve several at once', () => {
+  it('sends the picked ones together and counts what worked', async () => {
+    const POST = jest.fn(async () => ({
+      response: { ok: true },
+      data: {
+        data: [
+          { ok: true, detail: null },
+          { ok: false, detail: 'You asked for this one.' },
+        ],
+      },
+    }));
+    const r = await approveMany({ POST } as unknown as ApiClient, ['a1', 'a2']);
+    expect(POST).toHaveBeenCalledWith('/approvals/decide-many', { body: { ids: ['a1', 'a2'] } });
+    expect(r).toEqual({ approved: 1, failed: 1, reason: 'You asked for this one.' });
   });
 });

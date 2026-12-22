@@ -34,3 +34,24 @@ export async function decide(
     'That didn’t work. Please try again.'
   );
 }
+
+/**
+ * Approves several at once. Each is checked on its own; returns how many
+ * worked and the first reason one didn't.
+ */
+export async function approveMany(
+  api: ApiClient,
+  ids: string[],
+): Promise<{ approved: number; failed: number; reason: string | null }> {
+  const result = await api.POST('/approvals/decide-many', { body: { ids } as never });
+  if (!result.response.ok) {
+    return { approved: 0, failed: ids.length, reason: 'That didn’t work. Please try again.' };
+  }
+  const rows = ((result.data as unknown as { data?: { ok: boolean; detail: string | null }[] })
+    ?.data ?? []) as { ok: boolean; detail: string | null }[];
+  return {
+    approved: rows.filter((r) => r.ok).length,
+    failed: rows.filter((r) => !r.ok).length,
+    reason: rows.find((r) => !r.ok)?.detail ?? null,
+  };
+}

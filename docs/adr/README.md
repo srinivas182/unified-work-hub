@@ -42,6 +42,7 @@
 | 0038 | [Build workflows by chat, edit them as sentences](0038-chat-first-builder.md)                                                    | Accepted                         |
 | 0039 | [Sign in with Google, Microsoft or a passkey; see the app as someone else](0039-social-sign-in-passkeys-and-view-as.md)          | Accepted                         |
 | 0040 | [Chat like WhatsApp, saved replies, and an HQ overview](0040-chat-reactions-saved-replies-hq-overview.md)                        | Accepted                         |
+| 0041 | [Change things where you see them: resize, drag, drill down, approve several](0041-direct-manipulation-and-drill-down.md)        | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

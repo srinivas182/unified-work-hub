@@ -64,7 +64,17 @@ export function JobsPage() {
   const plural = term(wording, 'job.plural');
   const [params, setParams] = useSearchParams();
   const layout = (params.get('layout') as Layout | null) ?? 'board';
-  const [filters, setFilters] = useState<Filters>({ category: ['open', 'active'] });
+  // Filters can come from a link (for example a dashboard tile or bar): owner, due, company.
+  const [filters, setFilters] = useState<Filters>(() => {
+    const due = params.get('due');
+    return {
+      category: ['open', 'active'],
+      ...(params.get('owner') ? { owner: params.get('owner') ?? undefined } : {}),
+      ...(due === 'overdue' || due === 'today' || due === 'week' ? { due } : {}),
+      ...(params.get('company') ? { company_id: params.get('company') ?? undefined } : {}),
+    };
+  });
+  const fromLink = Boolean(params.get('owner') || params.get('due') || params.get('company'));
   const [creating, setCreating] = useState(() => params.get('new') === '1');
   const companies = me.data?.workspace?.companies ?? [];
   const types = useJobTypes(filters.company_id);
@@ -117,6 +127,39 @@ export function JobsPage() {
 
       {creating ? <NewJob onDone={() => setCreating(false)} /> : null}
 
+      {fromLink ? (
+        <p
+          role="status"
+          className="flex flex-wrap items-center gap-2 rounded-md bg-brand/5 px-3 py-2 text-sm"
+        >
+          <span>
+            Showing{' '}
+            {filters.owner === 'none'
+              ? 'jobs nobody has yet'
+              : filters.owner === 'me'
+                ? 'your jobs'
+                : filters.owner
+                  ? `${params.get('owner_name') ?? 'one person'}’s jobs`
+                  : 'jobs'}
+            {filters.due === 'overdue'
+              ? ' that are late'
+              : filters.due === 'today'
+                ? ' due today'
+                : ''}
+            .
+          </span>
+          <button
+            type="button"
+            className="font-semibold text-brand underline"
+            onClick={() => {
+              setFilters({ category: ['open', 'active'] });
+              setParams({ layout });
+            }}
+          >
+            Show all
+          </button>
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-2" aria-label="Filters">
         <input
           type="search"
@@ -163,6 +206,9 @@ export function JobsPage() {
           <option value="">Anyone</option>
           <option value="me">Mine</option>
           <option value="none">Nobody yet</option>
+          {filters.owner && !['me', 'none'].includes(filters.owner) ? (
+            <option value={filters.owner}>{params.get('owner_name') ?? 'One person'}</option>
+          ) : null}
         </select>
         <select
           aria-label="Due"

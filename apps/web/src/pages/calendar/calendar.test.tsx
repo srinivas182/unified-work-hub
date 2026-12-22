@@ -66,4 +66,45 @@ describe('calendar', () => {
     expect(within(thursday).getByTitle('Survey at Soweto Primary')).toBeTruthy();
     expect(chip).toBeTruthy();
   });
+
+  it('shows a day as blocks as long as each event, and drags the bottom edge to make it longer', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2027-03-10T08:00:00+02:00'));
+    let current = visit;
+    const seen = mockApi({
+      'GET /me': () =>
+        json({
+          data: {
+            user: { id: 'u1', name: 'Sipho' },
+            workspace: { companies: [] },
+            memberships: [],
+          },
+        }),
+      'GET /calendar/events': () => json({ events: [current], deadlines: [] }),
+      'PATCH /calendar/events/e1': async (r) => {
+        current = { ...visit, ...((await r.clone().json()) as object) };
+        return json({ data: current });
+      },
+    });
+    // jsdom has no PointerEvent; a mouse event carries the same position.
+    if (!('PointerEvent' in window)) vi.stubGlobal('PointerEvent', MouseEvent);
+    const user = userEvent.setup();
+    renderRoutes([at('/calendar', <CalendarPage />)], '/calendar');
+    await user.click(await screen.findByRole('tab', { name: 'day' }));
+    const edge = await screen.findByRole('separator', {
+      name: /change when “Survey at Soweto Primary” ends/,
+    });
+    // 56px an hour: 56px down is one hour longer.
+    fireEvent.pointerDown(edge, { clientY: 100 });
+    fireEvent.pointerMove(window, { clientY: 156 });
+    fireEvent.pointerUp(window);
+    expect(await screen.findByText(/now ends at/)).toBeTruthy();
+    const body = (await seen
+      .find((r) => r.method === 'PATCH')!
+      .clone()
+      .json()) as { starts_at: string; ends_at: string };
+    expect(new Date(body.ends_at).getTime() - new Date(body.starts_at).getTime()).toBe(
+      3 * 3_600_000,
+    );
+  });
 });

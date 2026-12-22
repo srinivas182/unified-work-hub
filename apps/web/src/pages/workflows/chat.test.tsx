@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { at, json, mockApi, renderRoutes } from '../../test/render';
 import type { Definition } from '../../lib/workflows';
-import { changes, deleteStep, insertStep } from './simple/flow';
+import { changes, deleteStep, insertStep, moveStep, neighbours } from './simple/flow';
 import { WorkflowChat } from './WorkflowChat';
 
 afterEach(() => {
@@ -69,6 +69,31 @@ describe('editing a flow', () => {
     expect(back.steps.find((s) => s.id === 'start')!.next).toBe('tell');
     expect(changes(first, second).map((c) => c.kind)).toEqual(['added']);
     expect(changes(second, first).map((c) => c.kind)).toEqual(['removed']);
+  });
+
+  it('moves a plain step to another place and keeps the chain joined', () => {
+    // start → a → b → tell
+    let def = insertStep(first, { after: 'start', link: 'next' }, 'task');
+    const a = def.id;
+    def = insertStep(def.def, { after: a, link: 'next' }, 'message');
+    const b = def.id;
+    const order = (d: Definition) => {
+      const out: string[] = [];
+      let at: string | null | undefined = 'start';
+      while (at) {
+        out.push(at);
+        at = d.steps.find((s) => s.id === at)?.next;
+      }
+      return out;
+    };
+    expect(order(def.def)).toEqual(['start', a, b, 'tell']);
+    const moved = moveStep(def.def, a, { after: b, link: 'next' });
+    expect(order(moved)).toEqual(['start', b, a, 'tell']);
+    // Up and down find the same places.
+    expect(neighbours(moved, a).up).toEqual({ after: 'start', link: 'next' });
+    expect(order(moveStep(moved, a, neighbours(moved, a).up!))).toEqual(['start', a, b, 'tell']);
+    // The trigger never moves.
+    expect(moveStep(moved, 'start', { after: b, link: 'next' })).toBe(moved);
   });
 });
 

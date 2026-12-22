@@ -17,6 +17,7 @@ Route::middleware('tenant')->group(function (): void {
     Route::middleware(['auth:sanctum', 'member'])->group(function (): void {
         Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
         Route::post('approvals', [ApprovalController::class, 'store'])->middleware('throttle:jobs')->name('approvals.store');
+        Route::post('approvals/decide-many', [ApprovalController::class, 'decideMany'])->middleware('throttle:jobs')->name('approvals.decide-many');
         Route::get('approvals/{approval}', [ApprovalController::class, 'show'])->whereUuid('approval')->name('approvals.show');
         Route::post('approvals/{approval}/decide', [ApprovalController::class, 'decide'])->whereUuid('approval')->name('approvals.decide');
         Route::post('approvals/{approval}/cancel', [ApprovalController::class, 'cancel'])->whereUuid('approval')->name('approvals.cancel');

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { at, json, mockApi, renderRoutes } from '../../test/render';
 import { timeLeft, type RoutedRequest } from '../../lib/routing';
@@ -151,5 +151,34 @@ describe('RoutingPage', () => {
     expect(
       await screen.findByText('Split: a linked job at Julocode and Ekasi iT Solutions'),
     ).toBeInTheDocument();
+  });
+
+  it('writes a rule as a sentence: words as chips, then where it goes', async () => {
+    const seen = mockApi({
+      'GET /companies': () => json(companies),
+      'GET /routing/rules': () =>
+        json({
+          data: [],
+          settings: { auto_route: true, known_clients_first: true, triage_minutes: 60 },
+          roles: ['staff'],
+        }),
+      'GET /companies/c1/skills': () => json({ data: [] }),
+      'POST /routing/rules': () => json({ data: { id: 'r9' } }, 201),
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/settings/routing', <RoutingPage />)], '/settings/routing');
+    await user.click(await screen.findByRole('button', { name: 'Add a rule' }));
+    await user.type(screen.getByLabelText('Name'), 'Apps');
+    await user.type(screen.getByLabelText('Add a word'), 'app{Enter}website,');
+    expect(screen.getByRole('button', { name: 'Remove the word app' })).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Which messages'), 'whatsapp');
+    await user.click(screen.getByRole('button', { name: 'Save rule' }));
+    await waitFor(() => expect(seen.some((r) => r.method === 'POST')).toBe(true));
+    const body = (await seen
+      .find((r) => r.method === 'POST')!
+      .clone()
+      .json()) as { words: string[]; channels: string[] };
+    expect(body.words).toEqual(['app', 'website']);
+    expect(body.channels).toEqual(['whatsapp']);
   });
 });
