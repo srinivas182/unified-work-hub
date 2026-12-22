@@ -98,6 +98,8 @@ export const roleLabel: Record<string, string> = {
   group_owner: 'Group owner',
   group_admin: 'Group admin',
   group_finance: 'Group finance',
+  job_lead: 'Job lead',
+  staff: 'Staff member',
 };
 
 export function whoText(w: Who): string {

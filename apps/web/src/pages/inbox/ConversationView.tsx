@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
+import { can } from '../../lib/permissions';
+import { draftFromInboxAudio, isAudio } from '../../lib/drafts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card } from '../../components/ui';
 import { api, unwrap, useMe } from '../../lib/api';
@@ -161,7 +163,7 @@ export function ConversationView({ id }: { id: string }) {
       <ol className="flex flex-col gap-3">
         {c.messages.map((m) => (
           <li key={m.id}>
-            <MessageCard message={m} />
+            <MessageCard message={m} companyId={c.company_id ?? undefined} />
           </li>
         ))}
       </ol>
@@ -175,8 +177,19 @@ export function ConversationView({ id }: { id: string }) {
   );
 }
 
-function MessageCard({ message: m }: { message: InboxMessage }) {
+function MessageCard({ message: m, companyId }: { message: InboxMessage; companyId?: string }) {
   const [showText, setShowText] = useState(false);
+  const me = useMe();
+  const navigate = useNavigate();
+  const drafting = useSubmit();
+  const mayDraft = can(me.data, 'workflows.workflow.manage', companyId);
+
+  // An owner's WhatsApp voice note ("from now on, when…") becomes a workflow draft to check.
+  async function draft(attachmentId: string) {
+    const result = await drafting.run(() => draftFromInboxAudio(attachmentId, { companyId }));
+    if (result)
+      navigate(result.builder_url, { state: { drafted: result.transcript, at: Date.now() } });
+  }
   const mine = m.direction === 'out';
 
   async function open(attachmentId: string) {
@@ -215,10 +228,20 @@ function MessageCard({ message: m }: { message: InboxMessage }) {
               >
                 {a.name} ({Math.max(1, Math.round(a.size / 1024))} KB)
               </button>
+              {mayDraft && isAudio(a.mime) ? (
+                <button
+                  className="ml-1 rounded-md border border-brand px-2 py-1 text-xs"
+                  disabled={drafting.busy}
+                  onClick={() => void draft(a.id)}
+                >
+                  {drafting.busy ? 'Drafting…' : 'Make a workflow draft'}
+                </button>
+              ) : null}
             </li>
           ))}
         </ul>
       ) : null}
+      <FormMessage message={drafting.message} />
     </Card>
   );
 }

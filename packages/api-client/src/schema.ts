@@ -2503,6 +2503,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workflows/drafts/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft a workflow from typed words; with `workflow_id`, change that workflow's draft */
+        post: operations["v1.workflows.drafts.text"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/drafts/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft from a voice note (audio up to 10 MB: webm, ogg, mp3, m4a, wav) */
+        post: operations["v1.workflows.drafts.voice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/drafts/inbox-audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft from a WhatsApp voice note that arrived in the inbox */
+        post: operations["v1.workflows.drafts.inbox-audio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workflows/{workflow}": {
         parameters: {
             query?: never;
@@ -2808,6 +2859,7 @@ export interface components {
             starts_at?: string | null;
             /** Format: date-time */
             due_at?: string | null;
+            custom_fields?: string[];
         };
         /**
          * JoinWithLinkInput
@@ -4246,6 +4298,14 @@ export interface operations {
                         }[];
                         wording_terms: {
                             [key: string]: string;
+                        };
+                        wording_presets: {
+                            [key: string]: {
+                                name: string;
+                                terms: {
+                                    [key: string]: string;
+                                };
+                            };
                         };
                     };
                 };
@@ -6536,6 +6596,7 @@ export interface operations {
                             last_activity_at: string | null;
                             archived: boolean;
                             description: string | null;
+                            custom_fields: string;
                             created_by: {
                                 id: string | null;
                                 name: string | null;
@@ -9177,6 +9238,7 @@ export interface operations {
                         category: "open" | "active" | "done" | "cancelled";
                     }[];
                     default_status: string;
+                    fields?: string[];
                 };
             };
         };
@@ -9217,6 +9279,7 @@ export interface operations {
                         category: "open" | "active" | "done" | "cancelled";
                     }[];
                     default_status: string;
+                    fields?: string[];
                 };
             };
         };
@@ -9423,6 +9486,146 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.workflows.drafts.text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    text: string;
+                    /** Format: uuid */
+                    company_id?: string | null;
+                    /** Format: uuid */
+                    workflow_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                        transcript: string;
+                        builder_url: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.workflows.drafts.voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 10240 kilobytes.
+                     */
+                    audio: string;
+                    /** Format: uuid */
+                    company_id?: string | null;
+                    /** Format: uuid */
+                    workflow_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.workflows.drafts.inbox-audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    attachment_id: string;
+                    /** Format: uuid */
+                    company_id?: string | null;
+                    /** Format: uuid */
+                    workflow_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.workflows.show": {

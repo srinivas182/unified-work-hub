@@ -8,6 +8,11 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void {
     Route::get('workflows', [WorkflowController::class, 'index'])->name('workflows.index');
     Route::post('workflows', [WorkflowController::class, 'store'])->name('workflows.store');
+    Route::middleware('throttle:ai')->group(function (): void {
+        Route::post('workflows/drafts/text', [WorkflowController::class, 'draftFromText'])->name('workflows.drafts.text');
+        Route::post('workflows/drafts/voice', [WorkflowController::class, 'draftFromVoice'])->name('workflows.drafts.voice');
+        Route::post('workflows/drafts/inbox-audio', [WorkflowController::class, 'draftFromInboxAudio'])->name('workflows.drafts.inbox-audio');
+    });
     Route::get('workflows/{workflow}', [WorkflowController::class, 'show'])->whereUuid('workflow')->name('workflows.show');
     Route::put('workflows/{workflow}/draft', [WorkflowController::class, 'saveDraft'])->whereUuid('workflow')->name('workflows.draft');
     Route::post('workflows/{workflow}/publish', [WorkflowController::class, 'publish'])->whereUuid('workflow')->name('workflows.publish');

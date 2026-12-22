@@ -76,6 +76,19 @@ return [
         'approval.plural' => 'approvals',
         'team.singular' => 'team',
         'team.plural' => 'teams',
+        'quote.singular' => 'quote',
+        'quote.plural' => 'quotes',
+        'visit.singular' => 'site visit',
+        'visit.plural' => 'site visits',
+    ],
+
+    // Ready-made wording for common industries (Sprint 15). Companies pick one and change any word.
+    'wording_presets' => [
+        'it-services' => ['name' => 'IT services', 'terms' => ['job.singular' => 'ticket', 'job.plural' => 'tickets', 'visit.singular' => 'call-out', 'visit.plural' => 'call-outs']],
+        'legal' => ['name' => 'Legal and professional services', 'terms' => ['job.singular' => 'matter', 'job.plural' => 'matters', 'quote.singular' => 'fee estimate', 'quote.plural' => 'fee estimates', 'visit.singular' => 'consultation', 'visit.plural' => 'consultations']],
+        'construction' => ['name' => 'Construction', 'terms' => ['job.singular' => 'project', 'job.plural' => 'projects', 'client.singular' => 'client', 'supplier.singular' => 'subcontractor', 'supplier.plural' => 'subcontractors']],
+        'property' => ['name' => 'Property management', 'terms' => ['job.singular' => 'work order', 'job.plural' => 'work orders', 'client.singular' => 'tenant', 'client.plural' => 'tenants', 'visit.singular' => 'inspection', 'visit.plural' => 'inspections']],
+        'logistics' => ['name' => 'Transport and logistics', 'terms' => ['job.singular' => 'load', 'job.plural' => 'loads', 'client.singular' => 'customer', 'client.plural' => 'customers', 'visit.singular' => 'collection', 'visit.plural' => 'collections']],
     ],
 
     'branding' => [
@@ -141,6 +154,18 @@ return [
             'action_template' => env('UWH_WHATSAPP_ACTION_TEMPLATE', 'uwh_approval_request'),
             'action_template_language' => env('UWH_WHATSAPP_ACTION_TEMPLATE_LANGUAGE', 'en'),
         ],
+    ],
+
+    // AI drafts (ADR-0011, ADR-0030): people always check before anything takes effect.
+    'ai' => [
+        'anthropic_key' => env('UWH_ANTHROPIC_API_KEY'),
+        'anthropic_url' => env('UWH_ANTHROPIC_URL', 'https://api.anthropic.com/v1'),
+        'model' => env('UWH_AI_MODEL', 'claude-sonnet-4-5'),
+        // OpenAI-compatible speech-to-text (OpenAI or a self-hosted Whisper server).
+        'transcribe_url' => env('UWH_TRANSCRIBE_URL'),
+        'transcribe_key' => env('UWH_TRANSCRIBE_API_KEY'),
+        'transcribe_model' => env('UWH_TRANSCRIBE_MODEL', 'whisper-1'),
+        'max_audio_bytes' => 10 * 1024 * 1024,
     ],
 
     // Approvals (ADR-0026).

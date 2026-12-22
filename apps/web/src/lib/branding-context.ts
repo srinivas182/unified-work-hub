@@ -61,6 +61,7 @@ export function useCompanies() {
       unwrap(await api.GET('/companies')) as unknown as {
         data: Company[];
         wording_terms: Record<string, string>;
+        wording_presets?: Record<string, { name: string; terms: Record<string, string> }>;
       },
   });
 }

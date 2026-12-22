@@ -31,6 +31,7 @@
 | 0027 | [Dashboards, search, morning summary and offline jobs](0027-dashboards-search-offline.md) | Accepted |
 | 0028 | [Workflow engine](0028-workflow-engine.md) | Accepted |
 | 0029 | [Visual builder, suggestions and group rules](0029-visual-builder.md) | Accepted |
+| 0030 | [Drafting workflows from words and voice, custom job fields and company wording](0030-ai-drafting-custom-fields-wording.md) | Accepted |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

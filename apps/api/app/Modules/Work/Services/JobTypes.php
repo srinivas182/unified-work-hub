@@ -63,9 +63,11 @@ final readonly class JobTypes
      * Creates or changes a type. Statuses still used by jobs can't be removed.
      *
      * @param  list<array{key: string, name: string, category: string}>  $statuses
+     * @param  array<array-key, mixed>|null  $fields  null = keep the current fields
      */
-    public function save(?JobType $type, ?string $companyId, string $key, string $name, array $statuses, string $defaultStatus): JobType
+    public function save(?JobType $type, ?string $companyId, string $key, string $name, array $statuses, string $defaultStatus, ?array $fields = null): JobType
     {
+        $cleanFields = $fields !== null ? CustomFields::definitions($fields) : null;
         $this->validateStatuses($statuses, $defaultStatus);
 
         if ($type !== null) {
@@ -76,10 +78,10 @@ final readonly class JobTypes
             }
         }
 
-        return DB::transaction(function () use ($type, $companyId, $key, $name, $statuses, $defaultStatus): JobType {
+        return DB::transaction(function () use ($type, $companyId, $key, $name, $statuses, $defaultStatus, $cleanFields): JobType {
             $before = $type?->only(['name', 'statuses', 'default_status']);
             $type ??= new JobType(['company_id' => $companyId, 'key' => $key]);
-            $type->fill(['name' => $name, 'statuses' => $statuses, 'default_status' => $defaultStatus])->save();
+            $type->fill(['name' => $name, 'statuses' => $statuses, 'default_status' => $defaultStatus] + ($cleanFields !== null ? ['fields' => $cleanFields] : []))->save();
             // Changing labels changes how existing jobs show; categories stay in step.
             foreach ($statuses as $status) {
                 Job::query()->where('job_type_id', $type->id)->where('status', $status['key'])

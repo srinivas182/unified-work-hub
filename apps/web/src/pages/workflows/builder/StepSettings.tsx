@@ -6,7 +6,8 @@ import {
   type StepType,
   type WhoRef,
 } from '../../../lib/workflows';
-import { conditionFields, links, ops, parseValue, typeLabel, type PlacedStep } from './steps';
+import { useConditionFields } from './fieldsContext';
+import { links, ops, parseValue, typeLabel, type PlacedStep } from './steps';
 
 const input =
   'min-h-10 w-full rounded-md border border-border bg-surface px-2 text-sm disabled:opacity-60';
@@ -66,6 +67,7 @@ function Conditions({
   onChange: (c: Condition[]) => void;
   disabled: boolean;
 }) {
+  const conditionFields = useConditionFields();
   return (
     <div className="flex flex-col gap-2">
       {value.map((c, i) => (

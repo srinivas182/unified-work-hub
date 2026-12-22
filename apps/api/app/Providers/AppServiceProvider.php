@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Support\Ai\AnthropicModel;
+use App\Support\Ai\LanguageModel;
+use App\Support\Ai\Transcriber;
+use App\Support\Ai\WhisperTranscriber;
 use App\Support\Features\FeatureFlags;
 use App\Support\Security\ConfigSigningKeys;
 use App\Support\Security\SigningKeys;
@@ -20,6 +24,8 @@ final class AppServiceProvider extends ServiceProvider
         // Cells accept internal requests only from the control plane. The
         // ControlPlane module rebinds this to per-cell keys on the control plane.
         $this->app->singletonIf(SigningKeys::class, ConfigSigningKeys::class);
+        $this->app->bind(LanguageModel::class, AnthropicModel::class);
+        $this->app->bind(Transcriber::class, WhisperTranscriber::class);
     }
 
     public function boot(): void
@@ -33,5 +39,8 @@ final class AppServiceProvider extends ServiceProvider
         // Default API rate limit: per signed-in user, otherwise per IP address.
         RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(120)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        // AI drafting costs money and time: a few a minute per person.
+        RateLimiter::for('ai', fn (Request $request): Limit => Limit::perMinute(6)
+            ->by('ai:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
     }
 }

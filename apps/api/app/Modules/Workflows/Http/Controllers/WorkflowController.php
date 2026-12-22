@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace App\Modules\Workflows\Http\Controllers;
 
+use App\Modules\Inbox\Contracts\InboxFiles;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Workflows\Http\Presenters\WorkflowPresenter;
 use App\Modules\Workflows\Permissions;
+use App\Modules\Workflows\Services\Drafter;
 use App\Modules\Workflows\Services\Suggestions;
 use App\Modules\Workflows\Services\Templates;
 use App\Modules\Workflows\Services\WorkflowAccess;
 use App\Modules\Workflows\Services\WorkflowQuery;
 use App\Modules\Workflows\Services\Workflows;
+use App\Support\Ai\AiUnavailable;
+use App\Support\Ai\Transcriber;
+use App\Support\Http\ProblemException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -164,6 +169,67 @@ final readonly class WorkflowController
         $data = $request->validate(['accept' => ['required', 'boolean'], 'reply' => ['nullable', 'string', 'max:500']]);
 
         return response()->json(['data' => $this->presenter->suggestion($this->suggestions->decide($suggestion, (bool) $data['accept'], $data['reply'] ?? null))]);
+    }
+
+    /**
+     * Draft a workflow from typed words; with `workflow_id`, change that workflow's draft.
+     *
+     * @response array{data: array<string, mixed>, transcript: string, builder_url: string}
+     */
+    public function draftFromText(Request $request, Drafter $drafter): JsonResponse
+    {
+        $data = $request->validate(['text' => ['required', 'string', 'min:10', 'max:4000'], 'company_id' => ['nullable', 'uuid'], 'workflow_id' => ['nullable', 'uuid']]);
+
+        return $this->drafted($drafter, $data['text'], $data, 'typed words');
+    }
+
+    /** Draft from a voice note (audio up to 10 MB: webm, ogg, mp3, m4a, wav). */
+    public function draftFromVoice(Request $request, Drafter $drafter, Transcriber $transcriber): JsonResponse
+    {
+        $data = $request->validate([
+            'audio' => ['required', 'file', 'max:10240', 'mimetypes:audio/webm,audio/ogg,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,video/webm'],
+            'company_id' => ['nullable', 'uuid'], 'workflow_id' => ['nullable', 'uuid'],
+        ]);
+        $this->guard($drafter, $transcriber);
+        $file = $request->file('audio');
+        $words = $transcriber->transcribe((string) $file?->get(), (string) $file?->getClientOriginalName(), (string) $file?->getMimeType());
+
+        return $this->drafted($drafter, $words, $data, 'a voice note');
+    }
+
+    /** Draft from a WhatsApp voice note that arrived in the inbox. */
+    public function draftFromInboxAudio(Request $request, Drafter $drafter, Transcriber $transcriber, InboxFiles $files): JsonResponse
+    {
+        $data = $request->validate(['attachment_id' => ['required', 'uuid'], 'company_id' => ['nullable', 'uuid'], 'workflow_id' => ['nullable', 'uuid']]);
+        $this->guard($drafter, $transcriber);
+        $audio = $files->audio($data['attachment_id']) ?? throw new ProblemException(404, 'not-found', 'Not found', 'That voice note doesn’t exist or you can’t see it.');
+        $words = $transcriber->transcribe($audio['bytes'], $audio['name'], $audio['mime']);
+
+        return $this->drafted($drafter, $words, $data, 'a WhatsApp voice note');
+    }
+
+    /** @param array<string, mixed> $data */
+    private function drafted(Drafter $drafter, string $words, array $data, string $source): JsonResponse
+    {
+        if (! $drafter->available()) {
+            throw AiUnavailable::notConfigured();
+        }
+        $existing = isset($data['workflow_id']) ? $this->access->workflow((string) $data['workflow_id']) : null;
+        $result = $this->workflows->draftFromWords($drafter, $words, isset($data['company_id']) ? (string) $data['company_id'] : null, $existing, $source);
+        $w = $result['workflow']->refresh();
+
+        return response()->json([
+            'data' => $this->presenter->detail($w, $this->query->versions($w)),
+            'transcript' => $result['transcript'],
+            'builder_url' => '/workflows/'.$w->id.'/builder',
+        ], $existing === null ? 201 : 200);
+    }
+
+    private function guard(Drafter $drafter, Transcriber $transcriber): void
+    {
+        if (! $drafter->available() || ! $transcriber->available()) {
+            throw AiUnavailable::notConfigured();
+        }
     }
 
     /** @response array{data: list<array<string, mixed>>} */

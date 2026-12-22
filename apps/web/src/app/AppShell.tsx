@@ -27,6 +27,7 @@ const nav: { to: string; label: string; permission?: string }[] = [
     label: 'Document templates',
     permission: 'documents.template.manage',
   },
+  { to: '/settings/job-forms', label: 'Job forms', permission: 'work.type.manage' },
   { to: '/workflows', label: 'Workflows', permission: 'workflows.workflow.view' },
   { to: '/settings/approvals', label: 'Who approves what', permission: 'approvals.rule.manage' },
   { to: '/settings/time-targets', label: 'Time targets', permission: 'targets.rule.manage' },

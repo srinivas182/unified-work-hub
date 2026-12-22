@@ -75,7 +75,32 @@ export interface JobType {
   statuses: { key: string; name: string; category: Category }[];
   default_status: string;
   is_default: boolean;
+  fields?: CustomField[];
 }
+
+export type CustomFieldType =
+  'text' | 'long_text' | 'number' | 'money' | 'date' | 'select' | 'checkbox' | 'phone' | 'email';
+
+export interface CustomField {
+  key: string;
+  label: string;
+  type: CustomFieldType;
+  required: boolean;
+  options?: string[];
+  help?: string;
+}
+
+export const fieldTypeLabel: Record<CustomFieldType, string> = {
+  text: 'Short text',
+  long_text: 'Long text',
+  number: 'Number',
+  money: 'Amount (rand)',
+  date: 'Date',
+  select: 'Choice',
+  checkbox: 'Yes / no',
+  phone: 'Phone number',
+  email: 'Email address',
+};
 
 export interface SavedView {
   id: string;

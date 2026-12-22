@@ -32,6 +32,8 @@ terraform apply
 | `UWH_WHATSAPP_APP_SECRET`, `UWH_WHATSAPP_VERIFY_TOKEN` | WhatsApp Cloud API webhooks (cell, ADR-0024) |
 | `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` | Live updates (cell); the same values for web pods and the `uwh-reverb` Deployment |
 | `UWH_EXPO_ACCESS_TOKEN` (optional) | Push notifications through Expo |
+| `UWH_ANTHROPIC_API_KEY`, `UWH_AI_MODEL` (optional) | Drafting workflows from words (cell, ADR-0030). Without a key, drafting answers "not switched on" |
+| `UWH_TRANSCRIBE_URL`, `UWH_TRANSCRIBE_API_KEY`, `UWH_TRANSCRIBE_MODEL` | Voice notes to text for drafting (any OpenAI-compatible transcription service; no training, no retention) |
 | `UWH_FINDER_KEY`, `CLOUDFLARE_*` | Control plane only |
 
 `uwh-backup` holds `BACKUP_DATABASE_URL` (a read-only role), `BACKUP_BUCKET`, `BACKUP_S3_ENDPOINT`, AWS keys for the backups bucket and `BACKUP_AGE_RECIPIENT` (public key only).

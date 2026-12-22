@@ -54,6 +54,7 @@ final readonly class WorkSettingsController
             'statuses.*.name' => ['required', 'string', 'max:40'],
             'statuses.*.category' => ['required', Rule::in(JobType::CATEGORIES)],
             'default_status' => ['required', 'string', 'max:40'],
+            'fields' => ['sometimes', 'array', 'max:30'],
         ]);
 
         $model = $type !== null ? JobType::query()->findOrFail($type) : null;
@@ -66,7 +67,7 @@ final readonly class WorkSettingsController
         /** @var list<array{key: string, name: string, category: string}> $statuses */
         $statuses = array_map(static fn (array $s): array => ['key' => (string) $s['key'], 'name' => trim(strip_tags((string) $s['name'])), 'category' => (string) $s['category']], $data['statuses']);
         $saved = $this->types->save($model, is_string($companyId) ? $companyId : null, $model->key ?? (string) $data['key'],
-            trim(strip_tags((string) $data['name'])), $statuses, (string) $data['default_status']);
+            trim(strip_tags((string) $data['name'])), $statuses, (string) $data['default_status'], isset($data['fields']) ? (array) $data['fields'] : null);
 
         return response()->json(['data' => $this->presenter->type($saved)], $model === null ? 201 : 200);
     }

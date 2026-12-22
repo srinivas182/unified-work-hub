@@ -16,7 +16,8 @@ final class JobAssignedToYou extends Notification implements PushMessage, Should
     use BrandsMail;
     use Queueable;
 
-    public function __construct(public string $reference, public string $title, public string $byName, public string $url, public ?string $due) {}
+    /** @param string $word the company's word for a job ("matter", "ticket"…) */
+    public function __construct(public string $reference, public string $title, public string $byName, public string $url, public ?string $due, public string $word = 'job') {}
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -28,12 +29,12 @@ final class JobAssignedToYou extends Notification implements PushMessage, Should
     {
         $mail = $this->branded(new MailMessage)
             ->subject("{$this->reference}: {$this->title}")
-            ->line("{$this->byName} gave you {$this->reference}: {$this->title}.");
+            ->line("{$this->byName} gave you a {$this->word}: {$this->reference}, {$this->title}.");
         if ($this->due !== null) {
             $mail->line("It’s due {$this->due}.");
         }
 
-        return $mail->action('Open the job', $this->url);
+        return $mail->action("Open the {$this->word}", $this->url);
     }
 
     public function toPush(object $notifiable): array

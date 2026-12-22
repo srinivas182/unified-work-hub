@@ -21,6 +21,7 @@ import { JobApprovals } from '../approvals/JobApprovals';
 import { JobVisits } from '../calendar/JobVisits';
 import { JobTimeTarget } from '../targets/JobTimeTarget';
 import { JobWorkflowRuns } from '../workflows/JobWorkflowRuns';
+import { JobFields } from './JobFields';
 import { JobDocuments } from '../documents/JobDocuments';
 
 const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
@@ -143,6 +144,13 @@ export function JobPage() {
             From an email: {j.source.label}
           </Link>
         ) : null}
+        <JobFields
+          jobId={j.id}
+          fields={types.data?.find((t) => t.id === j.job_type_id)?.fields ?? []}
+          values={(j as unknown as { custom_fields?: Record<string, unknown> }).custom_fields ?? {}}
+          canEdit={j.can.edit}
+          onSaved={() => void queryClient.invalidateQueries({ queryKey: key })}
+        />
         {j.description ? (
           <Card title="Details">
             <p className="whitespace-pre-wrap text-sm">{j.description}</p>
