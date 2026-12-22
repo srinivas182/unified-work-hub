@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Send as SendIcon } from 'lucide-react';
 import { Button, Card, EmptyState } from '../../../components/ui';
 import { api, unwrap, useMe } from '../../../lib/api';
 import { can } from '../../../lib/permissions';
@@ -37,6 +38,7 @@ export function InvitationsCard() {
     <Card title="Invitations">
       {invitations.data && invitations.data.length === 0 ? (
         <EmptyState
+          icon={SendIcon}
           title="No invitations yet"
           message="Invite your team above. They’ll appear here until they join."
         />

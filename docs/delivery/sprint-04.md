@@ -9,13 +9,13 @@ Decisions: [ADR-0018](../adr/0018-company-addresses-branding-and-custom-domains.
 
 ## Sub-sprints
 
-| # | Subject | Delivered |
-|---|---|---|
-| 4.1 | Group and companies | Rename the group; add, rename and archive companies (never the last one); each new company gets `{slug}.<platform domain>` straight away; directory kept in sync |
-| 4.2 | Branding | Logo upload (PNG/JPEG/WebP, decoded and re-encoded as PNG ≤ 512 px, metadata removed, content-hash names on a public disk); brand colour with live preview and readability check; wording overrides from a fixed list of terms |
-| 4.3 | Web addresses and HTTPS | Add your own domain → control plane creates a Cloudflare custom hostname → DNS records shown → "check again" → active domains route and become the company's main address; pending domains never route |
-| 4.4 | Branded sign-in and switcher | Public `GET /workspace` returns the address's company branding; branded sign-in on web and mobile; switcher opens another company's address already signed in (handoff carries "two-step passed"), or switches in place |
-| 4.5 | Apps and verification | Branding applied across web and mobile; Companies and Company pages on web; tests, docs, review |
+| #   | Subject                      | Delivered                                                                                                                                                                                                                      |
+| --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 4.1 | Group and companies          | Rename the group; add, rename and archive companies (never the last one); each new company gets `{slug}.<platform domain>` straight away; directory kept in sync                                                               |
+| 4.2 | Branding                     | Logo upload (PNG/JPEG/WebP, decoded and re-encoded as PNG ≤ 512 px, metadata removed, content-hash names on a public disk); brand colour with live preview and readability check; wording overrides from a fixed list of terms |
+| 4.3 | Web addresses and HTTPS      | Add your own domain → control plane creates a Cloudflare custom hostname → DNS records shown → "check again" → active domains route and become the company's main address; pending domains never route                         |
+| 4.4 | Branded sign-in and switcher | Public `GET /workspace` returns the address's company branding; branded sign-in on web and mobile; switcher opens another company's address already signed in (handoff carries "two-step passed"), or switches in place        |
+| 4.5 | Apps and verification        | Branding applied across web and mobile; Companies and Company pages on web; tests, docs, review                                                                                                                                |
 
 ## Who can do what (until Sprint 5)
 

@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router';
+import { Search as SearchIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, EmptyState } from '../../components/ui';
 import { getJson } from '../../lib/jobs';
@@ -24,6 +25,7 @@ export function SearchPage() {
       ) : null}
       {none ? (
         <EmptyState
+          icon={SearchIcon}
           title="Nothing found"
           message="Try a job number (like EKA-42), a client’s name or a word from the title."
         />

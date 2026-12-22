@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Timer as TimerIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, EmptyState, Field } from '../../components/ui';
 import { api, unwrap } from '../../lib/api';
@@ -59,6 +60,7 @@ export function TimeTargetsPage() {
         ) : null}
         {rules.data?.data.length === 0 && editing === null ? (
           <EmptyState
+            icon={TimerIcon}
             title="No time targets yet"
             message="Add one, for example: urgent jobs finished within 4 working hours."
           />

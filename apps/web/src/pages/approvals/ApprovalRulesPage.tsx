@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ShieldCheck as ShieldCheckIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, EmptyState, Field } from '../../components/ui';
 import { api, unwrap } from '../../lib/api';
@@ -73,6 +74,7 @@ export function ApprovalRulesPage() {
       ) : null}
       {rules.data?.data.length === 0 && editing === null ? (
         <EmptyState
+          icon={ShieldCheckIcon}
           title="No approval rules yet"
           message="Without a rule, requests go to the company owner. Add rules for quotes, purchases or expenses by amount."
           action={<Button onClick={() => setEditing('new')}>Add a rule</Button>}

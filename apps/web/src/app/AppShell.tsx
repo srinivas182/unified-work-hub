@@ -1,47 +1,37 @@
-import { NavLink, Outlet, useNavigate } from 'react-router';
-import { useQueryClient } from '@tanstack/react-query';
-import { SearchBox } from '../pages/home/SearchPage';
+import { useCallback, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ChevronDown,
+  ChevronsLeft,
+  ChevronsRight,
+  LogOut,
+  Menu,
+  Pin,
+  PinOff,
+  Search,
+  X,
+} from 'lucide-react';
 import { Guide } from '../components/guide/Guide';
+import { Avatar } from '../components/ui';
 import { t } from '@uwh/i18n';
 import { api, unwrap, useApiHealth, useMe } from '../lib/api';
 import { CompanyMark } from '../lib/branding';
-import { capitalise, term } from '../lib/jobs';
+import { capitalise, getJson, term } from '../lib/jobs';
 import { can } from '../lib/permissions';
 import { useBranding, useCompanies } from '../lib/branding-context';
-
-/** Menu items; `permission` hides an item from people who can't use it (ADR-0020). */
-const nav: { to: string; label: string; permission?: string }[] = [
-  { to: '/', label: 'Home' },
-  { to: '/my-work', label: t('nav.myWork') },
-  { to: '/jobs', label: 'Jobs' },
-  { to: '/inbox', label: t('nav.inbox'), permission: 'inbox.conversation.view' },
-  { to: '/chat', label: 'Chat', permission: 'chat.message.send' },
-  { to: '/calendar', label: 'Calendar', permission: 'calendar.event.view' },
-  { to: '/approvals', label: t('nav.approvals') },
-  { to: '/triage', label: 'Requests to sort', permission: 'routing.request.sort' },
-  { to: '/clients', label: 'Clients', permission: 'clients.client.view' },
-  { to: '/settings/companies', label: 'Companies' },
-  { to: '/settings/people', label: 'People', permission: 'identity.person.view' },
-  { to: '/settings/roles', label: 'Roles', permission: 'identity.person.view' },
-  { to: '/settings/audit', label: 'Audit log', permission: 'audit.event.view' },
-  { to: '/settings/inbox', label: 'Inbox settings', permission: 'inbox.mailbox.manage' },
-  {
-    to: '/settings/templates',
-    label: 'Document templates',
-    permission: 'documents.template.manage',
-  },
-  { to: '/settings/job-forms', label: 'Job forms', permission: 'work.type.manage' },
-  { to: '/settings/routing', label: 'Sending requests', permission: 'routing.rule.manage' },
-  { to: '/workflows', label: 'Workflows', permission: 'workflows.workflow.view' },
-  { to: '/settings/approvals', label: 'Who approves what', permission: 'approvals.rule.manage' },
-  { to: '/settings/time-targets', label: 'Time targets', permission: 'targets.rule.manage' },
-  { to: '/settings/morning-summary', label: 'Morning summary' },
-  { to: '/ideas', label: 'Ideas and issues' },
-  { to: '/settings/preferences', label: 'Your preferences' },
-  { to: '/setup', label: 'Set up a company', permission: 'setup.company.run' },
-  { to: '/settings/security', label: 'Security' },
-  { to: '/design', label: 'Design system' },
-];
+import {
+  folds,
+  ideasItem,
+  navGroups,
+  pins,
+  rail,
+  tabPaths,
+  type NavGroup,
+  type NavItem,
+} from './navigation';
+import { QuickBar } from './QuickBar';
+import { useQuickBarShortcut } from './useQuickBar';
 
 function daysUntil(iso: string): number {
   return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
@@ -112,7 +102,7 @@ function CompanySwitcher() {
   );
 }
 
-function Account() {
+function Account({ compact }: { compact: boolean }) {
   const me = useMe();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -123,16 +113,24 @@ function Account() {
     navigate('/sign-in', { replace: true });
   }
 
+  const name = me.data?.user.name ?? '';
   return (
-    <div className="flex flex-col gap-1 text-sm">
-      <p className="font-semibold text-white">{me.data?.user.name}</p>
-      <p className="text-xs text-slate-400">{me.data?.workspace?.name}</p>
+    <div className={`flex items-center gap-2 text-sm ${compact ? 'flex-col' : ''}`}>
+      <Avatar name={name} size="sm" />
+      {compact ? null : (
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold text-white">{name}</p>
+          <p className="truncate text-xs text-slate-400">{me.data?.workspace?.name}</p>
+        </div>
+      )}
       <button
         type="button"
-        className="mt-1 self-start text-xs font-semibold underline"
+        aria-label="Sign out"
+        title="Sign out"
+        className="flex h-9 w-9 items-center justify-center rounded-md hover:bg-white/10"
         onClick={() => void signOut()}
       >
-        Sign out
+        <LogOut aria-hidden className="h-4 w-4" />
       </button>
     </div>
   );
@@ -150,51 +148,356 @@ function ApiStatus() {
   );
 }
 
+/** How many things wait for me: shown as small counts on the menu. */
+function useCounts(): Record<string, number> {
+  const me = useMe();
+  const canSort = can(me.data, 'routing.request.sort');
+  const approvals = useQuery({
+    queryKey: ['nav-count', 'approvals'],
+    queryFn: () => getJson<{ waiting_count: number }>('approvals?show=waiting'),
+    refetchInterval: 60_000,
+    enabled: !!me.data,
+  });
+  const requests = useQuery({
+    queryKey: ['nav-count', 'requests'],
+    queryFn: () => getJson<{ waiting: number }>('routing/requests'),
+    refetchInterval: 60_000,
+    enabled: canSort,
+  });
+  return {
+    '/approvals': approvals.data?.waiting_count ?? 0,
+    '/triage': canSort ? (requests.data?.waiting ?? 0) : 0,
+  };
+}
+
+/** The items this person may use, with the company's own word for jobs. */
+function useVisibleGroups(): NavGroup[] {
+  const me = useMe();
+  const { wording } = useBranding();
+  return navGroups
+    .map((g) => ({
+      ...g,
+      items: g.items
+        .filter((i) => !i.permission || can(me.data, i.permission))
+        .map((i) =>
+          i.to === '/jobs' ? { ...i, label: capitalise(term(wording, 'job.plural')) } : i,
+        ),
+    }))
+    .filter((g) => g.items.length > 0);
+}
+
+function Count({ n, compact }: { n: number; compact: boolean }) {
+  if (n <= 0) return null;
+  return (
+    <span
+      aria-label={`${n} waiting`}
+      className={`rounded-full bg-amber-500 px-1.5 text-xs font-bold leading-5 text-[#0A1424] ${compact ? 'absolute -top-1 -right-1' : 'ml-auto'}`}
+    >
+      {n > 99 ? '99+' : n}
+    </span>
+  );
+}
+
+function Item({
+  item,
+  compact,
+  count,
+  pinned,
+  onPin,
+  onGo,
+}: {
+  item: NavItem;
+  compact: boolean;
+  count: number;
+  pinned: boolean;
+  onPin?: (to: string) => void;
+  onGo?: () => void;
+}) {
+  return (
+    <div className="group relative flex items-center">
+      <NavLink
+        to={item.to}
+        data-guide={`nav:${item.to}`}
+        end
+        title={compact ? item.label : undefined}
+        aria-label={compact ? item.label : undefined}
+        onClick={onGo}
+        className={({ isActive }) =>
+          `relative flex min-h-10 flex-1 items-center gap-3 rounded-md px-3 text-sm ${compact ? 'justify-center px-0' : ''} ${isActive ? 'bg-white/10 font-semibold text-white' : 'hover:bg-white/5'}`
+        }
+      >
+        <item.icon aria-hidden className="h-[18px] w-[18px] shrink-0" />
+        {compact ? null : <span className="truncate">{item.label}</span>}
+        <Count n={count} compact={compact} />
+      </NavLink>
+      {onPin && !compact ? (
+        <button
+          type="button"
+          aria-label={pinned ? `Unpin ${item.label}` : `Pin ${item.label} to the top`}
+          title={pinned ? 'Unpin' : 'Pin to the top'}
+          onClick={() => onPin(item.to)}
+          className="absolute right-1 hidden h-7 w-7 items-center justify-center rounded text-slate-400 hover:bg-white/10 hover:text-white focus:flex group-hover:flex"
+        >
+          {pinned ? (
+            <PinOff aria-hidden className="h-3.5 w-3.5" />
+          ) : (
+            <Pin aria-hidden className="h-3.5 w-3.5" />
+          )}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** The grouped menu with icons, pins and counts (Sprint 20A). */
+function MainMenu({ compact, onGo }: { compact: boolean; onGo?: () => void }) {
+  const groups = useVisibleGroups();
+  const counts = useCounts();
+  const [pinned, setPinned] = useState<string[]>(() => pins.read());
+  const [open, setOpen] = useState<Record<string, boolean>>(() => folds.read());
+  const location = useLocation();
+  const visible = groups.flatMap((g) => g.items);
+  const pinnedItems = pinned
+    .map((to) => visible.find((i) => i.to === to))
+    .filter((i): i is NavItem => !!i);
+
+  function toggle(key: string) {
+    const next = { ...open, [key]: !open[key] };
+    setOpen(next);
+    folds.write(next);
+  }
+
+  return (
+    <nav aria-label="Main" className="flex flex-col gap-4">
+      {pinnedItems.length > 0 ? (
+        <div className="flex flex-col gap-0.5">
+          {compact ? null : (
+            <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+              Pinned
+            </p>
+          )}
+          {pinnedItems.map((item) => (
+            <Item
+              key={`pin-${item.to}`}
+              item={item}
+              compact={compact}
+              count={counts[item.to] ?? 0}
+              pinned
+              onPin={(to) => setPinned(pins.toggle(to))}
+              onGo={onGo}
+            />
+          ))}
+        </div>
+      ) : null}
+      {groups.map((g) => {
+        // A folded group still opens when you're on one of its pages.
+        const isOpen =
+          compact || (open[g.key] ?? !g.folded) || g.items.some((i) => i.to === location.pathname);
+        return (
+          <div key={g.key} className="flex flex-col gap-0.5">
+            {compact ? (
+              <div className="mx-3 mb-1 border-t border-white/10" aria-hidden />
+            ) : (
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => toggle(g.key)}
+                className="flex min-h-7 items-center justify-between px-3 text-[11px] font-semibold tracking-wider text-slate-500 uppercase hover:text-slate-300"
+              >
+                {g.label}
+                <ChevronDown
+                  aria-hidden
+                  className={`h-3.5 w-3.5 transition-transform ${isOpen ? '' : '-rotate-90'}`}
+                />
+              </button>
+            )}
+            {isOpen
+              ? g.items.map((item) => (
+                  <Item
+                    key={item.to}
+                    item={item}
+                    compact={compact}
+                    count={counts[item.to] ?? 0}
+                    pinned={pinned.includes(item.to)}
+                    onPin={(to) => setPinned(pins.toggle(to))}
+                    onGo={onGo}
+                  />
+                ))
+              : null}
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+function QuickBarButton({ compact, onOpen }: { compact: boolean; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label="Search or go to (Ctrl K)"
+      title="Search or go to (Ctrl K)"
+      className={`flex min-h-10 items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3 text-sm text-slate-400 hover:text-white ${compact ? 'justify-center px-0' : ''}`}
+    >
+      <Search aria-hidden className="h-4 w-4" />
+      {compact ? null : (
+        <>
+          <span className="flex-1 text-left">Search or go to…</span>
+          <kbd className="rounded border border-white/20 px-1 text-[11px]">Ctrl K</kbd>
+        </>
+      )}
+    </button>
+  );
+}
+
+/** The phone's bottom bar: Home, My work, Jobs, Inbox and More (Sprint 20A). */
+function TabBar({ onMore }: { onMore: () => void }) {
+  const groups = useVisibleGroups();
+  const counts = useCounts();
+  const items = groups.flatMap((g) => g.items);
+  const tabs = tabPaths.map((p) => items.find((i) => i.to === p)).filter((i): i is NavItem => !!i);
+  const moreCount = Object.entries(counts)
+    .filter(([to]) => !tabs.some((t) => t.to === to))
+    .reduce((sum, [, n]) => sum + n, 0);
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
+      {tabs.map((item) => (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          end
+          className={({ isActive }) =>
+            `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${isActive ? 'font-semibold text-brand' : 'text-text-muted'}`
+          }
+        >
+          <item.icon aria-hidden className="h-5 w-5" />
+          <span className="max-w-full truncate px-1">{item.label}</span>
+        </NavLink>
+      ))}
+      <button
+        type="button"
+        onClick={onMore}
+        className="relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] text-text-muted"
+      >
+        <Menu aria-hidden className="h-5 w-5" />
+        More
+        {moreCount > 0 ? (
+          <span
+            className="absolute top-1.5 right-[calc(50%-18px)] h-2.5 w-2.5 rounded-full bg-amber-500"
+            aria-label={`${moreCount} waiting`}
+          />
+        ) : null}
+      </button>
+    </nav>
+  );
+}
+
 /** Application frame: navigation, company identity and the routed page. */
 export function AppShell() {
-  const { company, wording } = useBranding();
-  const me = useMe();
-  const navigate = useNavigate();
+  const { company } = useBranding();
+  const [compact, setCompact] = useState(() => rail.read());
+  const [quick, setQuick] = useState(false);
+  const [more, setMore] = useState(false);
+  const openQuick = useCallback(() => setQuick(true), []);
+  useQuickBarShortcut(openQuick);
+
+  function toggleRail() {
+    setCompact(!compact);
+    rail.write(!compact);
+  }
+
   return (
     <div className="flex min-h-screen">
-      <aside className="hidden w-60 flex-col gap-6 bg-[#0A1424] p-4 text-slate-200 md:flex">
-        <div className="flex items-center gap-2 font-bold text-white">
+      <aside
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-5 overflow-y-auto bg-[#0A1424] p-3 text-slate-300 md:flex ${compact ? 'w-[68px]' : 'w-64'}`}
+      >
+        <div
+          className={`flex items-center gap-2 px-1 pt-1 font-bold text-white ${compact ? 'justify-center' : ''}`}
+        >
           <CompanyMark company={company} />
-          {company?.name ?? t('app.name')}
+          {compact ? null : <span className="truncate">{company?.name ?? t('app.name')}</span>}
         </div>
-        <CompanySwitcher />
-        <SearchBox onSearch={(term) => navigate(`/search?${new URLSearchParams({ q: term })}`)} />
-        <nav aria-label="Main" className="flex flex-col gap-1">
-          {nav
-            .filter((item) => !item.permission || can(me.data, item.permission))
-            .map((item) =>
-              item.to === '/jobs'
-                ? { ...item, label: capitalise(term(wording, 'job.plural')) }
-                : item,
-            )
-            .map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                data-guide={`nav:${item.to}`}
-                end
-                className={({ isActive }) =>
-                  `rounded-md px-3 py-2 text-sm ${isActive ? 'bg-white/10 font-semibold text-white' : 'hover:bg-white/5'}`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-        </nav>
-        <div className="mt-auto flex flex-col gap-4">
-          <Account />
-          <ApiStatus />
+        {compact ? null : <CompanySwitcher />}
+        <QuickBarButton compact={compact} onOpen={openQuick} />
+        <MainMenu compact={compact} />
+        <div className="mt-auto flex flex-col gap-3 border-t border-white/10 pt-3">
+          <Item item={ideasItem} compact={compact} count={0} pinned={false} />
+          <Account compact={compact} />
+          <div className={`flex items-center ${compact ? 'flex-col gap-2' : 'justify-between'}`}>
+            {compact ? null : <ApiStatus />}
+            <button
+              type="button"
+              onClick={toggleRail}
+              aria-label={compact ? 'Show the full menu' : 'Show icons only'}
+              title={compact ? 'Show the full menu' : 'Show icons only'}
+              className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-white/10"
+            >
+              {compact ? (
+                <ChevronsRight aria-hidden className="h-4 w-4" />
+              ) : (
+                <ChevronsLeft aria-hidden className="h-4 w-4" />
+              )}
+            </button>
+          </div>
         </div>
       </aside>
-      <main className="flex-1 p-6 md:p-10">
+      <main className="min-w-0 flex-1 p-4 pb-24 md:p-10">
+        <div className="mb-4 flex items-center gap-2 md:hidden">
+          <CompanyMark company={company} />
+          <span className="flex-1 truncate font-bold">{company?.name ?? t('app.name')}</span>
+          <button
+            type="button"
+            aria-label="Search or go to"
+            onClick={openQuick}
+            className="flex h-11 w-11 items-center justify-center rounded-md border border-border"
+          >
+            <Search aria-hidden className="h-5 w-5" />
+          </button>
+        </div>
         <TwoFactorDue />
         <Outlet />
       </main>
+      <TabBar onMore={() => setMore(true)} />
+      {more ? (
+        <div
+          className="fixed inset-0 z-50 flex flex-col bg-[#0A1424] p-4 text-slate-300 md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+        >
+          <div className="mb-4 flex items-center justify-between">
+            <CompanySwitcher />
+            <button
+              type="button"
+              aria-label="Close menu"
+              onClick={() => setMore(false)}
+              className="flex h-11 w-11 items-center justify-center rounded-md hover:bg-white/10"
+            >
+              <X aria-hidden className="h-5 w-5" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            <MainMenu compact={false} onGo={() => setMore(false)} />
+            <div className="mt-4 border-t border-white/10 pt-3">
+              <Item
+                item={ideasItem}
+                compact={false}
+                count={0}
+                pinned={false}
+                onGo={() => setMore(false)}
+              />
+            </div>
+          </div>
+          <div className="border-t border-white/10 pt-3">
+            <Account compact={false} />
+          </div>
+        </div>
+      ) : null}
+      {quick ? <QuickBar onClose={() => setQuick(false)} /> : null}
       <Guide />
     </div>
   );

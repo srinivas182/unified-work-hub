@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { resolveTheme } from '@/lib/theme';
 import { clientFor, session } from '@/lib/api';
@@ -22,7 +22,6 @@ export default function ScheduleScreen() {
       style={{ backgroundColor: theme.colors.background }}
       contentContainerStyle={css.screen}
     >
-      <Stack.Screen options={{ title: 'My schedule' }} />
       {items === null ? <Text style={{ color: theme.colors.textMuted }}>Loading…</Text> : null}
       {items?.length === 0 ? (
         <Text style={{ color: theme.colors.textMuted }}>Nothing booked for the next week.</Text>

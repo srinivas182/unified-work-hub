@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Contact as ContactIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, EmptyState } from '../../components/ui';
 import { api, unwrap } from '../../lib/api';
@@ -63,6 +64,7 @@ export function ClientsPage() {
       {editing === 'new' ? <ClientForm onDone={() => setEditing(null)} /> : null}
       {list.data?.data.length === 0 ? (
         <EmptyState
+          icon={ContactIcon}
           title="No clients found"
           message="Clients are added here, or when a request is sorted with “remember as a client”."
         />

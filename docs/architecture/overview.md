@@ -8,16 +8,16 @@ This document is the entry point to the architecture. Each section links to the 
 
 ## Goals that shape the architecture
 
-| Goal | Architectural consequence |
-|---|---|
-| Serve ~100,000 business groups | Cell-based deployment that scales horizontally by adding cells ([ADR-0002](../adr/0002-cell-based-architecture.md)) |
-| No downtime | Rolling, cell-by-cell releases; backward-compatible migrations; feature flags ([ADR-0012](../adr/0012-zero-downtime-release-strategy.md)) |
-| Strict data separation between groups and companies | Tenant scoping in the application **and** PostgreSQL row-level security ([ADR-0004](../adr/0004-postgresql-shared-schema-with-rls.md)) |
-| Enterprise isolation | An enterprise customer is a dedicated cell running the same code ([ADR-0002](../adr/0002-cell-based-architecture.md)) |
-| Owners customise without developers | Workflows, forms, fields and industry packs are **data**, not code ([ADR-0008](../adr/0008-workflows-and-industry-packs-as-data.md)) |
-| New modules reach everyone easily | Modules are plug-ins with a manifest, communicating through domain events ([ADR-0003](../adr/0003-modular-monolith-laravel-api.md)) |
-| One API for web, mobile and partners | Laravel is API-only; web and mobile are separate clients ([ADR-0003](../adr/0003-modular-monolith-laravel-api.md)) |
-| Data stays in-country (POPIA) | Cells are placed per country/region ([POPIA](../security/popia.md)) |
+| Goal                                                | Architectural consequence                                                                                                                 |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Serve ~100,000 business groups                      | Cell-based deployment that scales horizontally by adding cells ([ADR-0002](../adr/0002-cell-based-architecture.md))                       |
+| No downtime                                         | Rolling, cell-by-cell releases; backward-compatible migrations; feature flags ([ADR-0012](../adr/0012-zero-downtime-release-strategy.md)) |
+| Strict data separation between groups and companies | Tenant scoping in the application **and** PostgreSQL row-level security ([ADR-0004](../adr/0004-postgresql-shared-schema-with-rls.md))    |
+| Enterprise isolation                                | An enterprise customer is a dedicated cell running the same code ([ADR-0002](../adr/0002-cell-based-architecture.md))                     |
+| Owners customise without developers                 | Workflows, forms, fields and industry packs are **data**, not code ([ADR-0008](../adr/0008-workflows-and-industry-packs-as-data.md))      |
+| New modules reach everyone easily                   | Modules are plug-ins with a manifest, communicating through domain events ([ADR-0003](../adr/0003-modular-monolith-laravel-api.md))       |
+| One API for web, mobile and partners                | Laravel is API-only; web and mobile are separate clients ([ADR-0003](../adr/0003-modular-monolith-laravel-api.md))                        |
+| Data stays in-country (POPIA)                       | Cells are placed per country/region ([POPIA](../security/popia.md))                                                                       |
 
 ## System context
 
@@ -114,18 +114,18 @@ Rules:
 
 ## Technology stack
 
-| Layer | Choice | Decision |
-|---|---|---|
-| API | Latest Laravel (API only), Octane, Horizon, Reverb, Sanctum | [ADR-0003](../adr/0003-modular-monolith-laravel-api.md) |
-| Database | PostgreSQL with row-level security, JSONB for custom fields | [ADR-0004](../adr/0004-postgresql-shared-schema-with-rls.md) |
-| Cache, queues, locks | Redis | [ADR-0003](../adr/0003-modular-monolith-laravel-api.md) |
-| Search | A dedicated search engine (choice in Sprint 2) | Open |
-| Files | S3-compatible object storage, per-group prefixes, encryption at rest | [ADR-0004](../adr/0004-postgresql-shared-schema-with-rls.md) |
-| Web | React + TypeScript (Vite), Tailwind, accessible component library, TanStack Query, React Flow | [ADR-0006](../adr/0006-react-typescript-web-app.md) |
-| Mobile | React Native + Expo + TypeScript, offline storage, OTA updates | [ADR-0007](../adr/0007-react-native-expo-mobile-app.md) |
-| Repository | Monorepo: pnpm workspaces + Turborepo; Laravel inside `apps/api` | [ADR-0005](../adr/0005-monorepo-structure.md) |
-| Runtime | Containers on Kubernetes; infrastructure as code (Terraform) | [ADR-0002](../adr/0002-cell-based-architecture.md) |
-| Cloud | DigitalOcean for now (provider-neutral design); final choice later | [ADR-0010](../adr/0010-cloud-provider.md) |
+| Layer                | Choice                                                                                        | Decision                                                     |
+| -------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| API                  | Latest Laravel (API only), Octane, Horizon, Reverb, Sanctum                                   | [ADR-0003](../adr/0003-modular-monolith-laravel-api.md)      |
+| Database             | PostgreSQL with row-level security, JSONB for custom fields                                   | [ADR-0004](../adr/0004-postgresql-shared-schema-with-rls.md) |
+| Cache, queues, locks | Redis                                                                                         | [ADR-0003](../adr/0003-modular-monolith-laravel-api.md)      |
+| Search               | A dedicated search engine (choice in Sprint 2)                                                | Open                                                         |
+| Files                | S3-compatible object storage, per-group prefixes, encryption at rest                          | [ADR-0004](../adr/0004-postgresql-shared-schema-with-rls.md) |
+| Web                  | React + TypeScript (Vite), Tailwind, accessible component library, TanStack Query, React Flow | [ADR-0006](../adr/0006-react-typescript-web-app.md)          |
+| Mobile               | React Native + Expo + TypeScript, offline storage, OTA updates                                | [ADR-0007](../adr/0007-react-native-expo-mobile-app.md)      |
+| Repository           | Monorepo: pnpm workspaces + Turborepo; Laravel inside `apps/api`                              | [ADR-0005](../adr/0005-monorepo-structure.md)                |
+| Runtime              | Containers on Kubernetes; infrastructure as code (Terraform)                                  | [ADR-0002](../adr/0002-cell-based-architecture.md)           |
+| Cloud                | DigitalOcean for now (provider-neutral design); final choice later                            | [ADR-0010](../adr/0010-cloud-provider.md)                    |
 
 ## Related documents
 

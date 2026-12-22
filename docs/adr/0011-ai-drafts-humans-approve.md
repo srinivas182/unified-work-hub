@@ -11,6 +11,7 @@ AI powers setup-from-description, chat/voice workflow building, routing suggesti
 ## Decision
 
 AI output is always a **draft**. A person with the right permission reviews, tests and applies it:
+
 - Workflows and setups open in the builder; nothing goes live until an admin switches it on.
 - Routing suggestions require group-owner approval for rules; low-confidence requests go to triage.
 - AI-prepared code fixes are reviewed by a developer and released through the normal cell-by-cell pipeline.

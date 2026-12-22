@@ -9,13 +9,13 @@ Decisions: [ADR-0026](../adr/0026-approvals-time-targets-escalation.md). Competi
 
 ## Sub-sprints
 
-| # | Subject | Delivered |
-|---|---|---|
-| 11.1 | Approval chains | Approvals module: rules by amount, type and company with ordered steps (any/all), group limits win, "who would approve?" preview, no self-approval. |
-| 11.2 | Approve anywhere | App; personal email links (hashed, single use, rate limited); WhatsApp Approve / Reject buttons tied to verified numbers (Inbox `WhatsAppActions` contract); quick-approve limit. |
-| 11.3 | Time targets | Targets module: working hours per company or group, South African public holidays, closed days, "pick up" and "finish" clocks, pause while waiting. |
-| 11.4 | Reminders and escalation | 50 % reminder, 75 % warning, escalation chain in working time with an automatic summary; approvals reminded and escalated the same way. |
-| 11.5 | Screens | Web: Approvals (waiting for me, I asked, all), approval detail, "Ask for approval" and time target badge on jobs, Who approves what (with Try it), Time targets settings, public approval page. Phone: Approvals with Approve / Reject. |
+| #    | Subject                  | Delivered                                                                                                                                                                                                                               |
+| ---- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 11.1 | Approval chains          | Approvals module: rules by amount, type and company with ordered steps (any/all), group limits win, "who would approve?" preview, no self-approval.                                                                                     |
+| 11.2 | Approve anywhere         | App; personal email links (hashed, single use, rate limited); WhatsApp Approve / Reject buttons tied to verified numbers (Inbox `WhatsAppActions` contract); quick-approve limit.                                                       |
+| 11.3 | Time targets             | Targets module: working hours per company or group, South African public holidays, closed days, "pick up" and "finish" clocks, pause while waiting.                                                                                     |
+| 11.4 | Reminders and escalation | 50 % reminder, 75 % warning, escalation chain in working time with an automatic summary; approvals reminded and escalated the same way.                                                                                                 |
+| 11.5 | Screens                  | Web: Approvals (waiting for me, I asked, all), approval detail, "Ask for approval" and time target badge on jobs, Who approves what (with Try it), Time targets settings, public approval page. Phone: Approvals with Approve / Reject. |
 
 ## Verified
 

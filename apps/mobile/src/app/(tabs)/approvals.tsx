@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Stack } from 'expo-router';
+
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { resolveTheme } from '@/lib/theme';
 import { clientFor, session } from '@/lib/api';
@@ -65,7 +65,6 @@ export default function ApprovalsScreen() {
       style={{ backgroundColor: theme.colors.background }}
       contentContainerStyle={css.screen}
     >
-      <Stack.Screen options={{ title: 'Approvals' }} />
       {message ? (
         <Text accessibilityRole="alert" style={{ color: theme.colors.text }}>
           {message}

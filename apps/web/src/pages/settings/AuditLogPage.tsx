@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ScrollText as ScrollTextIcon } from 'lucide-react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Button, Card, EmptyState } from '../../components/ui';
 import { api, unwrap, useMe } from '../../lib/api';
@@ -93,9 +94,17 @@ export function AuditLogPage() {
 
       <Card title="Events">
         {forbidden ? (
-          <EmptyState title="Not available" message="Ask an admin for access to the audit log." />
+          <EmptyState
+            icon={ScrollTextIcon}
+            title="Not available"
+            message="Ask an admin for access to the audit log."
+          />
         ) : events.data && rows.length === 0 ? (
-          <EmptyState title="Nothing yet" message="Changes people make will show here." />
+          <EmptyState
+            icon={ScrollTextIcon}
+            title="Nothing yet"
+            message="Changes people make will show here."
+          />
         ) : (
           <ul className="flex flex-col divide-y divide-border">
             {rows.map((e) => (

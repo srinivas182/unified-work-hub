@@ -1,17 +1,17 @@
 # Competitor review template (every sprint)
 
-**Sprint:** __  **Reviewer:** ________  **Date:** ________
+**Sprint:** __ **Reviewer:** ________ **Date:** ________
 **Focus area this sprint:** (the feature area we're building, e.g. "approvals")
 
 Competitors reviewed every sprint: **Zoho One, Odoo, monday.com, Bitrix24** (plus SAP-class ERP where relevant).
 
-| | Zoho One | Odoo | monday.com | Bitrix24 |
-|---|---|---|---|---|
-| **What they released recently** (changelog, announcements) | | | | |
-| **How they handle this sprint's focus area** | | | | |
-| **Where users complain** (reviews, forums, app stores) | | | | |
-| **Best idea worth learning from** | | | | |
-| **Steps for a new user to complete the task** | | | | |
+|                                                            | Zoho One | Odoo | monday.com | Bitrix24 |
+| ---------------------------------------------------------- | -------- | ---- | ---------- | -------- |
+| **What they released recently** (changelog, announcements) |          |      |            |          |
+| **How they handle this sprint's focus area**               |          |      |            |          |
+| **Where users complain** (reviews, forums, app stores)     |          |      |            |          |
+| **Best idea worth learning from**                          |          |      |            |          |
+| **Steps for a new user to complete the task**              |          |      |            |          |
 
 ## Our comparison
 

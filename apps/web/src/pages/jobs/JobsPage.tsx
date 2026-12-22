@@ -1,4 +1,5 @@
 import { CustomFieldInputs } from '../../components/CustomFieldsForm';
+import { Briefcase as BriefcaseIcon } from 'lucide-react';
 import { readCustomFields } from '../../lib/customFields';
 import { useMemo, useState, type DragEvent, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -47,7 +48,7 @@ export function JobsPage() {
   const [params, setParams] = useSearchParams();
   const layout = (params.get('layout') as Layout | null) ?? 'list';
   const [filters, setFilters] = useState<Filters>({ category: ['open', 'active'] });
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(() => params.get('new') === '1');
   const companies = me.data?.workspace?.companies ?? [];
   const types = useJobTypes(filters.company_id);
   const views = useQuery({
@@ -196,7 +197,13 @@ function JobList({ filters, plural }: { filters: Filters; plural: string }) {
   const rows = page.data?.data ?? [];
 
   if (page.data && rows.length === 0)
-    return <EmptyState title={`No ${plural} here`} message="Change the filters, or create one." />;
+    return (
+      <EmptyState
+        icon={BriefcaseIcon}
+        title={`No ${plural} here`}
+        message="Change the filters, or create one."
+      />
+    );
   return (
     <Card title="">
       <table className="w-full text-sm">

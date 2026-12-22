@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ListTodo as ListTodoIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { t } from '@uwh/i18n';
@@ -24,7 +25,11 @@ export function MyWorkPage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <h1 className="text-2xl font-bold">{t('nav.myWork')}</h1>
       {mine.data && jobs.length === 0 ? (
-        <EmptyState title="You're all caught up" message={t('empty.myWork', { wording })} />
+        <EmptyState
+          icon={ListTodoIcon}
+          title="You're all caught up"
+          message={t('empty.myWork', { wording })}
+        />
       ) : (
         <ul className="flex flex-col gap-2">
           {jobs.map((j) => (

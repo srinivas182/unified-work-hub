@@ -9,14 +9,14 @@ Decisions: [ADR-0024](../adr/0024-whatsapp-team-chat-and-live-updates.md). Compe
 
 ## Sub-sprints
 
-| # | Subject | Delivered |
-|---|---|---|
-| 9.1 | Connect WhatsApp | Cloud API mailboxes (number id, account id, encrypted token). Details checked with Meta. Webhooks sent to the workspace's own address. Signature and verify-token checks. |
-| 9.2 | WhatsApps in the inbox | One conversation per customer, reopened when they write. 24-hour window. Deduplication. Private media (queued download). Ticks that never go backwards. Replies; collision check; Make a job; `MessageReceived`. |
-| 9.3 | Templates and updates | Approved templates from Meta (cached), sent with values. Free text refused after 24 hours. Automatic job updates by template when done or at every step. |
-| 9.4 | Team chat | Chat module: direct and group chats across companies. Privacy by row-level security (members only, admins included). Safe leave function. Mentions, edits, mute, unread counts. |
-| 9.5 | Live updates and push | Reverb per cell on `/app/*` (edge, Caddy, Kubernetes). Signed channels per module. Ids-only events for inbox, jobs and chat. "Is replying" presence. Expo push tokens and `push` channel; lock-screen-safe texts. |
-| 9.6 | Screens | Web: live inbox and job pages, "is replying", WhatsApp ticks and template box, WhatsApp connect and job-update settings, Chat page. Phone: Chat list and chat, push sign-up and tap-to-open. |
+| #   | Subject                | Delivered                                                                                                                                                                                                         |
+| --- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 9.1 | Connect WhatsApp       | Cloud API mailboxes (number id, account id, encrypted token). Details checked with Meta. Webhooks sent to the workspace's own address. Signature and verify-token checks.                                         |
+| 9.2 | WhatsApps in the inbox | One conversation per customer, reopened when they write. 24-hour window. Deduplication. Private media (queued download). Ticks that never go backwards. Replies; collision check; Make a job; `MessageReceived`.  |
+| 9.3 | Templates and updates  | Approved templates from Meta (cached), sent with values. Free text refused after 24 hours. Automatic job updates by template when done or at every step.                                                          |
+| 9.4 | Team chat              | Chat module: direct and group chats across companies. Privacy by row-level security (members only, admins included). Safe leave function. Mentions, edits, mute, unread counts.                                   |
+| 9.5 | Live updates and push  | Reverb per cell on `/app/*` (edge, Caddy, Kubernetes). Signed channels per module. Ids-only events for inbox, jobs and chat. "Is replying" presence. Expo push tokens and `push` channel; lock-screen-safe texts. |
+| 9.6 | Screens                | Web: live inbox and job pages, "is replying", WhatsApp ticks and template box, WhatsApp connect and job-update settings, Chat page. Phone: Chat list and chat, push sign-up and tap-to-open.                      |
 
 ## Verified
 

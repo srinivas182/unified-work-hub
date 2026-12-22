@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { MessageCircle as MessageCircleIcon } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, EmptyState } from '../../components/ui';
@@ -49,6 +50,7 @@ export function ChatPage() {
         ) : null}
         {rooms.data?.length === 0 ? (
           <EmptyState
+            icon={MessageCircleIcon}
             title="No chats yet"
             message="Start a chat with someone on your team, or a group chat for a project or a site visit."
           />
@@ -85,6 +87,7 @@ export function ChatPage() {
           <Room id={roomId} room={rooms.data?.find((r) => r.id === roomId)} live={live} />
         ) : (
           <EmptyState
+            icon={MessageCircleIcon}
             title="Pick a chat"
             message="Choose a chat on the left, or start a new one."
           />

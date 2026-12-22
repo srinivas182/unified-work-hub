@@ -9,6 +9,8 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from 'react';
+import { Sparkles, type LucideIcon } from 'lucide-react';
+import { asPriority, avatarColour, initials, priorityStyles } from '../../lib/visual';
 
 type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
@@ -139,16 +141,68 @@ export function EmptyState({
   title,
   message,
   action,
+  icon: Icon = Sparkles,
 }: {
   title: string;
   message: string;
   action?: ReactNode;
+  /** A picture of what will be here (Sprint 20A); defaults to a friendly sparkle. */
+  icon?: LucideIcon;
 }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border bg-surface px-6 py-10 text-center">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand/10">
+        <Icon aria-hidden className="h-7 w-7 text-brand" />
+      </span>
       <h3 className="text-base font-semibold">{title}</h3>
       <p className="max-w-md text-sm text-text-muted">{message}</p>
       {action}
     </div>
+  );
+}
+
+/** A person's initials in their own colour (photos come with profiles). */
+export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' }) {
+  const px = size === 'sm' ? 'h-7 w-7 text-[11px]' : 'h-9 w-9 text-xs';
+  return (
+    <span
+      role="img"
+      aria-label={name || 'Nobody'}
+      title={name || 'Nobody yet'}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold text-white ${px}`}
+      style={{ backgroundColor: name ? avatarColour(name) : '#94A3B8' }}
+    >
+      {name ? initials(name) : '–'}
+    </span>
+  );
+}
+
+/** Several people as overlapping faces, then "+3". */
+export function AvatarStack({ names, max = 3 }: { names: string[]; max?: number }) {
+  const shown = names.slice(0, max);
+  return (
+    <span className="inline-flex items-center -space-x-2" aria-label={names.join(', ')}>
+      {shown.map((n) => (
+        <span key={n} className="rounded-full ring-2 ring-surface">
+          <Avatar name={n} size="sm" />
+        </span>
+      ))}
+      {names.length > max ? (
+        <span className="ml-1 pl-2 text-xs text-text-muted">+{names.length - max}</span>
+      ) : null}
+    </span>
+  );
+}
+
+/** Priority as colour, an arrow and a word (never colour alone). */
+export function PriorityBadge({ priority }: { priority: string }) {
+  const p = priorityStyles[asPriority(priority)];
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${p.className}`}
+    >
+      <p.icon aria-hidden className="h-3 w-3" />
+      {p.label}
+    </span>
   );
 }

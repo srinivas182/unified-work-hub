@@ -1,6 +1,6 @@
 # Performance and security review: Sprint 12
 
-**Date:** 2026-12-22  **Reviewer:** CTO/architect (Claude)  **Scope:** everything built in Sprints 1–12, with the full journey (enquiry to close, across companies) as the test case.
+**Date:** 2026-12-22 **Reviewer:** CTO/architect (Claude) **Scope:** everything built in Sprints 1–12, with the full journey (enquiry to close, across companies) as the test case.
 
 ## How we checked
 
@@ -12,14 +12,14 @@
 
 ## Findings and fixes
 
-| # | Finding | Severity | Fix |
-|---|---|---|---|
-| 1 | A WhatsApp job update failing at Meta (outage, expired token) made the job change itself fail with a server error. | High | The listener now catches every error and reports it; the job change always succeeds (Sprint 9's promise). |
-| 2 | Making a job urgent after it was created didn't start its time target. | Medium | Work publishes `JobPriorityChanged`; Targets moves the clock to the new rule and keeps the time used. |
-| 3 | An overdue clock's due time moved to "now" on each check, so dashboards counted it as not late. | Medium | The due time is kept once over time. |
-| 4 | "Contains" searches on job titles, conversation subjects and document titles would scan tables as workspaces grow. | Medium (performance) | Trigram (pg_trgm) GIN indexes. |
-| 5 | Job reference search needed the exact reference. | Low (usability) | Prefix match (`EKA-4` finds `EKA-42`). |
-| 6 | A comment sent twice by a phone with a bad connection could appear twice. | Low | Idempotent `client_ref` per job. |
+| #   | Finding                                                                                                            | Severity             | Fix                                                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------ | -------------------- | --------------------------------------------------------------------------------------------------------- |
+| 1   | A WhatsApp job update failing at Meta (outage, expired token) made the job change itself fail with a server error. | High                 | The listener now catches every error and reports it; the job change always succeeds (Sprint 9's promise). |
+| 2   | Making a job urgent after it was created didn't start its time target.                                             | Medium               | Work publishes `JobPriorityChanged`; Targets moves the clock to the new rule and keeps the time used.     |
+| 3   | An overdue clock's due time moved to "now" on each check, so dashboards counted it as not late.                    | Medium               | The due time is kept once over time.                                                                      |
+| 4   | "Contains" searches on job titles, conversation subjects and document titles would scan tables as workspaces grow. | Medium (performance) | Trigram (pg_trgm) GIN indexes.                                                                            |
+| 5   | Job reference search needed the exact reference.                                                                   | Low (usability)      | Prefix match (`EKA-4` finds `EKA-42`).                                                                    |
+| 6   | A comment sent twice by a phone with a bad connection could appear twice.                                          | Low                  | Idempotent `client_ref` per job.                                                                          |
 
 ## Checked and fine
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Shuffle as ShuffleIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, EmptyState } from '../../components/ui';
@@ -46,6 +47,7 @@ export function TriagePage() {
       </div>
       {list.data?.data.length === 0 ? (
         <EmptyState
+          icon={ShuffleIcon}
           title={tab === 'triage' ? 'Nothing to sort' : 'Nothing yet'}
           message={
             tab === 'triage'

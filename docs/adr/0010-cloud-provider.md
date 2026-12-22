@@ -12,14 +12,14 @@ We need hosting for development, staging and the first production cell. The long
 
 Use **DigitalOcean for now**:
 
-| Need | DigitalOcean service |
-|---|---|
-| Containers | DigitalOcean Kubernetes (DOKS) |
-| Database | Managed PostgreSQL (row-level security supported, as standard PostgreSQL) |
-| Cache and queues | Managed Valkey/Redis-compatible database |
-| Files | Spaces (S3-compatible object storage) |
-| Images | Container Registry |
-| Networking | VPC, Load Balancer, Cloud Firewall |
+| Need             | DigitalOcean service                                                      |
+| ---------------- | ------------------------------------------------------------------------- |
+| Containers       | DigitalOcean Kubernetes (DOKS)                                            |
+| Database         | Managed PostgreSQL (row-level security supported, as standard PostgreSQL) |
+| Cache and queues | Managed Valkey/Redis-compatible database                                  |
+| Files            | Spaces (S3-compatible object storage)                                     |
+| Images           | Container Registry                                                        |
+| Networking       | VPC, Load Balancer, Cloud Firewall                                        |
 
 Region: **Frankfurt (`fra1`)** or **London (`lon1`)** for staging and the first cell (closest to South Africa). Development runs locally with Docker.
 

@@ -19,7 +19,7 @@ Sprint 13: workflows run as data that businesses can change (ADR-0008). Done whe
 
 ### Engine
 
-- One walk for live runs and test runs; only the *effects* differ (`LiveEffects` acts through other modules' published contracts; `DryEffects` only describes).
+- One walk for live runs and test runs; only the _effects_ differ (`LiveEffects` acts through other modules' published contracts; `DryEffects` only describes).
 - Waits: approval (resumed by `ApprovalDecided` with `source_module = workflows`), task (resumed by `JobClosed` of the task job), timer (escalation after N working minutes; `workflows:wake` every minute via an id-and-time table).
 - Facts available to conditions and text: `job.*` (read live at each step, including custom fields and where the job came from) and `event.*` (from the trigger).
 - **Who:** the job owner, a named person, or a role; for tasks and handovers a role means the least busy person in that role (fewest open jobs).

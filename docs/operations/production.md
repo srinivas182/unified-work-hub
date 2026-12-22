@@ -18,23 +18,23 @@ terraform apply
 
 `uwh-secrets` in each namespace:
 
-| Key | What |
-|---|---|
-| `APP_KEY` | `php artisan key:generate --show` |
-| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` (`uwh_app`), `DB_PASSWORD` | App role, no RLS bypass |
-| `DB_OWNER_USERNAME` (`uwh_owner`), `DB_OWNER_PASSWORD` | Migrations only |
-| `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT` | Valkey |
-| `AWS_*`, `AWS_BUCKET`, `AWS_ENDPOINT` | Private files |
-| `UWH_BRAND_S3_*`, `UWH_BRAND_URL` | Public logos and CDN address |
-| `UWH_CONTROL_PLANE_URL`, `UWH_CONTROL_PLANE_KEY` | Cell ↔ control plane signing (cell) |
-| `UWH_EDGE_KEY` | Edge header signing, and signed inbound email from the edge worker (cell) |
+| Key                                                                                                          | What                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_KEY`                                                                                                    | `php artisan key:generate --show`                                                                                                                                                                                                                                                                                            |
+| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` (`uwh_app`), `DB_PASSWORD`                                | App role, no RLS bypass                                                                                                                                                                                                                                                                                                      |
+| `DB_OWNER_USERNAME` (`uwh_owner`), `DB_OWNER_PASSWORD`                                                       | Migrations only                                                                                                                                                                                                                                                                                                              |
+| `REDIS_HOST`, `REDIS_PASSWORD`, `REDIS_PORT`                                                                 | Valkey                                                                                                                                                                                                                                                                                                                       |
+| `AWS_*`, `AWS_BUCKET`, `AWS_ENDPOINT`                                                                        | Private files                                                                                                                                                                                                                                                                                                                |
+| `UWH_BRAND_S3_*`, `UWH_BRAND_URL`                                                                            | Public logos and CDN address                                                                                                                                                                                                                                                                                                 |
+| `UWH_CONTROL_PLANE_URL`, `UWH_CONTROL_PLANE_KEY`                                                             | Cell ↔ control plane signing (cell)                                                                                                                                                                                                                                                                                          |
+| `UWH_EDGE_KEY`                                                                                               | Edge header signing, and signed inbound email from the edge worker (cell)                                                                                                                                                                                                                                                    |
 | `UWH_MICROSOFT_CLIENT_ID`, `UWH_MICROSOFT_CLIENT_SECRET`, `UWH_GOOGLE_CLIENT_ID`, `UWH_GOOGLE_CLIENT_SECRET` | Connecting Microsoft 365 and Google mailboxes (cell, ADR-0023). Redirect addresses to register: `https://app.<domain>/api/v1/inbox/oauth/relay` and, for calendars (ADR-0025), `https://app.<domain>/api/v1/calendar/oauth/relay`. Scopes: mail read/send and `Calendars.ReadWrite` (Microsoft) / `calendar.events` (Google) |
-| `UWH_WHATSAPP_APP_SECRET`, `UWH_WHATSAPP_VERIFY_TOKEN` | WhatsApp Cloud API webhooks (cell, ADR-0024) |
-| `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` | Live updates (cell); the same values for web pods and the `uwh-reverb` Deployment |
-| `UWH_EXPO_ACCESS_TOKEN` (optional) | Push notifications through Expo |
-| `UWH_ANTHROPIC_API_KEY`, `UWH_AI_MODEL` (optional) | Drafting workflows from words (cell, ADR-0030). Without a key, drafting answers "not switched on" |
-| `UWH_TRANSCRIBE_URL`, `UWH_TRANSCRIBE_API_KEY`, `UWH_TRANSCRIBE_MODEL` | Voice notes to text for drafting (any OpenAI-compatible transcription service; no training, no retention) |
-| `UWH_FINDER_KEY`, `CLOUDFLARE_*` | Control plane only |
+| `UWH_WHATSAPP_APP_SECRET`, `UWH_WHATSAPP_VERIFY_TOKEN`                                                       | WhatsApp Cloud API webhooks (cell, ADR-0024)                                                                                                                                                                                                                                                                                 |
+| `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`                                                       | Live updates (cell); the same values for web pods and the `uwh-reverb` Deployment                                                                                                                                                                                                                                            |
+| `UWH_EXPO_ACCESS_TOKEN` (optional)                                                                           | Push notifications through Expo                                                                                                                                                                                                                                                                                              |
+| `UWH_ANTHROPIC_API_KEY`, `UWH_AI_MODEL` (optional)                                                           | Drafting workflows from words (cell, ADR-0030). Without a key, drafting answers "not switched on"                                                                                                                                                                                                                            |
+| `UWH_TRANSCRIBE_URL`, `UWH_TRANSCRIBE_API_KEY`, `UWH_TRANSCRIBE_MODEL`                                       | Voice notes to text for drafting (any OpenAI-compatible transcription service; no training, no retention)                                                                                                                                                                                                                    |
+| `UWH_FINDER_KEY`, `CLOUDFLARE_*`                                                                             | Control plane only                                                                                                                                                                                                                                                                                                           |
 
 `uwh-backup` holds `BACKUP_DATABASE_URL` (a read-only role), `BACKUP_BUCKET`, `BACKUP_S3_ENDPOINT`, AWS keys for the backups bucket and `BACKUP_AGE_RECIPIENT` (public key only).
 
@@ -50,12 +50,12 @@ Register the cell with the control plane: `php artisan uwh:cell:register za-1 --
 
 ## 4. Monitoring
 
-| Signal | Where | Alert |
-|---|---|---|
-| API and dependencies | Uptime check on `/api/v1/health` | Down 2 min; slower than 1.5 s for 5 min |
-| Scheduler and queue | Uptime check on `/api/v1/health/background` | Down 5 min |
-| Node CPU / memory / disk | DigitalOcean monitoring | > 85% / 90% / 85% |
-| Logs | stderr → cluster logging | (Sprint 17: central logs and traces) |
+| Signal                   | Where                                       | Alert                                   |
+| ------------------------ | ------------------------------------------- | --------------------------------------- |
+| API and dependencies     | Uptime check on `/api/v1/health`            | Down 2 min; slower than 1.5 s for 5 min |
+| Scheduler and queue      | Uptime check on `/api/v1/health/background` | Down 5 min                              |
+| Node CPU / memory / disk | DigitalOcean monitoring                     | > 85% / 90% / 85%                       |
+| Logs                     | stderr → cluster logging                    | (Sprint 17: central logs and traces)    |
 
 ## 5. Targets (pilot)
 

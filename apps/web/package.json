@@ -19,6 +19,7 @@
     "@uwh/types": "workspace:*",
     "@uwh/validation": "workspace:*",
     "laravel-echo": "^2.6.3",
+    "lucide-react": "^1.94.0",
     "pusher-js": "^8.6.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",

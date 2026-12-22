@@ -6,14 +6,14 @@
 
 ## Deliverables
 
-| Deliverable | Status | Where |
-|---|---|---|
-| Workshops with Gatsheni, Ekasi and Julocode to map today's workflows | **To do** — guide ready | [workshop-guide.md](workshop-guide.md) |
-| Baseline of how each company works today | **To do** — template ready | [baseline-template.md](baseline-template.md) |
-| Domain model | Drafted | [domain-model.md](../architecture/domain-model.md) |
-| Architecture decisions (cells, tenancy, stack, cloud) | Drafted — 12 ADRs, cloud provider open | [adr/](../adr/README.md) |
-| Security design, threat model, POPIA requirements | Drafted | [threat-model.md](../security/threat-model.md), [popia.md](../security/popia.md) |
-| UX principles and first prototype of key screens | Principles drafted; preview screens available | [principles.md](../ux/principles.md), [previews](../assets/previews/) |
+| Deliverable                                                          | Status                                        | Where                                                                            |
+| -------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------- |
+| Workshops with Gatsheni, Ekasi and Julocode to map today's workflows | **To do** — guide ready                       | [workshop-guide.md](workshop-guide.md)                                           |
+| Baseline of how each company works today                             | **To do** — template ready                    | [baseline-template.md](baseline-template.md)                                     |
+| Domain model                                                         | Drafted                                       | [domain-model.md](../architecture/domain-model.md)                               |
+| Architecture decisions (cells, tenancy, stack, cloud)                | Drafted — 12 ADRs, cloud provider open        | [adr/](../adr/README.md)                                                         |
+| Security design, threat model, POPIA requirements                    | Drafted                                       | [threat-model.md](../security/threat-model.md), [popia.md](../security/popia.md) |
+| UX principles and first prototype of key screens                     | Principles drafted; preview screens available | [principles.md](../ux/principles.md), [previews](../assets/previews/)            |
 
 ## Done when
 

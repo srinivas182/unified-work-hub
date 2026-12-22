@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Lightbulb as LightbulbIcon } from 'lucide-react';
 import { useLocation } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, EmptyState } from '../../components/ui';
@@ -43,6 +44,7 @@ export function IdeasPage() {
       <FeedbackForm kind={kind} onDone={reload} />
       {list.data?.data.length === 0 ? (
         <EmptyState
+          icon={LightbulbIcon}
           title="Nothing yet"
           message={kind === 'idea' ? 'Be the first to suggest something.' : 'No issues reported.'}
         />
