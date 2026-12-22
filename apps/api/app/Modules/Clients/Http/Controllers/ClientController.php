@@ -62,7 +62,7 @@ final readonly class ClientController
         return response()->noContent();
     }
 
-    /** @return array{name: string, emails: list<mixed>, phones: list<mixed>, home_company_id: string|null, company_ids: list<string>} */
+    /** @return array{name: string, emails: list<mixed>, phones: list<mixed>, home_company_id: string|null, company_ids: list<string>, shared?: bool} */
     private function input(Request $request): array
     {
         $data = $request->validate([
@@ -74,6 +74,7 @@ final readonly class ClientController
             'home_company_id' => ['nullable', 'uuid'],
             'company_ids' => ['nullable', 'array', 'max:50'],
             'company_ids.*' => ['uuid'],
+            'shared' => ['sometimes', 'boolean'],
         ]);
 
         return [
@@ -82,12 +83,13 @@ final readonly class ClientController
             'phones' => array_values((array) ($data['phones'] ?? [])),
             'home_company_id' => isset($data['home_company_id']) ? (string) $data['home_company_id'] : null,
             'company_ids' => array_values(array_map(strval(...), (array) ($data['company_ids'] ?? []))),
-        ];
+        ] + (array_key_exists('shared', $data) ? ['shared' => (bool) $data['shared']] : []);
     }
 
-    /** @return array{id: string, name: string, emails: list<string>, phones: list<string>, home_company_id: string|null, company_ids: list<string>} */
+    /** @return array{id: string, name: string, emails: list<string>, phones: list<string>, home_company_id: string|null, company_ids: list<string>, shared: bool, last_contact_at: string|null} */
     private function present(Client $client): array
     {
-        return ['id' => $client->id, 'name' => $client->name, 'emails' => $client->emails, 'phones' => $client->phones, 'home_company_id' => $client->home_company_id, 'company_ids' => $client->company_ids];
+        return ['id' => $client->id, 'name' => $client->name, 'emails' => $client->emails, 'phones' => $client->phones, 'home_company_id' => $client->home_company_id, 'company_ids' => $client->company_ids,
+            'shared' => $client->shared, 'last_contact_at' => $client->last_contact_at?->toIso8601String()];
     }
 }

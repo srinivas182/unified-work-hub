@@ -747,6 +747,8 @@ function SavedViews({
 }
 
 function NewJob({ onDone }: { onDone: () => void }) {
+  // Opened from a client's page (Sprint 21B): the job is for that client.
+  const clientId = new URLSearchParams(window.location.search).get('client');
   const me = useMe();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -778,6 +780,7 @@ function NewJob({ onDone }: { onDone: () => void }) {
             job_type_id: field(data, 'job_type_id') || undefined,
             ...(owner ? { owner_id: owner } : {}),
             ...(due ? { due_at: new Date(due).toISOString() } : {}),
+            ...(clientId ? { client_id: clientId } : {}),
             ...(chosenType?.fields?.length
               ? { custom_fields: readCustomFields(chosenType.fields, data) }
               : {}),

@@ -18,7 +18,14 @@ interface Jobs
      *
      * @throws AuthorizationException when the person can't create jobs there
      */
-    public function createFromSource(string $companyId, string $title, ?string $description, string $sourceModule, string $sourceId, string $sourceLabel, ?string $ownerId = null): JobRef;
+    public function createFromSource(string $companyId, string $title, ?string $description, string $sourceModule, string $sourceId, string $sourceLabel, ?string $ownerId = null, ?string $clientId = null): JobRef;
+
+    /**
+     * A client's jobs the signed-in person may see, open ones first (Sprint 21B).
+     *
+     * @return list<JobRef>
+     */
+    public function forClient(string $clientId, int $limit = 30): array;
 
     /** The job, if it exists and the signed-in person may see it. */
     public function find(string $jobId): ?JobRef;

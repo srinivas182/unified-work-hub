@@ -28,6 +28,7 @@ final class JobInputRequest extends FormRequest
             'starts_at' => ['sometimes', 'nullable', 'date'],
             'due_at' => ['sometimes', 'nullable', 'date', 'after_or_equal:starts_at'],
             'custom_fields' => ['sometimes', 'array', 'max:30'],
+            'client_id' => ['sometimes', 'nullable', 'uuid'],
         ];
     }
 
@@ -49,6 +50,8 @@ final class JobInputRequest extends FormRequest
             dueSet: $this->has('due_at'),
             dueAt: $this->filled('due_at') ? $this->date('due_at') : null,
             customFields: $this->has('custom_fields') && is_array($this->input('custom_fields')) ? $this->input('custom_fields') : null,
+            clientSet: $this->has('client_id'),
+            clientId: $text('client_id'),
         );
     }
 }

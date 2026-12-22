@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Work\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Clients\Contracts\ClientDirectory;
 use App\Modules\Identity\Contracts\People;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Work\Data\JobInput;
@@ -35,6 +36,7 @@ final readonly class JobService
         private Organisations $organisations,
         private JobLinks $links,
         private AuditTrail $audit,
+        private ClientDirectory $clients,
     ) {}
 
     /**
@@ -56,6 +58,7 @@ final readonly class JobService
         $this->assertAssignable($owner, $companyId);
         $status = $type->status($type->default_status) ?? throw new \LogicException('Bad default status.');
         $custom = CustomFields::clean($type->fields, $input->customFields ?? [], [], creating: true);
+        $this->assertClient($input->clientId);
 
         $job = DB::transaction(function () use ($companyId, $input, $type, $owner, $me, $status, $source, $custom): Job {
             [$number, $prefix] = $this->nextNumber($companyId);
@@ -75,6 +78,7 @@ final readonly class JobService
                 'due_at' => $input->dueAt,
                 'last_activity_at' => now(),
                 'custom_fields' => $custom,
+                'client_id' => $input->clientId,
             ]);
             if ($source !== null) {
                 // Set before JobCreated goes out, so listeners know where the job came from.
@@ -106,7 +110,10 @@ final readonly class JobService
             $this->assertAssignable($input->ownerId, $job->company_id);
         }
         $guest = $this->access->isGuestIn($job->company_id);
-        if ($guest && ($input->title !== null || $input->description !== null || $input->priority !== null || $input->ownerSet || $input->jobTypeId !== null)) {
+        if ($input->clientSet) {
+            $this->assertClient($input->clientId);
+        }
+        if ($guest && ($input->title !== null || $input->description !== null || $input->priority !== null || $input->ownerSet || $input->jobTypeId !== null || $input->clientSet)) {
             throw new ProblemException(403, 'forbidden', 'Not allowed', 'Guests can only update the status and dates of jobs shared with them.');
         }
 
@@ -134,6 +141,10 @@ final readonly class JobService
                     $changes['custom_fields'] = ['from' => null, 'to' => null];
                     $job->custom_fields = $custom;
                 }
+            }
+            if ($input->clientSet && $input->clientId !== $job->client_id) {
+                $changes['client'] = ['from' => $job->client_id, 'to' => $input->clientId];
+                $job->client_id = $input->clientId;
             }
             if ($input->ownerSet && $input->ownerId !== $job->owner_id) {
                 $changes['owner'] = ['from' => $job->owner_id, 'to' => $input->ownerId];
@@ -258,6 +269,14 @@ final readonly class JobService
         $this->notifyAssigned($job);
 
         return $job;
+    }
+
+    /** A job's client must be one of this workspace's clients. */
+    private function assertClient(?string $clientId): void
+    {
+        if ($clientId !== null && ! $this->clients->exists($clientId)) {
+            throw new ProblemException(422, 'validation', 'Some details need fixing', 'Choose one of your clients.', ['errors' => ['client_id' => ['Choose one of your clients.']]]);
+        }
     }
 
     private function assertAssignable(?string $userId, string $companyId): void

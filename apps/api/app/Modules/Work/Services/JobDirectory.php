@@ -21,13 +21,15 @@ final readonly class JobDirectory implements Jobs
 {
     public function __construct(private JobService $jobs, private JobAccess $access, private JobHistory $history, private JobQuery $query, private JobTypes $types, private WorkBetweenCompanies $between, private JobTasks $tasks, private People $people) {}
 
-    public function createFromSource(string $companyId, string $title, ?string $description, string $sourceModule, string $sourceId, string $sourceLabel, ?string $ownerId = null): JobRef
+    public function createFromSource(string $companyId, string $title, ?string $description, string $sourceModule, string $sourceId, string $sourceLabel, ?string $ownerId = null, ?string $clientId = null): JobRef
     {
         $job = $this->jobs->create($companyId, new JobInput(
             title: mb_substr($title, 0, 200),
             description: $description,
             ownerSet: $ownerId !== null,
             ownerId: $ownerId,
+            clientSet: $clientId !== null,
+            clientId: $clientId,
         ), source: ['source_module' => $sourceModule, 'source_id' => $sourceId, 'source_label' => $sourceLabel]);
 
         return $this->ref($job->refresh());
@@ -139,6 +141,14 @@ final readonly class JobDirectory implements Jobs
     {
         $q = $this->query->build(['company_id' => $filters['company_id'] ?? null, 'owner' => $filters['owner_id'] ?? (! empty($filters['unassigned']) ? 'none' : null), 'due' => $filters['due'] ?? null, 'open' => true])
             ->with('type')->orderByRaw('due_at asc nulls last')->limit(max(1, min(50, $limit)));
+
+        return array_values($q->get()->map(fn (Job $j): JobRef => $this->ref($j))->all());
+    }
+
+    public function forClient(string $clientId, int $limit = 30): array
+    {
+        $q = $this->query->build(['client' => $clientId, 'archived' => false])->with('type')
+            ->orderByRaw("status_category in ('open','active') desc")->latest('last_activity_at')->limit(max(1, min(100, $limit)));
 
         return array_values($q->get()->map(fn (Job $j): JobRef => $this->ref($j))->all());
     }
@@ -261,6 +271,6 @@ final readonly class JobDirectory implements Jobs
         $status = $job->type?->status($job->status);
 
         return new JobRef($job->id, $job->company_id, $job->reference, $job->title, $status['name'] ?? $job->status, $job->status_category,
-            $job->due_at?->toIso8601String(), $job->owner_id);
+            $job->due_at?->toIso8601String(), $job->owner_id, $job->last_activity_at?->toIso8601String());
     }
 }

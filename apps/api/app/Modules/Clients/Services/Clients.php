@@ -27,7 +27,7 @@ final readonly class Clients
     public function list(?string $search, ?string $companyId, int $limit = 100): Collection
     {
         $this->assert(Permissions::VIEW, 'You can’t see the client list.');
-        $query = Client::query()->orderBy('name');
+        $query = $this->visible(Client::query())->orderBy('name');
         $term = trim((string) $search);
         if ($term !== '') {
             $email = Contacts::email($term);
@@ -53,10 +53,10 @@ final readonly class Clients
     {
         $this->assert(Permissions::VIEW, 'You can’t see the client list.');
 
-        return Client::query()->find($id) ?? throw new ProblemException(404, 'not-found', 'Not found', 'This client doesn’t exist.');
+        return $this->visible(Client::query())->find($id) ?? throw new ProblemException(404, 'not-found', 'Not found', 'This client doesn’t exist.');
     }
 
-    /** @param array{name: string, emails: list<mixed>, phones: list<mixed>, home_company_id: string|null, company_ids: list<string>} $input */
+    /** @param array{name: string, emails: list<mixed>, phones: list<mixed>, home_company_id: string|null, company_ids: list<string>, shared?: bool} $input */
     public function save(?Client $client, array $input): Client
     {
         $this->assertCompanies(array_values(array_filter([$input['home_company_id'], ...$input['company_ids']])), $client);
@@ -66,7 +66,7 @@ final readonly class Clients
             'phones' => Contacts::phones($input['phones']),
             'home_company_id' => $input['home_company_id'],
             'company_ids' => array_values(array_unique(array_filter([...$input['company_ids'], $input['home_company_id']]))),
-        ];
+        ] + (isset($input['shared']) ? ['shared' => $input['shared']] : []);
         $this->assertUnique($values['emails'], $values['phones'], $client?->id);
         $before = $client?->only(['name', 'home_company_id']);
         if ($client === null) {
@@ -85,6 +85,39 @@ final readonly class Clients
         $this->assertCompanies(array_values(array_filter([$client->home_company_id, ...$client->company_ids])), $client);
         $this->audit->record('clients.client.deleted', 'client', $client->id, $client->home_company_id, ['before' => ['name' => $client->name]]);
         $client->delete();
+    }
+
+    /**
+     * Shared clients are seen by the whole group (ADR-0031); a client that
+     * isn't shared only by the companies that serve them (Sprint 21B).
+     *
+     * @param  Builder<Client>  $query
+     * @return Builder<Client>
+     */
+    public function visible(Builder $query): Builder
+    {
+        if ($this->access->allowsGroupWide(Permissions::VIEW)) {
+            return $query;
+        }
+        $mine = $this->companies(Permissions::VIEW);
+
+        return $query->where(function (Builder $q) use ($mine): void {
+            $q->where('shared', true)->orWhereIn('home_company_id', $mine);
+            foreach ($mine as $company) {
+                $q->orWhereJsonContains('company_ids', $company);
+            }
+        });
+    }
+
+    /** Can change this client's details (a company that serves them, or group-wide). */
+    public function canManageClient(Client $client): bool
+    {
+        $companies = array_values(array_filter([$client->home_company_id, ...$client->company_ids]));
+        if ($companies === []) {
+            return $this->access->allowsGroupWide(Permissions::MANAGE);
+        }
+
+        return array_intersect($companies, $this->companies(Permissions::MANAGE)) !== [] || $this->access->allowsGroupWide(Permissions::MANAGE);
     }
 
     public function canManage(): bool

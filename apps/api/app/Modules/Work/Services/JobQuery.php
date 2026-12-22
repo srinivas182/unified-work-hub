@@ -31,6 +31,9 @@ final readonly class JobQuery
         if (is_string($f['company_id'] ?? null)) {
             $q->where('company_id', $f['company_id']);
         }
+        if (is_string($f['client'] ?? null)) {
+            $q->where('client_id', $f['client']);
+        }
         if (is_string($f['type'] ?? null)) {
             $q->where('job_type_id', $f['type']);
         }

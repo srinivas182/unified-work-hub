@@ -26,5 +26,8 @@ final readonly class JobInput
         public ?Carbon $dueAt = null,
         /** @var array<string, mixed>|null null = not given */
         public ?array $customFields = null,
+        /** Sprint 21B: the client the job is for. */
+        public bool $clientSet = false,
+        public ?string $clientId = null,
     ) {}
 }

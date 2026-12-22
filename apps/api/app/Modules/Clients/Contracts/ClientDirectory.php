@@ -8,6 +8,9 @@ namespace App\Modules\Clients\Contracts;
 interface ClientDirectory
 {
     /** The client with this email address or cell number, if the group knows them. */
+    /** The client exists in this workspace (Sprint 21B). */
+    public function exists(string $clientId): bool;
+
     public function findByContact(?string $email, ?string $phone): ?ClientRef;
 
     /**

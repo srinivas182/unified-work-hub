@@ -18,6 +18,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $home_company_id
  * @property list<string> $company_ids
  * @property string|null $created_by
+ * @property bool $shared
+ * @property Carbon|null $last_contact_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -28,10 +30,10 @@ final class Client extends Model
 
     protected $table = 'clients';
 
-    protected $fillable = ['name', 'emails', 'phones', 'home_company_id', 'company_ids', 'created_by'];
+    protected $fillable = ['name', 'emails', 'phones', 'home_company_id', 'company_ids', 'created_by', 'shared', 'last_contact_at'];
 
     protected function casts(): array
     {
-        return ['emails' => 'array', 'phones' => 'array', 'company_ids' => 'array'];
+        return ['emails' => 'array', 'phones' => 'array', 'company_ids' => 'array', 'shared' => 'boolean', 'last_contact_at' => 'datetime'];
     }
 }

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Contact as ContactIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Card, EmptyState } from '../../components/ui';
+import { Link } from 'react-router';
+import { Avatar, Button, Card, EmptyState } from '../../components/ui';
 import { api, unwrap } from '../../lib/api';
 import { useCompanies } from '../../lib/branding-context';
 import { field, useSubmit } from '../../lib/forms';
@@ -80,23 +81,29 @@ export function ClientsPage() {
               key={c.id}
               className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface p-3 text-sm"
             >
-              <span className="flex flex-col">
-                <span className="font-semibold">{c.name}</span>
-                <span className="text-text-muted">
-                  {[...c.emails, ...c.phones].join(' · ') || 'No contact details'}
+              <Link
+                to={`/clients/${c.id}`}
+                className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
+              >
+                <Avatar name={c.name} />
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-semibold">{c.name}</span>
+                  <span className="text-text-muted">
+                    {[...c.emails, ...c.phones].join(' · ') || 'No contact details'}
+                  </span>
+                  <span className="text-xs text-text-muted">
+                    {c.home_company_id
+                      ? `Usually ${names[c.home_company_id] ?? ''}`
+                      : 'No usual company'}
+                    {c.company_ids.filter((x) => x !== c.home_company_id).length
+                      ? ` · also ${c.company_ids
+                          .filter((x) => x !== c.home_company_id)
+                          .map((x) => names[x])
+                          .join(', ')}`
+                      : ''}
+                  </span>
                 </span>
-                <span className="text-xs text-text-muted">
-                  {c.home_company_id
-                    ? `Usually ${names[c.home_company_id] ?? ''}`
-                    : 'No usual company'}
-                  {c.company_ids.filter((x) => x !== c.home_company_id).length
-                    ? ` · also ${c.company_ids
-                        .filter((x) => x !== c.home_company_id)
-                        .map((x) => names[x])
-                        .join(', ')}`
-                    : ''}
-                </span>
-              </span>
+              </Link>
               {list.data?.can_manage ? (
                 <Button variant="ghost" onClick={() => setEditing(c)}>
                   Change

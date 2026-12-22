@@ -111,3 +111,9 @@ Answers never reveal whether an email address or cell number has an account: sig
 - Keys are tested with the provider before they are saved, and nothing else is sent to the provider during the test.
 - An IMAP account first brings in only the latest 20 emails, not the whole mailbox. This is data minimisation.
 - Hosts typed by customers are checked to be public, so the forms can't reach our private network.
+
+## Sprint 21B: Client page
+
+- People at a client hold only a name, role, email and cell number, which is what's needed to work with them.
+- A client can be kept to the companies that serve them, so other companies in the group don't see them.
+- Timeline entries come from each module with that module's own permission checks; nothing is copied into the client record.

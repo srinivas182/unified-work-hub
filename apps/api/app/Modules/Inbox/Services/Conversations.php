@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Inbox\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Clients\Contracts\ClientDirectory;
 use App\Modules\Identity\Contracts\People;
 use App\Modules\Inbox\Broadcasts\InboxChanged;
 use App\Modules\Inbox\Models\Attachment;
@@ -41,6 +42,7 @@ final readonly class Conversations
         private AuthFactory $auth,
         private TenantContextManager $tenancy,
         private Organisations $organisations,
+        private ClientDirectory $clients,
     ) {}
 
     /**
@@ -160,6 +162,7 @@ final readonly class Conversations
                 $conversation->id,
                 $conversation->subject,
                 $ownerId ?? $conversation->assignee_id,
+                $this->clients->findByContact($conversation->contact_email, $conversation->contact_phone)?->id,
             );
             $conversation->forceFill(['job_id' => $job->id, 'job_company_id' => $job->companyId])->save();
             $this->audit->record('inbox.conversation.job_created', 'conversation', $conversation->id, $conversation->company_id, ['after' => ['job' => $job->reference]]);
