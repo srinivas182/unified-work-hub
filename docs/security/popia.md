@@ -122,3 +122,8 @@ Answers never reveal whether an email address or cell number has an account: sig
 
 - To suggest a lead, the latest customer message (up to 3,000 characters) goes to the AI provider. This happens only when someone presses "Make a lead", and the text is never used for training. Nothing is saved until a person confirms.
 - WhatsApp follow-ups go only to the deal owner's own verified number, and buttons pressed from any other number change nothing.
+
+## Sprint 21E: Sales numbers and the phone
+
+- The numbers only count deals the person may already see, and the deals behind each figure follow the same rule.
+- To tidy a dictated visit note, its text (up to 4,000 characters) goes to the AI provider only when someone presses "Tidy it up". It is never used for training, and nothing is saved until the person presses Save.

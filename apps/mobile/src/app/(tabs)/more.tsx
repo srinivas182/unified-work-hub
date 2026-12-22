@@ -17,6 +17,12 @@ const groups: {
     title: 'Work',
     items: [
       { label: 'Chat', hint: 'Messages with your team', icon: 'chatbubbles-outline', to: '/chat' },
+      {
+        label: 'My deals',
+        hint: 'Move a deal, log a visit by voice',
+        icon: 'trending-up-outline',
+        to: '/sales',
+      },
     ],
   },
   {

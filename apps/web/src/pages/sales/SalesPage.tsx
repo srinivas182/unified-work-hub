@@ -25,6 +25,7 @@ import {
   type StageColumn,
 } from '../../lib/sales';
 import { FormMessage } from '../auth/AuthLayout';
+import { SalesNumbers } from './SalesNumbers';
 
 /**
  * The sales board (Sprint 21C, ADR-0045): drag deals between stages, see the
@@ -43,6 +44,9 @@ export function SalesPage() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState<Deal>();
   const [editingStages, setEditingStages] = useState(false);
+  const [view, setView] = useState<'board' | 'numbers'>(() =>
+    new URLSearchParams(window.location.search).get('view') === 'numbers' ? 'numbers' : 'board',
+  );
   const key = ['sales-board', company, mine ? (me.data?.user.id ?? null) : null];
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['sales-board'] });
 
@@ -93,6 +97,24 @@ export function SalesPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="View"
+            className="flex rounded-full border border-border bg-surface p-0.5"
+          >
+            {(['board', 'numbers'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => setView(v)}
+                className={`min-h-9 rounded-full px-3 text-sm ${view === v ? 'bg-brand font-semibold text-brand-contrast' : ''}`}
+              >
+                {v === 'board' ? 'Board' : 'Numbers'}
+              </button>
+            ))}
+          </div>
           {companies.length > 1 ? (
             <select
               aria-label="Company"
@@ -123,7 +145,8 @@ export function SalesPage() {
         </div>
       </header>
 
-      {b ? (
+      {view === 'numbers' && company ? <SalesNumbers companyId={company} /> : null}
+      {view === 'board' && b ? (
         <section aria-label="At a glance" className="grid gap-3 sm:grid-cols-4">
           <Tile
             label="Open deals"
@@ -146,7 +169,7 @@ export function SalesPage() {
       ) : null}
 
       {board.isLoading ? <p className="text-sm text-text-muted">Loading…</p> : null}
-      {b ? (
+      {view === 'board' && b ? (
         <div className="flex gap-3 overflow-x-auto pb-3" role="list" aria-label="Stages">
           {openStages.map((stage, i) => (
             <Column

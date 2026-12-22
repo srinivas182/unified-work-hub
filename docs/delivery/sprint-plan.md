@@ -448,7 +448,7 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 - [x] 21B: One page per client: contacts, messages, jobs, quotes and money on a timeline; clients shared with the group per client
 - [x] 21C: Sales pipeline board: drag deals, value per stage, stuck deals glow, stage rules as sentences
 - [x] 21D: Inbox to lead in one tap (AI fills it in, a person confirms); follow-up reminders on WhatsApp
-- [ ] 21E: Sales dashboard you click into; sales on the phone (log a visit by voice, move a deal)
+- [x] 21E: Sales dashboard you click into; sales on the phone (log a visit by voice, move a deal)
 
 **Done when:** An enquiry becomes a lead, moves through the pipeline and becomes a client.
 

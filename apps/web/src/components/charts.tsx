@@ -206,18 +206,26 @@ export function SeriesBars({
   title,
   unit,
   label = short,
+  format = String,
   onPick,
 }: {
   points: { key: string; value: number }[];
   title: string;
   unit: string;
   label?: (key: string) => string;
+  /** How a value reads in text, for example as rands. */
+  format?: (value: number) => string;
   onPick?: (key: string) => void;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const width = 640;
   const height = 170;
-  const pad = { top: 12, right: 8, bottom: 26, left: 28 };
+  const pad = {
+    top: 12,
+    right: 8,
+    bottom: 26,
+    left: Math.max(28, 8 + 6 * format(Math.max(1, ...points.map((p) => p.value))).length),
+  };
   const max = Math.max(1, ...points.map((p) => p.value));
   const nice = max <= 4 ? 4 : Math.ceil(max / 4) * 4;
   const plotW = width - pad.left - pad.right;
@@ -233,7 +241,7 @@ export function SeriesBars({
       <figcaption className="flex items-center justify-between gap-2">
         <span className="text-sm font-semibold">{title}</span>
         <span className="text-xs text-text-muted">
-          Total <strong className="text-text">{total}</strong>
+          Total <strong className="text-text">{format(total)}</strong>
         </span>
       </figcaption>
       <div className="relative">
@@ -241,7 +249,7 @@ export function SeriesBars({
           viewBox={`0 0 ${width} ${height}`}
           className="h-auto w-full"
           role="img"
-          aria-label={`${title}: ${total} ${unit}`}
+          aria-label={`${title}: ${format(total)} ${unit}`}
         >
           {[0, nice / 2, nice].map((v) => (
             <g key={v}>
@@ -261,7 +269,7 @@ export function SeriesBars({
                 fill="currentColor"
                 fillOpacity={0.6}
               >
-                {v}
+                {format(v)}
               </text>
             </g>
           ))}
@@ -298,7 +306,7 @@ export function SeriesBars({
                   tabIndex={0}
                   role={onPick ? 'button' : undefined}
                   style={{ cursor: onPick ? 'pointer' : undefined }}
-                  aria-label={`${label(p.key)}: ${p.value} ${unit}`}
+                  aria-label={`${label(p.key)}: ${format(p.value)} ${unit}`}
                   onMouseEnter={() => setHover(i)}
                   onMouseLeave={() => setHover(null)}
                   onFocus={() => setHover(i)}
@@ -325,7 +333,7 @@ export function SeriesBars({
           >
             <p className="font-semibold">{label(hp.key)}</p>
             <p>
-              {hp.value} {unit}
+              {format(hp.value)} {unit}
             </p>
             {onPick ? <p className="text-text-muted">Click to see them</p> : null}
           </div>
@@ -338,7 +346,7 @@ export function SeriesBars({
             {points.map((p) => (
               <tr key={p.key}>
                 <td>{label(p.key)}</td>
-                <td className="text-right">{p.value}</td>
+                <td className="text-right">{format(p.value)}</td>
               </tr>
             ))}
           </tbody>
@@ -360,11 +368,14 @@ export function BarList({
   rows,
   title,
   unit,
+  format = String,
   onPick,
 }: {
   rows: { key: string; label: string; value: number; alert?: string; note?: string }[];
   title: string;
   unit: string;
+  /** How a value reads in text, for example as rands. */
+  format?: (value: number) => string;
   onPick?: (key: string) => void;
 }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
@@ -378,7 +389,7 @@ export function BarList({
               type="button"
               disabled={!onPick}
               onClick={() => onPick?.(r.key)}
-              title={`${r.label}: ${r.value} ${unit}`}
+              title={`${r.label}: ${format(r.value)} ${unit}`}
               className="flex w-full flex-col gap-1 text-left text-sm enabled:hover:opacity-80"
             >
               <span className="flex items-baseline justify-between gap-2">
@@ -388,7 +399,7 @@ export function BarList({
                     <span className="text-xs font-semibold text-danger">{r.alert}</span>
                   ) : null}
                   {r.note ? <span className="text-xs text-text-muted">{r.note}</span> : null}
-                  <strong>{r.value}</strong>
+                  <strong>{format(r.value)}</strong>
                 </span>
               </span>
               <span className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
