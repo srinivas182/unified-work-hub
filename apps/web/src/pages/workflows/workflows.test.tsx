@@ -95,9 +95,9 @@ describe('WorkflowPage', () => {
     });
     const user = userEvent.setup();
     renderRoutes([at('/workflows/:id', <WorkflowPage />)], '/workflows/w1');
-    expect(
-      await screen.findByText('When a job is created and priority is urgent'),
-    ).toBeInTheDocument();
+    // Steps show as sentences with blanks (Sprint 20C).
+    expect(await screen.findByRole('article', { name: 'Starts when step' })).toBeInTheDocument();
+    expect(screen.getByText(/priority is urgent/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Run test' }));
     expect(await screen.findByText('Started: TEST-1 was created.')).toBeInTheDocument();
     const body = (await seen

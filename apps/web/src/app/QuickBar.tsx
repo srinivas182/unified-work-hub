@@ -24,7 +24,9 @@ export function QuickBar({ onClose }: { onClose: () => void }) {
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
 
-  useEffect(() => input.current?.focus(), []);
+  useEffect(() => {
+    input.current?.focus();
+  }, []);
 
   const actions = useMemo<Action[]>(() => {
     const go = (to: string) => () => {

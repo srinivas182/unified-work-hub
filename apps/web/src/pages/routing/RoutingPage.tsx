@@ -1,3 +1,5 @@
+import { Building2, Mail, MessageCircle } from 'lucide-react';
+import { RuleFlow } from '../../components/RuleFlow';
 import { useState, type FormEvent } from 'react';
 import { Route as RouteIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -95,23 +97,34 @@ export function RoutingPage() {
               >
                 <span className="flex flex-col gap-0.5">
                   <span className="font-semibold">{r.name}</span>
-                  <span>
-                    {r.words.length
-                      ? `Mentions ${r.words.map((w) => `“${w}”`).join(' or ')}`
-                      : 'Any words'}
-                    {r.channels.length
-                      ? ` · on ${r.channels.map((c) => (c === 'whatsapp' ? 'WhatsApp' : 'email')).join(' or ')}`
-                      : ''}
-                  </span>
-                  <span className="text-text-muted">
-                    →{' '}
-                    {r.targets
-                      .map(
-                        (t) =>
-                          `${names[t.company_id] ?? 'Unknown'} (${strategyLabel[t.assign.strategy].toLowerCase()}${t.assign.skill ? `: ${t.assign.skill}` : ''})`,
-                      )
-                      .join(', ')}
-                    {r.targets.length > 1 ? ` · ${pickLabel[r.pick].toLowerCase()}` : ''}
+                  <span className="my-1">
+                    <RuleFlow
+                      label={`${r.words.length ? `Mentions ${r.words.join(' or ')}` : 'Any words'} goes to ${r.targets.map((t) => names[t.company_id] ?? 'Unknown').join(', ')}`}
+                      chips={[
+                        {
+                          tone: 'when',
+                          icon:
+                            r.channels.length === 1 && r.channels[0] === 'whatsapp'
+                              ? MessageCircle
+                              : Mail,
+                          label: r.words.length
+                            ? r.words.map((w) => `“${w}”`).join(' or ')
+                            : 'Any words',
+                          hint: r.channels.length
+                            ? `on ${r.channels.map((c) => (c === 'whatsapp' ? 'WhatsApp' : 'email')).join(' or ')}`
+                            : undefined,
+                        },
+                        ...r.targets.map((t) => ({
+                          tone: 'who' as const,
+                          icon: Building2,
+                          label: names[t.company_id] ?? 'Unknown',
+                          hint: `${strategyLabel[t.assign.strategy].toLowerCase()}${t.assign.skill ? `: ${t.assign.skill}` : ''}`,
+                        })),
+                        ...(r.targets.length > 1
+                          ? [{ tone: 'then' as const, label: pickLabel[r.pick] }]
+                          : []),
+                      ]}
+                    />
                   </span>
                 </span>
                 <Button variant="ghost" onClick={() => setEditing({ ...r })}>

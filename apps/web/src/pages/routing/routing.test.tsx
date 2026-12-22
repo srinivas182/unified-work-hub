@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { at, json, mockApi, renderRoutes } from '../../test/render';
 import { timeLeft, type RoutedRequest } from '../../lib/routing';
@@ -140,8 +140,12 @@ describe('RoutingPage', () => {
     });
     const user = userEvent.setup();
     renderRoutes([at('/settings/routing', <RoutingPage />)], '/settings/routing');
-    expect(await screen.findByText('Mentions “app” or “website”')).toBeInTheDocument();
-    expect(screen.getByText(/→ Julocode \(the least busy person\)/)).toBeInTheDocument();
+    // Rules show as chips: the words → the company (Sprint 20C).
+    const flow = await screen.findByRole('list', {
+      name: /Mentions app or website goes to Julocode/,
+    });
+    expect(within(flow).getByText('“app” or “website”')).toBeInTheDocument();
+    expect(within(flow).getByText('the least busy person')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Message to try'), 'New app and Wi-Fi');
     await user.click(screen.getByRole('button', { name: 'Where would it go?' }));
     expect(
