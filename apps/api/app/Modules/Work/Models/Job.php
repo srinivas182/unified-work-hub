@@ -39,6 +39,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $source_id
  * @property string|null $source_label
  * @property Carbon|null $archived_at
+ * @property string|null $parent_id
+ * @property bool $milestone
+ * @property array{saved_at: string, by: string, jobs: array<string, array{starts_at: string|null, due_at: string|null}>}|null $baseline
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property int|null $tasks_count Loaded with withTaskCounts()
@@ -60,6 +63,7 @@ final class Job extends Model
     protected $fillable = [
         'company_id', 'job_type_id', 'number', 'reference', 'title', 'description', 'status', 'status_category',
         'priority', 'owner_id', 'client_id', 'created_by', 'starts_at', 'due_at', 'closed_at', 'last_activity_at', 'custom_fields',
+        'parent_id', 'milestone', 'baseline',
     ];
 
     protected function casts(): array
@@ -72,6 +76,8 @@ final class Job extends Model
             'last_activity_at' => 'datetime',
             'archived_at' => 'datetime',
             'custom_fields' => 'array',
+            'milestone' => 'boolean',
+            'baseline' => 'array',
         ];
     }
 

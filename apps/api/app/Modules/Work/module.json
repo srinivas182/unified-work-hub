@@ -183,7 +183,11 @@
     "work.job.assigned": "Gave a job to someone",
     "work.type.saved": "Changed a job type",
     "work.job.work_order_sent": "Sent a work order to another company",
-    "work.job.transferred": "Moved a job to another company"
+    "work.job.transferred": "Moved a job to another company",
+    "work.timeline.shifted": "Moved jobs on a project timeline",
+    "work.timeline.linked": "Made a job wait for another",
+    "work.timeline.unlinked": "Removed a job’s wait",
+    "work.timeline.baseline": "Saved a project baseline"
   },
   "publishes": [
     "App\\Modules\\Work\\Events\\JobCreated",
@@ -196,5 +200,31 @@
   "consumes": [
     "App\\Modules\\Identity\\Events\\InvitationAccepted",
     "App\\Modules\\Inbox\\Events\\MessageReceived"
+  ],
+  "actions": [
+    {
+      "key": "work.timeline",
+      "label": "Show a project’s timeline, critical path and what slipped",
+      "route": "api.v1.jobs.timeline",
+      "permission": "work.job.view"
+    },
+    {
+      "key": "work.move-on-timeline",
+      "label": "Move a job on the timeline (jobs waiting for it follow)",
+      "route": "api.v1.jobs.timeline.move",
+      "permission": "work.job.update"
+    },
+    {
+      "key": "work.waits-for",
+      "label": "Make a job wait for another",
+      "route": "api.v1.jobs.waits-for",
+      "permission": "work.job.update"
+    },
+    {
+      "key": "work.baseline",
+      "label": "Save a project baseline",
+      "route": "api.v1.jobs.baseline",
+      "permission": "work.job.update"
+    }
   ]
 }

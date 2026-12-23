@@ -8,6 +8,7 @@ import {
   FileText,
   Receipt,
   ShoppingCart,
+  GanttChart,
   Home,
   Inbox,
   KeyRound,
@@ -65,6 +66,13 @@ export const navGroups: NavGroup[] = [
       { to: '/', label: 'Home', icon: Home, keywords: 'dashboard overview' },
       { to: '/my-work', label: t('nav.myWork'), icon: ListTodo, keywords: 'tasks today mine' },
       { to: '/jobs', label: 'Jobs', icon: Briefcase, keywords: 'tickets projects board' },
+      {
+        to: '/projects',
+        label: 'Projects',
+        icon: GanttChart,
+        permission: 'work.job.view',
+        keywords: 'project timeline gantt plan schedule depends critical path baseline milestone',
+      },
       {
         to: '/inbox',
         label: t('nav.inbox'),

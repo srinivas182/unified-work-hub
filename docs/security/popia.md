@@ -178,3 +178,9 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A new account counts only after someone other than the requester phones the supplier on the number on file before the request, and records it. The supplier's contact on file is emailed about every request and every change.
 - Bank confirmation letters are stored as private supplier documents behind signed links.
 - Reasons given for going past an invoice warning are kept on the invoice and in the audit log, with who gave them.
+
+## Sprint 24A: Project timeline
+
+- No new personal data: the timeline shows jobs people can already see, with the owner's name as on the job.
+- Dependencies and baselines hold only job ids and dates; they're company-scoped with RLS and deleted with the job.
+- Moves go through the normal job update, so history and the audit log record who moved what and what moved with it.

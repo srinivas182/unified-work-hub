@@ -503,7 +503,7 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 
 **Deliverables**
 
-- [ ] Projects with milestones and budgets
+- [x] Projects with milestones, dependencies, critical path and baselines (24A, [ADR-0054](../adr/0054-project-timeline.md)); budgets in 24C
 - [ ] Actual cost against budget
 - [ ] Timesheets on web and phone, against jobs and clients
 - [ ] Billable hours to invoices

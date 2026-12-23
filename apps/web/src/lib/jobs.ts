@@ -78,6 +78,10 @@ export interface JobDetail extends JobSummary {
   guests: { id: string; name: string }[];
   /** The checklist (Sprint 20B). */
   tasks?: JobTask[];
+  /** Sprint 24A: the project it's in, or how many jobs it holds. */
+  project?: { id: string; reference: string; title: string } | null;
+  project_jobs?: number;
+  milestone?: boolean;
   can: {
     update: boolean;
     /** Title, description, priority (never guests). */
