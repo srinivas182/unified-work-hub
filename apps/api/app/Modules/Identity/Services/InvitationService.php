@@ -42,7 +42,7 @@ final readonly class InvitationService
     /**
      * @return array{invitation: Invitation, link: string, whatsapp_url: string|null}
      */
-    public function invite(User $inviter, string $companyId, ?string $email, ?string $phone, string $role, ?string $roleId = null, bool $skipInvitePermission = false): array
+    public function invite(User $inviter, string $companyId, ?string $email, ?string $phone, string $role, ?string $roleId = null, bool $skipInvitePermission = false, bool $baselineStaff = false): array
     {
         $context = $this->tenancy->current() ?? throw new \LogicException('No tenant context.');
 
@@ -59,7 +59,7 @@ final readonly class InvitationService
             throw new ProblemException(422, 'validation', 'Some details need fixing', 'Make someone a group owner from People once they have joined.',
                 ['errors' => ['role' => ['Make someone a group owner from People once they have joined.']]]);
         }
-        $assigned = $this->assignment->check($actor, $role, $roleId, $companyId);
+        $assigned = $this->assignment->check($actor, $role, $roleId, $companyId, $baselineStaff);
 
         $group = $this->organisations->currentGroup() ?? throw new \LogicException('No group.');
         $token = SecretToken::generate();

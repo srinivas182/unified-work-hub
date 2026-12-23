@@ -173,7 +173,7 @@ export function RecurringPage() {
                     <li key={i}>
                       {x.title}
                       {x.due_days !== null
-                        ? ` · due ${x.due_days === 0 ? 'the same day' : x.due_days === 1 ? 'the next day' : `after ${x.due_days} days`}`
+                        ? ` · due ${x.due_days < 0 ? `${-x.due_days} days before a start date` : x.due_days === 0 ? 'the same day' : x.due_days === 1 ? 'the next day' : `after ${x.due_days} days`}`
                         : ''}
                     </li>
                   ))}
@@ -500,6 +500,8 @@ function TemplateForm({
               }
             >
               <option value="">no due date</option>
+              <option value="-7">a week before a start date</option>
+              <option value="-2">2 days before a start date</option>
               <option value="0">same day</option>
               <option value="1">next day</option>
               <option value="3">after 3 days</option>

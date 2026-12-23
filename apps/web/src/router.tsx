@@ -37,6 +37,8 @@ import { ProjectsPage } from './pages/projects/ProjectsPage';
 import { TimePage } from './pages/time/TimePage';
 import { RatesPage } from './pages/time/RatesPage';
 import { DeskPage } from './pages/desk/DeskPage';
+import { StaffPage } from './pages/staff/StaffPage';
+import { StaffRecordPage } from './pages/staff/StaffRecordPage';
 import { ArticleEditor, ArticlesPage } from './pages/desk/ArticlesPage';
 import {
   ClientTicketPage,
@@ -133,6 +135,8 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'time', element: <TimePage /> },
           { path: 'time/rates', element: <RatesPage /> },
           { path: 'desk', element: <DeskPage /> },
+          { path: 'staff', element: <StaffPage /> },
+          { path: 'staff/:recordId', element: <StaffRecordPage /> },
           { path: 'desk/articles', element: <ArticlesPage /> },
           { path: 'desk/articles/:articleId', element: <ArticleEditor /> },
           { path: 'calendar', element: <CalendarPage /> },

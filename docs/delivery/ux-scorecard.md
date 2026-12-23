@@ -69,6 +69,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 25A        | Service desk: ticket board with countdowns, ticket to job                              | 9 / 9  | Tickets don't arrive from email/WhatsApp/portal on their own yet (25B); no reply-collision warning                                                   |
 | 25B        | Client portal, replies by the client's channel, one-tap ratings                        | 9 / 9  | Later client messages show in the Inbox, not the ticket thread (25C); no photos on the help page yet                                                 |
 | 25C        | Help articles: AI drafts from fixed tickets, a person publishes, answers before asking | 9 / 9  | Drafting is per ticket, not a scan of repeat questions; text only, no pictures; later client messages still in the Inbox                             |
+| 25D        | Staff records, onboarding and leaving checklists, invite in the same step              | 9 / 9  | Checklist tasks all go to the manager (no per-task "who" yet); no documents to sign or leave until Sprint 26                                         |
 
 ## Final rating after 20G
 

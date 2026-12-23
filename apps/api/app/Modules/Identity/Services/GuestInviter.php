@@ -36,4 +36,16 @@ final readonly class GuestInviter implements Invitations
 
         return ['invitation_id' => $result['invitation']->id, 'link' => $result['link']];
     }
+
+    public function inviteStaff(string $companyId, ?string $email, ?string $phone): array
+    {
+        $user = $this->auth->guard()->user();
+        if (! $user instanceof User) {
+            throw new \LogicException('Not signed in.');
+        }
+        // The Staff module has checked the person keeps staff records there (ADR-0061): that stands in for "invite", for the staff role only.
+        $result = $this->invitations->invite($user, $companyId, $email !== null ? mb_strtolower($email) : null, $phone, 'staff', skipInvitePermission: true, baselineStaff: true);
+
+        return ['invitation_id' => $result['invitation']->id, 'link' => $result['link'], 'whatsapp_url' => $result['whatsapp_url']];
+    }
 }

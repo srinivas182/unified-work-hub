@@ -71,7 +71,8 @@ final readonly class RecurringWork
             ?? throw new ProblemException(404, 'not-found', 'Not found', 'That checklist isn’t in this company.');
         $added = 0;
         foreach ($template->tasks as $task) {
-            $due = isset($task['due_days']) ? Carbon::now()->addDays((int) $task['due_days'])->setTime(17, 0) : null;
+            // Days before a start date (negative, Sprint 25D onboarding) fall due today on an ordinary job.
+            $due = isset($task['due_days']) ? Carbon::now()->addDays(max(0, (int) $task['due_days']))->setTime(17, 0) : null;
             $this->tasks->add($job, (string) $task['title'], null, $due, ['source_module' => 'work', 'source_id' => $template->id], $checkAccess);
             $added++;
         }

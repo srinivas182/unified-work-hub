@@ -97,7 +97,7 @@ final readonly class RecurringWorkController
             'name' => ['required', 'string', 'max:80'],
             'tasks' => ['required', 'array', 'min:1', 'max:'.RecurringWork::MAX_TASKS],
             'tasks.*.title' => ['required', 'string', 'max:200'],
-            'tasks.*.due_days' => ['nullable', 'integer', 'min:0', 'max:365'],
+            'tasks.*.due_days' => ['nullable', 'integer', 'min:-60', 'max:365'],
         ]);
     }
 
