@@ -538,7 +538,7 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 
 - [x] 26-0: Sprint 25 gaps closed ([ADR-0062](../adr/0062-closing-sprint-25-gaps.md)): one ticket thread, client photos, repeat questions, checklist "who"
 - [x] 26A: leave types and balances with the BCEA built in ([ADR-0063](../adr/0063-leave-types-and-balances.md))
-- [ ] Leave requests, approvals and team calendars
+- [x] 26B: leave requests, approvals and who's away ([ADR-0064](../adr/0064-leave-requests-approvals-and-whos-away.md))
 - [ ] Module plug-in framework finalised (description file, events, settings)
 - [ ] Regression testing and performance across modules
 

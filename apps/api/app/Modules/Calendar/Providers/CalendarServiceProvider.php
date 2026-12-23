@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Calendar\Providers;
 
 use App\Modules\Calendar\Console\SyncCalendars;
+use App\Modules\Calendar\Contracts\AwayTime;
+use App\Modules\Calendar\Services\AwayBlocks;
 use App\Modules\Calendar\Services\CalendarIntegrationSource;
 use App\Modules\Integrations\Contracts\IntegrationSource;
 use Illuminate\Console\Scheduling\Schedule;
@@ -15,6 +17,7 @@ final class CalendarServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag([CalendarIntegrationSource::class], IntegrationSource::TAG);
+        $this->app->bind(AwayTime::class, AwayBlocks::class);
     }
 
     public function boot(): void

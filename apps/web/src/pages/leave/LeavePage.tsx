@@ -1,7 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Palmtree, Settings2, Sun, Users } from 'lucide-react';
+import {
+  AlertTriangle,
+  CalendarDays,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Palmtree,
+  Paperclip,
+  Send,
+  Settings2,
+  Sun,
+  Users,
+  X,
+} from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
@@ -10,15 +23,21 @@ import {
   dayLabel,
   daysText,
   num,
+  rangeLabel,
+  statusWords,
+  useLeaveMonth,
+  useLeaveRequests,
   useMyLeave,
   useTeamLeave,
   weekdays,
   type Balance,
   type LeaveCount,
   type LeavePerson,
+  type LeaveRequest,
   type LeaveType,
 } from '../../lib/leave';
-import { sendJson } from '../../lib/quotes';
+import { sendForm, sendJson } from '../../lib/quotes';
+import { useAssignable } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
 
 /** Leave (Sprint 26A): what I have left, how many days some dates would take, and my team's balances. */
@@ -32,6 +51,9 @@ export function LeavePage() {
   const others = (team.data?.people ?? []).filter((p) => !p.is_me);
   const showTeam = others.length > 0;
   const view = showTeam ? tab : 'mine';
+  const waiting = (
+    useLeaveRequests(showTeam ? companyId : undefined, 'team').data?.requests ?? []
+  ).filter((r) => r.status === 'pending' && !r.is_me).length;
 
   return (
     <div className="flex flex-col gap-4">
@@ -74,13 +96,26 @@ export function LeavePage() {
               className={`min-h-9 rounded-md px-3 text-sm font-semibold ${view === k ? 'bg-surface shadow-sm' : 'text-text-muted'}`}
             >
               {label}
+              {k === 'team' && waiting > 0 ? (
+                <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-xs text-white">
+                  {waiting} waiting
+                </span>
+              ) : null}
             </button>
           ))}
         </div>
       ) : null}
 
-      {view === 'team' && team.data ? (
-        <Team people={team.data.people} types={team.data.types} canManage={team.data.can_manage} />
+      {view === 'team' && team.data && companyId ? (
+        <>
+          <Waiting companyId={companyId} />
+          <WhosAway companyId={companyId} />
+          <Team
+            people={team.data.people}
+            types={team.data.types}
+            canManage={team.data.can_manage}
+          />
+        </>
       ) : mine.isLoading ? (
         <p className="text-sm text-text-muted">Loading…</p>
       ) : !data?.record ? (
@@ -101,9 +136,10 @@ export function LeavePage() {
             ))}
           </ul>
           <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-            <Planner types={data.types} recordId={null} />
+            <Planner types={data.types} recordId={null} companyId={data.record.company_id} />
             <Holidays items={data.holidays} />
           </div>
+          <MyRequests companyId={data.record.company_id} />
         </>
       )}
     </div>
@@ -141,7 +177,15 @@ function BalanceCard({ b }: { b: Balance }) {
 }
 
 /** "Work out how many days": live count, holidays left out, what's left after. */
-export function Planner({ types, recordId }: { types: LeaveType[]; recordId: string | null }) {
+export function Planner({
+  types,
+  recordId,
+  companyId,
+}: {
+  types: LeaveType[];
+  recordId: string | null;
+  companyId?: string;
+}) {
   const usable = types.filter((t) => t.active);
   const [typeId, setTypeId] = useState(usable[0]?.id ?? '');
   const [from, setFrom] = useState('');
@@ -258,6 +302,424 @@ export function Planner({ types, recordId }: { types: LeaveType[]; recordId: str
         </p>
       )}
       <FormMessage message={act.message} />
+      {valid && result && result.days > 0 && companyId && !recordId ? (
+        <Ask
+          companyId={companyId}
+          type={usable.find((t) => t.id === typeId)}
+          body={{ type_id: typeId, from, to: end, start_half: startHalf, end_half: endHalf }}
+          enough={result.enough}
+          onDone={() => {
+            setFrom('');
+            setTo('');
+            setStartHalf(false);
+            setEndHalf(false);
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+/** Ask for the leave just worked out: who covers, why (optional), a note for sick leave. */
+function Ask({
+  companyId,
+  type,
+  body,
+  enough,
+  onDone,
+}: {
+  companyId: string;
+  type?: LeaveType;
+  body: Record<string, unknown>;
+  enough: boolean;
+  onDone: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const act = useSubmit();
+  const people = useAssignable(companyId);
+  const [cover, setCover] = useState('');
+  const [handOver, setHandOver] = useState(true);
+  const [reason, setReason] = useState('');
+  const [note, setNote] = useState<File | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
+  async function ask() {
+    const fields = {
+      ...body,
+      cover_user_id: cover || null,
+      hand_over: Boolean(cover) && handOver,
+      reason: reason.trim() || null,
+    };
+    const r = await act.run(async () => {
+      if (!note) return sendJson<{ data: LeaveRequest }>('POST', 'leave/requests', fields);
+      const form = new FormData();
+      for (const [k, v] of Object.entries(fields))
+        if (v !== null && v !== undefined)
+          form.append(k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
+      form.append('note', note);
+      return sendForm<{ data: LeaveRequest }>('leave/requests', form);
+    });
+    if (r) {
+      setSent(
+        r.data.status === 'approved'
+          ? 'Recorded.'
+          : 'Sent. Your manager can approve it with one tap; you’ll hear back.',
+      );
+      void queryClient.invalidateQueries({ queryKey: ['leave-me'] });
+      void queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
+      void queryClient.invalidateQueries({ queryKey: ['leave-month'] });
+      onDone();
+    }
+  }
+  const input = 'min-h-11 rounded-md border border-border bg-background px-3 text-sm';
+  return (
+    <div className="flex flex-col gap-3 border-t border-border pt-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Who covers (optional)
+          <select value={cover} onChange={(e) => setCover(e.target.value)} className={input}>
+            <option value="">Nobody</option>
+            {(people.data ?? [])
+              .filter((p) => !('away' in p))
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Note for your manager (optional)
+          <input
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            maxLength={500}
+            placeholder="e.g. Family wedding in Durban"
+            className={input}
+          />
+        </label>
+      </div>
+      {cover ? (
+        <label className="inline-flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={handOver}
+            onChange={(e) => setHandOver(e.target.checked)}
+            className="h-5 w-5"
+          />{' '}
+          Give them my tasks due while I’m away
+        </label>
+      ) : null}
+      {type?.kind === 'sick' ? (
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium">
+          <Paperclip aria-hidden className="h-4 w-4" />
+          {note ? note.name : 'Add a sick note (photo or PDF)'}
+          <input
+            type="file"
+            accept="image/*,application/pdf"
+            aria-label="Sick note"
+            className="sr-only"
+            onChange={(e) => setNote(e.target.files?.[0] ?? null)}
+          />
+        </label>
+      ) : null}
+      <FormMessage message={act.message ?? Object.values(act.fieldErrors)[0]} />
+      {sent ? (
+        <p role="status" className="text-sm font-semibold text-success">
+          {sent}
+        </p>
+      ) : null}
+      <Button
+        type="button"
+        onClick={() => void ask()}
+        loading={act.busy}
+        disabled={!enough}
+        className="self-start"
+      >
+        <Send aria-hidden className="h-4 w-4" /> Ask for this leave
+      </Button>
+    </div>
+  );
+}
+
+/** My leave: waiting, coming up and recent, with cancel and a sick note. */
+function MyRequests({ companyId }: { companyId: string }) {
+  const list = useLeaveRequests(companyId, 'mine');
+  const rows = list.data?.requests ?? [];
+  if (rows.length === 0) return null;
+  return (
+    <section
+      aria-label="My leave requests"
+      className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4 shadow-sm"
+    >
+      <h2 className="font-semibold">My leave</h2>
+      <ul className="flex flex-col divide-y divide-border">
+        {rows.map((r) => (
+          <RequestRow key={r.id} r={r} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function RequestRow({ r }: { r: LeaveRequest }) {
+  const queryClient = useQueryClient();
+  const act = useSubmit();
+  const s = statusWords[r.status];
+  async function cancel() {
+    if (!window.confirm('Cancel this leave?')) return;
+    if (await act.run(() => sendJson('POST', `leave/requests/${r.id}/cancel`))) {
+      void queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
+      void queryClient.invalidateQueries({ queryKey: ['leave-me'] });
+      void queryClient.invalidateQueries({ queryKey: ['leave-month'] });
+    }
+  }
+  async function addNote(file: File) {
+    const form = new FormData();
+    form.append('note', file);
+    if (await act.run(() => sendForm(`leave/requests/${r.id}/note`, form)))
+      void queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
+  }
+  return (
+    <li className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
+      <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: r.type?.color }} />
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">
+          {r.type?.name}: {rangeLabel(r.from, r.to)}
+        </span>
+        <span className="block text-xs text-text-muted">
+          {daysText(r.days)}
+          {r.cover?.name ? ` · ${r.cover.name} covers` : ''}
+          {r.has_note ? ' · note added' : ''}
+        </span>
+      </span>
+      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${s.tone}`}>{s.label}</span>
+      {r.note_needed && r.status !== 'cancelled' ? (
+        <label className="cursor-pointer text-xs font-semibold text-brand underline">
+          Add sick note
+          <input
+            type="file"
+            accept="image/*,application/pdf"
+            aria-label={`Sick note for ${rangeLabel(r.from, r.to)}`}
+            className="sr-only"
+            onChange={(e) => e.target.files?.[0] && void addNote(e.target.files[0])}
+          />
+        </label>
+      ) : null}
+      {r.can_cancel ? (
+        <button
+          type="button"
+          onClick={() => void cancel()}
+          className="text-xs font-semibold text-text-muted underline"
+        >
+          Cancel
+        </button>
+      ) : null}
+      <FormMessage message={act.message} />
+    </li>
+  );
+}
+
+/** Managers: leave waiting for them, with clashes shown before deciding. */
+function Waiting({ companyId }: { companyId: string }) {
+  const list = useLeaveRequests(companyId, 'team');
+  const rows = (list.data?.requests ?? []).filter((r) => r.status === 'pending' && !r.is_me);
+  if (rows.length === 0) return null;
+  return (
+    <section
+      aria-label="Waiting for a decision"
+      className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4"
+    >
+      <h2 className="font-semibold text-amber-950">Waiting for a decision ({rows.length})</h2>
+      <ul className="flex flex-col gap-2">
+        {rows.map((r) => (
+          <Decide key={r.id} r={r} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Decide({ r }: { r: LeaveRequest }) {
+  const queryClient = useQueryClient();
+  const act = useSubmit();
+  const [declining, setDeclining] = useState(false);
+  const [comment, setComment] = useState('');
+  async function decide(approve: boolean) {
+    if (!r.approval_id) return;
+    const ok = await act.run(() =>
+      sendJson('POST', `approvals/${r.approval_id}/decide`, {
+        decision: approve ? 'approve' : 'reject',
+        comment: approve ? null : comment,
+      }),
+    );
+    if (ok) {
+      void queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
+      void queryClient.invalidateQueries({ queryKey: ['leave-month'] });
+      void queryClient.invalidateQueries({ queryKey: ['leave-team'] });
+    }
+  }
+  const c = r.clashes;
+  return (
+    <li className="flex flex-col gap-2 rounded-lg bg-white p-3 text-sm shadow-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">
+            {r.person}: {r.type?.name}, {rangeLabel(r.from, r.to)}
+          </span>
+          <span className="block text-xs text-text-muted">
+            {daysText(r.days)}
+            {r.cover?.name ? ` · ${r.cover.name} covers` : ''}
+            {r.reason ? ` · “${r.reason}”` : ''}
+          </span>
+        </span>
+        <Button type="button" onClick={() => void decide(true)} loading={act.busy}>
+          <Check aria-hidden className="h-4 w-4" /> Approve
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => setDeclining(!declining)}>
+          <X aria-hidden className="h-4 w-4" /> Not approved
+        </Button>
+      </div>
+      {c && c.people.length ? (
+        <p
+          className={`flex items-start gap-1.5 text-xs ${c.over_limit ? 'font-semibold text-danger' : 'text-amber-900'}`}
+        >
+          <AlertTriangle aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          Also away: {c.people.map((p) => `${p.name} (${rangeLabel(p.from, p.to)})`).join('; ')}.
+          {c.over_limit ? ` More than the ${c.limit} allowed away at once.` : ''}
+        </p>
+      ) : (
+        <p className="text-xs text-success">Nobody else in the team is away then.</p>
+      )}
+      {declining ? (
+        <div className="flex flex-wrap gap-2">
+          <input
+            aria-label="Why not"
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            placeholder="Why not (they’ll see this)"
+            className="min-h-10 flex-1 rounded-md border border-border px-2"
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => void decide(false)}
+            disabled={!comment.trim()}
+          >
+            Send
+          </Button>
+        </div>
+      ) : null}
+      <FormMessage message={act.message ?? Object.values(act.fieldErrors)[0]} />
+    </li>
+  );
+}
+
+/** Who's away this month: one row per person, coloured days, weekends and holidays shaded. */
+function WhosAway({ companyId }: { companyId: string }) {
+  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const data = useLeaveMonth(companyId, month).data;
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  const daysIn = new Date(y, m, 0).getDate();
+  const days = Array.from(
+    { length: daysIn },
+    (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`,
+  );
+  const off = new Map((data?.days_off ?? []).map((d) => [d.date, d.name]));
+  const shift = (n: number) => {
+    const d = new Date(y, m - 1 + n, 1);
+    setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+  };
+  const title = new Date(y, m - 1, 1).toLocaleDateString('en-ZA', {
+    month: 'long',
+    year: 'numeric',
+  });
+  return (
+    <section
+      aria-label="Who’s away"
+      className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4 shadow-sm"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">Who’s away: {title}</h2>
+        <div className="flex gap-1">
+          <button
+            type="button"
+            aria-label="Previous month"
+            onClick={() => shift(-1)}
+            className="rounded-md border border-border p-2"
+          >
+            <ChevronLeft aria-hidden className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next month"
+            onClick={() => shift(1)}
+            className="rounded-md border border-border p-2"
+          >
+            <ChevronRight aria-hidden className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full border-separate border-spacing-0 text-xs">
+          <thead>
+            <tr>
+              <th className="sticky left-0 bg-surface px-2 py-1 text-left font-medium text-text-muted">
+                Person
+              </th>
+              {days.map((d) => {
+                const wd = new Date(`${d}T12:00:00`).getDay() || 7;
+                return (
+                  <th
+                    key={d}
+                    title={off.get(d)}
+                    className={`w-7 px-0 py-1 text-center font-medium ${off.has(d) ? 'text-amber-700' : wd > 5 ? 'text-text-muted/60' : 'text-text-muted'}`}
+                  >
+                    {Number(d.slice(8))}
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {(data?.people ?? []).map((p) => (
+              <tr key={p.id}>
+                <td className="sticky left-0 whitespace-nowrap bg-surface px-2 py-1 font-medium">
+                  {p.name}
+                </td>
+                {days.map((d) => {
+                  const e = data?.entries.find(
+                    (x) => x.staff_record_id === p.id && x.from <= d && x.to >= d,
+                  );
+                  const wd = new Date(`${d}T12:00:00`).getDay() || 7;
+                  const shaded = off.has(d) || !(data?.work_days ?? [1, 2, 3, 4, 5]).includes(wd);
+                  return (
+                    <td
+                      key={d}
+                      className={`h-7 border-b border-border/50 p-0.5 ${shaded ? 'bg-background' : ''}`}
+                    >
+                      {e ? (
+                        <span
+                          title={`${e.type}${e.status === 'pending' ? ' (waiting)' : ''}`}
+                          className="block h-5 rounded-sm"
+                          style={{
+                            background:
+                              e.status === 'pending'
+                                ? `repeating-linear-gradient(45deg, ${e.color}55, ${e.color}55 3px, transparent 3px, transparent 6px)`
+                                : e.color,
+                          }}
+                        />
+                      ) : null}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-text-muted">
+        Solid: approved. Striped: waiting. Shaded: weekends, public holidays and company days off.
+      </p>
     </section>
   );
 }

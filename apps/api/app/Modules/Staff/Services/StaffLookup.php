@@ -43,4 +43,24 @@ final readonly class StaffLookup implements StaffDirectory
         return new StaffRef($r->id, $r->company_id, $r->user_id, $r->full_name, $r->job_title, $r->manager_id, $r->employment_type,
             $r->start_date->toDateString(), $r->end_date?->toDateString());
     }
+
+    public function forPhone(string $phone, ?string $companyId = null): ?StaffRef
+    {
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+        if (strlen($digits) < 9) {
+            return null;
+        }
+        $today = Carbon::today()->toDateString();
+        $q = StaffRecord::query()->whereNotNull('work_phone')->where(fn ($w) => $w->whereNull('end_date')->orWhere('end_date', '>=', $today));
+        if ($companyId !== null) {
+            $q->where('company_id', $companyId);
+        }
+        foreach ($q->limit(2000)->get() as $r) {
+            if (substr(preg_replace('/\D+/', '', (string) $r->work_phone) ?? '', -9) === substr($digits, -9)) {
+                return self::ref($r);
+            }
+        }
+
+        return null;
+    }
 }

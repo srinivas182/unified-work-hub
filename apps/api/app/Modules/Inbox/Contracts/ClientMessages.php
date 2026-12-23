@@ -19,4 +19,12 @@ interface ClientMessages
      * @return array{direction: string, author: string, body: string, channel: string}|null
      */
     public function jobMessage(string $jobId, string $messageId): ?array;
+
+    /**
+     * The text and number of an incoming WhatsApp (Sprint 26B), so another module can answer a staff member's
+     * short command (like "leave"). Null for anything else.
+     *
+     * @return array{phone: string, body: string}|null
+     */
+    public function inboundWhatsApp(string $messageId): ?array;
 }

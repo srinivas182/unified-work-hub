@@ -2690,6 +2690,22 @@ export interface paths {
         patch: operations["v1.job-tasks.update"];
         trace?: never;
     };
+    "/leave/settings/max-away": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.leave.settings.max-away"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/leave/me": {
         parameters: {
             query?: never;
@@ -2859,6 +2875,102 @@ export interface paths {
         };
         get?: never;
         put: operations["v1.leave.people.work-days"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leave/requests/{leave}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.leave.note"];
+        put?: never;
+        post: operations["v1.leave.requests.note.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leave/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.leave.requests.index"];
+        put?: never;
+        post: operations["v1.leave.requests.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leave/requests/{leave}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.leave.requests.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leave/requests/{leave}/note-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.leave.requests.note-link"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leave/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.leave.month"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leave/away": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.leave.away"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -14233,6 +14345,44 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.leave.settings.max-away": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    max_away?: number | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            company_id: string;
+                            work_days: unknown[];
+                            max_away: number | null;
+                            types: unknown[];
+                            closed_days: unknown[];
+                            holidays: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "v1.leave.me": {
         parameters: {
             query?: {
@@ -14407,6 +14557,7 @@ export interface operations {
                         data: {
                             company_id: string;
                             work_days: unknown[];
+                            max_away: number | null;
                             types: unknown[];
                             closed_days: unknown[];
                             holidays: unknown[];
@@ -14444,6 +14595,7 @@ export interface operations {
                         data: {
                             company_id: string;
                             work_days: unknown[];
+                            max_away: number | null;
                             types: unknown[];
                             closed_days: unknown[];
                             holidays: unknown[];
@@ -14605,6 +14757,7 @@ export interface operations {
                         data: {
                             company_id: string;
                             work_days: unknown[];
+                            max_away: number | null;
                             types: unknown[];
                             closed_days: unknown[];
                             holidays: unknown[];
@@ -14636,6 +14789,7 @@ export interface operations {
                         data: {
                             company_id: string;
                             work_days: unknown[];
+                            max_away: number | null;
                             types: unknown[];
                             closed_days: unknown[];
                             holidays: unknown[];
@@ -14704,6 +14858,398 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.leave.note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leave: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.leave.requests.note.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leave: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 8192 kilobytes.
+                     */
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            staff_record_id: string;
+                            person: string | null;
+                            is_me: boolean;
+                            type: {
+                                id: string;
+                                name: string;
+                                color: string;
+                                kind: string;
+                            } | null;
+                            from: string;
+                            to: string;
+                            start_half: boolean;
+                            end_half: boolean;
+                            days: number;
+                            status: string;
+                            reason: string | null;
+                            cover: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            hand_over: boolean;
+                            has_note: boolean;
+                            note_needed: boolean;
+                            approval_id: string | null;
+                            decided_at: string | null;
+                            created_at: string;
+                            can_cancel: boolean;
+                            clashes: {
+                                people: unknown[];
+                                limit: number | null;
+                                over_limit: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.leave.requests.index": {
+        parameters: {
+            query: {
+                company_id: string;
+                scope?: "mine" | "team" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            can_manage: boolean;
+                            requests: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.leave.requests.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: uuid */
+                    staff_record_id?: string | null;
+                    /** Format: uuid */
+                    type_id: string;
+                    /** Format: date */
+                    from: string;
+                    /** Format: date */
+                    to: string;
+                    start_half?: boolean;
+                    end_half?: boolean;
+                    reason?: string | null;
+                    /** Format: uuid */
+                    cover_user_id?: string | null;
+                    hand_over?: boolean;
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 8192 kilobytes.
+                     */
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            staff_record_id: string;
+                            person: string | null;
+                            is_me: boolean;
+                            type: {
+                                id: string;
+                                name: string;
+                                color: string;
+                                kind: string;
+                            } | null;
+                            from: string;
+                            to: string;
+                            start_half: boolean;
+                            end_half: boolean;
+                            days: number;
+                            status: string;
+                            reason: string | null;
+                            cover: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            hand_over: boolean;
+                            has_note: boolean;
+                            note_needed: boolean;
+                            approval_id: string | null;
+                            decided_at: string | null;
+                            created_at: string;
+                            can_cancel: boolean;
+                            clashes: {
+                                people: unknown[];
+                                limit: number | null;
+                                over_limit: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.leave.requests.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leave: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            staff_record_id: string;
+                            person: string | null;
+                            is_me: boolean;
+                            type: {
+                                id: string;
+                                name: string;
+                                color: string;
+                                kind: string;
+                            } | null;
+                            from: string;
+                            to: string;
+                            start_half: boolean;
+                            end_half: boolean;
+                            days: number;
+                            status: string;
+                            reason: string | null;
+                            cover: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            hand_over: boolean;
+                            has_note: boolean;
+                            note_needed: boolean;
+                            approval_id: string | null;
+                            decided_at: string | null;
+                            created_at: string;
+                            can_cancel: boolean;
+                            clashes: {
+                                people: unknown[];
+                                limit: number | null;
+                                over_limit: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.leave.requests.note-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leave: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            url: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.leave.month": {
+        parameters: {
+            query: {
+                company_id: string;
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            month: string;
+                            work_days: unknown[];
+                            people: unknown[];
+                            entries: unknown[];
+                            days_off: {
+                                date: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.leave.away": {
+        parameters: {
+            query: {
+                company_id: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: {
+                                until: string;
+                                back: string;
+                            };
+                        };
                     };
                 };
             };

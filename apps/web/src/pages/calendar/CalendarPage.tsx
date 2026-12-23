@@ -25,6 +25,7 @@ const kindStyle: Record<CalendarEntry['kind'], string> = {
   meeting: 'border-l-violet-500 bg-violet-50 text-text',
   external: 'border-l-slate-400 bg-slate-100 text-text-muted',
   busy: 'border-l-slate-300 bg-slate-50 text-text-muted',
+  away: 'border-l-amber-500 bg-amber-50 text-text',
 };
 
 function startOfMonthGrid(d: Date): Date {

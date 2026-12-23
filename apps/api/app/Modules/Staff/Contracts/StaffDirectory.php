@@ -21,4 +21,7 @@ interface StaffDirectory
      * @return list<StaffRef>
      */
     public function current(string $companyId): array;
+
+    /** The current staff record whose work cell number is this one (Sprint 26B: "leave" on WhatsApp). */
+    public function forPhone(string $phone, ?string $companyId = null): ?StaffRef;
 }

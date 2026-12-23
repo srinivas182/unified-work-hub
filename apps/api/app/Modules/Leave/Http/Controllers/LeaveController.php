@@ -41,6 +41,13 @@ final readonly class LeaveController
         return response()->json(['data' => $this->leave->saveWorkDays((string) $d['company_id'], array_values(array_map('intval', (array) $d['work_days'])))]);
     }
 
+    public function maxAway(Request $request): JsonResponse
+    {
+        $d = $request->validate(['company_id' => ['required', 'uuid'], 'max_away' => ['nullable', 'integer', 'between:1,500']]);
+
+        return response()->json(['data' => $this->leave->saveMaxAway((string) $d['company_id'], isset($d['max_away']) ? (int) $d['max_away'] : null)]);
+    }
+
     public function storeType(Request $request): JsonResponse
     {
         $d = $request->validate(['company_id' => ['required', 'uuid']] + self::typeRules());

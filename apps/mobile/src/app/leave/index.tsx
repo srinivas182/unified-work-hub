@@ -11,7 +11,12 @@ import {
 } from 'react-native';
 import { clientFor, session } from '@/lib/api';
 import {
+  askLeave,
+  cancelLeave,
   countDays,
+  myRequests,
+  statusText,
+  type LeaveRequestRow,
   hint,
   myLeave,
   num,
@@ -32,11 +37,16 @@ export default function LeaveScreen() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [result, setResult] = useState<LeaveCount | string | null>(null);
+  const [reason, setReason] = useState('');
+  const [sent, setSent] = useState<string | null>(null);
+  const [requests, setRequests] = useState<LeaveRequestRow[]>([]);
 
   const load = useCallback(async () => {
     const host = await session.workspaceHost();
     if (host) {
-      setData(await myLeave(clientFor(host)));
+      const leave = await myLeave(clientFor(host));
+      setData(leave);
+      if (leave?.record) setRequests(await myRequests(clientFor(host), leave.record.company_id));
     }
     setLoading(false);
   }, []);
@@ -62,7 +72,36 @@ export default function LeaveScreen() {
       setResult('Type the dates like 21/12/2026.');
       return;
     }
+    setSent(null);
     setResult(await countDays(clientFor(host), typeId, f, t));
+  }
+
+  async function ask() {
+    const f = typedDate(from);
+    const t = typedDate(to || from);
+    const host = await session.workspaceHost();
+    if (!host || !typeId || !f || !t) return;
+    const r = await askLeave(clientFor(host), {
+      type_id: typeId,
+      from: f,
+      to: t,
+      ...(reason.trim() ? { reason: reason.trim() } : {}),
+    });
+    if (typeof r === 'string') {
+      setSent(r);
+      return;
+    }
+    setSent('Sent. Your manager can approve it with one tap.');
+    setResult(null);
+    setFrom('');
+    setTo('');
+    setReason('');
+    await load();
+  }
+
+  async function cancel(id: string) {
+    const host = await session.workspaceHost();
+    if (host && (await cancelLeave(clientFor(host), id))) await load();
   }
 
   const card = [
@@ -163,6 +202,57 @@ export default function LeaveScreen() {
                 : `${result.summary}${result.note_needed ? ' Keep a sick note.' : ''}`}
             </Text>
           ) : null}
+          {result && typeof result !== 'string' && result.enough && result.days > 0 ? (
+            <>
+              <TextInput
+                value={reason}
+                onChangeText={setReason}
+                placeholder="Note for your manager (optional)"
+                accessibilityLabel="Note for your manager"
+                maxLength={500}
+                style={input}
+              />
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void ask()}
+                style={[css.button, { backgroundColor: theme.colors.brand }]}
+              >
+                <Text style={css.buttonText}>Ask for this leave</Text>
+              </Pressable>
+            </>
+          ) : null}
+          {sent ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{ color: theme.colors.text, fontWeight: '600' }}
+            >
+              {sent}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {requests.length ? (
+        <View style={card}>
+          <Text style={[css.heading, { color: theme.colors.text }]}>My leave</Text>
+          {requests.map((r) => (
+            <View key={r.id} style={css.requestRow}>
+              <Text style={{ color: theme.colors.text, flex: 1 }}>
+                {r.type?.name}: {shortDate(r.from)}
+                {r.to !== r.from ? ` – ${shortDate(r.to)}` : ''} · {num(r.days)} days{'\n'}
+                <Text style={{ fontWeight: '700' }}>{statusText[r.status]}</Text>
+              </Text>
+              {r.can_cancel ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Cancel leave from ${shortDate(r.from)}`}
+                  onPress={() => void cancel(r.id)}
+                  style={[css.chip, { borderColor: theme.colors.border }]}
+                >
+                  <Text style={{ color: theme.colors.text }}>Cancel</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ))}
         </View>
       ) : null}
       {data?.holidays.length ? (
@@ -193,6 +283,7 @@ const css = StyleSheet.create({
     minHeight: 40,
     justifyContent: 'center',
   },
+  requestRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   button: { minHeight: 52, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   buttonText: { color: '#fff', fontWeight: '700', fontSize: 17 },
 });

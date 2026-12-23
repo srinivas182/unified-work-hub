@@ -66,6 +66,11 @@ final class FakeConversationMessages implements ClientMessages
     {
         return null;
     }
+
+    public function inboundWhatsApp(string $messageId): ?array
+    {
+        return null;
+    }
 }
 
 beforeEach(function (): void {

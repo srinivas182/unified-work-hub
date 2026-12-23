@@ -73,7 +73,7 @@ final readonly class LeaveDesk
         $s = $this->policies->ensure($companyId);
         $year = (int) Carbon::today()->year;
 
-        return ['company_id' => $companyId, 'work_days' => array_values(array_map('intval', $s->work_days)),
+        return ['company_id' => $companyId, 'work_days' => array_values(array_map('intval', $s->work_days)), 'max_away' => $s->max_away,
             'types' => array_values(LeaveType::query()->where('company_id', $companyId)->orderBy('position')->get()->map(fn (LeaveType $t): array => $this->presentType($t))->all()),
             'closed_days' => array_values(ClosedDay::query()->where('company_id', $companyId)->where('date', '>=', Carbon::today()->subMonths(1)->toDateString())->orderBy('date')->get()
                 ->map(fn (ClosedDay $c): array => ['id' => $c->id, 'date' => $c->date->toDateString(), 'name' => $c->name])->all()),
@@ -92,6 +92,21 @@ final readonly class LeaveDesk
         $before = $s->work_days;
         $s->forceFill(['work_days' => $days])->save();
         $this->audit->record('leave.settings.changed', 'leave_settings', $s->id, $companyId, ['before' => ['work_days' => $before], 'after' => ['work_days' => $days]]);
+
+        return $this->settings($companyId);
+    }
+
+    /**
+     * How many people in a team may be away at once (null: no limit); approvers are warned past it.
+     *
+     * @return array<string, mixed>
+     */
+    public function saveMaxAway(string $companyId, ?int $max): array
+    {
+        $this->assertManage($companyId);
+        $s = $this->policies->ensure($companyId);
+        $s->forceFill(['max_away' => $max !== null && $max > 0 ? $max : null])->save();
+        $this->audit->record('leave.settings.changed', 'leave_settings', $s->id, $companyId, ['after' => ['max_away' => $s->max_away]]);
 
         return $this->settings($companyId);
     }

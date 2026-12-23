@@ -437,4 +437,24 @@ final readonly class JobDirectory implements Jobs
 
         return $out;
     }
+
+    public function coverWhileAway(string $companyId, string $fromUserId, string $toUserId, string $fromDate, string $toDate): int
+    {
+        if (! $this->people->isAssignable($toUserId, $companyId)) {
+            return 0;
+        }
+        $moved = 0;
+        $tasks = JobTask::query()->where('company_id', $companyId)->where('owner_id', $fromUserId)->whereNull('done_at')
+            ->whereBetween('due_at', [Carbon::parse($fromDate)->startOfDay(), Carbon::parse($toDate)->endOfDay()])->get();
+        foreach ($tasks as $task) {
+            $task->forceFill(['owner_id' => $toUserId])->save();
+            JobWatcher::query()->firstOrCreate(['job_id' => $task->job_id, 'user_id' => $toUserId], ['company_id' => $companyId]);
+            $moved++;
+        }
+        foreach (Job::query()->where('company_id', $companyId)->where('owner_id', $fromUserId)->whereNull('closed_at')->limit(200)->pluck('id') as $jobId) {
+            JobWatcher::query()->firstOrCreate(['job_id' => (string) $jobId, 'user_id' => $toUserId], ['company_id' => $companyId]);
+        }
+
+        return $moved;
+    }
 }

@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
+require_once __DIR__.'/helpers.php';
+
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Tests\Support\Workspace;
@@ -33,14 +34,6 @@ beforeEach(function (): void {
 });
 
 afterEach(fn () => Carbon::setTestNow());
-
-function leaveRecord(object $t, string $userId, string $name, string $start, ?string $manager): string
-{
-    $id = api('POST', 'staff', ['company_id' => $t->ekasi, 'full_name' => $name, 'job_title' => 'Technician', 'start_date' => $start, 'manager_id' => $manager])->assertCreated()->json('data.record.id');
-    $t->ws->within(fn () => DB::table('staff_records')->where('id', $id)->update(['user_id' => $userId]));
-
-    return $id;
-}
 
 it('starts every company with BCEA leave types and keeps them at least the legal minimum', function (): void {
     expect($this->types->keys()->all())->toBe(['annual', 'sick', 'family', 'parental', 'unpaid'])

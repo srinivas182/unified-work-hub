@@ -234,4 +234,10 @@ interface Jobs
      * @return array<string, array{done: int, total: int, overdue: int}>
      */
     public function taskProgress(array $jobIds): array;
+
+    /**
+     * Someone is away (Sprint 26B): their open tasks due between two dates go to the person covering, who also
+     * follows their open jobs. Returns how many tasks moved.
+     */
+    public function coverWhileAway(string $companyId, string $fromUserId, string $toUserId, string $fromDate, string $toDate): int;
 }

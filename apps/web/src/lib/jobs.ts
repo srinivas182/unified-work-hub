@@ -229,7 +229,7 @@ export function useJobTypes(companyId: string | undefined) {
 }
 
 export function useAssignable(companyId: string | undefined) {
-  return useQuery({
+  const people = useQuery({
     queryKey: ['assignable', companyId],
     queryFn: async () =>
       (
@@ -243,6 +243,33 @@ export function useAssignable(companyId: string | undefined) {
     staleTime: 60_000,
     retry: false,
   });
+  // Who's away on leave in the next few weeks (Sprint 26B), so the list says so.
+  const away = useQuery({
+    queryKey: ['away', companyId],
+    queryFn: async () => {
+      const today = new Date();
+      const later = new Date(today.getTime() + 28 * 86_400_000);
+      const iso = (d: Date) => d.toISOString().slice(0, 10);
+      return (
+        await getJson<{ data: Record<string, { until: string; back: string }> }>(
+          `leave/away?company_id=${companyId}&from=${iso(today)}&to=${iso(later)}`,
+        )
+      ).data;
+    },
+    enabled: Boolean(companyId),
+    staleTime: 60_000,
+    retry: false,
+  });
+  const data = people.data?.map((p) => {
+    const a = away.data?.[p.id];
+    return a ? { ...p, name: `${p.name} (away, back ${awayLabel(a.back)})`, away: a } : p;
+  });
+  return { ...people, data };
+}
+
+function awayLabel(iso: string): string {
+  const d = new Date(`${iso}T12:00:00`);
+  return `${d.toLocaleDateString('en-ZA', { weekday: 'short' }).replace(/[,.]/g, '')} ${d.getDate()} ${d.toLocaleDateString('en-ZA', { month: 'short' }).replace(/\./g, '')}`;
 }
 
 /** Mentions are stored as "@[Name](user-id)"; this turns them into plain text segments for display. */

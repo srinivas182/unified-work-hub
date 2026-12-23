@@ -10,6 +10,13 @@ interface ApprovalRequests
     /**
      * Uses the group's approval rules like any request. `requestedBy` is the person the request
      * is made for (they can't approve it themselves); `sourceModule`/`sourceId` come back in ApprovalDecided.
+     * `approverIds` (Sprint 26B, e.g. the person's manager) answer first when the company has no rule of its own
+     * for this kind of request; if they don't answer it goes to HR and the owner.
+     *
+     * @param  list<string>|null  $approverIds
      */
-    public function askFor(string $companyId, string $subjectType, string $title, ?int $amount, ?string $details, ?string $jobId, string $requestedBy, string $sourceModule, string $sourceId): string;
+    public function askFor(string $companyId, string $subjectType, string $title, ?int $amount, ?string $details, ?string $jobId, string $requestedBy, string $sourceModule, string $sourceId, ?array $approverIds = null): string;
+
+    /** The asking module withdrew its request (Sprint 26B), e.g. the person cancelled their leave. Does nothing once decided. */
+    public function withdraw(string $requestId): void;
 }
