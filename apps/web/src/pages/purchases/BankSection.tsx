@@ -68,7 +68,10 @@ export function BankSection({
       </h2>
       {bank.current ? (
         <p className="text-sm">
-          <ShieldCheck aria-hidden className="mr-1.5 inline h-4 w-4 align-[-3px] text-emerald-700" />
+          <ShieldCheck
+            aria-hidden
+            className="mr-1.5 inline h-4 w-4 align-[-3px] text-emerald-700"
+          />
           {bank.current.bank} · {bank.current.account_holder} · account ending{' '}
           <span className="font-mono">{bank.current.account_ending}</span>
           <span className="text-text-muted">
