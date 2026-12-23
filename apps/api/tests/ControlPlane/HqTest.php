@@ -140,13 +140,32 @@ it('sets a subscription, works out the monthly amount and pushes package feature
     expect($customer['subscription'])->toMatchArray(['seats' => 10, 'monthly_minor' => 199000, 'currency' => 'ZAR', 'over_by' => 2])
         ->and(collect($customer['features'])->firstWhere('key', 'passkeys'))->toMatchArray(['enabled' => true, 'source' => 'package']);
 
-    $call = collect($this->cellCalls)->last();
+    $call = collect($this->cellCalls)->first(fn ($c) => str_ends_with($c->url(), '/features'));
     expect($call->url())->toBe("https://za-1.example/internal/v1/groups/{$this->group}/features")
         ->and($call['features'])->toBe(['passkeys' => true, 'social-sign-in' => null])
         ->and($call->header(RequestSignature::HEADER_KEY_ID)[0])->toBe('control-plane');
     $path = (string) parse_url($call->url(), PHP_URL_PATH);
     expect(hash_equals(RequestSignature::compute('PUT', $path, $call->body(), (int) $call->header(RequestSignature::HEADER_TIMESTAMP)[0],
         $call->header(RequestSignature::HEADER_NONCE)[0], $this->cellSecret), $call->header(RequestSignature::HEADER_SIGNATURE)[0]))->toBeTrue();
+});
+
+it('sends the package’s modules, limits and what is on sale to the cell, so a change applies without a deploy', function (): void {
+    hqSignIn(hqStaff())->assertOk();
+    $starter = hq('POST', 'packages', packageBody(['key' => 'starter', 'name' => 'Starter', 'modules' => ['desk'], 'limits' => ['companies' => 1, 'people' => 5], 'trial_days' => 14]))
+        ->assertCreated()->json('data');
+    expect($starter)->toMatchArray(['limits' => ['companies' => 1, 'people' => 5], 'trial_days' => 14]);
+    hq('POST', "packages/{$starter['id']}/publish")->assertOk();
+    $growth = hq('POST', 'packages', packageBody(['key' => 'growth', 'name' => 'Growth', 'modules' => ['desk', 'site', 'property'], 'price_per_seat_minor' => 29900]))->json('data');
+    hq('POST', "packages/{$growth['id']}/publish")->assertOk();
+
+    hq('PUT', "customers/{$this->group}/subscription", ['package_id' => $starter['id'], 'seats' => 5, 'status' => 'active'])->assertOk();
+    $call = collect($this->cellCalls)->first(fn ($c) => str_ends_with($c->url(), '/entitlements'));
+    expect($call)->not->toBeNull()
+        ->and($call['package'])->toBe(['key' => 'starter', 'name' => 'Starter'])
+        ->and($call['modules'])->toContain('desk')
+        ->and($call['limits'])->toBe(['companies' => 1, 'people' => 5])
+        ->and(array_column($call['offers'], 'name'))->toBe(['Starter', 'Growth'])
+        ->and($call['offers'][1]['modules'])->toContain('site');
 });
 
 it('overrides a feature for one customer and can go back to the package', function (): void {

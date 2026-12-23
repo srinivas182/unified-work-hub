@@ -27,12 +27,15 @@ final readonly class CompanyService
         private Filesystems $files,
         private TenantResolver $resolver,
         private AuditTrail $audit,
+        private PackageEntitlements $entitlements,
     ) {}
 
     /** Adds a company with its own platform address (`{slug}.<platform domain>`). */
     public function create(string $name): Company
     {
         $groupId = $this->groupId();
+        // Sprint 29A: the package may limit how many companies a group has.
+        $this->entitlements->assertWithin('companies', Company::query()->count() + 1);
 
         return DB::transaction(function () use ($name, $groupId): Company {
             $company = Company::create(['name' => $name]);

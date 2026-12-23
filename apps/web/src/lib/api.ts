@@ -102,6 +102,7 @@ export interface Me {
   };
   /** Optional modules each company has switched off (ADR-0065). */
   modules_off?: Record<string, string[]>;
+  modules_locked?: Record<string, { package: string | null; trial_days: number; can_try: boolean }>;
   /** When two-step sign-in must be set up by, if the group requires it. */
   two_factor_due_at?: string | null;
 }

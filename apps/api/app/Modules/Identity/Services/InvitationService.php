@@ -15,6 +15,7 @@ use App\Modules\Identity\Roles\PermissionResolver;
 use App\Modules\Identity\Roles\RoleAssignment;
 use App\Modules\Identity\Roles\RoleCatalogue;
 use App\Modules\Identity\Roles\SystemRole;
+use App\Modules\Organisation\Contracts\Entitlements;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Http\ProblemException;
 use App\Support\Identifiers\Identifier;
@@ -37,6 +38,7 @@ final readonly class InvitationService
         private RoleAssignment $assignment,
         private RoleCatalogue $catalogue,
         private AuditTrail $audit,
+        private Entitlements $entitlements,
     ) {}
 
     /**
@@ -54,6 +56,13 @@ final readonly class InvitationService
         $actor = $this->permissions->for($inviter->id);
         if (! $skipInvitePermission && ! $actor->allows('identity.invitation.create', $companyId)) {
             throw new ProblemException(403, 'forbidden', 'Not allowed', 'You don’t have permission to invite people to this company.');
+        }
+        $guestRoles = array_keys(array_filter($this->catalogue->all(), fn (SystemRole $r): bool => $r->level === SystemRole::LEVEL_GUEST));
+        if (! in_array($role, $guestRoles, true)) {
+            // Sprint 29A: the package may limit how many people (guests are free); pending invitations count.
+            $people = Membership::query()->whereNotIn('role', $guestRoles)->distinct()->count('user_id')
+                + Invitation::query()->whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at', '>', now())->whereNotIn('role', $guestRoles)->count();
+            $this->entitlements->assertWithin('people', $people + 1);
         }
         if ($role === RoleCatalogue::OWNER) {
             throw new ProblemException(422, 'validation', 'Some details need fixing', 'Make someone a group owner from People once they have joined.',

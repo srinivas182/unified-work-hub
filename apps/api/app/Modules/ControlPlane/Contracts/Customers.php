@@ -50,6 +50,14 @@ interface Customers
      */
     public function pushFeatures(string $groupId, array $features): array;
 
+    /**
+     * Sends the customer's package to their cell (Sprint 29A): its modules and limits, its
+     * status, and the packages on sale (so the cell can say "this is in Growth").
+     *
+     * @param  array{package: array{key: string, name: string}, modules: list<string>, limits: array{companies: int|null, people: int|null}, status: string, trial_ends_on: string|null, trial_days: int, offers: list<array{key: string, name: string, modules: list<string>}>}  $entitlements
+     */
+    public function pushEntitlements(string $groupId, array $entitlements): void;
+
     /** Sends HQ's answer to an idea or issue back to the customer's cell. */
     public function pushFeedback(string $groupId, string $itemId, string $status, ?string $reply): void;
 }

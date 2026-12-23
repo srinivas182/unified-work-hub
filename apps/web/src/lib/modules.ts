@@ -63,6 +63,8 @@ export interface CompanyModule {
   uses: string[];
   settings: ModuleSetting[];
   values: Record<string, boolean | number | string | null>;
+  /** Not in the package (Sprint 29A): which package has it, and whether it can be tried free. */
+  locked?: { package: string | null; trial_days: number; can_try: boolean } | null;
 }
 
 export function useCompanyModules(companyId: string | undefined) {
@@ -116,6 +118,11 @@ export function moduleIcon(name: string): LucideIcon {
  * Whether a module is on: in this company, or (without one) in at least one
  * company the person works in. Unknown means on, so nothing hides by mistake.
  */
+/** Which package has a module this workspace's package doesn't include (Sprint 29A), or null. */
+export function moduleLock(me: Me | undefined, key: string) {
+  return me?.modules_locked?.[key] ?? null;
+}
+
 export function moduleOn(me: Me | undefined, key: string, companyId?: string): boolean {
   const off = me?.modules_off;
   if (!off) return true;

@@ -25957,6 +25957,10 @@
                                                     "type": "string",
                                                     "description": "Optional modules a company has switched off, so screens hide them (ADR-0065)."
                                                 },
+                                                "modules_locked": {
+                                                    "type": "string",
+                                                    "description": "Modules the package doesn't include, with the package that does (Sprint 29A)."
+                                                },
                                                 "two_factor_due_at": {
                                                     "type": "null"
                                                 }
@@ -25967,6 +25971,7 @@
                                                 "memberships",
                                                 "permissions",
                                                 "modules_off",
+                                                "modules_locked",
                                                 "two_factor_due_at"
                                             ]
                                         }
@@ -26600,6 +26605,7 @@
                                                 "module": {
                                                     "type": "object",
                                                     "properties": {
+                                                        "locked": {},
                                                         "key": {
                                                             "type": "string"
                                                         },
@@ -26666,6 +26672,7 @@
                                                         }
                                                     },
                                                     "required": [
+                                                        "locked",
                                                         "key",
                                                         "name",
                                                         "summary",
@@ -26704,6 +26711,76 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/companies/{company}/modules/{module}/trial": {
+            "post": {
+                "operationId": "v1.companies.modules.trial",
+                "summary": "Try a module the package doesn't include, free for the package's trial days (Sprint 29A)",
+                "tags": [
+                    "Module"
+                ],
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "module",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "module": {
+                                                    "type": "object",
+                                                    "additionalProperties": {}
+                                                },
+                                                "also_on": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "until": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "module",
+                                                "also_on",
+                                                "until"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -26770,6 +26847,7 @@
                                         "data": {
                                             "type": "object",
                                             "properties": {
+                                                "locked": {},
                                                 "key": {
                                                     "type": "string"
                                                 },
@@ -26836,6 +26914,7 @@
                                                 }
                                             },
                                             "required": [
+                                                "locked",
                                                 "key",
                                                 "name",
                                                 "summary",

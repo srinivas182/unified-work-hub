@@ -21,7 +21,7 @@ final readonly class PackageService
     public function __construct(private ModuleRegistry $modules, private HqAudit $audit) {}
 
     /**
-     * @param  array{key: string, name: string, description: string|null, modules: list<string>, features: list<string>, price_per_seat_minor: int, currency: string, min_seats: int}  $data
+     * @param  array{key: string, name: string, description: string|null, modules: list<string>, features: list<string>, price_per_seat_minor: int, currency: string, min_seats: int, limits?: array{companies: int|null, people: int|null}, trial_days?: int}  $data
      */
     public function create(HqStaff $staff, array $data): Package
     {
@@ -40,7 +40,7 @@ final readonly class PackageService
     }
 
     /**
-     * @param  array{name: string, description: string|null, modules: list<string>, features: list<string>, price_per_seat_minor: int, currency: string, min_seats: int}  $data
+     * @param  array{name: string, description: string|null, modules: list<string>, features: list<string>, price_per_seat_minor: int, currency: string, min_seats: int, limits?: array{companies: int|null, people: int|null}, trial_days?: int}  $data
      */
     public function update(Package $package, array $data): Package
     {

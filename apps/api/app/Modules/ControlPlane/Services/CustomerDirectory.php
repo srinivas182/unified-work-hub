@@ -102,6 +102,12 @@ final readonly class CustomerDirectory implements Customers
         return is_array($data) ? array_map(static fn (mixed $v): bool => (bool) $v, $data) : [];
     }
 
+    public function pushEntitlements(string $groupId, array $entitlements): void
+    {
+        $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);
+        $this->cells->put($group->cell ?? throw new \LogicException('Group without a cell.'), "groups/{$groupId}/entitlements", $entitlements);
+    }
+
     public function pushFeedback(string $groupId, string $itemId, string $status, ?string $reply): void
     {
         $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);

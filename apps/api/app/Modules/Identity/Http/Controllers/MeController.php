@@ -10,6 +10,7 @@ use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Roles\PermissionResolver;
 use App\Modules\Identity\Services\TwoFactorPolicy;
+use App\Modules\Organisation\Contracts\Entitlements;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Modules\ModuleSwitches;
 use App\Support\Tenancy\TenantContextManager;
@@ -32,6 +33,7 @@ final class MeController
         TwoFactorPolicy $twoFactor,
         TenantContextManager $tenancy,
         ModuleSwitches $modules,
+        Entitlements $entitlements,
     ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
@@ -66,6 +68,8 @@ final class MeController
             ],
             // Optional modules a company has switched off, so screens hide them (ADR-0065).
             'modules_off' => (object) $modules->offFor($tenancy->current()->companyIds ?? []),
+            // Modules the package doesn't include, with the package that does (Sprint 29A).
+            'modules_locked' => (object) $entitlements->locked(),
             'two_factor_due_at' => $due?->toIso8601String(),
         ]]);
     }

@@ -429,3 +429,14 @@ export const rail = {
   read: (): boolean => read<boolean>(RAIL, false),
   write: (value: boolean) => write(RAIL, value),
 };
+
+/** The module a page belongs to, from the menu (e.g. /dispatch → delivery). */
+export function moduleForPath(path: string): { key: string; label: string } | null {
+  for (const group of navGroups) {
+    for (const item of group.items) {
+      if (item.module && (path === item.to || path.startsWith(`${item.to}/`)))
+        return { key: item.module, label: item.label };
+    }
+  }
+  return null;
+}

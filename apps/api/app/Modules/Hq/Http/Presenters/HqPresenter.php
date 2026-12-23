@@ -88,6 +88,8 @@ final readonly class HqPresenter
             'price_per_seat_minor' => $p->price_per_seat_minor,
             'currency' => $p->currency,
             'min_seats' => $p->min_seats,
+            'limits' => ['companies' => $p->limits['companies'] ?? null, 'people' => $p->limits['people'] ?? null],
+            'trial_days' => $p->trial_days,
             'guests_free' => $p->guests_free,
             'published_at' => $p->published_at?->toIso8601String(),
             'customers' => $customers,

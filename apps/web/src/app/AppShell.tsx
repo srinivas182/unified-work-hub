@@ -32,6 +32,7 @@ import {
   type NavItem,
 } from './navigation';
 import { QuickBar } from './QuickBar';
+import { ModuleGate } from './ModuleGate';
 import { CompanySwitcher } from './CompanySwitcher';
 import { ViewAsBanner } from './ViewAsBanner';
 import { RunningTimer } from '../pages/time/RunningTimer';
@@ -420,7 +421,9 @@ export function AppShell() {
         <ViewAsBanner />
         <TwoFactorDue />
         <RunningTimer />
-        <Outlet />
+        <ModuleGate>
+          <Outlet />
+        </ModuleGate>
       </main>
       <TabBar onMore={() => setMore(true)} />
       {more ? (

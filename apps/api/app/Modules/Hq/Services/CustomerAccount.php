@@ -45,6 +45,7 @@ final readonly class CustomerAccount
             return $subscription;
         });
         $this->syncFeatures($groupId);
+        $this->syncEntitlements($groupId, $package, $subscription);
 
         return $subscription;
     }
@@ -111,6 +112,16 @@ final readonly class CustomerAccount
             $push[$flag] = $state['source'] === 'default' ? null : $state['enabled'];
         }
         $this->customers->pushFeatures($groupId, $push);
+    }
+
+    /** The package's modules and limits apply in the cell straight away: no deploy (Sprint 29A). */
+    private function syncEntitlements(string $groupId, Package $package, Subscription $subscription): void
+    {
+        $offers = Package::query()->where('status', Package::STATUS_PUBLISHED)->orderBy('price_per_seat_minor')->get()
+            ->map(fn (Package $p): array => ['key' => $p->key, 'name' => $p->name, 'modules' => $p->modules])->values()->all();
+        $this->customers->pushEntitlements($groupId, ['package' => ['key' => $package->key, 'name' => $package->name], 'modules' => $package->modules,
+            'limits' => ['companies' => $package->limits['companies'] ?? null, 'people' => $package->limits['people'] ?? null], 'status' => $subscription->status,
+            'trial_ends_on' => $subscription->trial_ends_on?->toDateString(), 'trial_days' => $package->trial_days, 'offers' => array_values($offers)]);
     }
 
     private function assertCustomer(string $groupId): void
