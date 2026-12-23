@@ -28,4 +28,12 @@ interface ModuleSwitches
      * @return array<string, bool|int|string|null>
      */
     public function settings(string $moduleKey, string $companyId): array;
+
+    /**
+     * Switches an optional module on (and what it needs) for a company, e.g.
+     * when an industry pack is applied (Sprint 27B). Returns the names switched on.
+     *
+     * @return list<string>
+     */
+    public function turnOn(string $moduleKey, string $companyId): array;
 }

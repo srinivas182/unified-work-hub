@@ -234,6 +234,11 @@ Answers never reveal whether an email address or cell number has an account: sig
 - Clients may attach up to 5 photos to a request. They're stored privately as files on the ticket's job, checked as images by content, and opened only through links that expire after 5 minutes; a client's link opens only their own ticket's photos.
 - Client emails and WhatsApps already held in the Inbox are copied onto the ticket so the team sees one thread; nothing new is collected. Quoted email history is left out.
 
+## Sprint 27B: Construction site
+
+- A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
+- Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
+
 ## Sprint 27A: Client documents (FICA)
 
 - FICA documents are collected only when staff ask, through a private link that works for 30 days; the client needs no account.

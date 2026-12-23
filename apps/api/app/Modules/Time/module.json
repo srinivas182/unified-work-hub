@@ -154,7 +154,8 @@
   "consumes": [
     "App\\Modules\\Approvals\\Events\\ApprovalDecided",
     "App\\Modules\\Purchasing\\Events\\SupplierInvoiceConfirmed",
-    "App\\Modules\\Billing\\Events\\InvoiceDeleted"
+    "App\\Modules\\Billing\\Events\\InvoiceDeleted",
+    "App\\Modules\\Site\\Events\\VariationApproved"
   ],
   "depends_on": [],
   "stores": [

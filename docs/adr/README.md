@@ -69,6 +69,7 @@
 | 0065 | [Module manifest v1 and switching modules per company](0065-module-manifest-v1-and-company-modules.md)                                  | Accepted                         |
 | 0066 | [Speed budgets held in every pull request](0066-speed-budgets.md)                                                                       | Accepted                         |
 | 0067 | [Professional services pack: key dates, FICA documents, one-step billing](0067-professional-services-pack.md)                           | Accepted                         |
+| 0068 | [Construction site module: variations, site logs, snags, safety](0068-construction-site.md)                                             | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

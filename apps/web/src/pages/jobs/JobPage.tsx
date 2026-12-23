@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Field } from '../../components/ui';
-import { api, unwrap } from '../../lib/api';
+import { api, unwrap, useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import {
   categoryLabel,
@@ -26,6 +26,8 @@ import { JobLinks } from './JobLinks';
 import { JobTime } from '../time/JobTime';
 import { JobCost } from '../time/JobCost';
 import { JobKeyDates } from './JobKeyDates';
+import { JobSite } from '../site/JobSite';
+import { moduleOn } from '../../lib/modules';
 import { TicketPanel } from '../desk/TicketPanel';
 import { GanttChart } from 'lucide-react';
 import { JobChecklist } from './JobChecklist';
@@ -82,6 +84,7 @@ const activityText: Record<string, (d: Record<string, unknown>) => string> = {
 /** One job: details, conversation, files, sharing and history. */
 export function JobPage() {
   const { jobId = '' } = useParams();
+  const me = useMe();
   const queryClient = useQueryClient();
   const action = useSubmit();
   const key = ['job', jobId];
@@ -176,6 +179,7 @@ export function JobPage() {
         <JobChecklist job={j} queryKey={key} />
         <JobTime job={j} />
         <JobKeyDates job={j} canChange={j.can.update} />
+        {moduleOn(me.data, 'site', j.company_id) ? <JobSite job={j} /> : null}
         <JobCost job={j} />
         <JobFields
           jobId={j.id}

@@ -52,6 +52,7 @@ final readonly class ModuleManifest
         public array $stores = [],
         public array $uses = [],
         public array $settings = [],
+        public bool $defaultOn = true,
     ) {}
 
     /** The only manifest version (frozen in Sprint 26C, ADR-0065). */
@@ -254,6 +255,8 @@ final readonly class ModuleManifest
             stores: $stores,
             uses: self::stringList($data, 'uses', $path),
             settings: self::settingsFrom($data, $path),
+            // Sprint 27B: an industry module (such as Construction site) can start switched off.
+            defaultOn: (bool) ($data['core'] ?? false) || (bool) ($data['default_on'] ?? true),
         );
     }
 

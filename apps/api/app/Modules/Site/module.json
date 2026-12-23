@@ -1,0 +1,116 @@
+{
+  "manifest": 1,
+  "key": "site",
+  "name": "Construction site",
+  "description": "Variations the client approves from WhatsApp or email, daily site logs from a phone (also without signal), snags closed with an after photo and signed off by the client, and safety inspections whose failed items become jobs (ADR-0068).",
+  "summary": "Variations, daily site logs, snag lists and safety inspections on construction jobs.",
+  "icon": "hard-hat",
+  "version": "0.1.0",
+  "core": false,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Site\\Providers\\SiteServiceProvider"
+  ],
+  "permissions": [
+    "site.variation.manage",
+    "site.log.write",
+    "site.checklist.manage"
+  ],
+  "permission_details": {
+    "site.variation.manage": {
+      "label": "Price variations and send them to clients",
+      "scope": "company"
+    },
+    "site.log.write": {
+      "label": "Fill in site logs, snags and safety inspections",
+      "scope": "company"
+    },
+    "site.checklist.manage": {
+      "label": "Change the safety checklists",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "*"
+    ],
+    "job_lead": [
+      "site.variation.manage",
+      "site.log.write"
+    ],
+    "finance": [
+      "site.variation.manage"
+    ],
+    "staff": [
+      "site.log.write"
+    ]
+  },
+  "audit_events": {
+    "site.variation.created": "Priced a variation",
+    "site.variation.approved": "A client approved a variation",
+    "site.variation.declined": "A client declined a variation",
+    "site.variations.invoiced": "Put variations on an invoice",
+    "site.log.added": "Filled in a site log",
+    "site.snag.added": "Added a snag",
+    "site.snag.fixed": "Fixed a snag",
+    "site.snag.reopened": "Opened a snag again",
+    "site.snags.signed": "A client signed off the snag list",
+    "site.inspection.recorded": "Recorded a safety inspection"
+  },
+  "publishes": [
+    "App\\Modules\\Site\\Events\\VariationApproved"
+  ],
+  "consumes": [],
+  "actions": [
+    {
+      "key": "site.variations",
+      "label": "Variations on a job",
+      "route": "api.v1.site.variations.index"
+    },
+    {
+      "key": "site.add-log",
+      "label": "Fill in today’s site log",
+      "route": "api.v1.site.logs.store",
+      "permission": "site.log.write"
+    },
+    {
+      "key": "site.add-snag",
+      "label": "Add a snag",
+      "route": "api.v1.site.snags.store",
+      "permission": "site.log.write"
+    }
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Variations, prices and the client's approval with their name",
+      "personal": true
+    },
+    {
+      "what": "Daily site logs and the crew on site",
+      "personal": true
+    },
+    {
+      "what": "Snags, safety inspections and site photos",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Jobs",
+    "Timesheets (who was on site)",
+    "Quotes and invoices (to bill variations)"
+  ],
+  "settings": [],
+  "default_on": false
+}

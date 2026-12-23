@@ -22,6 +22,14 @@ export type OutboxItem =
   | { id: string; kind: 'comment'; jobId: string; body: string; at: string }
   | {
       id: string;
+      kind: 'site_log';
+      jobId: string;
+      fields: SiteLogFields;
+      photos: PhotoFile[];
+      at: string;
+    }
+  | {
+      id: string;
       kind: 'task';
       jobId: string;
       taskId: string;
@@ -29,6 +37,79 @@ export type OutboxItem =
       done: boolean;
       at: string;
     };
+
+/** A daily site log (Sprint 27B): filled in on site, sent now or when there's signal. */
+export interface SiteLogFields {
+  weather: string | null;
+  work_done: string;
+  deliveries: string;
+  issues: string;
+  log_date: string;
+}
+
+export interface PhotoFile {
+  uri: string;
+  name: string;
+  type: string;
+}
+
+function siteLogForm(id: string, fields: SiteLogFields, photos: PhotoFile[]): FormData {
+  const form = new FormData();
+  form.append('client_ref', id);
+  for (const [k, v] of Object.entries(fields)) if (v) form.append(k, v);
+  for (const p of photos) form.append('photos[]', p as unknown as Blob);
+  return form;
+}
+
+async function postSiteLog(
+  api: ApiClient,
+  jobId: string,
+  id: string,
+  fields: SiteLogFields,
+  photos: PhotoFile[],
+) {
+  return api.POST(
+    `/jobs/${jobId}/site-logs` as never,
+    {
+      body: siteLogForm(id, fields, photos) as never,
+      bodySerializer: (b: unknown) => b as FormData,
+    } as never,
+  );
+}
+
+/**
+ * Saves today's site log: sent now when there's signal, otherwise kept (with
+ * its photos) and sent by `flush` later. The phone's own id makes a resend count once.
+ */
+export async function saveSiteLog(
+  api: ApiClient,
+  jobId: string,
+  fields: SiteLogFields,
+  photos: PhotoFile[],
+): Promise<{ queued: boolean; error?: string }> {
+  const id = newId();
+  const sent = await reached(() => postSiteLog(api, jobId, id, fields, photos));
+  if (sent.ok) {
+    const response = sent.value as {
+      response?: { ok: boolean; status: number };
+      error?: { detail?: string; errors?: Record<string, string[]> };
+    };
+    if (response.response && !response.response.ok && response.response.status < 500) {
+      const e = response.error;
+      return {
+        queued: false,
+        error:
+          Object.values(e?.errors ?? {})[0]?.[0] ?? e?.detail ?? 'That wasn’t saved. Try again.',
+      };
+    }
+    if (!response.response || response.response.ok) return { queued: false };
+  }
+  await write(K.outbox, [
+    ...(await outbox()),
+    { id, kind: 'site_log', jobId, fields, photos, at: new Date().toISOString() },
+  ]);
+  return { queued: true };
+}
 
 const K = {
   mine: 'uwh.jobs.mine',
@@ -237,36 +318,40 @@ export async function flush(
   for (; i < items.length; i++) {
     const item = items[i]!;
     const result =
-      item.kind === 'status'
-        ? await reached(() =>
-            api.PATCH('/jobs/{job}', {
-              params: { path: { job: item.jobId } },
-              body: { status: item.status } as never,
-            }),
-          )
-        : item.kind === 'task'
+      item.kind === 'site_log'
+        ? await reached(() => postSiteLog(api, item.jobId, item.id, item.fields, item.photos))
+        : item.kind === 'status'
           ? await reached(() =>
-              api.PATCH('/job-tasks/{task}', {
-                params: { path: { task: item.taskId } },
-                body: { done: item.done } as never,
+              api.PATCH('/jobs/{job}', {
+                params: { path: { job: item.jobId } },
+                body: { status: item.status } as never,
               }),
             )
-          : await reached(() =>
-              api.POST('/jobs/{job}/comments', {
-                params: { path: { job: item.jobId } },
-                body: { body: item.body, internal: false, client_ref: item.id } as never,
-              }),
-            );
+          : item.kind === 'task'
+            ? await reached(() =>
+                api.PATCH('/job-tasks/{task}', {
+                  params: { path: { task: item.taskId } },
+                  body: { done: item.done } as never,
+                }),
+              )
+            : await reached(() =>
+                api.POST('/jobs/{job}/comments', {
+                  params: { path: { job: item.jobId } },
+                  body: { body: item.body, internal: false, client_ref: item.id } as never,
+                }),
+              );
     if (!result.ok) break;
     const response = (result.value as { response?: { ok: boolean; status: number } }).response;
     if (response && !response.ok && response.status >= 500) break; // server trouble: try again later
     if (response && !response.ok)
       refused.push(
-        item.kind === 'status'
-          ? `Status “${item.statusName}” wasn’t saved.`
-          : item.kind === 'task'
-            ? `Task “${item.title}” wasn’t saved.`
-            : 'A comment wasn’t saved.',
+        item.kind === 'site_log'
+          ? `The site log for ${item.fields.log_date} wasn’t saved.`
+          : item.kind === 'status'
+            ? `Status “${item.statusName}” wasn’t saved.`
+            : item.kind === 'task'
+              ? `Task “${item.title}” wasn’t saved.`
+              : 'A comment wasn’t saved.',
       );
     else sent++;
   }
