@@ -156,4 +156,31 @@ interface Jobs
      * @param  list<array<string, mixed>>  $fields
      */
     public function defineJobType(string $companyId, string $key, string $name, ?array $statuses, array $fields): string;
+
+    /**
+     * A job type for a module's own kind of work, made once per company (Sprint 25A: support tickets). Returns its id.
+     *
+     * @param  list<array{key: string, name: string, category: string}>  $statuses
+     */
+    public function ensureType(string $companyId, string $key, string $name, array $statuses, string $defaultStatus): string;
+
+    /**
+     * Creates a job of a type (by key; null = the company's default type) for another module. `system` skips
+     * the signed-in person's permission check (e.g. a ticket from the client portal). A null owner leaves it unassigned.
+     */
+    public function createJob(string $companyId, ?string $typeKey, string $title, ?string $description, string $priority, ?string $clientId, ?string $ownerId,
+        string $sourceModule, string $sourceId, string $sourceLabel, bool $system = false): JobRef;
+
+    /** Moves a job to one of its type's statuses; `system` for changes the platform makes. */
+    public function setStatus(string $jobId, string $status, bool $system = false): void;
+
+    /** Shows two jobs as the same request on each other's page. */
+    public function linkSameRequest(string $fromJobId, string $toJobId): void;
+
+    /**
+     * Jobs of a type key in a company (for boards), open ones first, newest first.
+     *
+     * @return list<string> job ids
+     */
+    public function idsOfType(string $companyId, string $typeKey, bool $openOnly, int $limit = 300): array;
 }

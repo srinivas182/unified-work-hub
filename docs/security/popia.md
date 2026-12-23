@@ -204,3 +204,9 @@ Answers never reveal whether an email address or cell number has an account: sig
 - The API returns only that supplier's orders with that company; every failed key gets the same answer, so it reveals nothing about which keys or suppliers exist.
 - Updates to a supplier's system carry order and invoice details already shared with that supplier, signed, over https to public addresses only (checked before each send).
 - Requests, approvals, key views, new keys and address changes are in the audit log.
+
+## Sprint 25A: Service desk
+
+- A ticket keeps only who asked (name, email, phone) and how it came in: the minimum needed to reply. If their email or phone matches a client, the ticket is linked to that client instead of copying more details.
+- Tickets are jobs, so who can see them follows job permissions and company RLS; desk tables are company-scoped with RLS.
+- Turning the desk on and making jobs from tickets are in the audit log.

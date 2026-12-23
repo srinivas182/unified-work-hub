@@ -102,14 +102,17 @@ final readonly class JobService
     }
 
     /** Changes title, description, priority, dates, status or owner (only the fields given). */
-    public function update(Job $job, JobInput $input): Job
+    /** `system`: a change made by the platform for another module (e.g. a ticket marked fixed when its job is done). */
+    public function update(Job $job, JobInput $input, bool $system = false): Job
     {
-        $this->access->assertUpdate($job);
+        if (! $system) {
+            $this->access->assertUpdate($job);
+        }
         if ($input->ownerSet && $input->ownerId !== $job->owner_id) {
             $this->access->assert(Permissions::JOB_ASSIGN, $job->company_id, 'You can’t give jobs to other people.');
             $this->assertAssignable($input->ownerId, $job->company_id);
         }
-        $guest = $this->access->isGuestIn($job->company_id);
+        $guest = ! $system && $this->access->isGuestIn($job->company_id);
         if ($input->clientSet) {
             $this->assertClient($input->clientId);
         }
@@ -189,7 +192,7 @@ final readonly class JobService
             }
         });
 
-        if ($job->owner_id !== $previousOwner && $job->owner_id !== null && $job->owner_id !== $this->access->userId()) {
+        if ($job->owner_id !== $previousOwner && $job->owner_id !== null && $job->owner_id !== $this->access->userIdOrNull()) {
             $this->notifyAssigned($job);
         }
 

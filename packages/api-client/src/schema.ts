@@ -976,6 +976,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/desk/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.desk.board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desk/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.desk.setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desk/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.desk.tickets.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desk/tickets/{job}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.desk.tickets.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desk/tickets/{job}/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.desk.tickets.job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/devices": {
         parameters: {
             query?: never;
@@ -9322,6 +9402,277 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.desk.board": {
+        parameters: {
+            query: {
+                company_id: string;
+                filter?: "all" | "mine" | "unassigned" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.desk.setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.desk.tickets.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    title: string;
+                    description?: string | null;
+                    /** @enum {string|null} */
+                    priority?: "low" | "normal" | "high" | "urgent" | null;
+                    /** @enum {string|null} */
+                    channel?: "phone" | "email" | "portal" | "whatsapp" | "staff" | null;
+                    requester_name?: string | null;
+                    /** Format: email */
+                    requester_email?: string | null;
+                    requester_phone?: string | null;
+                    /** Format: uuid */
+                    client_id?: string | null;
+                    /** Format: uuid */
+                    owner_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            job_id: string;
+                            ticket: {
+                                channel: string;
+                                requester: {
+                                    name: string | null;
+                                    email: string | null;
+                                    phone: string | null;
+                                };
+                                work_job: {
+                                    id: string;
+                                    reference: string;
+                                    title: string;
+                                    status_name: string;
+                                    open: boolean;
+                                } | null;
+                                clocks: {
+                                    kind: string;
+                                    target_minutes: number;
+                                    used_minutes: number;
+                                    due_at: string | null;
+                                    paused: boolean;
+                                    stage: string;
+                                    stopped_at: string | null;
+                                }[];
+                                can_make_job: boolean;
+                            };
+                        } | {
+                            job_id: string;
+                            ticket: null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.desk.tickets.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            job_id: string;
+                            ticket: {
+                                channel: string;
+                                requester: {
+                                    name: string | null;
+                                    email: string | null;
+                                    phone: string | null;
+                                };
+                                work_job: {
+                                    id: string;
+                                    reference: string;
+                                    title: string;
+                                    status_name: string;
+                                    open: boolean;
+                                } | null;
+                                clocks: {
+                                    kind: string;
+                                    target_minutes: number;
+                                    used_minutes: number;
+                                    due_at: string | null;
+                                    paused: boolean;
+                                    stage: string;
+                                    stopped_at: string | null;
+                                }[];
+                                can_make_job: boolean;
+                            };
+                        } | {
+                            job_id: string;
+                            ticket: null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.desk.tickets.job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    title?: string | null;
+                    /** Format: uuid */
+                    owner_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            job_id: string;
+                            ticket: {
+                                channel: string;
+                                requester: {
+                                    name: string | null;
+                                    email: string | null;
+                                    phone: string | null;
+                                };
+                                work_job: {
+                                    id: string;
+                                    reference: string;
+                                    title: string;
+                                    status_name: string;
+                                    open: boolean;
+                                } | null;
+                                clocks: {
+                                    kind: string;
+                                    target_minutes: number;
+                                    used_minutes: number;
+                                    due_at: string | null;
+                                    paused: boolean;
+                                    stage: string;
+                                    stopped_at: string | null;
+                                }[];
+                                can_make_job: boolean;
+                            };
+                        } | {
+                            job_id: string;
+                            ticket: null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.me.devices.index": {

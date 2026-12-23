@@ -1,0 +1,58 @@
+{
+  "key": "desk",
+  "name": "Service desk",
+  "description": "Support tickets with reply and fix time targets on a live board; a ticket can become a job (ADR-0058).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Desk\\Providers\\DeskServiceProvider"
+  ],
+  "permissions": [
+    "desk.settings.manage"
+  ],
+  "permission_details": {
+    "desk.settings.manage": {
+      "label": "Turn on the service desk",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ]
+  },
+  "audit_events": {
+    "desk.enabled": "Turned on the service desk",
+    "desk.ticket.made_job": "Made a job from a ticket"
+  },
+  "actions": [
+    {
+      "key": "desk.board",
+      "label": "Show the ticket board with time targets: all, mine or unassigned",
+      "route": "api.v1.desk.board"
+    },
+    {
+      "key": "desk.log-ticket",
+      "label": "Log a support ticket from a call, email or walk-in",
+      "route": "api.v1.desk.tickets.store"
+    },
+    {
+      "key": "desk.ticket-to-job",
+      "label": "Make a job from a ticket; the ticket is fixed when the job is done",
+      "route": "api.v1.desk.tickets.job"
+    }
+  ],
+  "publishes": [],
+  "consumes": [
+    "App\\Modules\\Work\\Events\\JobStatusChanged"
+  ]
+}

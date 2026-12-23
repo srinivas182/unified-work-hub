@@ -66,6 +66,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 24B        | Timesheets: timer, weekly grid, weekly approval                | 9 / 9  | Public holidays not marked; the phone can't edit past days; rates arrive in 24C                                                                      |
 | 24C        | Live cost against budget, billable hours to invoices           | 9 / 9  | Overheads and stock materials not in job cost; no cost-to-complete from planned hours                                                                |
 | 24D        | Supplier connections: approved keys, signed updates            | 9 / 9  | No cXML/EDI; no sandbox for suppliers to test against                                                                                                |
+| 25A        | Service desk: ticket board with countdowns, ticket to job      | 9 / 9  | Tickets don't arrive from email/WhatsApp/portal on their own yet (25B); no reply-collision warning                                                   |
 
 ## Final rating after 20G
 
