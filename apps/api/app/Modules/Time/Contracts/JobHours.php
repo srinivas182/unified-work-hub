@@ -13,4 +13,11 @@ interface JobHours
      * @return list<array{user_id: string, name: string, minutes: int}>
      */
     public function onDay(string $jobId, string $date): array;
+
+    /**
+     * Minutes logged on these jobs between two dates, inclusive (Sprint 28C: a support contract's hours this month).
+     *
+     * @param  list<string>  $jobIds
+     */
+    public function minutesBetween(array $jobIds, string $from, string $to): int;
 }

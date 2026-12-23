@@ -239,6 +239,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 28C: Client IT
+
+- Devices hold what a technician needs (name, model, serial number, site, who uses it, warranty), never passwords; the form says so.
+- A help article written for one client is never shown on the public help page or to other clients.
+- Company-scoped with RLS; only people allowed in the company see a client's devices and contract.
+
 ## Sprint 28B-2: Tracking and fleet
 
 - The tracking page shows the receiver their own delivery: what, where, when, stops ahead, their code, and afterwards the photo and who signed. It never shows the driver's location or surname. The link is stored hashed.

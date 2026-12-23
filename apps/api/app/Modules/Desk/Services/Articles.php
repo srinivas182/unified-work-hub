@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Desk\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Clients\Contracts\ClientDirectory;
 use App\Modules\Desk\Models\Article;
 use App\Modules\Desk\Models\Message;
 use App\Modules\Desk\Models\Ticket;
@@ -33,6 +34,7 @@ final readonly class Articles
         private Access $access,
         private AuthFactory $auth,
         private AuditTrail $audit,
+        private ClientDirectory $clients,
     ) {}
 
     /** @return array<string, mixed> drafts to check and published articles */
@@ -185,7 +187,7 @@ final readonly class Articles
     }
 
     /**
-     * @param  array{title?: string, summary?: string|null, body?: string}  $d
+     * @param  array{title?: string, summary?: string|null, body?: string, client_id?: string|null}  $d
      * @return array<string, mixed>
      */
     public function save(?string $id, string $companyId, array $d): array
@@ -199,6 +201,14 @@ final readonly class Articles
         $a->fill(array_filter(['title' => isset($d['title']) ? mb_substr(trim($d['title']), 0, 200) : null,
             'body' => isset($d['body']) ? mb_substr($d['body'], 0, 50000) : null], fn ($v): bool => $v !== null)
             + (array_key_exists('summary', $d) ? ['summary' => $d['summary'] !== null && trim($d['summary']) !== '' ? mb_substr(trim($d['summary']), 0, 300) : null] : []));
+        if (array_key_exists('client_id', $d)) {
+            // Sprint 28C: just for one client, who sees it on their own portal page.
+            $client = $d['client_id'];
+            if ($client !== null && ! isset($this->clients->names([$client])[$client])) {
+                throw new ProblemException(422, 'validation', 'Some details need fixing', 'Choose one of your clients.', ['errors' => ['client_id' => ['Choose one of your clients.']]]);
+            }
+            $a->client_id = $client;
+        }
         if (trim($a->title) === '' || trim($a->body) === '') {
             throw new ProblemException(422, 'validation', 'Some details need fixing', 'An article needs a title and the steps.', ['errors' => ['body' => ['Write the steps.']]]);
         }
@@ -242,15 +252,31 @@ final readonly class Articles
      */
     public function published(string $companyId, ?string $q): array
     {
-        return array_values($this->search(Article::query()->where('company_id', $companyId)->where('status', Article::PUBLISHED), $q)
+        return array_values($this->search(Article::query()->where('company_id', $companyId)->where('status', Article::PUBLISHED)->whereNull('client_id'), $q)
             ->orderByDesc('helpful_yes')->orderByDesc('views')->limit($q !== null && trim($q) !== '' ? 8 : 12)->get()
             ->map(fn (Article $a): array => ['id' => $a->id, 'title' => $a->title, 'summary' => $a->summary])->all());
     }
 
-    /** @return array<string, mixed>|null a published article for the help page, counting the view */
+    /**
+     * Published articles just for these clients, for their own portal page (Sprint 28C).
+     *
+     * @param  list<string>  $clientIds
+     * @return list<array<string, mixed>>
+     */
+    public function forClients(string $companyId, array $clientIds): array
+    {
+        if ($clientIds === []) {
+            return [];
+        }
+
+        return array_values(Article::query()->where('company_id', $companyId)->where('status', Article::PUBLISHED)->whereIn('client_id', $clientIds)
+            ->orderByDesc('updated_at')->limit(20)->get()->map(fn (Article $a): array => ['id' => $a->id, 'title' => $a->title, 'summary' => $a->summary, 'body' => $a->body])->all());
+    }
+
+    /** @return array<string, mixed>|null a published general article for the help page, counting the view */
     public function publicArticle(string $companyId, string $id): ?array
     {
-        $a = Article::query()->where('company_id', $companyId)->where('status', Article::PUBLISHED)->find($id);
+        $a = Article::query()->where('company_id', $companyId)->where('status', Article::PUBLISHED)->whereNull('client_id')->find($id);
         if (! $a instanceof Article) {
             return null;
         }
@@ -355,6 +381,7 @@ final readonly class Articles
         $refs = $full ? $this->jobs->findMany($a->ticket_ids) : [];
 
         return ['id' => $a->id, 'company_id' => $a->company_id, 'status' => $a->status, 'title' => $a->title, 'summary' => $a->summary,
+            'client_id' => $a->client_id, 'client' => $a->client_id !== null ? ($this->clients->names([$a->client_id])[$a->client_id] ?? null) : null,
             'drafted_by_ai' => $a->drafted_by_ai, 'published_at' => $a->published_at?->toIso8601String(), 'updated_at' => $a->updated_at->toIso8601String(),
             'views' => $a->views, 'helpful_yes' => $a->helpful_yes, 'helpful_no' => $a->helpful_no]
             + ($full ? ['body' => $a->body, 'tickets' => array_values(array_map(fn ($r): array => ['id' => $r->id, 'reference' => $r->reference, 'title' => $r->title], $refs)),

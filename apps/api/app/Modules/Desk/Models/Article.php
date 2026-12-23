@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string $company_id
  * @property string $status
  * @property string $title
+ * @property string|null $client_id
  * @property string|null $summary
  * @property string $body
  * @property list<string> $ticket_ids
@@ -43,7 +44,7 @@ final class Article extends Model
 
     protected $table = 'desk_articles';
 
-    protected $fillable = ['company_id', 'status', 'title', 'summary', 'body', 'ticket_ids', 'drafted_by_ai', 'created_by', 'published_by', 'published_at', 'views', 'helpful_yes', 'helpful_no'];
+    protected $fillable = ['company_id', 'status', 'title', 'summary', 'body', 'ticket_ids', 'drafted_by_ai', 'created_by', 'published_by', 'published_at', 'views', 'helpful_yes', 'helpful_no', 'client_id'];
 
     protected function casts(): array
     {

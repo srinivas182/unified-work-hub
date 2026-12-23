@@ -42,6 +42,7 @@ describe('checking an AI draft', () => {
   it('says it was drafted by AI, shows the client view, and publishes only when a person presses it', async () => {
     const calls: string[] = [];
     mockApi({
+      'GET /clients': () => json({ data: [{ id: 'cl1', name: 'Umlazi Clinic' }] }),
       'GET /desk/articles/a1': () => json({ data: article() }),
       'PUT /desk/articles/a1': async (r) => {
         const b = (await r.json()) as { title: string };
@@ -78,6 +79,7 @@ describe('articles on a ticket', () => {
   it('suggests an article on an open ticket and sends its link to the client', async () => {
     let reply = '';
     mockApi({
+      'GET /clients': () => json({ data: [{ id: 'cl1', name: 'Umlazi Clinic' }] }),
       'GET /desk/tickets/j2/articles': () =>
         json({
           data: {
@@ -103,6 +105,7 @@ describe('articles on a ticket', () => {
 
   it('offers to turn a fixed ticket into an article', async () => {
     mockApi({
+      'GET /clients': () => json({ data: [{ id: 'cl1', name: 'Umlazi Clinic' }] }),
       'GET /desk/tickets/j1/articles': () =>
         json({ data: { company_id: 'c1', fixed: true, drafted_id: null, articles: [] } }),
     });
@@ -116,6 +119,7 @@ describe('articles on a ticket', () => {
 describe('help page answers', () => {
   it('shows popular answers first and suggests matches as the client types their problem', async () => {
     mockApi({
+      'GET /clients': () => json({ data: [{ id: 'cl1', name: 'Umlazi Clinic' }] }),
       'GET /help/c1': () =>
         json({
           data: {
@@ -145,6 +149,7 @@ describe('help page answers', () => {
   it('asks whether it helped, and points to help when it didn’t', async () => {
     const votes: boolean[] = [];
     mockApi({
+      'GET /clients': () => json({ data: [{ id: 'cl1', name: 'Umlazi Clinic' }] }),
       'GET /help/c1/articles/a1': () =>
         json({
           data: {

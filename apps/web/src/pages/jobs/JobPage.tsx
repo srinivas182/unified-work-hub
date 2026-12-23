@@ -29,6 +29,7 @@ import { JobKeyDates } from './JobKeyDates';
 import { JobSite } from '../site/JobSite';
 import { JobRepair } from '../property/JobRepair';
 import { JobStops } from '../delivery/JobStops';
+import { JobDevices } from '../devices/JobDevices';
 import { moduleOn } from '../../lib/modules';
 import { TicketPanel } from '../desk/TicketPanel';
 import { GanttChart } from 'lucide-react';
@@ -184,6 +185,7 @@ export function JobPage() {
         {moduleOn(me.data, 'site', j.company_id) ? <JobSite job={j} /> : null}
         {moduleOn(me.data, 'property', j.company_id) ? <JobRepair job={j} /> : null}
         {moduleOn(me.data, 'delivery', j.company_id) ? <JobStops job={j} /> : null}
+        {moduleOn(me.data, 'devices', j.company_id) ? <JobDevices job={j} /> : null}
         <JobCost job={j} />
         <JobFields
           jobId={j.id}

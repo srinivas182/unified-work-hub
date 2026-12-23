@@ -436,9 +436,13 @@ export function ClientTicketsPage() {
     retry: false,
     queryFn: async () =>
       (
-        await getJson<{ data: { company: string; tickets: ClientTicket[] } }>(
-          `client-links/${token}`,
-        )
+        await getJson<{
+          data: {
+            company: string;
+            tickets: ClientTicket[];
+            articles?: { id: string; title: string; summary: string | null; body: string }[];
+          };
+        }>(`client-links/${token}`)
       ).data,
   });
   if (home.isLoading)
@@ -474,6 +478,22 @@ export function ClientTicketsPage() {
           ))}
         </ul>
       </section>
+      {home.data.articles?.length ? (
+        <section className={card} aria-label="Help for you">
+          <h2 className="font-semibold">Help for you</h2>
+          <ul className="mt-2 flex flex-col gap-2">
+            {home.data.articles.map((a) => (
+              <li key={a.id}>
+                <details className="rounded-lg bg-slate-50 p-3">
+                  <summary className="cursor-pointer font-medium">{a.title}</summary>
+                  {a.summary ? <p className="mt-1 text-sm text-slate-600">{a.summary}</p> : null}
+                  <p className="mt-2 text-sm whitespace-pre-line">{a.body}</p>
+                </details>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </Shell>
   );
 }

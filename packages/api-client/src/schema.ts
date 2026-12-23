@@ -1678,6 +1678,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clients/{client}/it": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.devices.client"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client}/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.devices.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices/{device}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["v1.devices.destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["v1.devices.update"];
+        trace?: never;
+    };
+    "/jobs/{job}/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.devices.job"];
+        put?: never;
+        post: operations["v1.devices.job.link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client}/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.devices.contracts.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contracts/{contract}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1.devices.contracts.update"];
+        trace?: never;
+    };
     "/documents/{document}/file": {
         parameters: {
             query?: never;
@@ -8813,6 +8909,8 @@ export interface operations {
                     title: string;
                     summary?: string | null;
                     body: string;
+                    /** Format: uuid */
+                    client_id?: string | null;
                 };
             };
         };
@@ -8874,6 +8972,8 @@ export interface operations {
                     title?: string;
                     summary?: string | null;
                     body?: string;
+                    /** Format: uuid */
+                    client_id?: string | null;
                 };
             };
         };
@@ -13170,6 +13270,405 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         status: "signed_out_elsewhere";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.devices.client": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            can_devices: unknown[];
+                            can_contracts: unknown[];
+                            devices: unknown[];
+                            contracts: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.devices.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    name: string;
+                    /** @enum {string} */
+                    kind: "laptop" | "desktop" | "printer" | "router" | "switch" | "server" | "phone" | "cctv" | "other";
+                    make_model?: string | null;
+                    serial?: string | null;
+                    site?: string | null;
+                    used_by?: string | null;
+                    /** Format: date-time */
+                    purchased_on?: string | null;
+                    /** Format: date-time */
+                    warranty_ends_on?: string | null;
+                    notes?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            client_id: string;
+                            name: string;
+                            kind: string;
+                            make_model: string | null;
+                            serial: string | null;
+                            site: string | null;
+                            used_by: string | null;
+                            purchased_on: string | null;
+                            warranty_ends_on: string | null;
+                            /** @enum {string} */
+                            warranty: "unknown" | "ended" | "ending" | "ok";
+                            notes: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.devices.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.devices.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @enum {string} */
+                    kind: "laptop" | "desktop" | "printer" | "router" | "switch" | "server" | "phone" | "cctv" | "other";
+                    make_model?: string | null;
+                    serial?: string | null;
+                    site?: string | null;
+                    used_by?: string | null;
+                    /** Format: date-time */
+                    purchased_on?: string | null;
+                    /** Format: date-time */
+                    warranty_ends_on?: string | null;
+                    notes?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            client_id: string;
+                            name: string;
+                            kind: string;
+                            make_model: string | null;
+                            serial: string | null;
+                            site: string | null;
+                            used_by: string | null;
+                            purchased_on: string | null;
+                            warranty_ends_on: string | null;
+                            /** @enum {string} */
+                            warranty: "unknown" | "ended" | "ending" | "ok";
+                            notes: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.devices.job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            can_link: boolean;
+                            has_client: boolean;
+                            linked: unknown[];
+                            others: unknown[];
+                            contract: {
+                                id: string;
+                                company_id: string;
+                                client_id: string;
+                                plan: string;
+                                monthly_minutes: number;
+                                used_minutes: number;
+                                respond_minutes: number | null;
+                                resolve_minutes: number | null;
+                                after_hours: boolean;
+                                monthly_fee_minor: number;
+                                starts_on: string;
+                                ends_on: string | null;
+                                visit_every_months: number | null;
+                                next_visit_on: string | null;
+                                visit_owner_id: string | null;
+                                active: boolean;
+                                over: boolean;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.devices.job.link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    device_id: string;
+                    on: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            can_link: boolean;
+                            has_client: boolean;
+                            linked: unknown[];
+                            others: unknown[];
+                            contract: {
+                                id: string;
+                                company_id: string;
+                                client_id: string;
+                                plan: string;
+                                monthly_minutes: number;
+                                used_minutes: number;
+                                respond_minutes: number | null;
+                                resolve_minutes: number | null;
+                                after_hours: boolean;
+                                monthly_fee_minor: number;
+                                starts_on: string;
+                                ends_on: string | null;
+                                visit_every_months: number | null;
+                                next_visit_on: string | null;
+                                visit_owner_id: string | null;
+                                active: boolean;
+                                over: boolean;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.devices.contracts.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    plan: string;
+                    monthly_minutes?: number | null;
+                    respond_minutes?: number | null;
+                    resolve_minutes?: number | null;
+                    after_hours?: boolean | null;
+                    monthly_fee_minor?: number | null;
+                    /** Format: date-time */
+                    starts_on: string;
+                    /** Format: date-time */
+                    ends_on?: string | null;
+                    visit_every_months?: number | null;
+                    /** Format: date-time */
+                    next_visit_on?: string | null;
+                    /** Format: uuid */
+                    visit_owner_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            client_id: string;
+                            plan: string;
+                            monthly_minutes: number;
+                            used_minutes: number;
+                            respond_minutes: number | null;
+                            resolve_minutes: number | null;
+                            after_hours: boolean;
+                            monthly_fee_minor: number;
+                            starts_on: string;
+                            ends_on: string | null;
+                            visit_every_months: number | null;
+                            next_visit_on: string | null;
+                            visit_owner_id: string | null;
+                            active: boolean;
+                            over: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.devices.contracts.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    plan: string;
+                    monthly_minutes?: number | null;
+                    respond_minutes?: number | null;
+                    resolve_minutes?: number | null;
+                    after_hours?: boolean | null;
+                    monthly_fee_minor?: number | null;
+                    /** Format: date-time */
+                    starts_on: string;
+                    /** Format: date-time */
+                    ends_on?: string | null;
+                    visit_every_months?: number | null;
+                    /** Format: date-time */
+                    next_visit_on?: string | null;
+                    /** Format: uuid */
+                    visit_owner_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            client_id: string;
+                            plan: string;
+                            monthly_minutes: number;
+                            used_minutes: number;
+                            respond_minutes: number | null;
+                            resolve_minutes: number | null;
+                            after_hours: boolean;
+                            monthly_fee_minor: number;
+                            starts_on: string;
+                            ends_on: string | null;
+                            visit_every_months: number | null;
+                            next_visit_on: string | null;
+                            visit_owner_id: string | null;
+                            active: boolean;
+                            over: boolean;
+                        };
                     };
                 };
             };

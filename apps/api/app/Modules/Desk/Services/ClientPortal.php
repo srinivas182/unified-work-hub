@@ -124,6 +124,8 @@ final readonly class ClientPortal
                 'company' => $this->organisations->companyNames()[$l->company_id] ?? '',
                 'company_id' => $l->company_id,
                 'tickets' => array_values($tickets->map(fn (Ticket $t): array => $this->summary($t, $refs[$t->job_id] ?? null))->filter(fn (array $r): bool => $r['reference'] !== null)->all()),
+                // Sprint 28C: help written just for this client (their Wi-Fi, their printer).
+                'articles' => $this->articles->forClients($l->company_id, array_values(array_unique(array_filter(array_map(fn ($r): ?string => $r->clientId, array_values($refs)))))),
             ];
         });
     }

@@ -27,15 +27,15 @@ final readonly class ArticleController
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate(['company_id' => ['required', 'uuid'], 'title' => ['required', 'string', 'max:200'], 'summary' => ['nullable', 'string', 'max:300'], 'body' => ['required', 'string', 'max:50000']]);
+        $data = $request->validate(['company_id' => ['required', 'uuid'], 'title' => ['required', 'string', 'max:200'], 'summary' => ['nullable', 'string', 'max:300'], 'body' => ['required', 'string', 'max:50000'], 'client_id' => ['nullable', 'uuid']]);
 
-        return response()->json(['data' => $this->articles->save(null, (string) $data['company_id'], ['title' => (string) $data['title'], 'summary' => $data['summary'] ?? null, 'body' => (string) $data['body']])], 201);
+        return response()->json(['data' => $this->articles->save(null, (string) $data['company_id'], ['title' => (string) $data['title'], 'summary' => $data['summary'] ?? null, 'body' => (string) $data['body'], 'client_id' => isset($data['client_id']) ? (string) $data['client_id'] : null])], 201);
     }
 
     public function update(Request $request, string $article): JsonResponse
     {
-        $data = $request->validate(['title' => ['sometimes', 'string', 'max:200'], 'summary' => ['sometimes', 'nullable', 'string', 'max:300'], 'body' => ['sometimes', 'string', 'max:50000']]);
-        /** @var array{title?: string, summary?: string|null, body?: string} $fields */
+        $data = $request->validate(['title' => ['sometimes', 'string', 'max:200'], 'summary' => ['sometimes', 'nullable', 'string', 'max:300'], 'body' => ['sometimes', 'string', 'max:50000'], 'client_id' => ['sometimes', 'nullable', 'uuid']]);
+        /** @var array{title?: string, summary?: string|null, body?: string, client_id?: string|null} $fields */
         $fields = $data;
 
         return response()->json(['data' => $this->articles->save($article, '', $fields)]);

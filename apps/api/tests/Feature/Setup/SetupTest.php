@@ -48,7 +48,7 @@ it('goes from a description to a working company, with nothing running until peo
 
     $results = applyPlan($plan, $this->ekasi);
     expect(collect($results)->every(fn (array $r): bool => $r['done']))->toBeTrue()
-        ->and(collect($results)->pluck('part')->all())->toBe(['wording', 'job_type', 'job_type', 'workflow', 'workflow', 'workflow', 'routing']);
+        ->and(collect($results)->pluck('part')->all())->toBe(['wording', 'job_type', 'job_type', 'module', 'module', 'workflow', 'workflow', 'workflow', 'routing']);
 
     // The company now talks its own language, has its job forms, and drafts to switch on.
     $company = collect(api('GET', 'companies')->json('data'))->firstWhere('id', $this->ekasi);

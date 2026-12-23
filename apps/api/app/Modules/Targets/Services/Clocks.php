@@ -6,6 +6,7 @@ namespace App\Modules\Targets\Services;
 
 use App\Modules\Identity\Contracts\People;
 use App\Modules\Organisation\Contracts\Organisations;
+use App\Modules\Targets\Contracts\TargetOverrides;
 use App\Modules\Targets\Events\TimeTargetMissed;
 use App\Modules\Targets\Models\Check;
 use App\Modules\Targets\Models\Clock;
@@ -50,6 +51,22 @@ final readonly class Clocks
             ->first();
     }
 
+    /**
+     * A support contract (or another module) can set this job's minutes (Sprint 28C).
+     *
+     * @return array{respond: int|null, resolve: int|null}|null
+     */
+    private function override(string $jobId): ?array
+    {
+        foreach (app()->tagged('uwh.target-overrides') as $source) {
+            if ($source instanceof TargetOverrides && ($minutes = $source->minutesFor($jobId)) !== null) {
+                return $minutes;
+            }
+        }
+
+        return null;
+    }
+
     public function start(string $jobId): void
     {
         $job = $this->jobs->brief($jobId);
@@ -62,7 +79,8 @@ final readonly class Clocks
         }
         $now = CarbonImmutable::now();
         $paused = in_array($job->status, $rule->pause_statuses, true);
-        foreach (['respond' => $rule->respond_minutes, 'resolve' => $rule->resolve_minutes] as $kind => $minutes) {
+        $override = $this->override($jobId);
+        foreach (['respond' => $override['respond'] ?? $rule->respond_minutes, 'resolve' => $override['resolve'] ?? $rule->resolve_minutes] as $kind => $minutes) {
             if ($minutes === null || $minutes < 1) {
                 continue;
             }
