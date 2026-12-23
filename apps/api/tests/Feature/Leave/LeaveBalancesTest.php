@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Tests\Support\Workspace;
@@ -36,7 +37,7 @@ afterEach(fn () => Carbon::setTestNow());
 function leaveRecord(object $t, string $userId, string $name, string $start, ?string $manager): string
 {
     $id = api('POST', 'staff', ['company_id' => $t->ekasi, 'full_name' => $name, 'job_title' => 'Technician', 'start_date' => $start, 'manager_id' => $manager])->assertCreated()->json('data.record.id');
-    $t->ws->within(fn () => Illuminate\Support\Facades\DB::table('staff_records')->where('id', $id)->update(['user_id' => $userId]));
+    $t->ws->within(fn () => DB::table('staff_records')->where('id', $id)->update(['user_id' => $userId]));
 
     return $id;
 }
