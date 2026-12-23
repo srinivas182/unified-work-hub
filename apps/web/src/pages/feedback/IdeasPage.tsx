@@ -12,7 +12,7 @@ import {
   Sparkles,
   type LucideIcon,
 } from 'lucide-react';
-import { useLocation } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Avatar, Button, Card, EmptyState } from '../../components/ui';
 import { api, unwrap } from '../../lib/api';
@@ -34,8 +34,11 @@ const columns: { status: FeedbackItem['status']; tone: string; icon: LucideIcon 
  * or all for group admins). Group admins drag a card to change its status.
  */
 export function IdeasPage() {
-  const [kind, setKind] = useState<'idea' | 'issue'>('idea');
-  const [suggesting, setSuggesting] = useState(false);
+  // "?new=issue" opens the form straight away (Sprint 27C: from Home's first steps).
+  const [params] = useSearchParams();
+  const asked = params.get('new');
+  const [kind, setKind] = useState<'idea' | 'issue'>(asked === 'issue' ? 'issue' : 'idea');
+  const [suggesting, setSuggesting] = useState(asked === 'issue' || asked === 'idea');
   const [dragging, setDragging] = useState<string>();
   const [over, setOver] = useState<string>();
   const queryClient = useQueryClient();

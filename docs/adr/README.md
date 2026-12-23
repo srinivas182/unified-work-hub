@@ -70,6 +70,7 @@
 | 0066 | [Speed budgets held in every pull request](0066-speed-budgets.md)                                                                       | Accepted                         |
 | 0067 | [Professional services pack: key dates, FICA documents, one-step billing](0067-professional-services-pack.md)                           | Accepted                         |
 | 0068 | [Construction site module: variations, site logs, snags, safety](0068-construction-site.md)                                             | Accepted                         |
+| 0069 | [First steps and founding-business trials](0069-first-steps-and-founding-trials.md)                                                     | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

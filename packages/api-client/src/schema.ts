@@ -4924,6 +4924,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/setup/first-steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A new company's first steps, ticked off from what happened (Sprint 27C) */
+        get: operations["v1.setup.first-steps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/setup/suggest": {
         parameters: {
             query?: never;
@@ -21095,6 +21112,45 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.setup.first-steps": {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            pack: string | null;
+                            pack_name: unknown;
+                            started_at: string | null;
+                            steps: {
+                                key: string;
+                                label: string;
+                                link: string | null;
+                                done_at: string | null;
+                                minutes: unknown;
+                            }[];
+                            done: number;
+                            total: number;
+                            minutes_to_finish: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.setup.suggest": {

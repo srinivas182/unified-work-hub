@@ -559,7 +559,7 @@ Five full industry packs, packages and billing, website and feedback portal, bui
 
 - [x] 27A: professional services pack: key dates, FICA documents, one-step billing ([ADR-0067](../adr/0067-professional-services-pack.md))
 - [x] 27B: construction pack: variations, site logs, snags, safety inspections ([ADR-0068](../adr/0068-construction-site.md))
-- [ ] Built and tested with founding businesses
+- [ ] Built and tested with founding businesses: kit and first steps ready ([ADR-0069](../adr/0069-first-steps-and-founding-trials.md)); sessions wait for the businesses
 
 **Done when:** Founding businesses in both industries set up from the pack and confirm it fits.
 
