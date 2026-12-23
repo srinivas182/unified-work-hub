@@ -239,6 +239,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 28B-1: Deliveries
+
+- Stops hold an address and, when given, the contact's name and cell number; proof holds photos, the receiver's signature and typed name, and the time. The phone's location is stored only when the phone sends it.
+- Drivers see their own stops, never the receiver's code; dispatchers see their company's. Company-scoped with RLS.
+- Proof photos are on the private disk and open only through 30-minute signed links; they follow retention settings and are never sent to AI providers.
+
 ## Sprint 28A: Property
 
 - Units hold the owner's name and contact details; leases hold the tenant's name, contact details, dates, rent and deposit; nothing more is asked. Company-scoped with RLS.

@@ -72,6 +72,7 @@
 | 0068 | [Construction site module: variations, site logs, snags, safety](0068-construction-site.md)                                             | Accepted                         |
 | 0069 | [First steps and founding-business trials](0069-first-steps-and-founding-trials.md)                                                     | Accepted                         |
 | 0070 | [Property pack (units, leases, repairs, inspections)](0070-property-pack.md)                                                            | Accepted                         |
+| 0071 | [Deliveries: dispatch board and proof of delivery](0071-deliveries-dispatch-and-proof.md)                                               | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

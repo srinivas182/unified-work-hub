@@ -8,6 +8,8 @@ import {
   outbox,
   saveSiteLog,
   saveInspection,
+  saveStopProof,
+  myRunOffline,
   inspectionTemplate,
   savedJob,
   useStore,
@@ -260,5 +262,62 @@ describe('inspections offline (Sprint 28A)', () => {
     expect((await inspectionTemplate(api, 'l1', 'outgoing')).offline).toBe(false);
     online = false;
     expect(await inspectionTemplate(api, 'l1', 'outgoing')).toEqual({ template, offline: true });
+  });
+});
+
+describe('proof at a stop offline (Sprint 28B)', () => {
+  it('keeps the proof, shows the stop done, and sends it once with signal', async () => {
+    useStore(memory());
+    let online = false;
+    const posted: string[] = [];
+    const run = {
+      date: '2027-03-03',
+      rules: {},
+      stops: [
+        {
+          id: 's1',
+          company_id: 'c1',
+          reference: 'GAT-7',
+          title: 'Pallets',
+          kind: 'deliver',
+          address: '1 Lighthouse Rd',
+          place: null,
+          contact_name: null,
+          contact_phone: null,
+          window_from: null,
+          window_to: null,
+          status: 'pending',
+        },
+      ],
+    };
+    const api = {
+      GET: async () => {
+        if (!online) throw new TypeError('Network request failed');
+        return { data: { data: run } };
+      },
+      POST: async (path: string, init: { body: FormData }) => {
+        if (!online) throw new TypeError('Network request failed');
+        posted.push(
+          `${path}:${String(init.body.get('signed_by'))}:${String(init.body.get('signature'))}`,
+        );
+        return { data: { data: {} }, response: { ok: true, status: 200 } };
+      },
+    } as unknown as ApiClient;
+    online = true;
+    await myRunOffline(api);
+    online = false;
+    expect(
+      await saveStopProof(api, 's1', '1 Lighthouse Rd', {
+        photos: [{ uri: 'file:///door.jpg', name: 'door.jpg', type: 'image/jpeg' }],
+        signature: 'M1 1 L5 5',
+        signed_by: 'Zodwa',
+        code: null,
+        note: null,
+      }),
+    ).toEqual({ queued: true });
+    expect((await myRunOffline(api)).run?.stops[0]?.status).toBe('done');
+    online = true;
+    expect(await flush(api)).toEqual({ sent: 1, refused: [], left: 0 });
+    expect(posted).toEqual(['/stops/s1/done:Zodwa:M1 1 L5 5']);
   });
 });

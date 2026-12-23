@@ -39,6 +39,7 @@ import {
   Users,
   Wand2,
   Workflow,
+  Truck,
 } from 'lucide-react';
 import { t } from '@uwh/i18n';
 
@@ -112,6 +113,14 @@ export const navGroups: NavGroup[] = [
         icon: CalendarDays,
         permission: 'calendar.event.view',
         keywords: 'schedule visits meetings',
+      },
+      {
+        to: '/dispatch',
+        label: 'Dispatch',
+        icon: Truck,
+        permission: 'delivery.stops.dispatch',
+        module: 'delivery',
+        keywords: 'drivers deliveries collections loads routes proof of delivery',
       },
       {
         to: '/properties',

@@ -30,6 +30,14 @@ export type OutboxItem =
     }
   | {
       id: string;
+      kind: 'stop_proof';
+      stopId: string;
+      label: string;
+      proof: StopProof;
+      at: string;
+    }
+  | {
+      id: string;
       kind: 'inspection';
       leaseId: string;
       inspection: InspectionDraft;
@@ -138,6 +146,105 @@ export async function saveInspection(
     { id, kind: 'inspection', leaseId, inspection: draft, at: new Date().toISOString() },
   ]);
   return { queued: true };
+}
+
+/** Proof at a stop (Sprint 28B): sent now, or kept with its photos and sent once there's signal. */
+export interface StopProof {
+  photos: PhotoFile[];
+  signature: string | null;
+  signed_by: string | null;
+  code: string | null;
+  note: string | null;
+}
+
+function proofForm(id: string, p: StopProof): FormData {
+  const form = new FormData();
+  form.append('client_ref', id);
+  for (const photo of p.photos) form.append('photos[]', photo as unknown as Blob);
+  if (p.signature) form.append('signature', p.signature);
+  if (p.signed_by) form.append('signed_by', p.signed_by);
+  if (p.code) form.append('code', p.code);
+  if (p.note) form.append('note', p.note);
+  return form;
+}
+
+async function postProof(api: ApiClient, stopId: string, id: string, p: StopProof) {
+  return api.POST(
+    `/stops/${stopId}/done` as never,
+    { body: proofForm(id, p) as never, bodySerializer: (b: unknown) => b as FormData } as never,
+  );
+}
+
+export async function saveStopProof(
+  api: ApiClient,
+  stopId: string,
+  label: string,
+  proof: StopProof,
+): Promise<{ queued: boolean; error?: string }> {
+  const id = newId();
+  const sent = await reached(() => postProof(api, stopId, id, proof));
+  if (sent.ok) {
+    const response = sent.value as {
+      response?: { ok: boolean; status: number };
+      error?: { detail?: string; errors?: Record<string, string[]> };
+    };
+    if (response.response && !response.response.ok && response.response.status < 500) {
+      const e = response.error;
+      return {
+        queued: false,
+        error:
+          Object.values(e?.errors ?? {})[0]?.[0] ?? e?.detail ?? 'That wasn’t saved. Try again.',
+      };
+    }
+    if (!response.response || response.response.ok) return { queued: false };
+  }
+  await write(K.outbox, [
+    ...(await outbox()),
+    { id, kind: 'stop_proof', stopId, label, proof, at: new Date().toISOString() },
+  ]);
+  return { queued: true };
+}
+
+/** A stop on my run, as the phone keeps it. */
+export interface RunStop {
+  id: string;
+  company_id: string | null;
+  reference: string | null;
+  title: string | null;
+  kind: 'collect' | 'deliver';
+  address: string;
+  place: string | null;
+  contact_name: string | null;
+  contact_phone: string | null;
+  window_from: string | null;
+  window_to: string | null;
+  status: 'pending' | 'arrived' | 'done' | 'failed';
+}
+
+export interface MyRun {
+  date: string;
+  rules: Record<string, { photo: boolean; signature: boolean; code: boolean }>;
+  stops: RunStop[];
+}
+
+/** Today's run: fresh with signal (and saved), otherwise the saved copy with stops sent offline marked done. */
+export async function myRunOffline(
+  api: ApiClient,
+): Promise<{ run: MyRun | null; offline: boolean }> {
+  const r = await reached(() => api.GET('/delivery/my-run' as never, {} as never));
+  const data = r.ok ? (r.value as { data?: { data: MyRun } }).data : undefined;
+  let run: MyRun | null = data ? data.data : await read<MyRun>('uwh.run.today');
+  if (data) await write('uwh.run.today', data.data);
+  if (run) {
+    const waiting = new Set(
+      (await outbox()).flatMap((i) => (i.kind === 'stop_proof' ? [i.stopId] : [])),
+    );
+    run = {
+      ...run,
+      stops: run.stops.map((s) => (waiting.has(s.id) ? { ...s, status: 'done' } : s)),
+    };
+  }
+  return { run, offline: !data };
 }
 
 /** What a new inspection starts with, saved so it opens with no signal (Sprint 28A). */
@@ -444,28 +551,30 @@ export async function flush(
     const result =
       item.kind === 'site_log'
         ? await reached(() => postSiteLog(api, item.jobId, item.id, item.fields, item.photos))
-        : item.kind === 'inspection'
-          ? await reached(() => postInspection(api, item.leaseId, item.id, item.inspection))
-          : item.kind === 'status'
-            ? await reached(() =>
-                api.PATCH('/jobs/{job}', {
-                  params: { path: { job: item.jobId } },
-                  body: { status: item.status } as never,
-                }),
-              )
-            : item.kind === 'task'
+        : item.kind === 'stop_proof'
+          ? await reached(() => postProof(api, item.stopId, item.id, item.proof))
+          : item.kind === 'inspection'
+            ? await reached(() => postInspection(api, item.leaseId, item.id, item.inspection))
+            : item.kind === 'status'
               ? await reached(() =>
-                  api.PATCH('/job-tasks/{task}', {
-                    params: { path: { task: item.taskId } },
-                    body: { done: item.done } as never,
+                  api.PATCH('/jobs/{job}', {
+                    params: { path: { job: item.jobId } },
+                    body: { status: item.status } as never,
                   }),
                 )
-              : await reached(() =>
-                  api.POST('/jobs/{job}/comments', {
-                    params: { path: { job: item.jobId } },
-                    body: { body: item.body, internal: false, client_ref: item.id } as never,
-                  }),
-                );
+              : item.kind === 'task'
+                ? await reached(() =>
+                    api.PATCH('/job-tasks/{task}', {
+                      params: { path: { task: item.taskId } },
+                      body: { done: item.done } as never,
+                    }),
+                  )
+                : await reached(() =>
+                    api.POST('/jobs/{job}/comments', {
+                      params: { path: { job: item.jobId } },
+                      body: { body: item.body, internal: false, client_ref: item.id } as never,
+                    }),
+                  );
     if (!result.ok) break;
     const response = (result.value as { response?: { ok: boolean; status: number } }).response;
     if (response && !response.ok && response.status >= 500) break; // server trouble: try again later
@@ -473,13 +582,15 @@ export async function flush(
       refused.push(
         item.kind === 'site_log'
           ? `The site log for ${item.fields.log_date} wasn’t saved.`
-          : item.kind === 'inspection'
-            ? `The ${item.inspection.kind} inspection of ${item.inspection.unit} wasn’t saved.`
-            : item.kind === 'status'
-              ? `Status “${item.statusName}” wasn’t saved.`
-              : item.kind === 'task'
-                ? `Task “${item.title}” wasn’t saved.`
-                : 'A comment wasn’t saved.',
+          : item.kind === 'stop_proof'
+            ? `Proof for ${item.label} wasn’t saved.`
+            : item.kind === 'inspection'
+              ? `The ${item.inspection.kind} inspection of ${item.inspection.unit} wasn’t saved.`
+              : item.kind === 'status'
+                ? `Status “${item.statusName}” wasn’t saved.`
+                : item.kind === 'task'
+                  ? `Task “${item.title}” wasn’t saved.`
+                  : 'A comment wasn’t saved.',
       );
     else sent++;
   }
@@ -492,7 +603,11 @@ export async function flush(
 /** Forget everything saved for offline use (on sign-out): jobs and anything not yet sent. */
 export async function forgetOffline(): Promise<void> {
   const keys = (await store.getAllKeys()).filter(
-    (k) => k.startsWith('uwh.job') || k.startsWith('uwh.inspection.') || k === K.outbox,
+    (k) =>
+      k.startsWith('uwh.job') ||
+      k.startsWith('uwh.inspection.') ||
+      k === 'uwh.run.today' ||
+      k === K.outbox,
   );
   await Promise.all(keys.map((k) => store.removeItem(k)));
 }

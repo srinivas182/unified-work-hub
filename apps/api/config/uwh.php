@@ -261,6 +261,15 @@ return [
                 ]],
             ],
             'workflows' => ['urgent-job', 'whatsapp-enquiry'],
+            // Sprint 28B: dispatch board and proof of collection and delivery from the driver's phone.
+            'modules' => ['delivery'],
+            'not_included' => ['Route optimisation by distance (needs a maps connection)', 'Fuel cards and tolls'],
+            'first_steps' => [
+                ['action' => 'work.job.created', 'label' => 'Add your first load', 'link' => '/jobs'],
+                ['action' => 'delivery.stop.added', 'label' => 'Add its collection and delivery', 'link' => '/jobs'],
+                ['action' => 'delivery.stop.assigned', 'label' => 'Give the stops to a driver', 'link' => '/dispatch'],
+                ['action' => 'delivery.stop.done', 'label' => 'A driver delivers with proof', 'link' => '/dispatch'],
+            ],
             'roles' => [
                 ['role' => 'supervisor', 'why' => 'Dispatchers'],
                 ['role' => 'staff', 'why' => 'Drivers'],
