@@ -31,6 +31,13 @@ interface Jobs
     public function find(string $jobId): ?JobRef;
 
     /**
+     * The jobs inside a project (Sprint 24A), not archived.
+     *
+     * @return list<string>
+     */
+    public function childIds(string $jobId): array;
+
+    /**
      * The jobs the signed-in person may see, from these ids, in one query,
      * keyed by job id (others are left out).
      *

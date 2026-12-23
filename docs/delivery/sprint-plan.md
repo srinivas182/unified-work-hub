@@ -503,10 +503,10 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 
 **Deliverables**
 
-- [x] Projects with milestones, dependencies, critical path and baselines (24A, [ADR-0054](../adr/0054-project-timeline.md)); budgets in 24C
-- [ ] Actual cost against budget
+- [x] Projects with milestones, dependencies, critical path and baselines (24A, [ADR-0054](../adr/0054-project-timeline.md)) and budgets (24C)
+- [x] Actual cost against budget (24C, [ADR-0056](../adr/0056-job-costing.md))
 - [x] Timesheets on web and phone, against jobs and clients (24B, [ADR-0055](../adr/0055-timesheets.md))
-- [ ] Billable hours to invoices
+- [x] Billable hours to invoices (24C)
 - [ ] Vendor API and webhooks: supplier connection page per company, per-supplier keys the company approves, signed status updates back to the vendor's platform
 
 **Done when:** A project shows live cost against budget from timesheets and purchases.

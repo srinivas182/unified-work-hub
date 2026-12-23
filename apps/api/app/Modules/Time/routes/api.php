@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Time\Http\Controllers\CostController;
 use App\Modules\Time\Http\Controllers\TimeController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,4 +20,12 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::get('time/team', [TimeController::class, 'team'])->name('time.team');
     Route::post('time/team/remind', [TimeController::class, 'remind'])->middleware('throttle:10,1')->name('time.team.remind');
     Route::get('time/jobs/{job}', [TimeController::class, 'job'])->whereUuid('job')->name('time.job');
+
+    // Sprint 24C: cost against budget, rates and billing hours.
+    Route::get('time/jobs/{job}/cost', [CostController::class, 'show'])->whereUuid('job')->name('time.cost');
+    Route::put('time/jobs/{job}/budget', [CostController::class, 'budget'])->whereUuid('job')->name('time.budget');
+    Route::post('time/jobs/{job}/invoice', [CostController::class, 'invoice'])->whereUuid('job')->middleware('throttle:20,1')->name('time.invoice');
+    Route::post('time/cost-states', [CostController::class, 'states'])->name('time.cost-states');
+    Route::get('time/rates', [CostController::class, 'rates'])->name('time.rates');
+    Route::put('time/rates', [CostController::class, 'saveRate'])->name('time.rates.save');
 });

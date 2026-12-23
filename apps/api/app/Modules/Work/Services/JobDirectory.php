@@ -35,6 +35,11 @@ final readonly class JobDirectory implements Jobs
         return $this->ref($job->refresh());
     }
 
+    public function childIds(string $jobId): array
+    {
+        return array_values(Job::query()->where('parent_id', $jobId)->whereNull('archived_at')->pluck('id')->map(fn ($id): string => (string) $id)->all());
+    }
+
     public function find(string $jobId): ?JobRef
     {
         $job = Job::query()->with('type')->find($jobId);
@@ -271,6 +276,6 @@ final readonly class JobDirectory implements Jobs
         $status = $job->type?->status($job->status);
 
         return new JobRef($job->id, $job->company_id, $job->reference, $job->title, $status['name'] ?? $job->status, $job->status_category,
-            $job->due_at?->toIso8601String(), $job->owner_id, $job->last_activity_at?->toIso8601String(), $job->client_id);
+            $job->due_at?->toIso8601String(), $job->owner_id, $job->last_activity_at?->toIso8601String(), $job->client_id, $job->parent_id);
     }
 }

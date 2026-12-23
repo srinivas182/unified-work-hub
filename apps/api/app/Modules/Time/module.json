@@ -1,43 +1,154 @@
 {
   "key": "time",
   "name": "Timesheets",
-  "description": "Time on jobs from a phone or web timer or a weekly grid, sent for approval each week (ADR-0055).",
+  "description": "Time on jobs from a phone or web timer or a weekly grid, sent for approval each week; live cost against budget and billable hours to invoices (ADR-0055, ADR-0056).",
   "version": "0.1.0",
   "core": true,
-  "roles": ["cell"],
-  "providers": ["App\\Modules\\Time\\Providers\\TimeServiceProvider"],
-  "permissions": ["time.entry.log", "time.team.view"],
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Time\\Providers\\TimeServiceProvider"
+  ],
+  "permissions": [
+    "time.entry.log",
+    "time.team.view",
+    "time.cost.view",
+    "time.rates.manage"
+  ],
   "permission_details": {
-    "time.entry.log": { "label": "Log my own time", "scope": "company" },
-    "time.team.view": { "label": "See everyone’s timesheets and remind them", "scope": "company" }
+    "time.entry.log": {
+      "label": "Log my own time",
+      "scope": "company"
+    },
+    "time.team.view": {
+      "label": "See everyone’s timesheets and remind them",
+      "scope": "company"
+    },
+    "time.cost.view": {
+      "label": "See job costs against budget, set budgets and bill hours",
+      "scope": "company"
+    },
+    "time.rates.manage": {
+      "label": "Set people’s hourly cost and bill rates",
+      "scope": "company",
+      "sensitive": true
+    }
   },
   "role_defaults": {
-    "group_admin": ["*"],
-    "group_coordinator": ["time.entry.log", "time.team.view"],
-    "group_executive": ["time.entry.log", "time.team.view"],
-    "group_finance": ["*"],
-    "company_owner": ["*"],
-    "company_admin": ["*"],
-    "supervisor": ["time.entry.log", "time.team.view"],
-    "job_lead": ["time.entry.log"],
-    "staff": ["time.entry.log"],
-    "finance": ["*"]
+    "group_admin": [
+      "*"
+    ],
+    "group_coordinator": [
+      "time.entry.log",
+      "time.team.view",
+      "time.cost.view"
+    ],
+    "group_executive": [
+      "time.entry.log",
+      "time.team.view"
+    ],
+    "group_finance": [
+      "*"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "time.entry.log",
+      "time.team.view",
+      "time.cost.view"
+    ],
+    "job_lead": [
+      "time.entry.log"
+    ],
+    "staff": [
+      "time.entry.log"
+    ],
+    "finance": [
+      "*"
+    ]
   },
   "audit_events": {
     "time.week.submitted": "Sent a timesheet for approval",
     "time.week.approved": "A timesheet was approved",
     "time.week.returned": "A timesheet was sent back",
-    "time.week.reminded": "Reminded people to send their timesheets"
+    "time.week.reminded": "Reminded people to send their timesheets",
+    "time.budget.set": "Set a job’s budget",
+    "time.hours.invoiced": "Put billable hours on a draft invoice",
+    "time.rates.updated": "Changed hourly rates"
   },
   "actions": [
-    { "key": "time.start-timer", "label": "Start a timer on a job", "route": "api.v1.time.timer.start", "permission": "time.entry.log" },
-    { "key": "time.stop-timer", "label": "Stop my timer (now or at a time I say)", "route": "api.v1.time.timer.stop", "permission": "time.entry.log" },
-    { "key": "time.log", "label": "Log time on a job for a day, with a note", "route": "api.v1.time.entries.store", "permission": "time.entry.log" },
-    { "key": "time.my-week", "label": "Show my timesheet for a week", "route": "api.v1.time.week", "permission": "time.entry.log" },
-    { "key": "time.send-week", "label": "Send my week for approval", "route": "api.v1.time.submit", "permission": "time.entry.log" },
-    { "key": "time.team-week", "label": "Show the team’s hours for a week and who hasn’t sent", "route": "api.v1.time.team", "permission": "time.team.view" },
-    { "key": "time.remind", "label": "Remind people to send their timesheets", "route": "api.v1.time.team.remind", "permission": "time.team.view" }
+    {
+      "key": "time.start-timer",
+      "label": "Start a timer on a job",
+      "route": "api.v1.time.timer.start",
+      "permission": "time.entry.log"
+    },
+    {
+      "key": "time.stop-timer",
+      "label": "Stop my timer (now or at a time I say)",
+      "route": "api.v1.time.timer.stop",
+      "permission": "time.entry.log"
+    },
+    {
+      "key": "time.log",
+      "label": "Log time on a job for a day, with a note",
+      "route": "api.v1.time.entries.store",
+      "permission": "time.entry.log"
+    },
+    {
+      "key": "time.my-week",
+      "label": "Show my timesheet for a week",
+      "route": "api.v1.time.week",
+      "permission": "time.entry.log"
+    },
+    {
+      "key": "time.send-week",
+      "label": "Send my week for approval",
+      "route": "api.v1.time.submit",
+      "permission": "time.entry.log"
+    },
+    {
+      "key": "time.team-week",
+      "label": "Show the team’s hours for a week and who hasn’t sent",
+      "route": "api.v1.time.team",
+      "permission": "time.team.view"
+    },
+    {
+      "key": "time.remind",
+      "label": "Remind people to send their timesheets",
+      "route": "api.v1.time.team.remind",
+      "permission": "time.team.view"
+    },
+    {
+      "key": "time.job-cost",
+      "label": "Show a job’s cost against its budget",
+      "route": "api.v1.time.cost",
+      "permission": "time.cost.view"
+    },
+    {
+      "key": "time.set-budget",
+      "label": "Set a job’s budget in rand or hours",
+      "route": "api.v1.time.budget",
+      "permission": "time.cost.view"
+    },
+    {
+      "key": "time.bill-hours",
+      "label": "Put a job’s billable hours on a draft invoice",
+      "route": "api.v1.time.invoice",
+      "permission": "time.cost.view"
+    }
   ],
-  "publishes": ["App\\Modules\\Time\\Events\\TimesheetApproved"],
-  "consumes": ["App\\Modules\\Approvals\\Events\\ApprovalDecided"]
+  "publishes": [
+    "App\\Modules\\Time\\Events\\TimesheetApproved"
+  ],
+  "consumes": [
+    "App\\Modules\\Approvals\\Events\\ApprovalDecided",
+    "App\\Modules\\Purchasing\\Events\\SupplierInvoiceConfirmed",
+    "App\\Modules\\Billing\\Events\\InvoiceDeleted"
+  ]
 }

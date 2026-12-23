@@ -5,6 +5,7 @@ import { EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
 import { companiesWhere } from '../../lib/permissions';
 import { shortDate, useProjects } from '../../lib/timeline';
+import { stateWords, useCostStates } from '../../lib/costing';
 
 /** Projects (Sprint 24A): every job that holds other jobs, with its span, progress and whether anything is late. */
 export function ProjectsPage() {
@@ -20,6 +21,7 @@ export function ProjectsPage() {
   const company = companyId ?? companies[0]?.id;
   const projects = useProjects(company);
   const rows = projects.data ?? [];
+  const costs = useCostStates(rows.map((p) => p.id)).data ?? {};
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -81,6 +83,13 @@ export function ProjectsPage() {
                     {p.done} of {p.jobs} done
                   </span>
                 </span>
+                {costs[p.id] && costs[p.id]!.state !== 'none' ? (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${stateWords[costs[p.id]!.state].chip}`}
+                  >
+                    {stateWords[costs[p.id]!.state].label} · {costs[p.id]!.used_percent ?? 0}%
+                  </span>
+                ) : null}
                 {p.late ? (
                   <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
                     Something’s late

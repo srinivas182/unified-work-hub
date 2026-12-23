@@ -147,6 +147,15 @@ export function WeekGrid({ week, week_param }: { week: Week; week_param: string 
                   ) : (
                     <span className="text-text-muted">General time</span>
                   )}
+                  {row?.budget && (row.budget.state === 'amber' || row.budget.state === 'red') ? (
+                    <span
+                      className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${row.budget.state === 'red' ? 'bg-red-100 text-red-900' : 'bg-amber-100 text-amber-900'}`}
+                    >
+                      {row.budget.state === 'red'
+                        ? 'Over budget: check with your supervisor'
+                        : `Close to budget (${row.budget.used_percent ?? 0}%)`}
+                    </span>
+                  ) : null}
                   {row?.notes.length ? (
                     <span className="block truncate text-xs text-text-muted">
                       {row.notes.join(' · ')}

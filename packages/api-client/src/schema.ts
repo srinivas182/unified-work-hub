@@ -896,6 +896,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/time/jobs/{job}/cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.time.cost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time/jobs/{job}/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.time.budget"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time/jobs/{job}/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.time.invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time/cost-states": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.time.cost-states"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.time.rates"];
+        put: operations["v1.time.rates.save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/devices": {
         parameters: {
             query?: never;
@@ -8766,6 +8846,242 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.time.cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[] | {
+                            job_id: string;
+                            jobs: number;
+                            budget: {
+                                minor: number | null;
+                                minutes: number | null;
+                                alert_percent: number;
+                            } | null;
+                            /** @enum {string} */
+                            state: "none" | "red" | "amber" | "ok";
+                            used_percent: number | null;
+                            hours_percent: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.time.budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    budget_minor?: number | null;
+                    budget_minutes?: number | null;
+                    alert_percent?: number | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[] | {
+                            job_id: string;
+                            jobs: number;
+                            budget: {
+                                minor: number | null;
+                                minutes: number | null;
+                                alert_percent: number;
+                            } | null;
+                            /** @enum {string} */
+                            state: "none" | "red" | "amber" | "ok";
+                            used_percent: number | null;
+                            hours_percent: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.time.invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    up_to?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            invoice_id: string;
+                            minutes: number;
+                            total_minor: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.time.cost-states": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    job_ids: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: {
+                                state: string;
+                                used_percent: number | null;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.time.rates": {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            company_id: string;
+                            default: {
+                                cost_rate_minor: string | null;
+                                bill_rate_minor: string | null;
+                            };
+                            people: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.time.rates.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** Format: uuid */
+                    user_id?: string | null;
+                    cost_rate_minor?: number | null;
+                    bill_rate_minor?: number | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            company_id: string;
+                            default: {
+                                cost_rate_minor: string | null;
+                                bill_rate_minor: string | null;
+                            };
+                            people: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.me.devices.index": {
@@ -18595,20 +18911,7 @@ export interface operations {
                                 decided_at: string | null;
                                 approval_request_id: string | null;
                             };
-                            rows: {
-                                job: {
-                                    id: string;
-                                    reference: string;
-                                    title: string;
-                                    client: boolean;
-                                    open: boolean;
-                                } | null;
-                                billable: string;
-                                days: unknown[];
-                                total: number;
-                                notes: string;
-                                entries: string;
-                            }[];
+                            rows: string;
                             totals: unknown[];
                             total: number;
                             suggested: unknown[];
@@ -18673,20 +18976,7 @@ export interface operations {
                                 decided_at: string | null;
                                 approval_request_id: string | null;
                             };
-                            rows: {
-                                job: {
-                                    id: string;
-                                    reference: string;
-                                    title: string;
-                                    client: boolean;
-                                    open: boolean;
-                                } | null;
-                                billable: string;
-                                days: unknown[];
-                                total: number;
-                                notes: string;
-                                entries: string;
-                            }[];
+                            rows: string;
                             totals: unknown[];
                             total: number;
                             suggested: unknown[];
@@ -18764,20 +19054,7 @@ export interface operations {
                                 decided_at: string | null;
                                 approval_request_id: string | null;
                             };
-                            rows: {
-                                job: {
-                                    id: string;
-                                    reference: string;
-                                    title: string;
-                                    client: boolean;
-                                    open: boolean;
-                                } | null;
-                                billable: string;
-                                days: unknown[];
-                                total: number;
-                                notes: string;
-                                entries: string;
-                            }[];
+                            rows: string;
                             totals: unknown[];
                             total: number;
                             suggested: unknown[];
@@ -18840,20 +19117,7 @@ export interface operations {
                                 decided_at: string | null;
                                 approval_request_id: string | null;
                             };
-                            rows: {
-                                job: {
-                                    id: string;
-                                    reference: string;
-                                    title: string;
-                                    client: boolean;
-                                    open: boolean;
-                                } | null;
-                                billable: string;
-                                days: unknown[];
-                                total: number;
-                                notes: string;
-                                entries: string;
-                            }[];
+                            rows: string;
                             totals: unknown[];
                             total: number;
                             suggested: unknown[];

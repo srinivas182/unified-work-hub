@@ -182,7 +182,8 @@
   "publishes": [
     "App\\Modules\\Billing\\Events\\QuoteAccepted",
     "App\\Modules\\Billing\\Events\\InvoiceIssued",
-    "App\\Modules\\Billing\\Events\\PaymentReceived"
+    "App\\Modules\\Billing\\Events\\PaymentReceived",
+    "App\\Modules\\Billing\\Events\\InvoiceDeleted"
   ],
   "consumes": [
     "App\\Modules\\Approvals\\Events\\ApprovalDecided",

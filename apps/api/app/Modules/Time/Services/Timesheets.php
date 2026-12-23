@@ -44,6 +44,8 @@ final readonly class Timesheets
         private Organisations $organisations,
         private AuditTrail $audit,
         private TenantContextManager $tenancy,
+        private Rates $rates,
+        private Costing $costing,
     ) {}
 
     public static function weekStart(string|Carbon|null $day = null): Carbon
@@ -105,6 +107,10 @@ final readonly class Timesheets
         }
         usort($rows, fn (array $a, array $b): int => ($a['job'] === null) <=> ($b['job'] === null) ?: strcmp((string) ($a['job']['reference'] ?? ''), (string) ($b['job']['reference'] ?? '')));
 
+        $states = $this->costing->states(array_values(array_map('strval', $jobIds)));
+        foreach ($rows as $i => $r) {
+            $rows[$i]['budget'] = $r['job'] !== null ? ($states[$r['job']['id']] ?? null) : null;
+        }
         $totals = array_fill(0, 7, 0);
         foreach ($rows as $r) {
             foreach ($r['days'] as $i => $m) {
@@ -146,6 +152,9 @@ final readonly class Timesheets
         DB::transaction(function () use ($companyId, $me, $day, $jobId, $job, $minutes): void {
             $existing = TimeEntry::query()->where('company_id', $companyId)->where('user_id', $me)->where('worked_on', $day->toDateString())
                 ->where(fn ($q) => $jobId === null ? $q->whereNull('job_id') : $q->where('job_id', $jobId))->lockForUpdate()->get();
+            if ($existing->contains(fn (TimeEntry $e): bool => $e->invoice_id !== null)) {
+                throw new ProblemException(409, 'invoiced', 'Already invoiced', 'Time on this day is on an invoice. Remove it from the draft invoice first.');
+            }
             if ($existing->contains(fn (TimeEntry $e): bool => $e->running())) {
                 throw new ProblemException(409, 'timer_running', 'The timer is running', 'Stop the timer on this job first, then change the hours.');
             }
@@ -159,9 +168,10 @@ final readonly class Timesheets
             TimeEntry::query()->whereIn('id', $existing->pluck('id'))->delete();
             if ($minutes > 0) {
                 TimeEntry::query()->create(['company_id' => $companyId, 'user_id' => $me, 'job_id' => $jobId, 'client_id' => $job?->clientId,
-                    'worked_on' => $day->toDateString(), 'minutes' => $minutes, 'billable' => $billable, 'note' => $note === '' ? null : $note, 'source' => 'grid']);
+                    'worked_on' => $day->toDateString(), 'minutes' => $minutes, 'billable' => $billable, 'note' => $note === '' ? null : $note, 'source' => 'grid'] + $this->rateFields($companyId, $me));
             }
         });
+        $this->checkBudget($jobId);
 
         return $this->week($companyId, $day->toDateString());
     }
@@ -179,7 +189,7 @@ final readonly class Timesheets
         $this->assertOpen($companyId, $me, $start);
         TimeEntry::query()->where('company_id', $companyId)->where('user_id', $me)
             ->whereBetween('worked_on', [$start->toDateString(), $start->copy()->addDays(6)->toDateString()])
-            ->where(fn ($q) => $jobId === null ? $q->whereNull('job_id') : $q->where('job_id', $jobId))->update(['billable' => $billable, 'updated_at' => Carbon::now()]);
+            ->where(fn ($q) => $jobId === null ? $q->whereNull('job_id') : $q->where('job_id', $jobId))->whereNull('invoice_id')->update(['billable' => $billable, 'updated_at' => Carbon::now()]);
 
         return $this->week($companyId, $start->toDateString());
     }
@@ -204,7 +214,8 @@ final readonly class Timesheets
             throw $this->invalid('minutes', 'That would be more than 24 hours on '.$day->format('l j F').'.');
         }
         $e = TimeEntry::query()->create(['company_id' => $companyId, 'user_id' => $me, 'job_id' => $jobId, 'client_id' => $job?->clientId,
-            'worked_on' => $day->toDateString(), 'minutes' => $minutes, 'billable' => $billable ?? ($job?->clientId !== null), 'note' => $this->note($note), 'source' => 'phone']);
+            'worked_on' => $day->toDateString(), 'minutes' => $minutes, 'billable' => $billable ?? ($job?->clientId !== null), 'note' => $this->note($note), 'source' => 'phone'] + $this->rateFields($companyId, $me));
+        $this->checkBudget($jobId);
 
         return $this->entryArray($e);
     }
@@ -219,6 +230,9 @@ final readonly class Timesheets
     {
         $e = $this->mine($entryId);
         $this->assertOpen($e->company_id, $e->user_id, $e->worked_on->copy()->shiftTimezone(self::TZ));
+        if (array_key_exists('minutes', $changes) || array_key_exists('billable', $changes)) {
+            $this->assertNotInvoiced($e);
+        }
         if (array_key_exists('minutes', $changes)) {
             if ($e->running()) {
                 throw new ProblemException(409, 'timer_running', 'The timer is running', 'Stop the timer first, then change the time.');
@@ -235,6 +249,7 @@ final readonly class Timesheets
             $e->billable = $changes['billable'];
         }
         $e->save();
+        $this->checkBudget($e->job_id);
 
         return $this->entryArray($e);
     }
@@ -242,6 +257,7 @@ final readonly class Timesheets
     public function delete(string $entryId): void
     {
         $e = $this->mine($entryId);
+        $this->assertNotInvoiced($e);
         $this->assertOpen($e->company_id, $e->user_id, $e->worked_on->copy()->shiftTimezone(self::TZ));
         $e->delete();
     }
@@ -270,7 +286,7 @@ final readonly class Timesheets
         try {
             $e = TimeEntry::query()->create(['company_id' => $companyId, 'user_id' => $me, 'job_id' => $jobId, 'client_id' => $job?->clientId,
                 'worked_on' => self::today()->toDateString(), 'minutes' => 0, 'started_at' => $now, 'billable' => $job?->clientId !== null,
-                'note' => $this->note($note), 'source' => 'timer']);
+                'note' => $this->note($note), 'source' => 'timer'] + $this->rateFields($companyId, $me));
         } catch (UniqueConstraintViolationException) {
             throw new ProblemException(409, 'timer_running', 'A timer is already running', 'Stop your other timer first.');
         }
@@ -462,6 +478,21 @@ final readonly class Timesheets
 
     // --- helpers ---
 
+    /** @return array{cost_rate_minor: int|null, bill_rate_minor: int|null} */
+    private function rateFields(string $companyId, string $userId): array
+    {
+        $r = $this->rates->for($companyId, $userId);
+
+        return ['cost_rate_minor' => $r['cost'], 'bill_rate_minor' => $r['bill']];
+    }
+
+    private function checkBudget(?string $jobId): void
+    {
+        if ($jobId !== null) {
+            $this->costing->check($jobId);
+        }
+    }
+
     private function runningEntry(): ?TimeEntry
     {
         // Across the companies I work in (a unique index keeps it to one per person).
@@ -475,6 +506,7 @@ final readonly class Timesheets
         $e->minutes = max(1, $this->elapsed($e, $at));
         $e->worked_on = $e->started_at?->copy()->setTimezone(self::TZ)->startOfDay() ?? self::today();
         $e->save();
+        $this->checkBudget($e->job_id);
 
         return $this->entryArray($e);
     }
@@ -487,6 +519,13 @@ final readonly class Timesheets
     private function minutesOf(TimeEntry $e): int
     {
         return $e->running() ? $this->elapsed($e, Carbon::now()) : $e->minutes;
+    }
+
+    private function assertNotInvoiced(TimeEntry $e): void
+    {
+        if ($e->invoice_id !== null) {
+            throw new ProblemException(409, 'invoiced', 'Already invoiced', 'This time is on an invoice. Remove it from the draft invoice first.');
+        }
     }
 
     private function sheet(string $companyId, string $userId, Carbon $start): ?TimeSheet
