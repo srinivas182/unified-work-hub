@@ -54,6 +54,7 @@ final readonly class LeaveRequests
         private ApprovalRequests $approvals,
         private AwayTime $away,
         private ModuleSwitches $switches,
+        private Ledger $ledger,
         private Jobs $jobs,
         private People $people,
         private Access $access,
@@ -232,7 +233,15 @@ final readonly class LeaveRequests
             ->where(fn ($w) => $w->where('status', LeaveRequest::PENDING)->orWhere('ends_on', '>=', Carbon::today()->subDays(60)->toDateString()))
             ->orderByRaw("status = 'pending' desc")->orderBy('starts_on')->limit(300)->get()->all();
 
-        return ['can_manage' => $manage, 'requests' => array_map(fn (LeaveRequest $r): array => $this->present($r, true), array_values($rows))];
+        // Load people, types and names once for the whole list (Sprint 26D).
+        $staff = [];
+        foreach ($people as $p) {
+            $staff[$p->id] = $p;
+        }
+        $loaded = ['staff' => $staff, 'types' => LeaveType::query()->where('company_id', $companyId)->get()->keyBy('id')->all(),
+            'names' => $this->people->names($this->peopleOn($rows))];
+
+        return ['can_manage' => $manage, 'requests' => array_map(fn (LeaveRequest $r): array => $this->present($r, true, $loaded), array_values($rows))];
     }
 
     /**
@@ -286,20 +295,28 @@ final readonly class LeaveRequests
     {
         $f = $this->date($from, 'from');
         $t = $this->date($to, 'to');
-        $out = [];
-        foreach (LeaveRequest::query()->where('company_id', $companyId)->where('status', LeaveRequest::APPROVED)->whereNotNull('user_id')
-            ->where('starts_on', '<=', $t->toDateString())->where('ends_on', '>=', $f->toDateString())->get() as $r) {
-            $back = $r->ends_on->copy()->addDay();
-            $workDays = $this->calendar->workDays($r->company_id, $r->staff_record_id);
-            $off = $this->calendar->daysOff($r->company_id, $back, $back->copy()->addDays(14));
-            while (! in_array($back->isoWeekday(), $workDays, true) || isset($off[$back->toDateString()])) {
-                $back->addDay();
-            }
-            $prev = $out[(string) $r->user_id]['until'] ?? null;
-            if ($prev === null || $r->ends_on->toDateString() > $prev) {
-                $out[(string) $r->user_id] = ['until' => $r->ends_on->toDateString(), 'back' => $back->toDateString()];
-            }
+        $rows = LeaveRequest::query()->where('company_id', $companyId)->where('status', LeaveRequest::APPROVED)->whereNotNull('user_id')
+            ->where('starts_on', '<=', $t->toDateString())->where('ends_on', '>=', $f->toDateString())->get();
+        if ($rows->isEmpty()) {
+            return [];
         }
+        // Days off and working weeks loaded once for everyone (Sprint 26D).
+        $last = Carbon::parse((string) $rows->max(fn (LeaveRequest $r): string => $r->ends_on->toDateString()));
+        $off = $this->calendar->daysOff($companyId, $f->copy(), $last->copy()->addDays(21));
+        $out = [];
+        $this->ledger->with($companyId, array_values(array_unique($rows->pluck('staff_record_id')->all())), function () use ($rows, $off, &$out): void {
+            foreach ($rows as $r) {
+                $back = $r->ends_on->copy()->addDay();
+                $workDays = $this->calendar->workDays($r->company_id, $r->staff_record_id);
+                for ($i = 0; $i < 21 && (! in_array($back->isoWeekday(), $workDays, true) || isset($off[$back->toDateString()])); $i++) {
+                    $back->addDay();
+                }
+                $prev = $out[(string) $r->user_id]['until'] ?? null;
+                if ($prev === null || $r->ends_on->toDateString() > $prev) {
+                    $out[(string) $r->user_id] = ['until' => $r->ends_on->toDateString(), 'back' => $back->toDateString()];
+                }
+            }
+        });
 
         return $out;
     }
@@ -413,12 +430,35 @@ final readonly class LeaveRequests
         return ['people' => $people, 'limit' => $limit, 'over_limit' => $limit !== null && $awayCount + 1 > $limit];
     }
 
-    /** @return array<string, mixed> */
-    private function present(LeaveRequest $r, bool $withClashes = false): array
+    /**
+     * Cover people and deciders named on these requests.
+     *
+     * @param  array<int, LeaveRequest>  $rows
+     * @return list<string>
+     */
+    private function peopleOn(array $rows): array
     {
-        $s = $this->staff->find($r->staff_record_id);
-        $t = LeaveType::query()->find($r->leave_type_id);
-        $names = $this->people->names(array_values(array_filter([$r->cover_user_id, $r->decided_by])));
+        $ids = [];
+        foreach ($rows as $r) {
+            foreach ([$r->cover_user_id, $r->decided_by] as $id) {
+                if ($id !== null) {
+                    $ids[$id] = true;
+                }
+            }
+        }
+
+        return array_keys($ids);
+    }
+
+    /**
+     * @param  array{staff: array<string, StaffRef>, types: array<string, LeaveType>, names: array<string, string>}|null  $loaded  people, types and names already loaded for a list
+     * @return array<string, mixed>
+     */
+    private function present(LeaveRequest $r, bool $withClashes = false, ?array $loaded = null): array
+    {
+        $s = $loaded !== null ? ($loaded['staff'][$r->staff_record_id] ?? null) : $this->staff->find($r->staff_record_id);
+        $t = $loaded !== null ? ($loaded['types'][$r->leave_type_id] ?? null) : LeaveType::query()->find($r->leave_type_id);
+        $names = $loaded['names'] ?? $this->people->names(array_values(array_filter([$r->cover_user_id, $r->decided_by])));
         $out = ['id' => $r->id, 'company_id' => $r->company_id, 'staff_record_id' => $r->staff_record_id, 'person' => $s?->name, 'is_me' => $s !== null && $s->userId === $this->userId(),
             'type' => $t instanceof LeaveType ? ['id' => $t->id, 'name' => $t->name, 'color' => $t->color, 'kind' => $t->kind] : null,
             'from' => $r->starts_on->toDateString(), 'to' => $r->ends_on->toDateString(), 'start_half' => $r->start_half, 'end_half' => $r->end_half, 'days' => $r->days,

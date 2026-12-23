@@ -15,11 +15,15 @@ use Illuminate\Support\Carbon;
  */
 final readonly class Calendar
 {
-    public function __construct(private Policies $policies) {}
+    public function __construct(private Policies $policies, private Ledger $ledger) {}
 
     /** @return list<int> ISO weekdays the person works (1 = Monday) */
     public function workDays(string $companyId, ?string $staffRecordId): array
     {
+        $loaded = $this->ledger->workDays($companyId, $staffRecordId);
+        if ($loaded !== null) {
+            return $loaded;
+        }
         if ($staffRecordId !== null) {
             $p = Profile::query()->where('staff_record_id', $staffRecordId)->first();
             if ($p instanceof Profile && $p->work_days !== []) {

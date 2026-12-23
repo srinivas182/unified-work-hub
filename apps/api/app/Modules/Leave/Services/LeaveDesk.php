@@ -38,6 +38,7 @@ final readonly class LeaveDesk
         private AuditTrail $audit,
         private AuthFactory $auth,
         private People $people,
+        private Ledger $ledger,
     ) {}
 
     /** @return array<string, mixed> the signed-in person's leave: their record, balances and the next public holidays */
@@ -62,8 +63,12 @@ final readonly class LeaveDesk
         $manage = $this->canManage($companyId);
         $people = array_values(array_filter($this->staff->current($companyId), fn (StaffRef $s): bool => $manage || $s->managerId === $me || $s->userId === $me));
 
+        // Everyone's leave in a few queries, however big the team (Sprint 26D).
+        $names = $this->organisations->companyNames();
+
         return ['can_manage' => $manage, 'types' => $this->types($companyId),
-            'people' => array_map(fn (StaffRef $s): array => $this->person($s) + ['balances' => $this->balances->all($s)], $people)];
+            'people' => $this->ledger->with($companyId, array_map(fn (StaffRef $s): string => $s->id, $people),
+                fn (): array => array_map(fn (StaffRef $s): array => $this->person($s, $names) + ['balances' => $this->balances->all($s)], $people))];
     }
 
     /** @return array<string, mixed> the leave set-up for a company (people who manage leave) */
@@ -259,10 +264,13 @@ final readonly class LeaveDesk
         return $n.' '.($n === '1' ? 'day' : 'days');
     }
 
-    /** @return array<string, mixed> */
-    private function person(StaffRef $s): array
+    /**
+     * @param  array<string, string>|null  $names  company names, when already loaded
+     * @return array<string, mixed>
+     */
+    private function person(StaffRef $s, ?array $names = null): array
     {
-        $names = $this->organisations->companyNames();
+        $names ??= $this->organisations->companyNames();
 
         return ['id' => $s->id, 'company_id' => $s->companyId, 'company' => $names[$s->companyId] ?? null, 'name' => $s->name, 'job_title' => $s->jobTitle,
             'start_date' => $s->startDate, 'work_days' => $this->calendar->workDays($s->companyId, $s->id), 'is_me' => $s->userId === $this->userId()];

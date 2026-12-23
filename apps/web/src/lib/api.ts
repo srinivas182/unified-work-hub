@@ -106,11 +106,26 @@ export interface Me {
   two_factor_due_at?: string | null;
 }
 
+declare global {
+  interface Window {
+    /** Started by index.html while the code downloads (Sprint 26D). */
+    __uwhMe?: Promise<{ data?: Me } | null>;
+  }
+}
+
+/** The early answer to "who's signed in", used once, only if it succeeded. */
+async function earlyMe(): Promise<Me | null> {
+  const early = typeof window !== 'undefined' ? window.__uwhMe : undefined;
+  if (!early) return null;
+  window.__uwhMe = undefined;
+  return (await early)?.data ?? null;
+}
+
 /** The signed-in person. A 401 means "not signed in" and is not retried. */
 export function useMe() {
   const query = useQuery({
     queryKey: ['me'],
-    queryFn: async () => unwrap(await api.GET('/me')).data as unknown as Me,
+    queryFn: async () => (await earlyMe()) ?? (unwrap(await api.GET('/me')).data as unknown as Me),
     retry: false,
     staleTime: 60_000,
   });

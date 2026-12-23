@@ -334,7 +334,20 @@ export function DashboardPage() {
       />
     );
   }
-  if (!d) return <p className="text-text-muted">Loading…</p>;
+  if (!d) {
+    // Greet at once and show where things will be while the numbers arrive (Sprint 26D).
+    return (
+      <div className="mx-auto flex max-w-5xl flex-col gap-5">
+        <h1 className="text-2xl font-bold">{firstName ? `Hello, ${firstName}` : 'Home'}</h1>
+        <div role="status" aria-label="Loading" className="grid gap-3 sm:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-24 animate-pulse rounded-xl bg-border/50" />
+          ))}
+          <div className="h-56 animate-pulse rounded-xl bg-border/40 sm:col-span-3" />
+        </div>
+      </div>
+    );
+  }
   const set = (next: Record<string, string | null>) => {
     const p = new URLSearchParams(params);
     for (const [k, v] of Object.entries(next)) {

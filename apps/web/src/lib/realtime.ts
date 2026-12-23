@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import Echo from 'laravel-echo';
-import Pusher from 'pusher-js';
+import type Echo from 'laravel-echo';
 import { api, unwrap } from './api';
 import { getJson } from './jobs';
 
@@ -22,10 +21,16 @@ interface RealtimeConfig {
 
 let echo: Echo<'reverb'> | null = null;
 
-function connect(config: RealtimeConfig): Echo<'reverb'> {
+/** Loads the socket code only when live updates are on (Sprint 26D: it isn't on the first screen's path). */
+async function connect(config: RealtimeConfig): Promise<Echo<'reverb'>> {
+  if (echo) return echo;
+  const [{ default: EchoClass }, { default: Pusher }] = await Promise.all([
+    import('laravel-echo'),
+    import('pusher-js'),
+  ]);
   if (echo) return echo;
   (globalThis as unknown as { Pusher: typeof Pusher }).Pusher = Pusher;
-  echo = new Echo({
+  echo = new EchoClass({
     broadcaster: 'reverb',
     key: config.key ?? '',
     wsHost: config.host,
@@ -61,13 +66,16 @@ function connect(config: RealtimeConfig): Echo<'reverb'> {
 }
 
 export function useRealtime() {
-  const config = useQuery({
+  const connection = useQuery({
     queryKey: ['realtime'],
-    queryFn: () => getJson<RealtimeConfig>('realtime'),
+    queryFn: async () => {
+      const config = await getJson<RealtimeConfig>('realtime');
+      return config.enabled && config.key ? { echo: await connect(config) } : { echo: null };
+    },
     staleTime: Infinity,
     retry: false,
   });
-  return config.data?.enabled && config.data.key ? connect(config.data) : null;
+  return connection.data?.echo ?? null;
 }
 
 /** Runs `onEvent` when `event` arrives on the private channel (e.g. "inbox.<company id>"). */

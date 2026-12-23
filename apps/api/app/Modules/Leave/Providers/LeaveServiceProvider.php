@@ -7,11 +7,18 @@ namespace App\Modules\Leave\Providers;
 use App\Modules\Approvals\Events\ApprovalDecided;
 use App\Modules\Inbox\Events\MessageReceived;
 use App\Modules\Leave\Services\LeaveRequests;
+use App\Modules\Leave\Services\Ledger;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 final class LeaveServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // One per request, shared by the leave services so a team loads in a few queries.
+        $this->app->scoped(Ledger::class);
+    }
+
     public function boot(): void
     {
         Event::listen(ApprovalDecided::class, [LeaveRequests::class, 'decided']);

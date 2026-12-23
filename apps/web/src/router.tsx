@@ -1,10 +1,12 @@
-import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
+import { createBrowserRouter, matchRoutes, Navigate, type RouteObject } from 'react-router';
 import { AppShell } from './app/AppShell';
 import { RequireAuth } from './app/RequireAuth';
+import { lazyPage } from './app/lazyPage';
 import { isSharedHost } from './lib/api';
 import { isHqHost } from './hq/client';
 import { hqRoutes } from './hq/routes';
-import { DesignSystemPage, MyWorkPage } from './pages';
+const DesignSystemPage = lazyPage(() => import('./pages/DesignSystemPage'), 'DesignSystemPage');
+const MyWorkPage = lazyPage(() => import('./pages'), 'MyWorkPage');
 import {
   AcceptInvitationPage,
   FindWorkspacePage,
@@ -15,76 +17,128 @@ import {
 import { ConfirmSignUpPage, WelcomePage } from './pages/auth/ConfirmSignUpPage';
 import { SignInContinuePage, SignInPage } from './pages/auth/SignInPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
-import { JobPage } from './pages/jobs/JobPage';
-import { JobsPage } from './pages/jobs/JobsPage';
-import { CompaniesPage } from './pages/settings/CompaniesPage';
-import { CompanyPage } from './pages/settings/CompanyPage';
-import { JobFormsPage } from './pages/settings/JobFormsPage';
-import { RoutingPage } from './pages/routing/RoutingPage';
-import { TriagePage } from './pages/routing/TriagePage';
-import { ClientsPage } from './pages/clients/ClientsPage';
-import { ClientPage } from './pages/clients/ClientPage';
-import { SalesPage } from './pages/sales/SalesPage';
-import { QuotesPage } from './pages/quotes/QuotesPage';
-import { QuoteEditor } from './pages/quotes/QuoteEditor';
-import { PublicQuotePage } from './pages/quotes/PublicQuotePage';
-import { InvoicesPage } from './pages/invoices/InvoicesPage';
-import { InvoiceEditor } from './pages/invoices/InvoiceEditor';
-import { PublicInvoicePage } from './pages/invoices/PublicInvoicePage';
-import { PurchasesPage } from './pages/purchases/PurchasesPage';
-import { TimelinePage } from './pages/projects/TimelinePage';
-import { ProjectsPage } from './pages/projects/ProjectsPage';
-import { TimePage } from './pages/time/TimePage';
-import { RatesPage } from './pages/time/RatesPage';
-import { DeskPage } from './pages/desk/DeskPage';
-import { StaffPage } from './pages/staff/StaffPage';
-import { LeavePage } from './pages/leave/LeavePage';
-import { LeaveSettingsPage } from './pages/settings/LeaveSettingsPage';
-import { ModulesPage } from './pages/settings/ModulesPage';
-import { StaffRecordPage } from './pages/staff/StaffRecordPage';
-import { ArticleEditor, ArticlesPage } from './pages/desk/ArticlesPage';
-import {
-  ClientTicketPage,
-  ClientTicketsPage,
-  HelpArticlePage,
-  HelpPage,
-} from './pages/desk/HelpPages';
-import { AskToBuy } from './pages/purchases/AskToBuy';
-import { RequestPage } from './pages/purchases/RequestPage';
-import { OrderPage } from './pages/purchases/OrderPage';
-import { SupplierPage } from './pages/purchases/SupplierPage';
-import { InvoiceCheckPage } from './pages/purchases/InvoiceCheckPage';
-import { SupplierPortalOrderPage, SupplierPortalPage } from './pages/purchases/SupplierPortalPage';
-import { PurchasingSettingsPage } from './pages/settings/PurchasingSettingsPage';
-import { BillingSettingsPage } from './pages/settings/BillingSettingsPage';
-import { PreferencesPage } from './pages/settings/PreferencesPage';
-import { SetupPage } from './pages/setup/SetupPage';
-import { IdeasPage } from './pages/feedback/IdeasPage';
-import { AuditLogPage } from './pages/settings/AuditLogPage';
-import { PeoplePage } from './pages/settings/PeoplePage';
-import { RolesPage } from './pages/settings/RolesPage';
-import { SecurityPage } from './pages/settings/SecurityPage';
-import { TwoFactorSetupPage } from './pages/settings/TwoFactorSetupPage';
-import { ApprovalDetailPage, ApprovalsPage } from './pages/approvals/ApprovalsPage';
-import { ApprovalRulesPage } from './pages/approvals/ApprovalRulesPage';
-import { QuickApprovePage } from './pages/approvals/QuickApprovePage';
-import { CalendarPage } from './pages/calendar/CalendarPage';
-import { DashboardPage } from './pages/home/DashboardPage';
-import { MorningSummaryPage } from './pages/home/MorningSummaryPage';
-import { SearchPage } from './pages/home/SearchPage';
-import { TimeTargetsPage } from './pages/targets/TimeTargetsPage';
-import { BuilderPage } from './pages/workflows/builder/BuilderPage';
-import { WorkflowPage } from './pages/workflows/WorkflowPage';
-import { WorkflowChat } from './pages/workflows/WorkflowChat';
-import { WorkflowsPage } from './pages/workflows/WorkflowsPage';
-import { CalendarSettingsPage } from './pages/calendar/CalendarSettingsPage';
-import { ChatPage } from './pages/chat/ChatPage';
-import { RecurringPage } from './pages/settings/RecurringPage';
-import { IntegrationsPage } from './pages/settings/IntegrationsPage';
-import { SignPage } from './pages/documents/SignPage';
-import { TemplatesPage } from './pages/documents/TemplatesPage';
-import { InboxPage } from './pages/inbox/InboxPage';
-import { InboxSettingsPage } from './pages/inbox/InboxSettingsPage';
+const JobPage = lazyPage(() => import('./pages/jobs/JobPage'), 'JobPage');
+const JobsPage = lazyPage(() => import('./pages/jobs/JobsPage'), 'JobsPage');
+const CompaniesPage = lazyPage(() => import('./pages/settings/CompaniesPage'), 'CompaniesPage');
+const CompanyPage = lazyPage(() => import('./pages/settings/CompanyPage'), 'CompanyPage');
+const JobFormsPage = lazyPage(() => import('./pages/settings/JobFormsPage'), 'JobFormsPage');
+const RoutingPage = lazyPage(() => import('./pages/routing/RoutingPage'), 'RoutingPage');
+const TriagePage = lazyPage(() => import('./pages/routing/TriagePage'), 'TriagePage');
+const ClientsPage = lazyPage(() => import('./pages/clients/ClientsPage'), 'ClientsPage');
+const ClientPage = lazyPage(() => import('./pages/clients/ClientPage'), 'ClientPage');
+const SalesPage = lazyPage(() => import('./pages/sales/SalesPage'), 'SalesPage');
+const QuotesPage = lazyPage(() => import('./pages/quotes/QuotesPage'), 'QuotesPage');
+const QuoteEditor = lazyPage(() => import('./pages/quotes/QuoteEditor'), 'QuoteEditor');
+const PublicQuotePage = lazyPage(() => import('./pages/quotes/PublicQuotePage'), 'PublicQuotePage');
+const InvoicesPage = lazyPage(() => import('./pages/invoices/InvoicesPage'), 'InvoicesPage');
+const InvoiceEditor = lazyPage(() => import('./pages/invoices/InvoiceEditor'), 'InvoiceEditor');
+const PublicInvoicePage = lazyPage(
+  () => import('./pages/invoices/PublicInvoicePage'),
+  'PublicInvoicePage',
+);
+const PurchasesPage = lazyPage(() => import('./pages/purchases/PurchasesPage'), 'PurchasesPage');
+const TimelinePage = lazyPage(() => import('./pages/projects/TimelinePage'), 'TimelinePage');
+const ProjectsPage = lazyPage(() => import('./pages/projects/ProjectsPage'), 'ProjectsPage');
+const TimePage = lazyPage(() => import('./pages/time/TimePage'), 'TimePage');
+const RatesPage = lazyPage(() => import('./pages/time/RatesPage'), 'RatesPage');
+const DeskPage = lazyPage(() => import('./pages/desk/DeskPage'), 'DeskPage');
+const StaffPage = lazyPage(() => import('./pages/staff/StaffPage'), 'StaffPage');
+const LeavePage = lazyPage(() => import('./pages/leave/LeavePage'), 'LeavePage');
+const LeaveSettingsPage = lazyPage(
+  () => import('./pages/settings/LeaveSettingsPage'),
+  'LeaveSettingsPage',
+);
+const ModulesPage = lazyPage(() => import('./pages/settings/ModulesPage'), 'ModulesPage');
+const StaffRecordPage = lazyPage(() => import('./pages/staff/StaffRecordPage'), 'StaffRecordPage');
+const ArticleEditor = lazyPage(() => import('./pages/desk/ArticlesPage'), 'ArticleEditor');
+const ArticlesPage = lazyPage(() => import('./pages/desk/ArticlesPage'), 'ArticlesPage');
+const ClientTicketPage = lazyPage(() => import('./pages/desk/HelpPages'), 'ClientTicketPage');
+const ClientTicketsPage = lazyPage(() => import('./pages/desk/HelpPages'), 'ClientTicketsPage');
+const HelpArticlePage = lazyPage(() => import('./pages/desk/HelpPages'), 'HelpArticlePage');
+const HelpPage = lazyPage(() => import('./pages/desk/HelpPages'), 'HelpPage');
+const AskToBuy = lazyPage(() => import('./pages/purchases/AskToBuy'), 'AskToBuy');
+const RequestPage = lazyPage(() => import('./pages/purchases/RequestPage'), 'RequestPage');
+const OrderPage = lazyPage(() => import('./pages/purchases/OrderPage'), 'OrderPage');
+const SupplierPage = lazyPage(() => import('./pages/purchases/SupplierPage'), 'SupplierPage');
+const InvoiceCheckPage = lazyPage(
+  () => import('./pages/purchases/InvoiceCheckPage'),
+  'InvoiceCheckPage',
+);
+const SupplierPortalOrderPage = lazyPage(
+  () => import('./pages/purchases/SupplierPortalPage'),
+  'SupplierPortalOrderPage',
+);
+const SupplierPortalPage = lazyPage(
+  () => import('./pages/purchases/SupplierPortalPage'),
+  'SupplierPortalPage',
+);
+const PurchasingSettingsPage = lazyPage(
+  () => import('./pages/settings/PurchasingSettingsPage'),
+  'PurchasingSettingsPage',
+);
+const BillingSettingsPage = lazyPage(
+  () => import('./pages/settings/BillingSettingsPage'),
+  'BillingSettingsPage',
+);
+const PreferencesPage = lazyPage(
+  () => import('./pages/settings/PreferencesPage'),
+  'PreferencesPage',
+);
+const SetupPage = lazyPage(() => import('./pages/setup/SetupPage'), 'SetupPage');
+const IdeasPage = lazyPage(() => import('./pages/feedback/IdeasPage'), 'IdeasPage');
+const AuditLogPage = lazyPage(() => import('./pages/settings/AuditLogPage'), 'AuditLogPage');
+const PeoplePage = lazyPage(() => import('./pages/settings/PeoplePage'), 'PeoplePage');
+const RolesPage = lazyPage(() => import('./pages/settings/RolesPage'), 'RolesPage');
+const SecurityPage = lazyPage(() => import('./pages/settings/SecurityPage'), 'SecurityPage');
+const TwoFactorSetupPage = lazyPage(
+  () => import('./pages/settings/TwoFactorSetupPage'),
+  'TwoFactorSetupPage',
+);
+const ApprovalDetailPage = lazyPage(
+  () => import('./pages/approvals/ApprovalsPage'),
+  'ApprovalDetailPage',
+);
+const ApprovalsPage = lazyPage(() => import('./pages/approvals/ApprovalsPage'), 'ApprovalsPage');
+const ApprovalRulesPage = lazyPage(
+  () => import('./pages/approvals/ApprovalRulesPage'),
+  'ApprovalRulesPage',
+);
+const QuickApprovePage = lazyPage(
+  () => import('./pages/approvals/QuickApprovePage'),
+  'QuickApprovePage',
+);
+const CalendarPage = lazyPage(() => import('./pages/calendar/CalendarPage'), 'CalendarPage');
+const DashboardPage = lazyPage(() => import('./pages/home/DashboardPage'), 'DashboardPage');
+const MorningSummaryPage = lazyPage(
+  () => import('./pages/home/MorningSummaryPage'),
+  'MorningSummaryPage',
+);
+const SearchPage = lazyPage(() => import('./pages/home/SearchPage'), 'SearchPage');
+const TimeTargetsPage = lazyPage(
+  () => import('./pages/targets/TimeTargetsPage'),
+  'TimeTargetsPage',
+);
+const BuilderPage = lazyPage(() => import('./pages/workflows/builder/BuilderPage'), 'BuilderPage');
+const WorkflowPage = lazyPage(() => import('./pages/workflows/WorkflowPage'), 'WorkflowPage');
+const WorkflowChat = lazyPage(() => import('./pages/workflows/WorkflowChat'), 'WorkflowChat');
+const WorkflowsPage = lazyPage(() => import('./pages/workflows/WorkflowsPage'), 'WorkflowsPage');
+const CalendarSettingsPage = lazyPage(
+  () => import('./pages/calendar/CalendarSettingsPage'),
+  'CalendarSettingsPage',
+);
+const ChatPage = lazyPage(() => import('./pages/chat/ChatPage'), 'ChatPage');
+const RecurringPage = lazyPage(() => import('./pages/settings/RecurringPage'), 'RecurringPage');
+const IntegrationsPage = lazyPage(
+  () => import('./pages/settings/IntegrationsPage'),
+  'IntegrationsPage',
+);
+const SignPage = lazyPage(() => import('./pages/documents/SignPage'), 'SignPage');
+const TemplatesPage = lazyPage(() => import('./pages/documents/TemplatesPage'), 'TemplatesPage');
+const InboxPage = lazyPage(() => import('./pages/inbox/InboxPage'), 'InboxPage');
+const InboxSettingsPage = lazyPage(
+  () => import('./pages/inbox/InboxSettingsPage'),
+  'InboxSettingsPage',
+);
 
 /** The shared address (`app.<platform domain>`): sign-up and finding a workspace. */
 export const sharedRoutes: RouteObject[] = [
@@ -198,3 +252,14 @@ export const workspaceRoutes: RouteObject[] = [
 export const routes = isHqHost() ? hqRoutes : isSharedHost() ? sharedRoutes : workspaceRoutes;
 
 export const router = createBrowserRouter(routes);
+
+/**
+ * Starts loading the code of the page in the address bar at once, alongside
+ * the sign-in check, instead of after it (Sprint 26D): one fewer wait.
+ */
+export function preloadCurrentPage(): void {
+  for (const m of matchRoutes(routes, window.location) ?? []) {
+    const type = (m.route.element as { type?: { preload?: () => void } } | undefined)?.type;
+    type?.preload?.();
+  }
+}
