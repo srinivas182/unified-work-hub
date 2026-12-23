@@ -6,6 +6,7 @@ import { apiOrigin } from '../../lib/api';
 import { getJson } from '../../lib/jobs';
 import { formatQuantity, money, sendForm, sendJson } from '../../lib/quotes';
 import {
+  banks,
   docStateTone,
   docStateWords,
   documentKinds,
@@ -121,6 +122,7 @@ export function SupplierPortalPage() {
       </section>
 
       <PortalDocuments token={token} home={h} />
+      <PortalBank token={token} home={h} />
       <PortalDetails token={token} home={h} />
     </Shell>
   );
@@ -671,6 +673,129 @@ function PortalInvoice({
           {error}
         </p>
       ) : null}
+    </section>
+  );
+}
+
+/** Bank details in the portal: ending digits only; a change needs the bank's letter and a phone call from the company. */
+function PortalBank({ token, home: h }: { token: string; home: PortalHome }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const b = h.bank;
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setError(undefined);
+    try {
+      const res = await sendForm<{ data: PortalHome }>(
+        `supplier-links/${token}/bank`,
+        new FormData(e.currentTarget),
+      );
+      queryClient.setQueryData(['supplier-portal', token], res.data);
+      setOpen(false);
+    } catch (err) {
+      const p = err as { detail?: string; errors?: Record<string, string[]> };
+      setError(Object.values(p.errors ?? {})[0]?.[0] ?? p.detail ?? 'That didn’t send. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className={card} aria-label="Bank details">
+      <h2 className="font-semibold">Bank details</h2>
+      <p className="mt-1 text-sm text-slate-600">
+        {b?.current
+          ? `${b.current.bank}, account ending ${b.current.account_ending}.`
+          : 'No bank details on file yet.'}
+      </p>
+      {b?.pending ? (
+        <p role="status" className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          A change to the account ending {b.pending.account_ending} is being checked.{' '}
+          {h.group ?? 'The company'} will phone you on the number they have before using it.
+        </p>
+      ) : null}
+      {!open ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={`${button} mt-3 border border-slate-300`}
+        >
+          Change bank details
+        </button>
+      ) : (
+        <form onSubmit={(e) => void submit(e)} className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Bank
+            <select name="bank" required className={input}>
+              {banks.map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Account holder
+            <input
+              name="account_holder"
+              required
+              defaultValue={h.supplier.name}
+              maxLength={160}
+              className={input}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Account number
+            <input
+              name="account_number"
+              required
+              inputMode="numeric"
+              autoComplete="off"
+              pattern="[0-9 ]{6,20}"
+              className={input}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Branch code
+            <input name="branch_code" inputMode="numeric" pattern="\d{6}" className={input} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Your name
+            <input name="name" required maxLength={120} autoComplete="name" className={input} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Your bank’s confirmation letter
+            <input
+              name="letter"
+              type="file"
+              required
+              accept="application/pdf,image/*"
+              className="text-sm"
+            />
+          </label>
+          <p className="text-xs text-slate-500 sm:col-span-2">
+            For your safety, the company phones you on the number they already have before paying
+            into a new account, and we email your contact on file.
+          </p>
+          {error ? (
+            <p role="alert" className="text-sm text-red-700 sm:col-span-2">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex gap-2 sm:col-span-2">
+            <button type="submit" disabled={busy} className={`${button} bg-slate-900 text-white`}>
+              {busy ? 'Sending…' : 'Send for checking'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className={`${button} border border-slate-300`}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
     </section>
   );
 }

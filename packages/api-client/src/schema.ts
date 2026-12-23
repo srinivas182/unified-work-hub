@@ -4307,6 +4307,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/purchasing/suppliers/{supplier}/bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Records new bank details for a supplier. They're used only after someone else phones the supplier to check */
+        post: operations["v1.purchasing.suppliers.bank"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/purchasing/bank-accounts/{account}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirms a bank change after phoning the supplier on the number on file (someone other than whoever asked) */
+        post: operations["v1.purchasing.bank.verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/purchasing/bank-accounts/{account}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.purchasing.bank.reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/purchasing/suppliers/{supplier}/link": {
         parameters: {
             query?: never;
@@ -4402,6 +4452,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Confirms the invoice. Warnings (no order, more than ordered or arrived, a look-alike, an unchecked bank change) each need a reason; duplicates can't be confirmed */
         post: operations["v1.purchasing.supplier-invoices.confirm"];
         delete?: never;
         options?: never;
@@ -4454,6 +4505,23 @@ export interface paths {
         get: operations["v1.purchasing.portal.home"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/supplier-links/{token}/bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Asks to change bank details, with the bank's confirmation letter. The company phones to check before using them */
+        post: operations["v1.purchasing.portal.bank"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13322,6 +13390,7 @@ export interface operations {
                             deliver_to: string | null;
                             order_terms: string | null;
                             approve_below_minor: number | null;
+                            match_tolerance_minor: number;
                             can_manage: boolean;
                         };
                     };
@@ -13349,6 +13418,7 @@ export interface operations {
                     deliver_to?: string | null;
                     order_terms?: string | null;
                     approve_below_minor?: number | null;
+                    match_tolerance_minor?: number;
                 };
             };
         };
@@ -17126,7 +17196,7 @@ export interface operations {
                      */
                     file: string;
                     /** @enum {string} */
-                    kind: "bbbee" | "tax_clearance" | "company_registration" | "other";
+                    kind: "bbbee" | "tax_clearance" | "company_registration" | "bank_letter" | "other";
                     /** Format: date */
                     expires_on?: string | null;
                 };
@@ -17155,6 +17225,120 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "v1.purchasing.suppliers.bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    bank: "ABSA" | "Capitec" | "Discovery Bank" | "FNB" | "Investec" | "Nedbank" | "Standard Bank" | "TymeBank" | "African Bank" | "Bidvest Bank" | "Other";
+                    account_holder: string;
+                    account_number: string;
+                    branch_code?: string | null;
+                    /** @enum {string|null} */
+                    account_type?: "cheque" | "savings" | "transmission" | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.purchasing.bank.verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    phoned: boolean;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.purchasing.bank.reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.purchasing.suppliers.link": {
@@ -17441,7 +17625,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reasons?: (string | null)[];
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -17456,6 +17646,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.purchasing.supplier-invoices.reject": {
@@ -17581,6 +17772,62 @@ export interface operations {
             };
         };
     };
+    "v1.purchasing.portal.bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @enum {string} */
+                    bank: "ABSA" | "Capitec" | "Discovery Bank" | "FNB" | "Investec" | "Nedbank" | "Standard Bank" | "TymeBank" | "African Bank" | "Bidvest Bank" | "Other";
+                    account_holder: string;
+                    account_number: string;
+                    branch_code?: string | null;
+                    /** @enum {string|null} */
+                    account_type?: "cheque" | "savings" | "transmission" | null;
+                    name: string;
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 10240 kilobytes.
+                     */
+                    letter: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.purchasing.portal.details": {
         parameters: {
             query?: never;
@@ -17653,7 +17900,7 @@ export interface operations {
                      */
                     file: string;
                     /** @enum {string} */
-                    kind: "bbbee" | "tax_clearance" | "company_registration" | "other";
+                    kind: "bbbee" | "tax_clearance" | "company_registration" | "bank_letter" | "other";
                     /** Format: date */
                     expires_on?: string | null;
                 };

@@ -118,7 +118,10 @@
     "purchasing.invoice.confirmed": "Confirmed a supplier invoice",
     "purchasing.invoice.rejected": "Rejected a supplier invoice",
     "purchasing.invoice.message": "Wrote to a supplier about an invoice",
-    "purchasing.invoice.from_portal": "A supplier sent an invoice in the portal"
+    "purchasing.invoice.from_portal": "A supplier sent an invoice in the portal",
+    "purchasing.supplier.bank_requested": "Asked to change a supplier’s bank details",
+    "purchasing.supplier.bank_verified": "Confirmed a supplier’s bank change by phone",
+    "purchasing.supplier.bank_rejected": "Turned down a supplier’s bank change"
   },
   "actions": [
     {
@@ -216,6 +219,12 @@
       "label": "Ask the supplier about an invoice",
       "route": "api.v1.purchasing.supplier-invoices.messages",
       "permission": "purchasing.invoice.manage"
+    },
+    {
+      "key": "purchasing.check-bank-change",
+      "label": "Confirm a supplier’s bank change after phoning them",
+      "route": "api.v1.purchasing.bank.verify",
+      "permission": "purchasing.supplier.manage"
     }
   ],
   "publishes": [

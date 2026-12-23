@@ -21,6 +21,7 @@ Route::middleware('tenant')->group(function (): void {
     // The supplier portal: the private link is the key (Sprint 23B).
     Route::middleware('throttle:signing')->group(function (): void {
         Route::get('supplier-links/{token}', [SupplierPortalController::class, 'home'])->name('purchasing.portal.home');
+        Route::post('supplier-links/{token}/bank', [SupplierPortalController::class, 'bank'])->name('purchasing.portal.bank');
         Route::put('supplier-links/{token}/details', [SupplierPortalController::class, 'details'])->name('purchasing.portal.details');
         Route::post('supplier-links/{token}/documents', [SupplierPortalController::class, 'document'])->name('purchasing.portal.documents');
         Route::get('supplier-links/{token}/orders/{order}', [SupplierPortalController::class, 'order'])->whereUuid('order')->name('purchasing.portal.order');
@@ -43,6 +44,9 @@ Route::middleware('tenant')->group(function (): void {
         Route::get('purchasing/suppliers/{supplier}', [SupplierController::class, 'show'])->whereUuid('supplier')->name('purchasing.suppliers.show');
         Route::patch('purchasing/suppliers/{supplier}', [SupplierController::class, 'update'])->whereUuid('supplier')->name('purchasing.suppliers.update');
         Route::post('purchasing/suppliers/{supplier}/documents', [SupplierController::class, 'document'])->whereUuid('supplier')->middleware('throttle:60,1')->name('purchasing.suppliers.documents');
+        Route::post('purchasing/suppliers/{supplier}/bank', [SupplierController::class, 'bank'])->whereUuid('supplier')->middleware('throttle:invitations')->name('purchasing.suppliers.bank');
+        Route::post('purchasing/bank-accounts/{account}/verify', [SupplierController::class, 'verifyBank'])->whereUuid('account')->name('purchasing.bank.verify');
+        Route::post('purchasing/bank-accounts/{account}/reject', [SupplierController::class, 'rejectBank'])->whereUuid('account')->name('purchasing.bank.reject');
         Route::post('purchasing/suppliers/{supplier}/link', [SupplierController::class, 'link'])->whereUuid('supplier')->middleware('throttle:invitations')->name('purchasing.suppliers.link');
         Route::post('purchasing/orders/{order}/messages', [SupplierController::class, 'message'])->whereUuid('order')->middleware('throttle:invitations')->name('purchasing.orders.messages');
 

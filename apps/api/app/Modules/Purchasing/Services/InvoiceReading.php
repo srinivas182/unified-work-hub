@@ -53,6 +53,7 @@ final readonly class InvoiceReading
             'subtotal_minor' => $read['subtotal_minor'] ?? 0, 'vat_minor' => $read['vat_minor'] ?? 0, 'total_minor' => $read['total_minor'] ?? 0,
             'vat_charged' => ($read['vat_minor'] ?? 1) !== 0, 'read' => $read,
         ]);
+        $invoice->number_key = InvoiceChecks::numberKey($invoice->invoice_number);
         $this->match($invoice, $read['bill_to_vat_number'] ?? null, $addressCompanyId);
         $invoice->status = SupplierInvoice::TO_CHECK;
         $invoice->save();

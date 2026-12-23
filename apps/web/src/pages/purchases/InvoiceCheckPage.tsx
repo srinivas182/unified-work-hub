@@ -1,12 +1,23 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, ExternalLink, Sparkles, XCircle } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Ban,
+  CheckCircle2,
+  ExternalLink,
+  ShieldAlert,
+  Sparkles,
+  XCircle,
+} from 'lucide-react';
 import { Button } from '../../components/ui';
 import { useSubmit } from '../../lib/forms';
 import { money, sendJson } from '../../lib/quotes';
 import {
+  checkNames,
   invoiceStatusWords,
+  type InvoiceCheck,
   parseRand,
   randInput,
   routedWords,
@@ -46,6 +57,7 @@ function Checker({ invoice: i }: { invoice: SupplierInvoice }) {
     total: randInput(i.total_minor),
   });
   const [rejecting, setRejecting] = useState(false);
+  const [reasons, setReasons] = useState<Record<string, string>>({});
   const [reason, setReason] = useState('');
   const put = (d: SupplierInvoice) => {
     queryClient.setQueryData(['purchasing', 'supplier-invoice', d.id], d);
@@ -79,7 +91,9 @@ function Checker({ invoice: i }: { invoice: SupplierInvoice }) {
     );
     if (!saved) return;
     const done = await act.run(() =>
-      sendJson<{ data: SupplierInvoice }>('POST', `purchasing/supplier-invoices/${i.id}/confirm`),
+      sendJson<{ data: SupplierInvoice }>('POST', `purchasing/supplier-invoices/${i.id}/confirm`, {
+        reasons,
+      }),
     );
     put(done?.data ?? saved.data);
   }
@@ -159,6 +173,15 @@ function Checker({ invoice: i }: { invoice: SupplierInvoice }) {
           label={invoiceStatusWords[i.status]}
         />
       </header>
+      {i.payment_hold ? (
+        <p
+          role="alert"
+          className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-900"
+        >
+          <ShieldAlert aria-hidden className="h-4 w-4" /> Don’t pay yet: this supplier’s bank
+          details changed and haven’t been checked by phone.
+        </p>
+      ) : null}
       {i.status === 'reading' ? (
         <p role="status" className="rounded-md bg-violet-50 px-3 py-2 text-sm text-violet-900">
           The AI is reading the invoice…
@@ -269,6 +292,23 @@ function Checker({ invoice: i }: { invoice: SupplierInvoice }) {
             {field('vat', 'VAT (R)', 'text', 'vat_minor')}
             {field('total', 'Total (R)', 'text', 'total_minor')}
           </div>
+          {i.can_edit && (i.checks ?? []).length ? (
+            <ChecksPanel
+              checks={i.checks ?? []}
+              reasons={reasons}
+              onReason={(k, v) => setReasons((r) => ({ ...r, [k]: v }))}
+            />
+          ) : null}
+          {(i.overrides ?? []).length ? (
+            <ul className="rounded-md bg-background p-3 text-sm" aria-label="Warnings passed">
+              {i.overrides!.map((o) => (
+                <li key={o.check}>
+                  <span className="font-medium">{checkNames[o.check] ?? o.check}:</span> {o.reason}{' '}
+                  <span className="text-text-muted">({o.by})</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {!adds && i.can_edit ? (
             <p role="alert" className="text-sm text-amber-800">
               Before VAT plus VAT is {money(sub + vat)}, not {money(total)}.
@@ -321,7 +361,15 @@ function Checker({ invoice: i }: { invoice: SupplierInvoice }) {
                   type="button"
                   onClick={() => void confirm()}
                   loading={save.busy || act.busy}
-                  disabled={!draft.company_id || !adds || i.status === 'reading'}
+                  disabled={
+                    !draft.company_id ||
+                    !adds ||
+                    i.status === 'reading' ||
+                    (i.checks ?? []).some(
+                      (c) =>
+                        c.level === 'block' || (c.level === 'warn' && !reasons[c.check]?.trim()),
+                    )
+                  }
                 >
                   <CheckCircle2 aria-hidden className="h-4 w-4" /> It’s right: confirm
                 </Button>
@@ -354,5 +402,58 @@ function Checker({ invoice: i }: { invoice: SupplierInvoice }) {
         }}
       />
     </div>
+  );
+}
+
+/** What the checks found: duplicates block; each warning needs a reason before confirming (Sprint 23D). */
+function ChecksPanel({
+  checks,
+  reasons,
+  onReason,
+}: {
+  checks: InvoiceCheck[];
+  reasons: Record<string, string>;
+  onReason: (check: string, reason: string) => void;
+}) {
+  return (
+    <section
+      aria-label="Checks"
+      className="flex flex-col gap-2 rounded-lg border border-border p-3"
+    >
+      <h3 className="text-sm font-semibold">Checks</h3>
+      {checks.map((c) => (
+        <div key={c.check} className="flex flex-col gap-1 text-sm">
+          <p
+            className={`flex items-start gap-2 ${c.level === 'block' ? 'text-red-800' : c.level === 'warn' ? 'text-amber-900' : 'text-emerald-800'}`}
+          >
+            {c.level === 'block' ? (
+              <Ban aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+            ) : c.level === 'warn' ? (
+              <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+            ) : (
+              <CheckCircle2 aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+            )}
+            <span>
+              <span className="font-semibold">{checkNames[c.check] ?? c.check}.</span> {c.words}{' '}
+              {c.other ? (
+                <Link className="underline" to={`/purchases/invoices/${c.other.id}`}>
+                  Open {c.other.reference}
+                </Link>
+              ) : null}
+            </span>
+          </p>
+          {c.level === 'warn' ? (
+            <input
+              value={reasons[c.check] ?? ''}
+              onChange={(e) => onReason(c.check, e.target.value)}
+              maxLength={300}
+              aria-label={`Why it’s fine: ${checkNames[c.check] ?? c.check}`}
+              placeholder="Why it’s fine (kept with the invoice)"
+              className="ml-6 min-h-10 rounded-md border border-border bg-background px-3"
+            />
+          ) : null}
+        </div>
+      ))}
+    </section>
   );
 }

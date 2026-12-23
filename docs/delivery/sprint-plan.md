@@ -490,7 +490,7 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 - [x] Supplier invoice inbox: a hosted invoice address per company, plus forwarding or a connected mailbox; AI reads the invoice, a person confirms (23C, [ADR-0052](../adr/0052-supplier-invoice-inbox.md))
 - [x] Invoices routed to the right company (address, order number, VAT number, supplier rule) and into its invoice workflow (23C)
 - [x] Two-way thread with the supplier on each invoice (email reply, portal message) (23C)
-- [ ] Bank-detail change verification and duplicate invoice checks
+- [x] Bank-detail change verification and duplicate invoice checks, with three-way matching (23D, [ADR-0053](../adr/0053-payment-protection.md))
 
 **Done when:** A technician requests parts, the supervisor approves, the order goes to the supplier; and an MCS invoice sent to the group reaches Julocode's finance team, a query goes back to MCS, and the answer returns to the same thread.
 

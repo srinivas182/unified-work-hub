@@ -80,6 +80,11 @@ export function SuppliersTab() {
                 <span className="flex flex-wrap gap-1">
                   <DocChip label="B-BBEE" state={s.documents.bbbee} />
                   <DocChip label="Tax" state={s.documents.tax_clearance} />
+                  {s.bank_change_pending ? (
+                    <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-red-800">
+                      Bank change to check
+                    </span>
+                  ) : null}
                 </span>
                 <span className="w-24 text-right text-sm text-text-muted">
                   {s.open_orders ? `${s.open_orders} on order` : ''}

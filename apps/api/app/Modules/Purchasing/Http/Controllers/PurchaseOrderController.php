@@ -121,7 +121,7 @@ final readonly class PurchaseOrderController
             array_values(array_map('strval', (array) ($data['photo_ids'] ?? []))), isset($data['received_on']) ? (string) $data['received_on'] : null)], 201);
     }
 
-    /** @response array{data: array{request_prefix: string, order_prefix: string, receipt_prefix: string, deliver_to: string|null, order_terms: string|null, approve_below_minor: int|null, can_manage: bool}} */
+    /** @response array{data: array{request_prefix: string, order_prefix: string, receipt_prefix: string, deliver_to: string|null, order_terms: string|null, approve_below_minor: int|null, match_tolerance_minor: int, can_manage: bool}} */
     public function settings(Request $request): JsonResponse
     {
         $data = $request->validate(['company_id' => ['required', 'uuid']]);
@@ -140,11 +140,12 @@ final readonly class PurchaseOrderController
             'deliver_to' => ['sometimes', 'nullable', 'string', 'max:500'],
             'order_terms' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'approve_below_minor' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000000000'],
+            'match_tolerance_minor' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
         ]);
         $company = (string) $data['company_id'];
         unset($data['company_id']);
 
-        /** @var array{request_prefix?: string, order_prefix?: string, receipt_prefix?: string, deliver_to?: string|null, order_terms?: string|null, approve_below_minor?: int|null} $data */
+        /** @var array{request_prefix?: string, order_prefix?: string, receipt_prefix?: string, deliver_to?: string|null, order_terms?: string|null, approve_below_minor?: int|null, match_tolerance_minor?: int} $data */
         return response()->json(['data' => $this->settings->update($company, $data)]);
     }
 }

@@ -41,6 +41,7 @@ final readonly class SupplierPortal
         private AuditTrail $audit,
         private TenantContextManager $tenancy,
         private SupplierInvoices $invoices,
+        private BankDetails $bank,
     ) {}
 
     /**
@@ -85,6 +86,7 @@ final readonly class SupplierPortal
                     'answer' => $o->supplier_answer, 'needs_answer' => $o->status === PurchaseOrder::SENT && $o->supplier_answer === null])->all()),
                 'documents' => array_values(array_map(fn (array $d): array => array_diff_key($d, ['from' => true]), $this->suppliers->documents($s))),
                 'document_status' => Suppliers::documentStatus(SupplierDocument::query()->where('supplier_id', $s->id)->get()),
+                'bank' => $this->bank->for($s, false),
             ];
         });
     }
@@ -186,6 +188,22 @@ final readonly class SupplierPortal
 
             return $this->present($o);
         });
+    }
+
+    /**
+     * The supplier asks to change their bank details, with their bank's confirmation letter. It's checked by phone before it's used.
+     *
+     * @param  array{bank: string, account_holder: string, account_number: string, branch_code?: string|null, account_type?: string|null}  $data
+     * @return array<string, mixed>
+     */
+    public function bank(string $token, array $data, string $name, UploadedFile $letter): array
+    {
+        $this->withLink($token, function (Supplier $s) use ($data, $name, $letter): void {
+            $doc = $this->suppliers->addDocument($s->id, $letter, 'bank_letter', null, 'supplier', null);
+            $this->bank->request($s, $data, 'portal', $name, (string) $doc['id']);
+        });
+
+        return $this->home($token);
     }
 
     private function orderFor(Supplier $s, string $orderId): PurchaseOrder

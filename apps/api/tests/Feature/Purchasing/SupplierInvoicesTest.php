@@ -63,7 +63,7 @@ function mailInvoice(object $t, ?string $company, array $o = []): void
 {
     $to = $t->addresses->firstWhere('company_id', $company)['address'];
     fromEdge($to, mimeEmail([...['from' => 'Rectron Accounts <accounts@rectron.example>', 'to' => $to, 'subject' => 'Invoice INV-77812', 'text' => 'Please find our invoice attached.',
-        'attachment' => ['INV-77812.pdf', INVOICE_PDF]], ...$o]))->assertStatus(202);
+        'attachment' => ['INV-77812.pdf', INVOICE_PDF.'%'.($o['id'] ?? 'first')]], ...$o]))->assertStatus(202);
 }
 
 function onlyInvoice(): array
@@ -79,7 +79,8 @@ it('routes an invoice sent to the group to the company whose order it names, and
     actAs($this->ws, $this->juloFinance);
     $o = api('POST', 'purchasing/orders', ['company_id' => $this->julo])->json('data');
     api('PUT', "purchasing/orders/{$o['id']}", ['supplier' => ['name' => 'Rectron'], 'lines' => [['description' => 'Laptops', 'quantity_milli' => 1000, 'unit_price_minor' => 115000]]]);
-    api('POST', "purchasing/orders/{$o['id']}/send", ['channel' => 'shared'])->assertOk();
+    $sent = api('POST', "purchasing/orders/{$o['id']}/send", ['channel' => 'shared'])->assertOk()->json('data');
+    api('POST', "purchasing/orders/{$o['id']}/receive", ['lines' => [['line_id' => $sent['lines'][0]['id'], 'quantity_milli' => 1000]]])->assertCreated();
 
     $this->reader->answer = invoiceAnswer(['order_number' => 'PO-0001']);
     mailInvoice($this, null);
@@ -114,9 +115,9 @@ it('routes by the VAT number it is billed to, else waits for a person to pick th
     expect($i['needs_company'])->toBeTrue();
     api('POST', "purchasing/supplier-invoices/{$i['id']}/confirm")->assertUnprocessable()->assertJsonPath('type', 'https://docs.unifiedworkhub.app/problems/needs-company');
     api('PATCH', "purchasing/supplier-invoices/{$i['id']}", ['company_id' => $this->ekasi])->assertOk()->assertJsonPath('data.routed_by', 'person');
-    api('POST', "purchasing/supplier-invoices/{$i['id']}/confirm")->assertUnprocessable()->assertJsonPath('errors.total_minor.0', 'The amount before VAT plus VAT should equal the total.');
+    api('POST', "purchasing/supplier-invoices/{$i['id']}/confirm", ['reasons' => ['no_order' => 'x']])->assertUnprocessable()->assertJsonPath('errors.total_minor.0', 'The amount before VAT plus VAT should equal the total.');
     api('PATCH', "purchasing/supplier-invoices/{$i['id']}", ['total_minor' => 11000])->assertOk();
-    api('POST', "purchasing/supplier-invoices/{$i['id']}/confirm")->assertOk();
+    api('POST', "purchasing/supplier-invoices/{$i['id']}/confirm", ['reasons' => ['no_order' => 'Monthly electrical callout']])->assertOk();
 
     // The same email again is kept once; a company's own address routes there.
     mailInvoice($this, null, ['id' => 'second@rectron.example']);
