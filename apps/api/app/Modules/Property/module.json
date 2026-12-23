@@ -1,0 +1,97 @@
+{
+  "manifest": 1,
+  "key": "property",
+  "name": "Property",
+  "description": "Units, owners and leases with renewal and escalation reminders; repairs where the contractor quotes and marks the job fixed from a link and the owner approves over a limit with one tap; ingoing and outgoing inspections on a phone, compared side by side and signed by both (ADR-0070).",
+  "summary": "Units, leases, contractor repairs with owner approval, and signed ingoing and outgoing inspections.",
+  "icon": "building",
+  "version": "0.1.0",
+  "core": false,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Property\\Providers\\PropertyServiceProvider"
+  ],
+  "permissions": [
+    "property.units.manage",
+    "property.inspections.do"
+  ],
+  "permission_details": {
+    "property.units.manage": {
+      "label": "Manage units, leases and repairs",
+      "scope": "company"
+    },
+    "property.inspections.do": {
+      "label": "Do ingoing and outgoing inspections",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "*"
+    ],
+    "job_lead": [
+      "property.units.manage",
+      "property.inspections.do"
+    ],
+    "staff": [
+      "property.inspections.do"
+    ]
+  },
+  "audit_events": {
+    "property.unit.saved": "Saved a unit",
+    "property.lease.saved": "Saved a lease",
+    "property.lease.ended": "Ended a lease",
+    "property.repair.asked": "Asked a contractor for a quote",
+    "property.repair.quoted": "A contractor quoted",
+    "property.repair.approved": "A repair was approved",
+    "property.repair.declined": "An owner declined a repair",
+    "property.repair.fixed": "A contractor marked a repair fixed",
+    "property.inspection.started": "Started an inspection",
+    "property.inspection.signed": "Signed an inspection"
+  },
+  "publishes": [],
+  "consumes": [],
+  "actions": [
+    {
+      "key": "property.units",
+      "label": "Units and leases",
+      "route": "api.v1.property.units.index"
+    }
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Units with the owner's name and contact details",
+      "personal": true
+    },
+    {
+      "what": "Leases: tenant name and contact details, dates, rent and deposit",
+      "personal": true
+    },
+    {
+      "what": "Repairs: contractor, quote, owner's approval with their name, before and after photos",
+      "personal": true
+    },
+    {
+      "what": "Inspections: rooms, condition, photos and both signatures",
+      "personal": true
+    }
+  ],
+  "uses": [
+    "Work orders (jobs)",
+    "Service desk (tenant reports and ratings)"
+  ],
+  "settings": [],
+  "default_on": false
+}

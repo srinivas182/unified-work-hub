@@ -572,7 +572,7 @@ Five full industry packs, packages and billing, website and feedback portal, bui
 
 **Deliverables**
 
-- [ ] Property pack: tenant repairs by WhatsApp, leases, inspections
+- [x] Property pack: tenant repairs by WhatsApp, leases, inspections ([ADR-0070](../adr/0070-property-pack.md))
 - [ ] Transport and logistics pack: dispatch, proof of delivery, fleet reminders
 - [ ] IT services pack v2 from acceptance lessons
 

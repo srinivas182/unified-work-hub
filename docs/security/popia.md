@@ -239,6 +239,13 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 28A: Property
+
+- Units hold the owner's name and contact details; leases hold the tenant's name, contact details, dates, rent and deposit; nothing more is asked. Company-scoped with RLS.
+- The contractor's link shows the job and the address; the tenant's name and cell number appear only once the repair is approved, so the contractor can arrange access.
+- The owner's and tenant's links show only their own repair or inspection; no account, the 48-character link is the key and is stored hashed. Signatures record the name typed, the time and the IP address in the audit log.
+- Inspection and repair photos are on the private disk and open only through 30-minute signed links. They follow the company's retention settings and are never sent to AI providers.
+
 ## Sprint 27A: Client documents (FICA)
 
 - FICA documents are collected only when staff ask, through a private link that works for 30 days; the client needs no account.

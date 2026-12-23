@@ -41,6 +41,13 @@ const groups: {
         module: 'time',
       },
       {
+        label: 'Properties',
+        hint: 'Ingoing and outgoing inspections, also with no signal',
+        icon: 'business-outline',
+        to: '/properties',
+        module: 'property',
+      },
+      {
         label: 'Key dates',
         hint: 'Court dates, filings and SARS deadlines on your jobs',
         icon: 'alarm-outline',

@@ -7,6 +7,8 @@ import {
   myJobsOffline,
   outbox,
   saveSiteLog,
+  saveInspection,
+  inspectionTemplate,
   savedJob,
   useStore,
   keepForOffline,
@@ -196,5 +198,67 @@ describe('site logs without signal', () => {
     online = true;
     expect(await flush(api)).toEqual({ sent: 1, refused: [], left: 0 });
     expect(posted).toEqual(['/jobs/j1/site-logs:Slab poured:36']);
+  });
+});
+
+describe('inspections offline (Sprint 28A)', () => {
+  it('keeps a signed inspection with its photos and sends it once with signal', async () => {
+    useStore(memory());
+    let online = false;
+    const posted: string[] = [];
+    const api = {
+      POST: async (path: string, init: { body: FormData }) => {
+        if (!online) throw new TypeError('Network request failed');
+        posted.push(
+          `${path}:${String(init.body.get('kind'))}:${String(init.body.get('tenant_name'))}`,
+        );
+        return { data: { data: {} }, response: { ok: true, status: 201 } };
+      },
+    } as unknown as ApiClient;
+    const draft = {
+      kind: 'ingoing' as const,
+      unit: 'Unit 4, Sunset Court',
+      rooms: [
+        {
+          name: 'Lounge',
+          items: [
+            {
+              name: 'Walls',
+              condition: 'fair',
+              note: 'Mark by the door',
+              photos: [{ uri: 'file:///wall.jpg', name: 'wall.jpg', type: 'image/jpeg' }],
+            },
+          ],
+        },
+      ],
+      sign: true,
+      tenantName: 'Zanele Dube',
+    };
+    expect(await saveInspection(api, 'l1', draft)).toEqual({ queued: true });
+    expect((await outbox())[0]).toMatchObject({ kind: 'inspection', leaseId: 'l1' });
+    online = true;
+    expect(await flush(api)).toEqual({ sent: 1, refused: [], left: 0 });
+    expect(posted).toEqual(['/property/leases/l1/inspections/offline:ingoing:Zanele Dube']);
+  });
+
+  it('opens a saved template when there is no signal', async () => {
+    useStore(memory());
+    let online = true;
+    const template = {
+      kind: 'outgoing',
+      unit: 'Unit 4',
+      lease: { id: 'l1', tenant_name: 'Zanele', tenant_phone: null },
+      compared_with: 'i0',
+      rooms: [],
+    };
+    const api = {
+      GET: async () => {
+        if (!online) throw new TypeError('Network request failed');
+        return { data: { data: template } };
+      },
+    } as unknown as ApiClient;
+    expect((await inspectionTemplate(api, 'l1', 'outgoing')).offline).toBe(false);
+    online = false;
+    expect(await inspectionTemplate(api, 'l1', 'outgoing')).toEqual({ template, offline: true });
   });
 });

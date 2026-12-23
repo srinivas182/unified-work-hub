@@ -54,6 +54,21 @@ const PublicVariationPage = lazyPage(
   'PublicVariationPage',
 );
 const PublicSnagsPage = lazyPage(() => import('./pages/site/PublicSitePages'), 'PublicSnagsPage');
+const PropertiesPage = lazyPage(() => import('./pages/property/PropertiesPage'), 'PropertiesPage');
+const UnitPage = lazyPage(() => import('./pages/property/UnitPage'), 'UnitPage');
+const InspectionPage = lazyPage(() => import('./pages/property/InspectionPage'), 'InspectionPage');
+const PublicRepairPage = lazyPage(
+  () => import('./pages/property/PublicPropertyPages'),
+  'PublicRepairPage',
+);
+const PublicOwnerPage = lazyPage(
+  () => import('./pages/property/PublicPropertyPages'),
+  'PublicOwnerPage',
+);
+const PublicInspectionPage = lazyPage(
+  () => import('./pages/property/PublicPropertyPages'),
+  'PublicInspectionPage',
+);
 const KeyDatesPage = lazyPage(() => import('./pages/keydates/KeyDatesPage'), 'KeyDatesPage');
 const ModulesPage = lazyPage(() => import('./pages/settings/ModulesPage'), 'ModulesPage');
 const StaffRecordPage = lazyPage(() => import('./pages/staff/StaffRecordPage'), 'StaffRecordPage');
@@ -171,6 +186,9 @@ export const workspaceRoutes: RouteObject[] = [
   { path: '/d/:token', element: <ClientDocsPage /> },
   { path: '/v/:token', element: <PublicVariationPage /> },
   { path: '/snags/:token', element: <PublicSnagsPage /> },
+  { path: '/r/:token', element: <PublicRepairPage /> },
+  { path: '/o/:token', element: <PublicOwnerPage /> },
+  { path: '/insp/:token', element: <PublicInspectionPage /> },
   { path: '/s/:token', element: <SupplierPortalPage /> },
   { path: '/help/:companyId', element: <HelpPage /> },
   { path: '/help/:companyId/a/:articleId', element: <HelpArticlePage /> },
@@ -215,6 +233,9 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'settings/leave', element: <LeaveSettingsPage /> },
           { path: 'settings/modules', element: <ModulesPage /> },
           { path: 'key-dates', element: <KeyDatesPage /> },
+          { path: 'properties', element: <PropertiesPage /> },
+          { path: 'properties/:id', element: <UnitPage /> },
+          { path: 'inspections/:id', element: <InspectionPage /> },
           { path: 'settings/routing', element: <RoutingPage /> },
           { path: 'triage', element: <TriagePage /> },
           { path: 'clients', element: <ClientsPage /> },

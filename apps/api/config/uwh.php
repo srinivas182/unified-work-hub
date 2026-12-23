@@ -230,6 +230,16 @@ return [
                 ['name' => 'Inspection', 'statuses' => null, 'fields' => [['key' => 'unit', 'label' => 'Unit', 'type' => 'text', 'required' => true]]],
             ],
             'workflows' => ['urgent-job', 'whatsapp-enquiry'],
+            // Sprint 28A: units, leases, contractor repairs with owner approval, signed inspections.
+            'modules' => ['property', 'desk'],
+            'not_included' => ['Rent collection and trust accounting (use PayProp or your accounting system)'],
+            'first_steps' => [
+                ['action' => 'property.unit.saved', 'label' => 'Add a unit and its owner', 'link' => '/properties'],
+                ['action' => 'property.lease.saved', 'label' => 'Add the lease', 'link' => '/properties'],
+                ['action' => 'property.repair.asked', 'label' => 'Send a repair to a contractor', 'link' => '/jobs'],
+                ['action' => 'property.repair.fixed', 'label' => 'A contractor marks a repair fixed', 'link' => '/jobs'],
+                ['action' => 'property.inspection.signed', 'label' => 'Sign an inspection with a tenant', 'link' => '/properties'],
+            ],
             'roles' => [
                 ['role' => 'supervisor', 'why' => 'Property managers'],
                 ['role' => 'staff', 'why' => 'Maintenance teams'],

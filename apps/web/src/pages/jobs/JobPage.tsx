@@ -27,6 +27,7 @@ import { JobTime } from '../time/JobTime';
 import { JobCost } from '../time/JobCost';
 import { JobKeyDates } from './JobKeyDates';
 import { JobSite } from '../site/JobSite';
+import { JobRepair } from '../property/JobRepair';
 import { moduleOn } from '../../lib/modules';
 import { TicketPanel } from '../desk/TicketPanel';
 import { GanttChart } from 'lucide-react';
@@ -180,6 +181,7 @@ export function JobPage() {
         <JobTime job={j} />
         <JobKeyDates job={j} canChange={j.can.update} />
         {moduleOn(me.data, 'site', j.company_id) ? <JobSite job={j} /> : null}
+        {moduleOn(me.data, 'property', j.company_id) ? <JobRepair job={j} /> : null}
         <JobCost job={j} />
         <JobFields
           jobId={j.id}
