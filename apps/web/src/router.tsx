@@ -34,6 +34,7 @@ import { PublicInvoicePage } from './pages/invoices/PublicInvoicePage';
 import { PurchasesPage } from './pages/purchases/PurchasesPage';
 import { TimelinePage } from './pages/projects/TimelinePage';
 import { ProjectsPage } from './pages/projects/ProjectsPage';
+import { TimePage } from './pages/time/TimePage';
 import { AskToBuy } from './pages/purchases/AskToBuy';
 import { RequestPage } from './pages/purchases/RequestPage';
 import { OrderPage } from './pages/purchases/OrderPage';
@@ -116,6 +117,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'jobs/:jobId', element: <JobPage /> },
           { path: 'jobs/:jobId/timeline', element: <TimelinePage /> },
           { path: 'projects', element: <ProjectsPage /> },
+          { path: 'time', element: <TimePage /> },
           { path: 'calendar', element: <CalendarPage /> },
           { path: 'settings/calendar', element: <CalendarSettingsPage /> },
           { path: 'settings/templates', element: <TemplatesPage /> },

@@ -63,6 +63,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 23C        | Supplier invoice inbox, input VAT, quote questions             | 9 / 9  | Duplicate and bank-change checks and three-way match come in 23D; no Microsoft/Google mailbox watching for invoices yet                              |
 | 23D        | Bank change checks, duplicates, three-way match                | 9 / 9  | Account names aren't checked with the bank yet (no SA confirmation-of-payee service connected); payments themselves come with the ledger (Sprint 32) |
 | 24A        | Project timeline: drag, dependencies, critical path, baselines | 9 / 9  | Weekends and public holidays not skipped yet; no phone timeline; budgets come in 24C                                                                 |
+| 24B        | Timesheets: timer, weekly grid, weekly approval                | 9 / 9  | Public holidays not marked; the phone can't edit past days; rates arrive in 24C                                                                      |
 
 ## Final rating after 20G
 

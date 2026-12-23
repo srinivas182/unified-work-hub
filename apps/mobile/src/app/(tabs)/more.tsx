@@ -29,6 +29,12 @@ const groups: {
         icon: 'cart-outline',
         to: '/purchases',
       },
+      {
+        label: 'Timesheet',
+        hint: 'Start a timer on a job, add time you forgot',
+        icon: 'time-outline',
+        to: '/time',
+      },
     ],
   },
   {

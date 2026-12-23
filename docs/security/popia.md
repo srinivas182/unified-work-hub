@@ -184,3 +184,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - No new personal data: the timeline shows jobs people can already see, with the owner's name as on the job.
 - Dependencies and baselines hold only job ids and dates; they're company-scoped with RLS and deleted with the job.
 - Moves go through the normal job update, so history and the audit log record who moved what and what moved with it.
+
+## Sprint 24B: Timesheets
+
+- Time entries hold who worked, on which job, on which day, for how long, and an optional note. No location, GPS or device data is collected (minimum data); a site check-in, if added later, will be opt-in.
+- People see their own time; only `time.team.view` holders see the company's timesheets. Entries and sheets are company-scoped with RLS.
+- Reminders go only to people who can be assigned work in that company, by their chosen channels.
+- Approval decisions and reminders are in the audit log; nothing is sent to AI providers.

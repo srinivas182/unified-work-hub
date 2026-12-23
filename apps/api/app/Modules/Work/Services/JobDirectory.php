@@ -271,6 +271,6 @@ final readonly class JobDirectory implements Jobs
         $status = $job->type?->status($job->status);
 
         return new JobRef($job->id, $job->company_id, $job->reference, $job->title, $status['name'] ?? $job->status, $job->status_category,
-            $job->due_at?->toIso8601String(), $job->owner_id, $job->last_activity_at?->toIso8601String());
+            $job->due_at?->toIso8601String(), $job->owner_id, $job->last_activity_at?->toIso8601String(), $job->client_id);
     }
 }

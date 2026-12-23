@@ -136,6 +136,7 @@
                                             "discount",
                                             "leave",
                                             "contract",
+                                            "timesheet",
                                             "other"
                                         ]
                                     },
@@ -631,6 +632,7 @@
                                 "discount",
                                 "leave",
                                 "contract",
+                                "timesheet",
                                 "other"
                             ]
                         }
@@ -28822,6 +28824,2257 @@
                 "responses": {
                     "204": {
                         "description": "No content"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/time/week": {
+            "get": {
+                "operationId": "v1.time.week",
+                "tags": [
+                    "Time"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "week",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "week_start": {
+                                                    "type": "string"
+                                                },
+                                                "today": {
+                                                    "type": "string"
+                                                },
+                                                "sheet": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "status": {
+                                                            "type": "string"
+                                                        },
+                                                        "submitted_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "decided_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "approval_request_id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "status",
+                                                        "submitted_at",
+                                                        "decided_at",
+                                                        "approval_request_id"
+                                                    ]
+                                                },
+                                                "rows": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "job": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "reference": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "title": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "client": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "open": {
+                                                                        "type": "boolean"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "reference",
+                                                                    "title",
+                                                                    "client",
+                                                                    "open"
+                                                                ]
+                                                            },
+                                                            "billable": {
+                                                                "type": "string"
+                                                            },
+                                                            "days": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            },
+                                                            "total": {
+                                                                "type": "number"
+                                                            },
+                                                            "notes": {
+                                                                "type": "string"
+                                                            },
+                                                            "entries": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "job",
+                                                            "billable",
+                                                            "days",
+                                                            "total",
+                                                            "notes",
+                                                            "entries"
+                                                        ]
+                                                    }
+                                                },
+                                                "totals": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "total": {
+                                                    "type": "number"
+                                                },
+                                                "suggested": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "running": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "company_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "job": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "reference": {
+                                                                    "type": "string"
+                                                                },
+                                                                "title": {
+                                                                    "type": "string"
+                                                                },
+                                                                "client": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "open": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "reference",
+                                                                "title",
+                                                                "client",
+                                                                "open"
+                                                            ]
+                                                        },
+                                                        "started_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "elapsed_minutes": {
+                                                            "type": "integer"
+                                                        },
+                                                        "long": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "note": {
+                                                            "type": "string"
+                                                        },
+                                                        "billable": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "company_id",
+                                                        "job",
+                                                        "started_at",
+                                                        "elapsed_minutes",
+                                                        "long",
+                                                        "note",
+                                                        "billable"
+                                                    ]
+                                                },
+                                                "locked": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "company_id",
+                                                "week_start",
+                                                "today",
+                                                "sheet",
+                                                "rows",
+                                                "totals",
+                                                "total",
+                                                "suggested",
+                                                "running",
+                                                "locked"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/time/week/cell": {
+            "put": {
+                "operationId": "v1.time.cell",
+                "tags": [
+                    "Time"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "date": {
+                                        "type": "string"
+                                    },
+                                    "job_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "minutes": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 1440
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "date",
+                                    "minutes"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "week_start": {
+                                                    "type": "string"
+                                                },
+                                                "today": {
+                                                    "type": "string"
+                                                },
+                                                "sheet": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "status": {
+                                                            "type": "string"
+                                                        },
+                                                        "submitted_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "decided_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "approval_request_id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "status",
+                                                        "submitted_at",
+                                                        "decided_at",
+                                                        "approval_request_id"
+                                                    ]
+                                                },
+                                                "rows": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "job": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "reference": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "title": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "client": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "open": {
+                                                                        "type": "boolean"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "reference",
+                                                                    "title",
+                                                                    "client",
+                                                                    "open"
+                                                                ]
+                                                            },
+                                                            "billable": {
+                                                                "type": "string"
+                                                            },
+                                                            "days": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            },
+                                                            "total": {
+                                                                "type": "number"
+                                                            },
+                                                            "notes": {
+                                                                "type": "string"
+                                                            },
+                                                            "entries": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "job",
+                                                            "billable",
+                                                            "days",
+                                                            "total",
+                                                            "notes",
+                                                            "entries"
+                                                        ]
+                                                    }
+                                                },
+                                                "totals": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "total": {
+                                                    "type": "number"
+                                                },
+                                                "suggested": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "running": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "company_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "job": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "reference": {
+                                                                    "type": "string"
+                                                                },
+                                                                "title": {
+                                                                    "type": "string"
+                                                                },
+                                                                "client": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "open": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "reference",
+                                                                "title",
+                                                                "client",
+                                                                "open"
+                                                            ]
+                                                        },
+                                                        "started_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "elapsed_minutes": {
+                                                            "type": "integer"
+                                                        },
+                                                        "long": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "note": {
+                                                            "type": "string"
+                                                        },
+                                                        "billable": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "company_id",
+                                                        "job",
+                                                        "started_at",
+                                                        "elapsed_minutes",
+                                                        "long",
+                                                        "note",
+                                                        "billable"
+                                                    ]
+                                                },
+                                                "locked": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "company_id",
+                                                "week_start",
+                                                "today",
+                                                "sheet",
+                                                "rows",
+                                                "totals",
+                                                "total",
+                                                "suggested",
+                                                "running",
+                                                "locked"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/time/week/billable": {
+            "put": {
+                "operationId": "v1.time.billable",
+                "tags": [
+                    "Time"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "week": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "job_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "billable": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "week",
+                                    "billable"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "week_start": {
+                                                    "type": "string"
+                                                },
+                                                "today": {
+                                                    "type": "string"
+                                                },
+                                                "sheet": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "status": {
+                                                            "type": "string"
+                                                        },
+                                                        "submitted_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "decided_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "approval_request_id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "status",
+                                                        "submitted_at",
+                                                        "decided_at",
+                                                        "approval_request_id"
+                                                    ]
+                                                },
+                                                "rows": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "job": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "reference": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "title": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "client": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "open": {
+                                                                        "type": "boolean"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "reference",
+                                                                    "title",
+                                                                    "client",
+                                                                    "open"
+                                                                ]
+                                                            },
+                                                            "billable": {
+                                                                "type": "string"
+                                                            },
+                                                            "days": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            },
+                                                            "total": {
+                                                                "type": "number"
+                                                            },
+                                                            "notes": {
+                                                                "type": "string"
+                                                            },
+                                                            "entries": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "job",
+                                                            "billable",
+                                                            "days",
+                                                            "total",
+                                                            "notes",
+                                                            "entries"
+                                                        ]
+                                                    }
+                                                },
+                                                "totals": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "total": {
+                                                    "type": "number"
+                                                },
+                                                "suggested": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "running": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "company_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "job": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "reference": {
+                                                                    "type": "string"
+                                                                },
+                                                                "title": {
+                                                                    "type": "string"
+                                                                },
+                                                                "client": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "open": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "reference",
+                                                                "title",
+                                                                "client",
+                                                                "open"
+                                                            ]
+                                                        },
+                                                        "started_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "elapsed_minutes": {
+                                                            "type": "integer"
+                                                        },
+                                                        "long": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "note": {
+                                                            "type": "string"
+                                                        },
+                                                        "billable": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "company_id",
+                                                        "job",
+                                                        "started_at",
+                                                        "elapsed_minutes",
+                                                        "long",
+                                                        "note",
+                                                        "billable"
+                                                    ]
+                                                },
+                                                "locked": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "company_id",
+                                                "week_start",
+                                                "today",
+                                                "sheet",
+                                                "rows",
+                                                "totals",
+                                                "total",
+                                                "suggested",
+                                                "running",
+                                                "locked"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/time/week/submit": {
+            "post": {
+                "operationId": "v1.time.submit",
+                "tags": [
+                    "Time"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "week": {
+                                        "type": "string",
+                                        "format": "date"
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "week"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "week_start": {
+                                                    "type": "string"
+                                                },
+                                                "today": {
+                                                    "type": "string"
+                                                },
+                                                "sheet": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "status": {
+                                                            "type": "string"
+                                                        },
+                                                        "submitted_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "decided_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "approval_request_id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "status",
+                                                        "submitted_at",
+                                                        "decided_at",
+                                                        "approval_request_id"
+                                                    ]
+                                                },
+                                                "rows": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "job": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "reference": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "title": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "client": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "open": {
+                                                                        "type": "boolean"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "reference",
+                                                                    "title",
+                                                                    "client",
+                                                                    "open"
+                                                                ]
+                                                            },
+                                                            "billable": {
+                                                                "type": "string"
+                                                            },
+                                                            "days": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            },
+                                                            "total": {
+                                                                "type": "number"
+                                                            },
+                                                            "notes": {
+                                                                "type": "string"
+                                                            },
+                                                            "entries": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "job",
+                                                            "billable",
+                                                            "days",
+                                                            "total",
+                                                            "notes",
+                                                            "entries"
+                                                        ]
+                                                    }
+                                                },
+                                                "totals": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "total": {
+                                                    "type": "number"
+                                                },
+                                                "suggested": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "running": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "company_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "job": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "reference": {
+                                                                    "type": "string"
+                                                                },
+                                                                "title": {
+                                                                    "type": "string"
+                                                                },
+                                                                "client": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "open": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "reference",
+                                                                "title",
+                                                                "client",
+                                                                "open"
+                                                            ]
+                                                        },
+                                                        "started_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "elapsed_minutes": {
+                                                            "type": "integer"
+                                                        },
+                                                        "long": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "note": {
+                                                            "type": "string"
+                                                        },
+                                                        "billable": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "company_id",
+                                                        "job",
+                                                        "started_at",
+                                                        "elapsed_minutes",
+                                                        "long",
+                                                        "note",
+                                                        "billable"
+                                                    ]
+                                                },
+                                                "locked": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "company_id",
+                                                "week_start",
+                                                "today",
+                                                "sheet",
+                                                "rows",
+                                                "totals",
+                                                "total",
+                                                "suggested",
+                                                "running",
+                                                "locked"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/time/entries": {
+            "post": {
+                "operationId": "v1.time.entries.store",
+                "tags": [
+                    "Time"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "date": {
+                                        "type": "string"
+                                    },
+                                    "job_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "minutes": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1440
+                                    },
+                                    "note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    },
+                                    "billable": {
+                                        "type": [
+                                            "boolean",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "date",
+                                    "minutes"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "job_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "worked_on": {
+                                                    "type": "string"
+                                                },
+                                                "minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "started_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "ended_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "running": {
+                                                    "type": "boolean"
+                                                },
+                                                "billable": {
+                                                    "type": "boolean"
+                                                },
+                                                "note": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "source": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "job_id",
+                                                "worked_on",
+                                                "minutes",
+                                                "started_at",
+                                                "ended_at",
+                                                "running",
+                                                "billable",
+                                                "note",
+                                                "source"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/time/entries/{entry}": {
+            "patch": {
+                "operationId": "v1.time.entries.update",
+                "tags": [
+                    "Time"
+                ],
+                "parameters": [
+                    {
+                        "name": "entry",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "minutes": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1440
+                                    },
+                                    "note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    },
+                                    "billable": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "job_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "worked_on": {
+                                                    "type": "string"
+                                                },
+                                                "minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "started_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "ended_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "running": {
+                                                    "type": "boolean"
+                                                },
+                                                "billable": {
+                                                    "type": "boolean"
+                                                },
+                                                "note": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "source": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "job_id",
+                                                "worked_on",
+                                                "minutes",
+                                                "started_at",
+                                                "ended_at",
+                                                "running",
+                                                "billable",
+                                                "note",
+                                                "source"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.time.entries.destroy",
+                "tags": [
+                    "Time"
+                ],
+                "parameters": [
+                    {
+                        "name": "entry",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/time/timer": {
+            "get": {
+                "operationId": "v1.time.timer",
+                "tags": [
+                    "Time"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "job": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "reference": {
+                                                            "type": "string"
+                                                        },
+                                                        "title": {
+                                                            "type": "string"
+                                                        },
+                                                        "client": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "open": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "reference",
+                                                        "title",
+                                                        "client",
+                                                        "open"
+                                                    ]
+                                                },
+                                                "started_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "elapsed_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "long": {
+                                                    "type": "boolean"
+                                                },
+                                                "note": {
+                                                    "type": "string"
+                                                },
+                                                "billable": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "job",
+                                                "started_at",
+                                                "elapsed_minutes",
+                                                "long",
+                                                "note",
+                                                "billable"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/time/timer/start": {
+            "post": {
+                "operationId": "v1.time.timer.start",
+                "tags": [
+                    "Time"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "job_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "company_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "running": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "company_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "job": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "reference": {
+                                                                    "type": "string"
+                                                                },
+                                                                "title": {
+                                                                    "type": "string"
+                                                                },
+                                                                "client": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "open": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "reference",
+                                                                "title",
+                                                                "client",
+                                                                "open"
+                                                            ]
+                                                        },
+                                                        "started_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "elapsed_minutes": {
+                                                            "type": "integer"
+                                                        },
+                                                        "long": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "note": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "billable": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "company_id",
+                                                        "job",
+                                                        "started_at",
+                                                        "elapsed_minutes",
+                                                        "long",
+                                                        "note",
+                                                        "billable"
+                                                    ]
+                                                },
+                                                "stopped": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "job_id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "worked_on": {
+                                                            "type": "string"
+                                                        },
+                                                        "minutes": {
+                                                            "type": "integer"
+                                                        },
+                                                        "started_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "ended_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "running": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "billable": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "note": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "source": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "job_id",
+                                                        "worked_on",
+                                                        "minutes",
+                                                        "started_at",
+                                                        "ended_at",
+                                                        "running",
+                                                        "billable",
+                                                        "note",
+                                                        "source"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "running",
+                                                "stopped"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/time/timer/stop": {
+            "post": {
+                "operationId": "v1.time.timer.stop",
+                "tags": [
+                    "Time"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "ended_at": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    },
+                                    "note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "job_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "worked_on": {
+                                                    "type": "string"
+                                                },
+                                                "minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "started_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "ended_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "running": {
+                                                    "type": "boolean"
+                                                },
+                                                "billable": {
+                                                    "type": "boolean"
+                                                },
+                                                "note": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "source": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "job_id",
+                                                "worked_on",
+                                                "minutes",
+                                                "started_at",
+                                                "ended_at",
+                                                "running",
+                                                "billable",
+                                                "note",
+                                                "source"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/time/team": {
+            "get": {
+                "operationId": "v1.time.team",
+                "tags": [
+                    "Time"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "week",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "week_start": {
+                                                    "type": "string"
+                                                },
+                                                "today": {
+                                                    "type": "string"
+                                                },
+                                                "people": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "user": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "name"
+                                                                ]
+                                                            },
+                                                            "days": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            },
+                                                            "total": {
+                                                                "type": "number"
+                                                            },
+                                                            "billable": {
+                                                                "type": "integer",
+                                                                "const": 0
+                                                            },
+                                                            "status": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "open"
+                                                                        ]
+                                                                    }
+                                                                ]
+                                                            },
+                                                            "approval_request_id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "user",
+                                                            "days",
+                                                            "total",
+                                                            "billable",
+                                                            "status",
+                                                            "approval_request_id"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "company_id",
+                                                "week_start",
+                                                "today",
+                                                "people"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/time/team/remind": {
+            "post": {
+                "operationId": "v1.time.team.remind",
+                "tags": [
+                    "Time"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "week": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "user_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 500
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "week",
+                                    "user_ids"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "reminded": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "reminded"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/time/jobs/{job}": {
+            "get": {
+                "operationId": "v1.time.job",
+                "tags": [
+                    "Time"
+                ],
+                "parameters": [
+                    {
+                        "name": "job",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "job_id": {
+                                                    "type": "string"
+                                                },
+                                                "total": {
+                                                    "type": "string"
+                                                },
+                                                "billable": {
+                                                    "type": "string"
+                                                },
+                                                "people": {
+                                                    "type": "string"
+                                                },
+                                                "everyone": {
+                                                    "type": "boolean"
+                                                },
+                                                "running_here": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "company_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "job": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "reference": {
+                                                                    "type": "string"
+                                                                },
+                                                                "title": {
+                                                                    "type": "string"
+                                                                },
+                                                                "client": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "open": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "reference",
+                                                                "title",
+                                                                "client",
+                                                                "open"
+                                                            ]
+                                                        },
+                                                        "started_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "elapsed_minutes": {
+                                                            "type": "integer"
+                                                        },
+                                                        "long": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "note": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "billable": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "company_id",
+                                                        "job",
+                                                        "started_at",
+                                                        "elapsed_minutes",
+                                                        "long",
+                                                        "note",
+                                                        "billable"
+                                                    ]
+                                                },
+                                                "running_elsewhere": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "job_id",
+                                                "total",
+                                                "billable",
+                                                "people",
+                                                "everyone",
+                                                "running_here",
+                                                "running_elsewhere"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

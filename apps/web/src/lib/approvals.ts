@@ -1,6 +1,6 @@
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
 export type SubjectType =
-  'quote' | 'purchase' | 'expense' | 'discount' | 'leave' | 'contract' | 'other';
+  'quote' | 'purchase' | 'expense' | 'discount' | 'leave' | 'contract' | 'timesheet' | 'other';
 
 export interface ApprovalSummary {
   id: string;
@@ -80,6 +80,7 @@ export const subjectLabel: Record<SubjectType, string> = {
   discount: 'Discount',
   leave: 'Leave',
   contract: 'Contract',
+  timesheet: 'Timesheet',
   other: 'Other',
 };
 
