@@ -17646,6 +17646,1329 @@
                 }
             }
         },
+        "/leave/me": {
+            "get": {
+                "operationId": "v1.leave.me",
+                "tags": [
+                    "Leave"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "record": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "company_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "company": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "job_title": {
+                                                            "type": "string"
+                                                        },
+                                                        "start_date": {
+                                                            "type": "string"
+                                                        },
+                                                        "work_days": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "is_me": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "company_id",
+                                                        "company",
+                                                        "name",
+                                                        "job_title",
+                                                        "start_date",
+                                                        "work_days",
+                                                        "is_me"
+                                                    ]
+                                                },
+                                                "balances": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "types": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "holidays": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "date": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "company": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "date",
+                                                            "name",
+                                                            "company"
+                                                        ]
+                                                    }
+                                                },
+                                                "can_manage": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "record",
+                                                "balances",
+                                                "types",
+                                                "holidays",
+                                                "can_manage"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/leave/team": {
+            "get": {
+                "operationId": "v1.leave.team",
+                "tags": [
+                    "Leave"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "can_manage": {
+                                                    "type": "boolean"
+                                                },
+                                                "types": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "people": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "can_manage",
+                                                "types",
+                                                "people"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/leave/count": {
+            "post": {
+                "operationId": "v1.leave.count",
+                "tags": [
+                    "Leave"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "staff_record_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "type_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "from": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "to": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "start_half": {
+                                        "type": "boolean"
+                                    },
+                                    "end_half": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "type_id",
+                                    "from",
+                                    "to"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "days": {},
+                                                "excluded": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "date": {
+                                                                "type": "string"
+                                                            },
+                                                            "reason": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "date",
+                                                            "reason"
+                                                        ]
+                                                    }
+                                                },
+                                                "type": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "kind": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "color": {
+                                                            "type": "string"
+                                                        },
+                                                        "paid": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "weeks_per_cycle": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "days_per_cycle": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "cycle_months": {
+                                                            "type": "integer"
+                                                        },
+                                                        "accrual": {
+                                                            "type": "string"
+                                                        },
+                                                        "carry_over": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "carry_max": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "carry_months": {
+                                                            "type": "integer"
+                                                        },
+                                                        "note_after_days": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "min_service_months": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "counts": {
+                                                            "type": "string"
+                                                        },
+                                                        "active": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "legal": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "rule": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "kind",
+                                                        "name",
+                                                        "color",
+                                                        "paid",
+                                                        "weeks_per_cycle",
+                                                        "days_per_cycle",
+                                                        "cycle_months",
+                                                        "accrual",
+                                                        "carry_over",
+                                                        "carry_max",
+                                                        "carry_months",
+                                                        "note_after_days",
+                                                        "min_service_months",
+                                                        "counts",
+                                                        "active",
+                                                        "legal",
+                                                        "rule"
+                                                    ]
+                                                },
+                                                "balance": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "after": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "enough": {
+                                                    "type": "boolean"
+                                                },
+                                                "note_needed": {
+                                                    "type": "boolean"
+                                                },
+                                                "summary": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "days",
+                                                "excluded",
+                                                "type",
+                                                "balance",
+                                                "after",
+                                                "enough",
+                                                "note_needed",
+                                                "summary"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/leave/settings": {
+            "get": {
+                "operationId": "v1.leave.settings",
+                "tags": [
+                    "Leave"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "work_days": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "types": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "closed_days": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "holidays": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "company_id",
+                                                "work_days",
+                                                "types",
+                                                "closed_days",
+                                                "holidays"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/leave/settings/work-days": {
+            "put": {
+                "operationId": "v1.leave.settings.work-days",
+                "tags": [
+                    "Leave"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "work_days": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 7
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 7
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "work_days"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "work_days": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "types": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "closed_days": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "holidays": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "company_id",
+                                                "work_days",
+                                                "types",
+                                                "closed_days",
+                                                "holidays"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/leave/types": {
+            "post": {
+                "operationId": "v1.leave.types.store",
+                "tags": [
+                    "Leave"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 60
+                                    },
+                                    "color": {
+                                        "type": "string",
+                                        "pattern": "^#[0-9a-fA-F]{6}$"
+                                    },
+                                    "paid": {
+                                        "type": "boolean"
+                                    },
+                                    "active": {
+                                        "type": "boolean"
+                                    },
+                                    "days_per_cycle": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0.5,
+                                        "maximum": 365
+                                    },
+                                    "weeks_per_cycle": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0.5,
+                                        "maximum": 52
+                                    },
+                                    "accrual": {
+                                        "type": "string",
+                                        "enum": [
+                                            "upfront",
+                                            "monthly"
+                                        ]
+                                    },
+                                    "carry_over": {
+                                        "type": "boolean"
+                                    },
+                                    "carry_max": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 365
+                                    },
+                                    "carry_months": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 24
+                                    },
+                                    "note_after_days": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 30
+                                    }
+                                },
+                                "required": [
+                                    "company_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "kind": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "color": {
+                                                    "type": "string"
+                                                },
+                                                "paid": {
+                                                    "type": "boolean"
+                                                },
+                                                "weeks_per_cycle": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "days_per_cycle": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cycle_months": {
+                                                    "type": "integer"
+                                                },
+                                                "accrual": {
+                                                    "type": "string"
+                                                },
+                                                "carry_over": {
+                                                    "type": "boolean"
+                                                },
+                                                "carry_max": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "carry_months": {
+                                                    "type": "integer"
+                                                },
+                                                "note_after_days": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "min_service_months": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "counts": {
+                                                    "type": "string"
+                                                },
+                                                "active": {
+                                                    "type": "boolean"
+                                                },
+                                                "legal": {
+                                                    "type": "boolean"
+                                                },
+                                                "rule": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "kind",
+                                                "name",
+                                                "color",
+                                                "paid",
+                                                "weeks_per_cycle",
+                                                "days_per_cycle",
+                                                "cycle_months",
+                                                "accrual",
+                                                "carry_over",
+                                                "carry_max",
+                                                "carry_months",
+                                                "note_after_days",
+                                                "min_service_months",
+                                                "counts",
+                                                "active",
+                                                "legal",
+                                                "rule"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/leave/types/{type}": {
+            "put": {
+                "operationId": "v1.leave.types.update",
+                "tags": [
+                    "Leave"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 60
+                                    },
+                                    "color": {
+                                        "type": "string",
+                                        "pattern": "^#[0-9a-fA-F]{6}$"
+                                    },
+                                    "paid": {
+                                        "type": "boolean"
+                                    },
+                                    "active": {
+                                        "type": "boolean"
+                                    },
+                                    "days_per_cycle": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0.5,
+                                        "maximum": 365
+                                    },
+                                    "weeks_per_cycle": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0.5,
+                                        "maximum": 52
+                                    },
+                                    "accrual": {
+                                        "type": "string",
+                                        "enum": [
+                                            "upfront",
+                                            "monthly"
+                                        ]
+                                    },
+                                    "carry_over": {
+                                        "type": "boolean"
+                                    },
+                                    "carry_max": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 365
+                                    },
+                                    "carry_months": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 24
+                                    },
+                                    "note_after_days": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 30
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "kind": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "color": {
+                                                    "type": "string"
+                                                },
+                                                "paid": {
+                                                    "type": "boolean"
+                                                },
+                                                "weeks_per_cycle": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "days_per_cycle": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cycle_months": {
+                                                    "type": "integer"
+                                                },
+                                                "accrual": {
+                                                    "type": "string"
+                                                },
+                                                "carry_over": {
+                                                    "type": "boolean"
+                                                },
+                                                "carry_max": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "carry_months": {
+                                                    "type": "integer"
+                                                },
+                                                "note_after_days": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "min_service_months": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "counts": {
+                                                    "type": "string"
+                                                },
+                                                "active": {
+                                                    "type": "boolean"
+                                                },
+                                                "legal": {
+                                                    "type": "boolean"
+                                                },
+                                                "rule": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "kind",
+                                                "name",
+                                                "color",
+                                                "paid",
+                                                "weeks_per_cycle",
+                                                "days_per_cycle",
+                                                "cycle_months",
+                                                "accrual",
+                                                "carry_over",
+                                                "carry_max",
+                                                "carry_months",
+                                                "note_after_days",
+                                                "min_service_months",
+                                                "counts",
+                                                "active",
+                                                "legal",
+                                                "rule"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/leave/closed-days": {
+            "post": {
+                "operationId": "v1.leave.closed-days.store",
+                "tags": [
+                    "Leave"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 80
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "date",
+                                    "name"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "work_days": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "types": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "closed_days": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "holidays": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "company_id",
+                                                "work_days",
+                                                "types",
+                                                "closed_days",
+                                                "holidays"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/leave/closed-days/{day}": {
+            "delete": {
+                "operationId": "v1.leave.closed-days.destroy",
+                "tags": [
+                    "Leave"
+                ],
+                "parameters": [
+                    {
+                        "name": "day",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "work_days": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "types": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "closed_days": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "holidays": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "company_id",
+                                                "work_days",
+                                                "types",
+                                                "closed_days",
+                                                "holidays"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/leave/people/{record}/adjustments": {
+            "post": {
+                "operationId": "v1.leave.adjustments.store",
+                "tags": [
+                    "Leave"
+                ],
+                "parameters": [
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "type_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "days": {
+                                        "type": "number",
+                                        "minimum": -365,
+                                        "maximum": 365
+                                    },
+                                    "reason": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 200
+                                    }
+                                },
+                                "required": [
+                                    "type_id",
+                                    "days",
+                                    "reason"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/leave/people/{record}/work-days": {
+            "put": {
+                "operationId": "v1.leave.people.work-days",
+                "tags": [
+                    "Leave"
+                ],
+                "parameters": [
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "work_days": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 7
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 7
+                                    }
+                                },
+                                "required": [
+                                    "work_days"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/inbox/oauth/relay": {
             "get": {
                 "operationId": "v1.inbox.oauth.relay",

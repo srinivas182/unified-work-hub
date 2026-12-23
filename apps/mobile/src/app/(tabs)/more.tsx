@@ -35,6 +35,12 @@ const groups: {
         icon: 'time-outline',
         to: '/time',
       },
+      {
+        label: 'Leave',
+        hint: 'What you have left, how many days some dates take',
+        icon: 'sunny-outline',
+        to: '/leave',
+      },
     ],
   },
   {
