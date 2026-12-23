@@ -197,3 +197,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - Hourly cost rates are close to pay, so they're visible only to `time.rates.manage` (sensitive, finance and owners by default). People with `time.cost.view` see totals per job, never a person's rate; people logging time see budget health without money.
 - The audit log records that rates changed, not the amounts. Rates are company-scoped with RLS.
 - Billing hours puts names and hours on a draft invoice for a person to check before it's sent to the client.
+
+## Sprint 24D: Supplier connections
+
+- Supplier API keys are stored as SHA-256 hashes and signing secrets encrypted; suppliers see them once in their portal and staff never do. Removing a connection deletes them.
+- The API returns only that supplier's orders with that company; every failed key gets the same answer, so it reveals nothing about which keys or suppliers exist.
+- Updates to a supplier's system carry order and invoice details already shared with that supplier, signed, over https to public addresses only (checked before each send).
+- Requests, approvals, key views, new keys and address changes are in the audit log.

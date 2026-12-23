@@ -15,6 +15,7 @@ import {
   type PortalOrder,
 } from '../../lib/purchasing';
 import { OrderThread } from './OrderThread';
+import { PortalConnect } from './PortalConnect';
 
 function Shell({ children }: { children: ReactNode }) {
   return (
@@ -123,6 +124,7 @@ export function SupplierPortalPage() {
 
       <PortalDocuments token={token} home={h} />
       <PortalBank token={token} home={h} />
+      <PortalConnect token={token} />
       <PortalDetails token={token} home={h} />
     </Shell>
   );

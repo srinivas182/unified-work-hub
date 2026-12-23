@@ -1,7 +1,7 @@
 {
   "key": "purchasing",
   "name": "Purchasing",
-  "description": "Asking to buy from the phone with photos, approvals, purchase orders, goods received, group suppliers with a free portal, and the supplier invoice inbox (ADR-0050 to ADR-0052).",
+  "description": "Asking to buy from the phone with photos, approvals, purchase orders, goods received, group suppliers with a free portal, and the supplier invoice inbox and suppliers connecting their own systems with approved keys and signed updates (ADR-0050 to ADR-0053, ADR-0057).",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -121,7 +121,15 @@
     "purchasing.invoice.from_portal": "A supplier sent an invoice in the portal",
     "purchasing.supplier.bank_requested": "Asked to change a supplier’s bank details",
     "purchasing.supplier.bank_verified": "Confirmed a supplier’s bank change by phone",
-    "purchasing.supplier.bank_rejected": "Turned down a supplier’s bank change"
+    "purchasing.supplier.bank_rejected": "Turned down a supplier’s bank change",
+    "purchasing.connection.requested": "A supplier asked to connect their system",
+    "purchasing.connection.approved": "Approved a supplier’s system connection",
+    "purchasing.connection.paused": "Paused a supplier connection",
+    "purchasing.connection.active": "Turned a supplier connection back on",
+    "purchasing.connection.revoked": "Removed a supplier connection",
+    "purchasing.connection.key_shown": "A supplier saw their connection key",
+    "purchasing.connection.rotated": "A supplier made a new connection key",
+    "purchasing.connection.webhook": "A supplier changed where updates are sent"
   },
   "actions": [
     {
@@ -224,6 +232,18 @@
       "key": "purchasing.check-bank-change",
       "label": "Confirm a supplier’s bank change after phoning them",
       "route": "api.v1.purchasing.bank.verify",
+      "permission": "purchasing.supplier.manage"
+    },
+    {
+      "key": "purchasing.connections",
+      "label": "Show supplier system connections and their last updates",
+      "route": "api.v1.purchasing.connections.index",
+      "permission": "purchasing.supplier.manage"
+    },
+    {
+      "key": "purchasing.approve-connection",
+      "label": "Approve a supplier’s request to connect their system",
+      "route": "api.v1.purchasing.connections.approve",
       "permission": "purchasing.supplier.manage"
     }
   ],

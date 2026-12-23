@@ -110,8 +110,18 @@ final readonly class SupplierPortal
     /** @return array<string, mixed> */
     public function answer(string $token, string $orderId, bool $accept, ?string $promisedOn, ?string $note, string $name): array
     {
-        return $this->withLink($token, function (Supplier $s) use ($orderId, $accept, $promisedOn, $note, $name): array {
-            $o = $this->orderFor($s, $orderId);
+        return $this->withLink($token, fn (Supplier $s): array => $this->answerAs($s, null, $orderId, $accept, $promisedOn, $note, $name));
+    }
+
+    /**
+     * The supplier accepts or declines an order (from the portal, or their own system through the API with `companyId` set).
+     *
+     * @return array<string, mixed>
+     */
+    public function answerAs(Supplier $s, ?string $companyId, string $orderId, bool $accept, ?string $promisedOn, ?string $note, string $name): array
+    {
+        return (function () use ($s, $companyId, $orderId, $accept, $promisedOn, $note, $name): array {
+            $o = $this->orderFor($s, $orderId, $companyId);
             if ($o->status !== PurchaseOrder::SENT) {
                 throw new ProblemException(409, 'conflict', 'Already on its way', 'Goods have already arrived against this order, or it’s closed.');
             }
@@ -127,21 +137,25 @@ final readonly class SupplierPortal
             $this->tell($o, $s, $accept ? 'accepted' : 'declined', $detail);
 
             return $this->present($o);
-        });
+        })();
     }
 
     /** @return array<string, mixed> */
     public function message(string $token, string $orderId, string $name, string $body): array
     {
-        return $this->withLink($token, function (Supplier $s) use ($orderId, $name, $body): array {
-            $o = $this->orderFor($s, $orderId);
-            $text = mb_substr(trim($body), 0, 4000);
-            OrderMessage::query()->create(['company_id' => $o->company_id, 'order_id' => $o->id, 'from' => 'supplier', 'author_name' => mb_substr(trim($name) ?: $s->name, 0, 120),
-                'body' => $text, 'created_at' => Carbon::now()]);
-            $this->tell($o, $s, 'message', mb_substr($text, 0, 300));
+        return $this->withLink($token, fn (Supplier $s): array => $this->messageAs($s, null, $orderId, $name, $body));
+    }
 
-            return $this->present($o);
-        });
+    /** @return array<string, mixed> */
+    public function messageAs(Supplier $s, ?string $companyId, string $orderId, string $name, string $body): array
+    {
+        $o = $this->orderFor($s, $orderId, $companyId);
+        $text = mb_substr(trim($body), 0, 4000);
+        OrderMessage::query()->create(['company_id' => $o->company_id, 'order_id' => $o->id, 'from' => 'supplier', 'author_name' => mb_substr(trim($name) ?: $s->name, 0, 120),
+            'body' => $text, 'created_at' => Carbon::now()]);
+        $this->tell($o, $s, 'message', mb_substr($text, 0, 300));
+
+        return $this->present($o);
     }
 
     /**
@@ -177,17 +191,40 @@ final readonly class SupplierPortal
     /** @return array<string, mixed> the order, with the invoice they sent */
     public function invoice(string $token, string $orderId, UploadedFile $file): array
     {
-        return $this->withLink($token, function (Supplier $s) use ($orderId, $file): array {
-            $o = $this->orderFor($s, $orderId);
-            $mime = (string) $file->getMimeType();
-            if (! isset(Photos::TYPES[$mime])) {
-                throw new ProblemException(422, 'validation', 'Some details need fixing', 'Send the invoice as a PDF or a photo.', ['errors' => ['file' => ['That kind of file can’t be sent.']]]);
-            }
-            $i = $this->invoices->take($o->company_id, 'portal', $file->getClientOriginalName(), $mime, (string) $file->get(), $s->email, $s->name, null, null, $o->id, $s->id, $o->company_id);
-            $this->audit->record('purchasing.invoice.from_portal', 'supplier_invoice', $i->id, $o->company_id, ['after' => ['order' => $o->number]]);
+        return $this->withLink($token, fn (Supplier $s): array => $this->invoiceAs($s, null, $orderId, $file, 'portal'));
+    }
 
-            return $this->present($o);
-        });
+    /** @return array<string, mixed> the order, with the invoice they sent */
+    public function invoiceAs(Supplier $s, ?string $companyId, string $orderId, UploadedFile $file, string $via): array
+    {
+        $o = $this->orderFor($s, $orderId, $companyId);
+        $mime = (string) $file->getMimeType();
+        if (! isset(Photos::TYPES[$mime])) {
+            throw new ProblemException(422, 'validation', 'Some details need fixing', 'Send the invoice as a PDF or a photo.', ['errors' => ['file' => ['That kind of file can’t be sent.']]]);
+        }
+        $i = $this->invoices->take($o->company_id, 'portal', $file->getClientOriginalName(), $mime, (string) $file->get(), $s->email, $s->name, null, null, $o->id, $s->id, $o->company_id);
+        $this->audit->record('purchasing.invoice.from_portal', 'supplier_invoice', $i->id, $o->company_id, ['after' => ['order' => $o->number, 'via' => $via]]);
+
+        return $this->present($o);
+    }
+
+    /**
+     * Orders for a supplier in one company (their own system, through the API).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function ordersAs(Supplier $s, string $companyId, bool $openOnly, ?Carbon $since): array
+    {
+        return array_values(PurchaseOrder::query()->where('supplier_id', $s->id)->where('company_id', $companyId)
+            ->whereNotIn('status', $openOnly ? [PurchaseOrder::DRAFT, PurchaseOrder::CANCELLED, PurchaseOrder::RECEIVED, PurchaseOrder::CLOSED] : [PurchaseOrder::DRAFT])
+            ->when($since !== null, fn ($q) => $q->where('updated_at', '>=', $since))->orderByDesc('sent_at')->limit(200)->get()
+            ->map(fn (PurchaseOrder $o): array => $this->present($o))->all());
+    }
+
+    /** @return array<string, mixed> */
+    public function orderAs(Supplier $s, string $companyId, string $orderId): array
+    {
+        return $this->present($this->orderFor($s, $orderId, $companyId));
     }
 
     /**
@@ -206,15 +243,16 @@ final readonly class SupplierPortal
         return $this->home($token);
     }
 
-    private function orderFor(Supplier $s, string $orderId): PurchaseOrder
+    private function orderFor(Supplier $s, string $orderId, ?string $companyId = null): PurchaseOrder
     {
-        $o = PurchaseOrder::query()->where('supplier_id', $s->id)->whereNotIn('status', [PurchaseOrder::DRAFT, PurchaseOrder::CANCELLED])->find($orderId);
+        $o = PurchaseOrder::query()->where('supplier_id', $s->id)->whereNotIn('status', [PurchaseOrder::DRAFT, PurchaseOrder::CANCELLED])
+            ->when($companyId !== null, fn ($q) => $q->where('company_id', $companyId))->find($orderId);
 
         return $o instanceof PurchaseOrder ? $o : throw new ProblemException(404, 'not-found', 'Not found', 'That order isn’t for you, or it was cancelled.');
     }
 
     /** @return array<string, mixed> */
-    private function present(PurchaseOrder $o): array
+    public function present(PurchaseOrder $o): array
     {
         $names = $this->organisations->companyNames();
 

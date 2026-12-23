@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modules\Purchasing\Http\Controllers\PurchaseOrderController;
 use App\Modules\Purchasing\Http\Controllers\PurchaseRequestController;
+use App\Modules\Purchasing\Http\Controllers\SupplierApiController;
+use App\Modules\Purchasing\Http\Controllers\SupplierConnectionController;
 use App\Modules\Purchasing\Http\Controllers\SupplierController;
 use App\Modules\Purchasing\Http\Controllers\SupplierInvoiceController;
 use App\Modules\Purchasing\Http\Controllers\SupplierPortalController;
@@ -18,8 +20,23 @@ Route::middleware('tenant')->group(function (): void {
     Route::get('purchasing/supplier-invoices/{invoice}/file', [SupplierInvoiceController::class, 'file'])
         ->whereUuid('invoice')->middleware(['signed', 'throttle:120,1'])->name('purchasing.supplier-invoices.file');
 
+    // The supplier API: a supplier's own system, with the key the company approved (Sprint 24D).
+    Route::middleware('throttle:120,1')->prefix('supplier-api')->group(function (): void {
+        Route::get('me', [SupplierApiController::class, 'me'])->name('purchasing.api.me');
+        Route::get('orders', [SupplierApiController::class, 'orders'])->name('purchasing.api.orders');
+        Route::get('orders/{order}', [SupplierApiController::class, 'order'])->whereUuid('order')->name('purchasing.api.order');
+        Route::post('orders/{order}/answer', [SupplierApiController::class, 'answer'])->whereUuid('order')->name('purchasing.api.answer');
+        Route::post('orders/{order}/messages', [SupplierApiController::class, 'message'])->whereUuid('order')->name('purchasing.api.message');
+        Route::post('orders/{order}/invoice', [SupplierApiController::class, 'invoice'])->whereUuid('order')->name('purchasing.api.invoice');
+    });
+
     // The supplier portal: the private link is the key (Sprint 23B).
     Route::middleware('throttle:signing')->group(function (): void {
+        Route::get('supplier-links/{token}/connections', [SupplierConnectionController::class, 'portal'])->name('purchasing.portal.connections');
+        Route::post('supplier-links/{token}/connections', [SupplierConnectionController::class, 'request'])->name('purchasing.portal.connections.request');
+        Route::post('supplier-links/{token}/connections/{connection}/reveal', [SupplierConnectionController::class, 'reveal'])->whereUuid('connection')->name('purchasing.portal.connections.reveal');
+        Route::post('supplier-links/{token}/connections/{connection}/rotate', [SupplierConnectionController::class, 'rotate'])->whereUuid('connection')->name('purchasing.portal.connections.rotate');
+        Route::put('supplier-links/{token}/connections/{connection}/webhook', [SupplierConnectionController::class, 'webhook'])->whereUuid('connection')->name('purchasing.portal.connections.webhook');
         Route::get('supplier-links/{token}', [SupplierPortalController::class, 'home'])->name('purchasing.portal.home');
         Route::post('supplier-links/{token}/bank', [SupplierPortalController::class, 'bank'])->name('purchasing.portal.bank');
         Route::put('supplier-links/{token}/details', [SupplierPortalController::class, 'details'])->name('purchasing.portal.details');
@@ -33,6 +50,13 @@ Route::middleware('tenant')->group(function (): void {
 
     Route::middleware(['auth:sanctum', 'member'])->group(function (): void {
         Route::get('purchasing/settings', [PurchaseOrderController::class, 'settings'])->name('purchasing.settings');
+
+        Route::get('purchasing/connections', [SupplierConnectionController::class, 'index'])->name('purchasing.connections.index');
+        Route::post('purchasing/connections', [SupplierConnectionController::class, 'store'])->middleware('throttle:30,1')->name('purchasing.connections.store');
+        Route::post('purchasing/connections/{connection}/approve', [SupplierConnectionController::class, 'approve'])->whereUuid('connection')->name('purchasing.connections.approve');
+        Route::put('purchasing/connections/{connection}/status', [SupplierConnectionController::class, 'status'])->whereUuid('connection')->name('purchasing.connections.status');
+        Route::get('purchasing/connections/{connection}/deliveries', [SupplierConnectionController::class, 'deliveries'])->whereUuid('connection')->name('purchasing.connections.deliveries');
+        Route::post('purchasing/webhook-deliveries/{delivery}/resend', [SupplierConnectionController::class, 'resend'])->whereUuid('delivery')->middleware('throttle:30,1')->name('purchasing.deliveries.resend');
         Route::put('purchasing/settings', [PurchaseOrderController::class, 'saveSettings'])->name('purchasing.settings.update');
 
         Route::post('purchasing/photos', [PurchaseRequestController::class, 'uploadPhoto'])->middleware('throttle:60,1')->name('purchasing.photos.store');

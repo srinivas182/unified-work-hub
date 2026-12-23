@@ -66,10 +66,10 @@ it('adds purchases to labour, warns near the budget and again when over', functi
 
     $order = $this->ws->within(fn () => PurchaseOrder::query()->create(['company_id' => $this->ekasi, 'number' => 'PO-0001', 'status' => PurchaseOrder::SENT, 'job_id' => $this->cabling,
         'title' => 'Cable', 'currency' => 'ZAR', 'subtotal_minor' => 100000, 'vat_minor' => 15000, 'total_minor' => 115000, 'created_by' => $this->boss->id, 'updated_by' => $this->boss->id, 'lock_version' => 1]));
-    $this->ws->within(fn () => SupplierInvoice::query()->create(['company_id' => $this->ekasi, 'reference' => 'SI-TEST01', 'status' => SupplierInvoice::CONFIRMED, 'source' => 'upload',
+    $invoice = $this->ws->within(fn () => SupplierInvoice::query()->create(['company_id' => $this->ekasi, 'reference' => 'SI-TEST01', 'status' => SupplierInvoice::CONFIRMED, 'source' => 'upload',
         'order_id' => $order->id, 'subtotal_minor' => 60000, 'vat_minor' => 9000, 'total_minor' => 69000, 'vat_charged' => true, 'file_path' => 'x', 'file_name' => 'x.pdf',
         'file_mime' => 'application/pdf', 'file_size' => 10, 'lock_version' => 1]));
-    SupplierInvoiceConfirmed::dispatch($this->ws->group->id, $this->ekasi, 'si', null, $order->id, '2027-01-12', 60000, 9000, 69000);
+    SupplierInvoiceConfirmed::dispatch($this->ws->group->id, $this->ekasi, $invoice->id, null, $order->id, '2027-01-12', 60000, 9000, 69000);
 
     actAs($this->ws, $this->lead);
     $cost = api('GET', "time/jobs/{$this->project}/cost")->assertOk()->json('data');

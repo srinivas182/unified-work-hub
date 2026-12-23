@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '../../components/ui';
+import { SupplierRequestsBanner, SupplierSystems } from './SupplierSystems';
 import { api, unwrap, useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import {
@@ -120,6 +121,7 @@ export function IntegrationsPage() {
         ) : null}
       </header>
 
+      <SupplierRequestsBanner companyId={companyId} />
       {connected.length > 0 ? (
         <section aria-label="Connected" className="flex flex-wrap gap-2">
           {connected.map(({ entry, connection }) => (
@@ -214,6 +216,8 @@ export function IntegrationsPage() {
           .
         </p>
       ) : null}
+
+      <SupplierSystems companyId={companyId} />
 
       {open ? (
         <ConnectDrawer

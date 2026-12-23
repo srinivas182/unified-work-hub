@@ -507,7 +507,7 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 - [x] Actual cost against budget (24C, [ADR-0056](../adr/0056-job-costing.md))
 - [x] Timesheets on web and phone, against jobs and clients (24B, [ADR-0055](../adr/0055-timesheets.md))
 - [x] Billable hours to invoices (24C)
-- [ ] Vendor API and webhooks: supplier connection page per company, per-supplier keys the company approves, signed status updates back to the vendor's platform
+- [x] Vendor API and webhooks (24D, [ADR-0057](../adr/0057-supplier-connections.md)): supplier connection page per company, per-supplier keys the company approves, signed status updates back to the vendor's platform
 
 **Done when:** A project shows live cost against budget from timesheets and purchases.
 
