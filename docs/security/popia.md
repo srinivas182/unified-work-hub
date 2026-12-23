@@ -191,3 +191,9 @@ Answers never reveal whether an email address or cell number has an account: sig
 - People see their own time; only `time.team.view` holders see the company's timesheets. Entries and sheets are company-scoped with RLS.
 - Reminders go only to people who can be assigned work in that company, by their chosen channels.
 - Approval decisions and reminders are in the audit log; nothing is sent to AI providers.
+
+## Sprint 24C: Job costing
+
+- Hourly cost rates are close to pay, so they're visible only to `time.rates.manage` (sensitive, finance and owners by default). People with `time.cost.view` see totals per job, never a person's rate; people logging time see budget health without money.
+- The audit log records that rates changed, not the amounts. Rates are company-scoped with RLS.
+- Billing hours puts names and hours on a draft invoice for a person to check before it's sent to the client.

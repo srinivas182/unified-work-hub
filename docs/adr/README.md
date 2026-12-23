@@ -57,6 +57,7 @@
 | 0053 | [Protecting supplier payments: bank changes, duplicates and three-way matching](0053-payment-protection.md)                      | Accepted                         |
 | 0054 | [Project timeline: jobs inside a project, dependencies, critical path and baselines](0054-project-timeline.md)                   | Accepted                         |
 | 0055 | [Timesheets: timer, weekly grid and weekly approval](0055-timesheets.md)                                                         | Accepted                         |
+| 0056 | [Live cost against budget and billable hours to invoices](0056-job-costing.md)                                                   | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

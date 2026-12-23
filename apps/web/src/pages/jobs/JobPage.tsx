@@ -24,6 +24,7 @@ import { JobWorkflowRuns } from '../workflows/JobWorkflowRuns';
 import { JobFields } from './JobFields';
 import { JobLinks } from './JobLinks';
 import { JobTime } from '../time/JobTime';
+import { JobCost } from '../time/JobCost';
 import { GanttChart } from 'lucide-react';
 import { JobChecklist } from './JobChecklist';
 import { JobDocuments } from '../documents/JobDocuments';
@@ -171,6 +172,7 @@ export function JobPage() {
         ) : null}
         <JobChecklist job={j} queryKey={key} />
         <JobTime job={j} />
+        <JobCost job={j} />
         <JobFields
           jobId={j.id}
           fields={types.data?.find((t) => t.id === j.job_type_id)?.fields ?? []}

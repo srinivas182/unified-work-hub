@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { ChevronLeft, ChevronRight, Timer } from 'lucide-react';
 import { useMe } from '../../lib/api';
 import { companiesWhere } from '../../lib/permissions';
@@ -14,6 +14,7 @@ export function TimePage() {
   const [params, setParams] = useSearchParams();
   const logIds = companiesWhere(me.data, 'time.entry.log');
   const teamIds = companiesWhere(me.data, 'time.team.view');
+  const rateIds = companiesWhere(me.data, 'time.rates.manage');
   const companies = (me.data?.workspace?.companies ?? []).filter((c) => logIds.includes(c.id));
   const [companyId, setCompanyId] = useState<string>();
   const company = companyId ?? companies[0]?.id;
@@ -82,6 +83,11 @@ export function TimePage() {
                 <ChevronRight aria-hidden className="h-4 w-4" />
               </button>
             </div>
+          ) : null}
+          {company && rateIds.includes(company) ? (
+            <Link to="/time/rates" className="text-sm font-medium text-text-muted underline">
+              Rates
+            </Link>
           ) : null}
           {!thisWeek && w ? (
             <button

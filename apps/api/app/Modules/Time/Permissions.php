@@ -12,4 +12,10 @@ final class Permissions
 
     /** See everyone's timesheets in the company. */
     public const TEAM = 'time.team.view';
+
+    /** See money on jobs (cost against budget) and set budgets; bill hours. */
+    public const COST = 'time.cost.view';
+
+    /** Set people's hourly cost and bill rates (sensitive: close to pay). */
+    public const RATES = 'time.rates.manage';
 }

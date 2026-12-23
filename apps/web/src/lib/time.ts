@@ -42,6 +42,8 @@ export interface WeekRow {
   total: number;
   notes: string[];
   entries: TimeEntry[];
+  /** Sprint 24C: the job's (or its project's) budget health, without money. */
+  budget?: { state: 'none' | 'ok' | 'amber' | 'red'; used_percent: number | null } | null;
 }
 
 export type SheetStatus = 'open' | 'submitted' | 'approved' | 'returned';

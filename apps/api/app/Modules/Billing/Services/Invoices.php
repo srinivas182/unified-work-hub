@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Billing\Events\InvoiceDeleted;
 use App\Modules\Billing\Events\InvoiceIssued;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\InvoiceLine;
@@ -279,12 +280,38 @@ final readonly class Invoices
         return $this->present($note->refresh());
     }
 
+    /**
+     * A draft invoice started by another module (Sprint 24C), e.g. billable hours.
+     *
+     * @param  list<array{description: string, quantity_milli: int, unit: string|null, unit_price_minor: int}>  $lines
+     * @return array{id: string, number: string|null}
+     */
+    public function draftFor(string $companyId, ?string $clientId, string $title, array $lines): array
+    {
+        $this->access->assert(Permissions::MANAGE, $companyId, 'You can’t write invoices for this company.');
+        if ($clientId !== null && ! $this->clients->exists($clientId)) {
+            $clientId = null;
+        }
+        $invoice = DB::transaction(function () use ($companyId, $clientId, $title, $lines): Invoice {
+            $invoice = $this->newDraft($companyId, Invoice::INVOICE, ['client_id' => $clientId, 'title' => mb_substr($title, 0, 200),
+                'bill_to' => $clientId !== null ? $this->quotes->rememberedBillTo($companyId, $clientId) : []]);
+            $this->writeLines($invoice, array_map(fn (array $l): array => ['kind' => 'item', 'description' => mb_substr($l['description'], 0, 500), 'item_id' => null,
+                'quantity_milli' => $l['quantity_milli'], 'unit' => $l['unit'], 'unit_price_minor' => $l['unit_price_minor'], 'discount_bp' => 0, 'vat_code' => 'standard'], $lines));
+            $this->audit->record('billing.invoice.created', 'invoice', $invoice->id, $companyId, ['after' => ['from' => 'hours']]);
+
+            return $invoice;
+        });
+
+        return ['id' => $invoice->id, 'number' => $invoice->number];
+    }
+
     public function delete(string $id): void
     {
         $invoice = $this->find($id);
         $this->access->assert(Permissions::MANAGE, $invoice->company_id, 'You can’t remove this company’s invoices.');
         $this->assertDraft($invoice);
         Quote::query()->where('invoice_id', $invoice->id)->update(['invoice_id' => null]);
+        InvoiceDeleted::dispatch($invoice->group_id, $invoice->company_id, $invoice->id);
         $this->audit->record('billing.invoice.deleted', 'invoice', $invoice->id, $invoice->company_id, ['before' => ['kind' => $invoice->kind, 'total_minor' => $invoice->total_minor]]);
         $invoice->delete();
     }

@@ -7,8 +7,10 @@ namespace App\Modules\Purchasing\Providers;
 use App\Modules\Approvals\Events\ApprovalDecided;
 use App\Modules\Inbox\Contracts\InboundMailHandler;
 use App\Modules\Purchasing\Contracts\InputVat;
+use App\Modules\Purchasing\Contracts\JobPurchases;
 use App\Modules\Purchasing\Services\InputVatReport;
 use App\Modules\Purchasing\Services\InvoiceInbox;
+use App\Modules\Purchasing\Services\JobPurchaseTotals;
 use App\Modules\Purchasing\Services\PurchaseRequests;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -18,6 +20,7 @@ final class PurchasingServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(InputVat::class, InputVatReport::class);
+        $this->app->bind(JobPurchases::class, JobPurchaseTotals::class);
         $this->app->tag([InvoiceInbox::class], InboundMailHandler::TAG);
     }
 
