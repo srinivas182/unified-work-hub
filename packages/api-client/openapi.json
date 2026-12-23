@@ -25228,10 +25228,19 @@
             },
             "post": {
                 "operationId": "v1.property.units.store",
-                "description": "\u26a0\ufe0f Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):\n  [NodeRulesEvaluator] Cannot access private constant App\\Modules\\Property\\Http\\Controllers\\PropertyController::UNIT (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)",
                 "tags": [
                     "Property"
                 ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UnitRequest"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "201": {
                         "description": "",
@@ -25252,11 +25261,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -25304,10 +25313,29 @@
             },
             "patch": {
                 "operationId": "v1.property.units.update",
-                "description": "\u26a0\ufe0f Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):\n  [NodeRulesEvaluator] Cannot access private constant App\\Modules\\Property\\Http\\Controllers\\PropertyController::UNIT (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)",
                 "tags": [
                     "Property"
                 ],
+                "parameters": [
+                    {
+                        "name": "unit",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UnitRequest"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "",
@@ -25328,11 +25356,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             },
@@ -25364,10 +25392,29 @@
         "/property/units/{unit}/leases": {
             "post": {
                 "operationId": "v1.property.leases.store",
-                "description": "\u26a0\ufe0f Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):\n  [NodeRulesEvaluator] Cannot access private constant App\\Modules\\Property\\Http\\Controllers\\PropertyController::LEASE (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)",
                 "tags": [
                     "Property"
                 ],
+                "parameters": [
+                    {
+                        "name": "unit",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LeaseRequest"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "201": {
                         "description": "",
@@ -25468,11 +25515,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -25480,10 +25527,37 @@
         "/property/units/{unit}/leases/{lease}": {
             "patch": {
                 "operationId": "v1.property.leases.update",
-                "description": "\u26a0\ufe0f Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):\n  [NodeRulesEvaluator] Cannot access private constant App\\Modules\\Property\\Http\\Controllers\\PropertyController::LEASE (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)",
                 "tags": [
                     "Property"
                 ],
+                "parameters": [
+                    {
+                        "name": "unit",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "lease",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LeaseRequest"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "",
@@ -25584,11 +25658,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -49694,6 +49768,66 @@
                 ],
                 "title": "JoinWithLinkInput"
             },
+            "LeaseRequest": {
+                "type": "object",
+                "description": "A lease on a unit (Sprint 28A); the service checks dates and who may change it.",
+                "properties": {
+                    "tenant_name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "tenant_phone": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 20
+                    },
+                    "tenant_email": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 190
+                    },
+                    "starts_on": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "ends_on": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "rent_minor": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000000
+                    },
+                    "deposit_minor": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100000000
+                    },
+                    "escalation_bp": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 5000
+                    }
+                },
+                "required": [
+                    "tenant_name",
+                    "starts_on",
+                    "ends_on",
+                    "rent_minor"
+                ],
+                "title": "LeaseRequest"
+            },
             "LogoInput": {
                 "type": "object",
                 "properties": {
@@ -50492,6 +50626,68 @@
                     "code"
                 ],
                 "title": "TwoFactorCodeInput"
+            },
+            "UnitRequest": {
+                "type": "object",
+                "description": "A unit and its owner (Sprint 28A); the service checks who may change it.",
+                "properties": {
+                    "company_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "building": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 120
+                    },
+                    "label": {
+                        "type": "string",
+                        "maxLength": 60
+                    },
+                    "address": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 240
+                    },
+                    "owner_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 120
+                    },
+                    "owner_phone": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 20
+                    },
+                    "owner_email": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 190
+                    },
+                    "approval_limit_minor": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100000000
+                    }
+                },
+                "required": [
+                    "company_id",
+                    "label"
+                ],
+                "title": "UnitRequest"
             }
         },
         "responses": {

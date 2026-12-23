@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Property\Http\Controllers;
 
+use App\Modules\Property\Http\Requests\LeaseRequest;
+use App\Modules\Property\Http\Requests\UnitRequest;
 use App\Modules\Property\Services\Inspections;
 use App\Modules\Property\Services\Leases;
 use App\Modules\Property\Services\PropertyAccess;
@@ -18,14 +20,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Units, leases, repairs on work orders and inspections (Sprint 28A). */
 final readonly class PropertyController
 {
-    private const UNIT = ['company_id' => ['sometimes', 'uuid'], 'building' => ['nullable', 'string', 'max:120'], 'label' => ['required', 'string', 'max:60'],
-        'address' => ['nullable', 'string', 'max:240'], 'owner_name' => ['nullable', 'string', 'max:120'], 'owner_phone' => ['nullable', 'string', 'max:20'],
-        'owner_email' => ['nullable', 'string', 'max:190'], 'approval_limit_minor' => ['nullable', 'integer', 'min:0', 'max:100000000']];
-
-    private const LEASE = ['tenant_name' => ['required', 'string', 'max:120'], 'tenant_phone' => ['nullable', 'string', 'max:20'], 'tenant_email' => ['nullable', 'string', 'max:190'],
-        'starts_on' => ['required', 'date'], 'ends_on' => ['required', 'date'], 'rent_minor' => ['required', 'integer', 'min:1', 'max:100000000'],
-        'deposit_minor' => ['nullable', 'integer', 'min:0', 'max:100000000'], 'escalation_bp' => ['nullable', 'integer', 'min:0', 'max:5000']];
-
     public function __construct(private Units $units, private Leases $leases, private Repairs $repairs, private Inspections $inspections, private PropertyAccess $property) {}
 
     public function units(Request $request): JsonResponse
@@ -40,16 +34,14 @@ final readonly class PropertyController
         return response()->json(['data' => $this->units->detail($unit)]);
     }
 
-    public function addUnit(Request $request): JsonResponse
+    public function addUnit(UnitRequest $request): JsonResponse
     {
-        $d = $request->validate(['company_id' => ['required', 'uuid']] + self::UNIT);
-
-        return response()->json(['data' => $this->units->save(null, $d)], 201);
+        return response()->json(['data' => $this->units->save(null, $request->validated())], 201);
     }
 
-    public function saveUnit(Request $request, string $unit): JsonResponse
+    public function saveUnit(UnitRequest $request, string $unit): JsonResponse
     {
-        return response()->json(['data' => $this->units->save($unit, $request->validate(self::UNIT))]);
+        return response()->json(['data' => $this->units->save($unit, $request->validated())]);
     }
 
     public function removeUnit(string $unit): Response
@@ -59,14 +51,14 @@ final readonly class PropertyController
         return response()->noContent();
     }
 
-    public function addLease(Request $request, string $unit): JsonResponse
+    public function addLease(LeaseRequest $request, string $unit): JsonResponse
     {
-        return response()->json(['data' => $this->leases->save($unit, null, $request->validate(self::LEASE))], 201);
+        return response()->json(['data' => $this->leases->save($unit, null, $request->validated())], 201);
     }
 
-    public function saveLease(Request $request, string $unit, string $lease): JsonResponse
+    public function saveLease(LeaseRequest $request, string $unit, string $lease): JsonResponse
     {
-        return response()->json(['data' => $this->leases->save($unit, $lease, $request->validate(self::LEASE))]);
+        return response()->json(['data' => $this->leases->save($unit, $lease, $request->validated())]);
     }
 
     public function endLease(string $lease): JsonResponse

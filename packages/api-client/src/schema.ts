@@ -3780,10 +3780,6 @@ export interface paths {
         };
         get: operations["v1.property.units.index"];
         put?: never;
-        /**
-         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):
-         *       [NodeRulesEvaluator] Cannot access private constant App\Modules\Property\Http\Controllers\PropertyController::UNIT (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)
-         */
         post: operations["v1.property.units.store"];
         delete?: never;
         options?: never;
@@ -3804,10 +3800,6 @@ export interface paths {
         delete: operations["v1.property.units.destroy"];
         options?: never;
         head?: never;
-        /**
-         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):
-         *       [NodeRulesEvaluator] Cannot access private constant App\Modules\Property\Http\Controllers\PropertyController::UNIT (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)
-         */
         patch: operations["v1.property.units.update"];
         trace?: never;
     };
@@ -3820,10 +3812,6 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):
-         *       [NodeRulesEvaluator] Cannot access private constant App\Modules\Property\Http\Controllers\PropertyController::LEASE (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)
-         */
         post: operations["v1.property.leases.store"];
         delete?: never;
         options?: never;
@@ -3844,10 +3832,6 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /**
-         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):
-         *       [NodeRulesEvaluator] Cannot access private constant App\Modules\Property\Http\Controllers\PropertyController::LEASE (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)
-         */
         patch: operations["v1.property.leases.update"];
         trace?: never;
     };
@@ -7715,6 +7699,22 @@ export interface components {
             email: string;
             password: string;
         };
+        /**
+         * LeaseRequest
+         * @description A lease on a unit (Sprint 28A); the service checks dates and who may change it.
+         */
+        LeaseRequest: {
+            tenant_name: string;
+            tenant_phone?: string | null;
+            tenant_email?: string | null;
+            /** Format: date-time */
+            starts_on: string;
+            /** Format: date-time */
+            ends_on: string;
+            rent_minor: number;
+            deposit_minor?: number | null;
+            escalation_bp?: number | null;
+        };
         /** LogoInput */
         LogoInput: {
             /**
@@ -7921,6 +7921,21 @@ export interface components {
             challenge_token?: string;
             device_name?: string;
             device_id?: string;
+        };
+        /**
+         * UnitRequest
+         * @description A unit and its owner (Sprint 28A); the service checks who may change it.
+         */
+        UnitRequest: {
+            /** Format: uuid */
+            company_id: string;
+            building?: string | null;
+            label: string;
+            address?: string | null;
+            owner_name?: string | null;
+            owner_phone?: string | null;
+            owner_email?: string | null;
+            approval_limit_minor?: number | null;
         };
     };
     responses: {
@@ -18216,7 +18231,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitRequest"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -18281,10 +18300,16 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                unit: string;
+            };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -18304,10 +18329,16 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                unit: string;
+            };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaseRequest"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -18345,10 +18376,17 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                unit: string;
+                lease: string;
+            };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaseRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
