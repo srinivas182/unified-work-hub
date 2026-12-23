@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Work\Http\Controllers\JobController;
 use App\Modules\Work\Http\Controllers\JobConversationController;
 use App\Modules\Work\Http\Controllers\JobTaskController;
+use App\Modules\Work\Http\Controllers\KeyDateController;
 use App\Modules\Work\Http\Controllers\RecurringWorkController;
 use App\Modules\Work\Http\Controllers\TimelineController;
 use App\Modules\Work\Http\Controllers\WorkBetweenCompaniesController;
@@ -23,6 +24,14 @@ Route::middleware('tenant')->group(function (): void {
         Route::post('jobs', [JobController::class, 'store'])->middleware('throttle:jobs')->name('jobs.store');
         Route::get('jobs/{job}', [JobController::class, 'show'])->whereUuid('job')->name('jobs.show');
         Route::get('projects', [TimelineController::class, 'projects'])->name('projects.index');
+        // Sprint 27A: key dates (SARS, prescription, court, filings) with reminders.
+        Route::get('key-dates', [KeyDateController::class, 'upcoming'])->name('key-dates.index');
+        Route::get('key-dates/sars', [KeyDateController::class, 'sars'])->name('key-dates.sars');
+        Route::get('key-dates/prescription', [KeyDateController::class, 'prescription'])->name('key-dates.prescription');
+        Route::patch('key-dates/{date}', [KeyDateController::class, 'update'])->whereUuid('date')->name('key-dates.update');
+        Route::delete('key-dates/{date}', [KeyDateController::class, 'destroy'])->whereUuid('date')->name('key-dates.destroy');
+        Route::get('jobs/{job}/key-dates', [KeyDateController::class, 'index'])->whereUuid('job')->name('jobs.key-dates.index');
+        Route::post('jobs/{job}/key-dates', [KeyDateController::class, 'store'])->whereUuid('job')->middleware('throttle:jobs')->name('jobs.key-dates.store');
         Route::get('jobs/{job}/timeline', [TimelineController::class, 'show'])->whereUuid('job')->name('jobs.timeline');
         Route::post('jobs/{job}/timeline/move', [TimelineController::class, 'move'])->whereUuid('job')->middleware('throttle:120,1')->name('jobs.timeline.move');
         Route::post('jobs/{job}/waits-for', [TimelineController::class, 'link'])->whereUuid('job')->name('jobs.waits-for');

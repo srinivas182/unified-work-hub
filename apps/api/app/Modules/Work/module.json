@@ -190,7 +190,9 @@
     "work.timeline.shifted": "Moved jobs on a project timeline",
     "work.timeline.linked": "Made a job wait for another",
     "work.timeline.unlinked": "Removed a job’s wait",
-    "work.timeline.baseline": "Saved a project baseline"
+    "work.timeline.baseline": "Saved a project baseline",
+    "work.key_date.added": "Added a key date to a job",
+    "work.key_date.removed": "Removed a key date from a job"
   },
   "publishes": [
     "App\\Modules\\Work\\Events\\JobCreated",
@@ -228,6 +230,11 @@
       "label": "Save a project baseline",
       "route": "api.v1.jobs.baseline",
       "permission": "work.job.update"
+    },
+    {
+      "key": "work.key-dates",
+      "label": "What key dates are coming up",
+      "route": "api.v1.key-dates.index"
     }
   ],
   "depends_on": [],
@@ -235,6 +242,10 @@
     {
       "what": "Jobs, tasks, comments and files",
       "personal": true
+    },
+    {
+      "what": "Key dates on jobs and their reminders",
+      "personal": false
     }
   ],
   "uses": [

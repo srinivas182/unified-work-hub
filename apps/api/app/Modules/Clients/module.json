@@ -15,7 +15,8 @@
   ],
   "permissions": [
     "clients.client.view",
-    "clients.client.manage"
+    "clients.client.manage",
+    "clients.documents.manage"
   ],
   "permission_details": {
     "clients.client.view": {
@@ -26,6 +27,11 @@
       "label": "Add, change and remove clients",
       "scope": "company",
       "sensitive": true
+    },
+    "clients.documents.manage": {
+      "label": "Ask clients for FICA documents and see them",
+      "scope": "company",
+      "sensitive": true
     }
   },
   "role_defaults": {
@@ -33,13 +39,15 @@
       "*"
     ],
     "group_coordinator": [
-      "*"
+      "clients.client.view",
+      "clients.client.manage"
     ],
     "group_executive": [
       "clients.client.view"
     ],
     "group_finance": [
-      "clients.client.view"
+      "clients.client.view",
+      "clients.documents.manage"
     ],
     "company_owner": [
       "*"
@@ -48,7 +56,8 @@
       "*"
     ],
     "supervisor": [
-      "*"
+      "clients.client.view",
+      "clients.client.manage"
     ],
     "job_lead": [
       "clients.client.view"
@@ -57,14 +66,20 @@
       "clients.client.view"
     ],
     "finance": [
-      "clients.client.view"
+      "clients.client.view",
+      "clients.documents.manage"
     ]
   },
   "audit_events": {
     "clients.client.created": "Added a client",
     "clients.client.updated": "Changed a client",
     "clients.client.deleted": "Removed a client",
-    "clients.client.imported": "Added clients from a spreadsheet"
+    "clients.client.imported": "Added clients from a spreadsheet",
+    "clients.documents.requested": "Asked a client for documents",
+    "clients.document.received": "A client sent a document",
+    "clients.document.accepted": "Accepted a client document",
+    "clients.document.rejected": "Sent a client document back",
+    "clients.document.expired": "A client document ran out and was asked for again"
   },
   "publishes": [],
   "consumes": [],
@@ -99,7 +114,13 @@
     {
       "what": "Client names and contact details",
       "personal": true
+    },
+    {
+      "what": "FICA documents clients send (ID, proof of address, registration)",
+      "personal": true
     }
   ],
-  "uses": []
+  "uses": [
+    "Jobs (what the client sees of their open work)"
+  ]
 }

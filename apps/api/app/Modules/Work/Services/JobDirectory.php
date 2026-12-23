@@ -16,6 +16,7 @@ use App\Modules\Work\Models\JobComment;
 use App\Modules\Work\Models\JobTask;
 use App\Modules\Work\Models\JobType;
 use App\Modules\Work\Models\JobWatcher;
+use App\Modules\Work\Models\KeyDate;
 use App\Modules\Work\Models\TaskTemplate;
 use App\Modules\Work\Permissions;
 use App\Support\Http\ProblemException;
@@ -217,6 +218,18 @@ final readonly class JobDirectory implements Jobs
             ->orderByRaw("status_category in ('open','active') desc")->latest('last_activity_at')->limit(max(1, min(100, $limit)));
 
         return array_values($q->get()->map(fn (Job $j): JobRef => $this->ref($j))->all());
+    }
+
+    public function clientMatters(string $clientId, int $limit = 20): array
+    {
+        $jobs = Job::query()->with('type')->where('client_id', $clientId)->whereNull('archived_at')->whereIn('status_category', ['open', 'active'])
+            ->latest('last_activity_at')->limit(max(1, min(50, $limit)))->get();
+        $next = [];
+        foreach (KeyDate::query()->whereIn('job_id', $jobs->pluck('id'))->whereNull('done_at')->where('due_on', '>=', Carbon::today()->toDateString())->orderBy('due_on')->get() as $d) {
+            $next[$d->job_id] ??= ['label' => $d->label, 'due_on' => $d->due_on->toDateString()];
+        }
+
+        return array_values($jobs->map(fn (Job $j): array => ['reference' => $j->reference, 'title' => $j->title, 'status' => $this->ref($j)->statusName, 'next_date' => $next[$j->id] ?? null])->all());
     }
 
     public function search(string $term, int $limit = 8, ?string $companyId = null): array

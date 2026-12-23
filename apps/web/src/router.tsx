@@ -48,6 +48,8 @@ const LeaveSettingsPage = lazyPage(
   () => import('./pages/settings/LeaveSettingsPage'),
   'LeaveSettingsPage',
 );
+const ClientDocsPage = lazyPage(() => import('./pages/clients/ClientDocsPage'), 'ClientDocsPage');
+const KeyDatesPage = lazyPage(() => import('./pages/keydates/KeyDatesPage'), 'KeyDatesPage');
 const ModulesPage = lazyPage(() => import('./pages/settings/ModulesPage'), 'ModulesPage');
 const StaffRecordPage = lazyPage(() => import('./pages/staff/StaffRecordPage'), 'StaffRecordPage');
 const ArticleEditor = lazyPage(() => import('./pages/desk/ArticlesPage'), 'ArticleEditor');
@@ -161,6 +163,7 @@ export const workspaceRoutes: RouteObject[] = [
   { path: '/sign/:token', element: <SignPage /> },
   { path: '/q/:token', element: <PublicQuotePage /> },
   { path: '/i/:token', element: <PublicInvoicePage /> },
+  { path: '/d/:token', element: <ClientDocsPage /> },
   { path: '/s/:token', element: <SupplierPortalPage /> },
   { path: '/help/:companyId', element: <HelpPage /> },
   { path: '/help/:companyId/a/:articleId', element: <HelpArticlePage /> },
@@ -204,6 +207,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'settings/recurring', element: <RecurringPage /> },
           { path: 'settings/leave', element: <LeaveSettingsPage /> },
           { path: 'settings/modules', element: <ModulesPage /> },
+          { path: 'key-dates', element: <KeyDatesPage /> },
           { path: 'settings/routing', element: <RoutingPage /> },
           { path: 'triage', element: <TriagePage /> },
           { path: 'clients', element: <ClientsPage /> },

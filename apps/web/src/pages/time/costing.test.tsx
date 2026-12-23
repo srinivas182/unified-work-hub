@@ -75,12 +75,12 @@ describe('job cost', () => {
     mockApi({
       'GET /me': () => json({ data: me(['time.cost.view']) }),
       'GET /time/jobs/p1/cost': () => json({ data: cost() }),
-      'POST /time/jobs/p1/invoice': () =>
+      'POST /time/jobs/p1/bill': () =>
         json({ data: { invoice_id: 'inv1', minutes: 330, total_minor: 247500 } }, 201),
     });
     renderRoutes([at('/jobs/p1', page), at('/invoices/:id', <p>Invoice editor</p>)], '/jobs/p1');
     expect(await screen.findByText(/billable, not invoiced yet · R 2 475/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /Put on a draft invoice/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Bill this job/ }));
     expect(await screen.findByText('Invoice editor')).toBeInTheDocument();
   });
 

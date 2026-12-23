@@ -41,6 +41,12 @@ const groups: {
         module: 'time',
       },
       {
+        label: 'Key dates',
+        hint: 'Court dates, filings and SARS deadlines on your jobs',
+        icon: 'alarm-outline',
+        to: '/key-dates',
+      },
+      {
         label: 'Leave',
         hint: 'What you have left, how many days some dates take',
         icon: 'sunny-outline',

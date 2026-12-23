@@ -4,7 +4,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { FileText, PiggyBank, Settings2 } from 'lucide-react';
 import { Button } from '../../components/ui';
 import { useMe } from '../../lib/api';
-import { rand, stateWords, useJobCost, type JobCost as Cost } from '../../lib/costing';
+import {
+  billingWords,
+  rand,
+  stateWords,
+  useJobCost,
+  type BillingMode,
+  type JobCost as Cost,
+} from '../../lib/costing';
 import { useSubmit } from '../../lib/forms';
 import { companiesWhere } from '../../lib/permissions';
 import { parseRand } from '../../lib/purchasing';
@@ -25,6 +32,7 @@ export function JobCost({ job }: { job: { id: string; company_id: string } }) {
   const navigate = useNavigate();
   const act = useSubmit();
   const [editing, setEditing] = useState(false);
+  const [month] = useState(() => new Date().toISOString().slice(0, 7));
   const c = cost.data;
   if (!can || !c) return null;
   const put = (d: Cost) => queryClient.setQueryData(['job-cost', job.id], d);
@@ -33,9 +41,19 @@ export function JobCost({ job }: { job: { id: string; company_id: string } }) {
   const scale = Math.max(budget ?? 0, c.forecast_minor, 1);
   const pct = (m: number) => `${Math.min(100, (m / scale) * 100)}%`;
 
+  const mode = c.billing?.mode ?? 'hourly';
+  const feeBilled =
+    mode === 'fixed'
+      ? Boolean(c.billing?.fixed_billed)
+      : mode === 'retainer'
+        ? (c.billing?.retainer_through ?? '') >= month
+        : false;
+  const canBill = c.can.invoice && (mode === 'hourly' ? c.billable.minutes > 0 : !feeBilled);
+
   async function bill() {
+    // "Bill this job" (Sprint 27A): the way it's billed, in one step.
     const r = await act.run(() =>
-      sendJson<{ data: { invoice_id: string } }>('POST', `time/jobs/${job.id}/invoice`, {}),
+      sendJson<{ data: { invoice_id: string } }>('POST', `time/jobs/${job.id}/bill`, {}),
     );
     if (r) {
       void queryClient.invalidateQueries({ queryKey: ['job-cost', job.id] });
@@ -173,8 +191,30 @@ export function JobCost({ job }: { job: { id: string; company_id: string } }) {
 
       {c.client || c.billable.minutes ? (
         <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3">
+          <BillingChoice
+            job={job.id}
+            billing={c.billing}
+            canChange={c.can.rates || c.can.invoice}
+            onSaved={put}
+          />
           <span className="flex-1 text-sm">
-            {c.billable.minutes ? (
+            {mode !== 'hourly' ? (
+              feeBilled ? (
+                <span className="text-text-muted">
+                  {mode === 'fixed'
+                    ? 'The fixed fee is on an invoice.'
+                    : 'This month’s retainer is on an invoice.'}
+                </span>
+              ) : (
+                <>
+                  <strong>{rand(c.billing?.fee_minor ?? 0)}</strong>{' '}
+                  {mode === 'fixed'
+                    ? 'fixed fee, not billed yet'
+                    : 'retainer for this month, not billed yet'}
+                  {c.billable.minutes ? ` · covers ${hours(c.billable.minutes)} worked` : ''}
+                </>
+              )
+            ) : c.billable.minutes ? (
               <>
                 <strong>{hours(c.billable.minutes)}</strong> billable, not invoiced yet
                 {c.billable.missing_rates ? '' : ` · ${rand(c.billable.minor)}`}
@@ -186,9 +226,10 @@ export function JobCost({ job }: { job: { id: string; company_id: string } }) {
               </span>
             )}
           </span>
-          {c.billable.minutes && c.can.invoice ? (
+          {canBill ? (
             <Button type="button" onClick={() => void bill()} loading={act.busy}>
-              <FileText aria-hidden className="h-4 w-4" /> Put on a draft invoice
+              <FileText aria-hidden className="h-4 w-4" /> Bill this{' '}
+              {mode === 'retainer' ? 'month' : 'job'}
             </Button>
           ) : null}
           {c.can.rates ? (
@@ -203,6 +244,74 @@ export function JobCost({ job }: { job: { id: string; company_id: string } }) {
       ) : null}
       <FormMessage message={act.message} />
     </section>
+  );
+}
+
+/** By the hour, a fixed fee or a monthly retainer (Sprint 27A). */
+function BillingChoice({
+  job,
+  billing,
+  canChange,
+  onSaved,
+}: {
+  job: string;
+  billing: Cost['billing'];
+  canChange: boolean;
+  onSaved: (c: Cost) => void;
+}) {
+  const act = useSubmit();
+  const [mode, setMode] = useState<BillingMode>(billing?.mode ?? 'hourly');
+  const [fee, setFee] = useState(billing?.fee_minor ? String(billing.fee_minor / 100) : '');
+  const changed =
+    mode !== (billing?.mode ?? 'hourly') ||
+    (mode !== 'hourly' && Math.round(Number(fee) * 100) !== (billing?.fee_minor ?? 0));
+  async function save() {
+    const r = await act.run(() =>
+      sendJson<{ data: Cost }>('PUT', `time/jobs/${job}/billing`, {
+        billing: mode,
+        fee_minor: mode === 'hourly' ? null : Math.round(Number(fee) * 100),
+      }),
+    );
+    if (r) onSaved(r.data);
+  }
+  if (!canChange)
+    return (
+      <span className="text-sm text-text-muted">{billingWords[billing?.mode ?? 'hourly']}</span>
+    );
+  return (
+    <div className="flex w-full flex-wrap items-end gap-2">
+      <label className="flex flex-col gap-1 text-sm font-medium">
+        Billed
+        <select
+          value={mode}
+          onChange={(e) => setMode(e.target.value as BillingMode)}
+          className="min-h-10 rounded-md border border-border bg-background px-2"
+        >
+          {(Object.keys(billingWords) as BillingMode[]).map((m) => (
+            <option key={m} value={m}>
+              {billingWords[m]}
+            </option>
+          ))}
+        </select>
+      </label>
+      {mode !== 'hourly' ? (
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          {mode === 'fixed' ? 'Fee (R, before VAT)' : 'Each month (R, before VAT)'}
+          <input
+            inputMode="decimal"
+            value={fee}
+            onChange={(e) => setFee(e.target.value.replace(/[^0-9.]/g, ''))}
+            className="min-h-10 w-36 rounded-md border border-border bg-background px-2"
+          />
+        </label>
+      ) : null}
+      {changed ? (
+        <Button type="button" variant="secondary" onClick={() => void save()} loading={act.busy}>
+          Save
+        </Button>
+      ) : null}
+      <FormMessage message={act.message ?? Object.values(act.fieldErrors)[0]} />
+    </div>
   );
 }
 

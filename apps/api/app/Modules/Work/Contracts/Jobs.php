@@ -28,6 +28,15 @@ interface Jobs
      */
     public function forClient(string $clientId, int $limit = 30): array;
 
+    /**
+     * What a client may see of their open work on their own page, without
+     * signing in (Sprint 27A): reference, title, status and the next key date.
+     * Internal notes, people and money are never included.
+     *
+     * @return list<array{reference: string, title: string, status: string, next_date: array{label: string, due_on: string}|null}>
+     */
+    public function clientMatters(string $clientId, int $limit = 20): array;
+
     /** The job, if it exists and the signed-in person may see it. */
     public function find(string $jobId): ?JobRef;
 

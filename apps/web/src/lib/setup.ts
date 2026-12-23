@@ -9,6 +9,8 @@ export interface SetupJobType {
 }
 
 export interface SetupPlan {
+  description?: string;
+  not_included?: string | null;
   pack: string;
   name: string;
   industry: string;

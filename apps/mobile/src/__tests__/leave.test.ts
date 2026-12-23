@@ -1,6 +1,7 @@
 import type { ApiClient } from '@uwh/api-client';
 import { askLeave, hint, num, statusText, typedDate } from '../lib/leave';
 import { offEverywhere } from '../lib/modules';
+import { myKeyDates, whenWords } from '../lib/keyDates';
 
 describe('leave on the phone', () => {
   it('reads typed dates the South African way', () => {
@@ -70,5 +71,37 @@ describe('modules on the phone', () => {
     expect(offEverywhere({ c1: ['leave', 'desk'], c2: ['leave'] })).toEqual(['leave']);
     expect(offEverywhere({})).toEqual([]);
     expect(offEverywhere(undefined)).toEqual([]);
+  });
+});
+
+describe('key dates on the phone', () => {
+  it('asks for my dates around today and says when in plain words', async () => {
+    let asked = '';
+    const api = {
+      GET: async (path: string) => {
+        asked = path;
+        return {
+          data: {
+            data: {
+              dates: [
+                {
+                  id: 'k1',
+                  label: 'Plea due',
+                  kind: 'court',
+                  due_on: '2027-02-18',
+                  days: 3,
+                  done: false,
+                  job: null,
+                },
+              ],
+            },
+          },
+        };
+      },
+    } as unknown as ApiClient;
+    const rows = await myKeyDates(api, new Date(2027, 1, 15));
+    expect(asked).toBe('/key-dates?from=2027-02-01&to=2027-03-17&mine=1');
+    expect(rows[0]!.label).toBe('Plea due');
+    expect(whenWords(3)).toBe('in 3 days');
   });
 });

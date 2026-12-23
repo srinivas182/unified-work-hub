@@ -42,6 +42,20 @@ final readonly class CostController
         return response()->json(['data' => $this->costing->invoice($job, isset($data['up_to']) ? (string) $data['up_to'] : null)], 201);
     }
 
+    /** How the job is billed: by the hour, a fixed fee or a monthly retainer (Sprint 27A). */
+    public function billing(Request $request, string $job): JsonResponse
+    {
+        $data = $request->validate(['billing' => ['required', 'string'], 'fee_minor' => ['nullable', 'integer', 'min:1', 'max:100000000000']]);
+
+        return response()->json(['data' => $this->costing->setBilling($job, (string) $data['billing'], isset($data['fee_minor']) ? (int) $data['fee_minor'] : null)]);
+    }
+
+    /** Bill this job in one step, the way it's billed. */
+    public function bill(string $job): JsonResponse
+    {
+        return response()->json(['data' => $this->costing->bill($job)], 201);
+    }
+
     public function rates(Request $request): JsonResponse
     {
         $data = $request->validate(['company_id' => ['required', 'uuid']]);

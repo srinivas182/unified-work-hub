@@ -30,6 +30,8 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class Costing
 {
+    public const BILLING = ['hourly', 'fixed', 'retainer'];
+
     public function __construct(
         private TimeAccess $access,
         private Jobs $jobs,
@@ -138,6 +140,72 @@ final readonly class Costing
         });
     }
 
+    /**
+     * How the job is billed (Sprint 27A): by the hour, a fixed fee or a monthly retainer.
+     *
+     * @return array<string, mixed>
+     */
+    public function setBilling(string $jobId, string $mode, ?int $feeMinor): array
+    {
+        $ref = $this->visible($jobId);
+        $this->assertCost($ref->companyId);
+        if (! in_array($mode, self::BILLING, true)) {
+            throw $this->invalid('billing', 'Choose by the hour, a fixed fee or a monthly retainer.');
+        }
+        if ($mode !== 'hourly' && ($feeMinor === null || $feeMinor <= 0)) {
+            throw $this->invalid('fee_minor', $mode === 'fixed' ? 'Enter the fixed fee.' : 'Enter the monthly retainer.');
+        }
+        $b = JobBudget::query()->where('job_id', $jobId)->first() ?? new JobBudget(['company_id' => $ref->companyId, 'job_id' => $jobId]);
+        $b->fill(['billing' => $mode, 'fee_minor' => $mode === 'hourly' ? null : $feeMinor, 'updated_by' => $this->access->userId()])->save();
+        $this->audit->record('time.billing.set', 'job', $jobId, $ref->companyId, ['after' => ['billing' => $mode, 'fee_minor' => $b->fee_minor]]);
+
+        return $this->work($ref, true);
+    }
+
+    /**
+     * "Bill this job" in one step (Sprint 27A): billable hours by the hour, the
+     * fixed fee once, or this month's retainer. A fixed fee or retainer covers
+     * the hours worked, so they won't be billed again.
+     *
+     * @return array{invoice_id: string, mode: string, total_minor: int, minutes: int}
+     */
+    public function bill(string $jobId): array
+    {
+        $ref = $this->visible($jobId);
+        $b = JobBudget::query()->where('job_id', $jobId)->first();
+        $mode = $b->billing ?? 'hourly';
+        if ($mode === 'hourly') {
+            return ['mode' => 'hourly'] + $this->invoice($jobId, null);
+        }
+        $this->assertCost($ref->companyId);
+        if (! $this->invoices->canWrite($ref->companyId)) {
+            throw new ProblemException(403, 'forbidden', 'Not allowed', 'You can’t write invoices for this company.');
+        }
+        /** @var JobBudget $b */
+        $month = Timesheets::today()->format('Y-m');
+        $label = Timesheets::today()->format('F Y');
+        if ($mode === 'fixed' && $b->fixed_invoice_id !== null) {
+            throw new ProblemException(409, 'billed', 'Already billed', 'The fixed fee for this job is already on an invoice.');
+        }
+        if ($mode === 'retainer' && $b->retainer_through !== null && $b->retainer_through >= $month) {
+            throw new ProblemException(409, 'billed', 'Already billed', "The retainer for {$label} is already on an invoice.");
+        }
+        $ids = array_merge([$ref->id], $this->jobs->childIds($ref->id));
+
+        return DB::transaction(function () use ($ref, $b, $mode, $month, $label, $ids): array {
+            $title = $mode === 'fixed' ? "Fixed fee: {$ref->reference} {$ref->title}" : "Retainer for {$label}: {$ref->reference} {$ref->title}";
+            $draft = $this->invoices->draft($ref->companyId, $ref->clientId, $title, [['description' => $title, 'quantity_milli' => 1000, 'unit' => null, 'unit_price_minor' => (int) $b->fee_minor]]);
+            $covered = TimeEntry::query()->whereIn('job_id', $ids)->whereNull('invoice_id')->where(fn ($q) => $q->whereNull('started_at')->orWhereNotNull('ended_at'))
+                ->when($mode === 'retainer', fn ($q) => $q->where('worked_on', '<=', Timesheets::today()->endOfMonth()->toDateString()));
+            $minutes = (int) (clone $covered)->sum('minutes');
+            $covered->update(['invoice_id' => $draft['id']]);
+            $b->forceFill($mode === 'fixed' ? ['fixed_invoice_id' => $draft['id']] : ['retainer_through' => $month, 'retainer_invoice_id' => $draft['id']])->save();
+            $this->audit->record('time.job.billed', 'job', $ref->id, $ref->companyId, ['after' => ['invoice_id' => $draft['id'], 'mode' => $mode]]);
+
+            return ['invoice_id' => $draft['id'], 'mode' => $mode, 'total_minor' => (int) $b->fee_minor, 'minutes' => $minutes];
+        });
+    }
+
     /** Warns the job's owner and whoever set the budget when cost crosses the warning level or the budget. */
     public function check(string $jobId): void
     {
@@ -185,7 +253,15 @@ final readonly class Costing
 
     public function invoiceDeleted(InvoiceDeleted $event): void
     {
-        $this->inWorkspace($event->groupId, fn () => TimeEntry::query()->where('invoice_id', $event->invoiceId)->update(['invoice_id' => null]));
+        $this->inWorkspace($event->groupId, function () use ($event): void {
+            TimeEntry::query()->where('invoice_id', $event->invoiceId)->update(['invoice_id' => null]);
+            // A deleted fixed-fee or retainer invoice can be billed again (Sprint 27A).
+            JobBudget::query()->where('fixed_invoice_id', $event->invoiceId)->update(['fixed_invoice_id' => null]);
+            foreach (JobBudget::query()->where('retainer_invoice_id', $event->invoiceId)->get() as $b) {
+                $prev = $b->retainer_through !== null ? Carbon::createFromFormat('Y-m-d', $b->retainer_through.'-01')?->subMonthNoOverflow()->format('Y-m') : null;
+                $b->forceFill(['retainer_through' => $prev, 'retainer_invoice_id' => null])->save();
+            }
+        });
     }
 
     // --- helpers ---
@@ -232,7 +308,9 @@ final readonly class Costing
         $out = [
             'job_id' => $ref->id,
             'jobs' => count($ids),
-            'budget' => $budget === null ? null : ['minor' => $budget->budget_minor, 'minutes' => $budget->budget_minutes, 'alert_percent' => $budget->alert_percent],
+            'budget' => $budget === null || ($budget->budget_minor === null && $budget->budget_minutes === null) ? null : ['minor' => $budget->budget_minor, 'minutes' => $budget->budget_minutes, 'alert_percent' => $budget->alert_percent],
+            'billing' => ['mode' => $budget->billing ?? 'hourly', 'fee_minor' => $budget?->fee_minor, 'fixed_billed' => $budget?->fixed_invoice_id !== null,
+                'retainer_through' => $budget?->retainer_through],
             'state' => $state,
             'used_percent' => $used,
             'hours_percent' => $hoursUsed,
@@ -281,5 +359,10 @@ final readonly class Costing
         $port = config('uwh.web.port');
 
         return (string) config('uwh.web.scheme', 'https').'://'.$host.(is_numeric($port) ? ':'.$port : '').$path;
+    }
+
+    private function invalid(string $field, string $message): ProblemException
+    {
+        return new ProblemException(422, 'validation', 'Some details need fixing', $message, ['errors' => [$field => [$message]]]);
     }
 }

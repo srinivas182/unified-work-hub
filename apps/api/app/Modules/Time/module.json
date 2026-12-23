@@ -82,7 +82,9 @@
     "time.week.reminded": "Reminded people to send their timesheets",
     "time.budget.set": "Set a job’s budget",
     "time.hours.invoiced": "Put billable hours on a draft invoice",
-    "time.rates.updated": "Changed hourly rates"
+    "time.rates.updated": "Changed hourly rates",
+    "time.billing.set": "Changed how a job is billed",
+    "time.job.billed": "Billed a job (fixed fee or retainer)"
   },
   "actions": [
     {

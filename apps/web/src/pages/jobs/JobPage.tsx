@@ -25,6 +25,7 @@ import { JobFields } from './JobFields';
 import { JobLinks } from './JobLinks';
 import { JobTime } from '../time/JobTime';
 import { JobCost } from '../time/JobCost';
+import { JobKeyDates } from './JobKeyDates';
 import { TicketPanel } from '../desk/TicketPanel';
 import { GanttChart } from 'lucide-react';
 import { JobChecklist } from './JobChecklist';
@@ -174,6 +175,7 @@ export function JobPage() {
         ) : null}
         <JobChecklist job={j} queryKey={key} />
         <JobTime job={j} />
+        <JobKeyDates job={j} canChange={j.can.update} />
         <JobCost job={j} />
         <JobFields
           jobId={j.id}

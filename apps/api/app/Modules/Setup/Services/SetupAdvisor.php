@@ -60,6 +60,9 @@ final readonly class SetupAdvisor
             'pack' => $key,
             'name' => (string) ($pack['name'] ?? 'General business'),
             'industry' => (string) ($pack['industry'] ?? ''),
+            'description' => (string) ($pack['description'] ?? ''),
+            // Sprint 27A: what the pack doesn't do, said up front so nobody expects it.
+            'not_included' => is_string($pack['not_included'] ?? null) ? $pack['not_included'] : null,
             'why' => $chosen !== null ? 'You chose this pack.' : $ai['why'] ?? ($byWords['matched'] !== [] ? 'Your description mentions '.implode(', ', array_map(fn (string $w): string => "“{$w}”", array_slice($byWords['matched'], 0, 5))).'.' : 'We couldn’t tell the industry, so this is a simple start you can build on.'),
             'source' => $chosen !== null ? 'chosen' : ($ai !== null ? 'ai' : 'words'),
             'wording' => $wording,

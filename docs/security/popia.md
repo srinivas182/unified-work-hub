@@ -234,6 +234,13 @@ Answers never reveal whether an email address or cell number has an account: sig
 - Clients may attach up to 5 photos to a request. They're stored privately as files on the ticket's job, checked as images by content, and opened only through links that expire after 5 minutes; a client's link opens only their own ticket's photos.
 - Client emails and WhatsApps already held in the Inbox are copied onto the ticket so the team sees one thread; nothing new is collected. Quoted email history is left out.
 
+## Sprint 27A: Client documents (FICA)
+
+- FICA documents are collected only when staff ask, through a private link that works for 30 days; the client needs no account.
+- Files are on the private disk and open only through five-minute signed links, for owners, admins and finance (`clients.documents.manage`). Every request, upload, decision and expiry is audited.
+- Documents that run out are asked for again, not kept forever; retention settings apply. Documents are never sent to AI providers.
+- The client's page shows only their own open work: reference, title, status and the next key date. No notes, people or money.
+
 ## Sprint 26C: Modules
 
 - Every module declares what it keeps and marks personal information; owners see it in Settings → Modules before switching a module on. This list feeds the POPIA record of processing.
