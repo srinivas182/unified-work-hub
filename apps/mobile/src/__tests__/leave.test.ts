@@ -1,5 +1,6 @@
 import type { ApiClient } from '@uwh/api-client';
 import { askLeave, hint, num, statusText, typedDate } from '../lib/leave';
+import { offEverywhere } from '../lib/modules';
 
 describe('leave on the phone', () => {
   it('reads typed dates the South African way', () => {
@@ -61,5 +62,13 @@ describe('asking for leave on the phone', () => {
       'You already have leave on some of these days.',
     );
     expect(statusText.pending).toBe('Waiting for approval');
+  });
+});
+
+describe('modules on the phone', () => {
+  it('hides a module only when every company switched it off', () => {
+    expect(offEverywhere({ c1: ['leave', 'desk'], c2: ['leave'] })).toEqual(['leave']);
+    expect(offEverywhere({})).toEqual([]);
+    expect(offEverywhere(undefined)).toEqual([]);
   });
 });

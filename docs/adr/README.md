@@ -66,6 +66,7 @@
 | 0062 | [Closing the Sprint 25 gaps: ticket threads, client photos, repeat questions, checklist "who"](0062-closing-sprint-25-gaps.md)          | Accepted                         |
 | 0063 | [Leave types and balances with South African law built in](0063-leave-types-and-balances.md)                                            | Accepted                         |
 | 0064 | [Leave requests, approvals and who's away](0064-leave-requests-approvals-and-whos-away.md)                                              | Accepted                         |
+| 0065 | [Module manifest v1 and switching modules per company](0065-module-manifest-v1-and-company-modules.md)                                  | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

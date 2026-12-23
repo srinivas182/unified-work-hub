@@ -1,9 +1,12 @@
 {
+  "manifest": 1,
   "key": "staff",
   "name": "Staff",
   "description": "Staff records (who works where, their role, manager and start date) and onboarding and leaving checklists built on the company's job checklists, with an invite to join (ADR-0061).",
+  "summary": "Staff records with onboarding and leaving checklists.",
+  "icon": "id-card",
   "version": "0.1.0",
-  "core": true,
+  "core": false,
   "roles": [
     "cell"
   ],
@@ -62,5 +65,16 @@
       "route": "api.v1.staff.leaving",
       "permission": "staff.record.manage"
     }
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Job titles, managers, start dates and work numbers",
+      "personal": true
+    }
+  ],
+  "uses": [
+    "People",
+    "Jobs (checklists)"
   ]
 }

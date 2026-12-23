@@ -8,9 +8,11 @@ use App\Modules\Organisation\Contracts\CompanyWording;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Organisation\Events\GroupCreated;
 use App\Modules\Organisation\Listeners\QueueDirectorySync;
+use App\Modules\Organisation\Services\CompanyModules;
 use App\Modules\Organisation\Services\DomainTenantResolver;
 use App\Modules\Organisation\Services\OrganisationService;
 use App\Modules\Organisation\Services\WordingForModules;
+use App\Support\Modules\ModuleSwitches;
 use App\Support\Tenancy\TenantResolver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -24,6 +26,9 @@ final class OrganisationServiceProvider extends ServiceProvider
     {
         $this->app->scoped(Organisations::class, OrganisationService::class);
         $this->app->bind(CompanyWording::class, WordingForModules::class);
+        // Per request (rows are remembered), so a switch never leaks between requests or jobs.
+        $this->app->scoped(CompanyModules::class);
+        $this->app->scoped(ModuleSwitches::class, fn ($app): CompanyModules => $app->make(CompanyModules::class));
         $this->app->singleton(TenantResolver::class, DomainTenantResolver::class);
     }
 

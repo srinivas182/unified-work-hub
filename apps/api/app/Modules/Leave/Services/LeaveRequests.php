@@ -23,6 +23,7 @@ use App\Modules\Staff\Contracts\StaffDirectory;
 use App\Modules\Staff\Contracts\StaffRef;
 use App\Modules\Work\Contracts\Jobs;
 use App\Support\Http\ProblemException;
+use App\Support\Modules\ModuleSwitches;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
@@ -52,6 +53,7 @@ final readonly class LeaveRequests
         private StaffDirectory $staff,
         private ApprovalRequests $approvals,
         private AwayTime $away,
+        private ModuleSwitches $switches,
         private Jobs $jobs,
         private People $people,
         private Access $access,
@@ -243,7 +245,15 @@ final readonly class LeaveRequests
         $start = Carbon::createFromFormat('Y-m-d', $month.'-01') ?: throw $this->invalid('month', 'Choose a month.');
         $start = $start->startOfDay();
         $end = $start->copy()->endOfMonth()->startOfDay();
-        $people = $this->visiblePeople($companyId);
+        $people = $this->visiblePeople($companyId, $this->switches->settings('leave', $companyId)['whos_away'] === 'everyone');
+        $me = $this->userId();
+        $manage = $this->canManage($companyId);
+        $close = [];
+        foreach ($people as $p) {
+            if ($manage || $p->userId === $me || $p->managerId === $me) {
+                $close[$p->id] = true;
+            }
+        }
         $byId = [];
         foreach ($people as $p) {
             $byId[$p->id] = $p;
@@ -252,7 +262,9 @@ final readonly class LeaveRequests
         $entries = $byId === [] ? [] : LeaveRequest::query()->whereIn('staff_record_id', array_keys($byId))->whereIn('status', [LeaveRequest::PENDING, LeaveRequest::APPROVED])
             ->where('starts_on', '<=', $end->toDateString())->where('ends_on', '>=', $start->toDateString())->orderBy('starts_on')->get()
             ->map(fn (LeaveRequest $r): array => ['id' => $r->id, 'staff_record_id' => $r->staff_record_id, 'from' => $r->starts_on->toDateString(), 'to' => $r->ends_on->toDateString(),
-                'status' => $r->status, 'type' => $types[$r->leave_type_id]->name ?? 'Leave', 'color' => $types[$r->leave_type_id]->color ?? '#64748b'])->all();
+                // Colleagues see that someone is away, not which kind of leave (sick leave stays private).
+                'status' => $r->status, 'type' => isset($close[$r->staff_record_id]) ? ($types[$r->leave_type_id]->name ?? 'Leave') : 'Away',
+                'color' => isset($close[$r->staff_record_id]) ? ($types[$r->leave_type_id]->color ?? '#64748b') : '#64748b'])->all();
         $off = array_filter($this->calendar->daysOff($companyId, $start, $end), fn (string $k): bool => $k >= $start->toDateString() && $k <= $end->toDateString(), ARRAY_FILTER_USE_KEY);
         ksort($off);
         $daysOff = [];
@@ -351,7 +363,7 @@ final readonly class LeaveRequests
                 return;
             }
             $s = $this->staff->forPhone($msg['phone'], $e->companyId);
-            if ($s === null) {
+            if ($s === null || ! $this->switches->isOn('leave', $s->companyId)) {
                 return;
             }
             $lines = [];
@@ -437,7 +449,7 @@ final readonly class LeaveRequests
     }
 
     /** @return list<StaffRef> */
-    private function visiblePeople(string $companyId): array
+    private function visiblePeople(string $companyId, bool $everyone = false): array
     {
         if (! in_array($companyId, $this->organisations->companyIds(), true) || $this->access->isGuestIn($companyId) || ! $this->people->isAssignable($this->userId(), $companyId)) {
             throw new ProblemException(403, 'forbidden', 'Not allowed', 'You can’t see leave in this company.');
@@ -445,7 +457,7 @@ final readonly class LeaveRequests
         $me = $this->userId();
         $manage = $this->canManage($companyId);
 
-        return array_values(array_filter($this->staff->current($companyId), fn (StaffRef $s): bool => $manage || $s->managerId === $me || $s->userId === $me));
+        return array_values(array_filter($this->staff->current($companyId), fn (StaffRef $s): bool => $everyone || $manage || $s->managerId === $me || $s->userId === $me));
     }
 
     private function what(LeaveRequest $r, ?LeaveType $t): string

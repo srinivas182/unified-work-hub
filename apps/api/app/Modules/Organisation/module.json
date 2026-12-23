@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "organisation",
   "name": "Organisation",
   "description": "Groups, companies, branding and their web addresses.",
+  "summary": "The group, its companies, branding and web addresses.",
+  "icon": "building",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -116,6 +119,21 @@
     "organisation.domain.activated": "A web address went live",
     "organisation.domain.removed": "Removed a web address",
     "organisation.group.suspended": "HQ paused the workspace",
-    "organisation.group.resumed": "HQ restored the workspace"
-  }
+    "organisation.group.resumed": "HQ restored the workspace",
+    "organisation.module.switched_on": "Switched a module on",
+    "organisation.module.switched_off": "Switched a module off",
+    "organisation.module.settings_changed": "Changed a module's settings"
+  },
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Company names, branding and addresses",
+      "personal": false
+    },
+    {
+      "what": "Which modules each company uses, and their settings",
+      "personal": false
+    }
+  ],
+  "uses": []
 }

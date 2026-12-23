@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "integrations",
   "name": "Integrations",
   "description": "One place to connect email, WhatsApp, calendars, payments and sending email, with keys pasted and tested in the app (ADR-0043).",
+  "summary": "Connect email, WhatsApp, calendars and payments by pasting keys.",
+  "icon": "plug",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -49,5 +52,13 @@
     "integrations.email.test-sent": "Sent a test email"
   },
   "publishes": [],
-  "consumes": []
+  "consumes": [],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Connection keys (encrypted)",
+      "personal": false
+    }
+  ],
+  "uses": []
 }

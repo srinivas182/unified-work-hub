@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "inbox",
   "name": "Unified inbox",
   "description": "Shared inboxes per company and for the group: email (Microsoft 365, Google, forwarding addresses) and WhatsApp, with replies, templates and email-to-job (ADR-0023, ADR-0024).",
+  "summary": "Shared email and WhatsApp inboxes for each company and the group.",
+  "icon": "inbox",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -101,5 +104,16 @@
       "route": "api.v1.inbox.conversations.job",
       "permission": "inbox.conversation.view"
     }
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Emails and WhatsApp messages",
+      "personal": true
+    }
+  ],
+  "uses": [
+    "Clients",
+    "Jobs"
   ]
 }

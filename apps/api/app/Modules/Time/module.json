@@ -1,9 +1,12 @@
 {
+  "manifest": 1,
   "key": "time",
   "name": "Timesheets",
   "description": "Time on jobs from a phone or web timer or a weekly grid, sent for approval each week; live cost against budget and billable hours to invoices (ADR-0055, ADR-0056).",
+  "summary": "Time on jobs from a timer or weekly grid, approved weekly, cost against budget.",
+  "icon": "clock",
   "version": "0.1.0",
-  "core": true,
+  "core": false,
   "roles": [
     "cell"
   ],
@@ -150,5 +153,16 @@
     "App\\Modules\\Approvals\\Events\\ApprovalDecided",
     "App\\Modules\\Purchasing\\Events\\SupplierInvoiceConfirmed",
     "App\\Modules\\Billing\\Events\\InvoiceDeleted"
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Hours worked on jobs",
+      "personal": true
+    }
+  ],
+  "uses": [
+    "Jobs",
+    "Approvals"
   ]
 }

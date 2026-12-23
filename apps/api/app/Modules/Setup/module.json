@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "setup",
   "name": "Setup",
   "description": "A company sets itself up from a few sentences: industry pack, words, job forms, starter workflows, suggested roles and routing words, all checked by the owner before anything changes (ADR-0032).",
+  "summary": "Sets a company up from a few sentences.",
+  "icon": "wand-sparkles",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -35,5 +38,13 @@
     "setup.company.applied": "Set up a company from an industry pack"
   },
   "publishes": [],
-  "consumes": []
+  "consumes": [],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Setup descriptions",
+      "personal": false
+    }
+  ],
+  "uses": []
 }

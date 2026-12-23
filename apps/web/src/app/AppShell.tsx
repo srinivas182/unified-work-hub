@@ -19,6 +19,7 @@ import { api, useApiHealth, useMe } from '../lib/api';
 import { CompanyMark } from '../lib/branding';
 import { capitalise, getJson, term } from '../lib/jobs';
 import { can } from '../lib/permissions';
+import { moduleOn } from '../lib/modules';
 import { useBranding } from '../lib/branding-context';
 import {
   folds,
@@ -138,7 +139,11 @@ function useVisibleGroups(): NavGroup[] {
     .map((g) => ({
       ...g,
       items: g.items
-        .filter((i) => !i.permission || can(me.data, i.permission))
+        .filter(
+          (i) =>
+            (!i.permission || can(me.data, i.permission)) &&
+            (!i.module || moduleOn(me.data, i.module)),
+        )
         .map((i) =>
           i.to === '/jobs' ? { ...i, label: capitalise(term(wording, 'job.plural')) } : i,
         ),

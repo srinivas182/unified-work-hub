@@ -25,6 +25,10 @@ final readonly class ModuleManifest
      * @param  array<string, list<string>>  $roleDefaults  Permissions this module gives each system role, keyed by role key (ADR-0020).
      * @param  array<string, string>  $auditEvents  Audit log actions this module records, with plain-language labels.
      * @param  list<array{key: string, label: string, route: string, permission: string|null}>  $actions  What a person (or the My Buddy assistant, Sprint 47B) can ask this module to do: one API route each, run with the person's own permissions.
+     * @param  list<string>  $dependsOn  Module keys that must be on for this one to work (ADR-0065).
+     * @param  list<array{what: string, personal: bool}>  $stores  What the module keeps, in plain words, and whether it is personal information (POPIA).
+     * @param  list<string>  $uses  What it reads from other modules, in plain words.
+     * @param  list<array{key: string, label: string, type: 'boolean'|'number'|'text'|'choice', default: bool|int|string|null, help: string|null, options: list<array{value: string, label: string}>, min: int|null, max: int|null}>  $settings  Company settings; the screen is generated from these.
      */
     public function __construct(
         public string $key,
@@ -42,7 +46,58 @@ final readonly class ModuleManifest
         public array $roleDefaults = [],
         public array $auditEvents = [],
         public array $actions = [],
+        public string $summary = '',
+        public string $icon = 'box',
+        public array $dependsOn = [],
+        public array $stores = [],
+        public array $uses = [],
+        public array $settings = [],
     ) {}
+
+    /** The only manifest version (frozen in Sprint 26C, ADR-0065). */
+    public const MANIFEST_VERSION = 1;
+
+    public const SETTING_TYPES = ['boolean', 'number', 'text', 'choice'];
+
+    /** Core modules are always on; the rest can be switched off per company without losing data. */
+    public function canSwitchOff(): bool
+    {
+        return ! $this->core;
+    }
+
+    /**
+     * A company's settings for this module: stored values that are still
+     * valid, otherwise the defaults.
+     *
+     * @param  array<string, mixed>  $stored
+     * @return array<string, bool|int|string|null>
+     */
+    public function settingValues(array $stored): array
+    {
+        $out = [];
+        foreach ($this->settings as $field) {
+            $value = $stored[$field['key']] ?? null;
+            $out[$field['key']] = $value !== null && self::validSetting($field, $value) ? $value : $field['default'];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Checks a value against a setting field.
+     *
+     * @param  array{key: string, label: string, type: string, default: mixed, help: string|null, options: list<array{value: string, label: string}>, min: int|null, max: int|null}  $field
+     */
+    public static function validSetting(array $field, mixed $value): bool
+    {
+        return match ($field['type']) {
+            'boolean' => is_bool($value),
+            'number' => is_int($value) && ($field['min'] === null || $value >= $field['min']) && ($field['max'] === null || $value <= $field['max']),
+            'text' => is_string($value) && mb_strlen($value) <= ($field['max'] ?? 500),
+            'choice' => is_string($value) && in_array($value, array_column($field['options'], 'value'), true),
+            default => false,
+        };
+    }
 
     public const ROLE_CELL = 'cell';
 
@@ -150,6 +205,33 @@ final readonly class ModuleManifest
             throw new InvalidArgumentException('"roles" in '.$path.' must list one or more of: '.implode(', ', self::ROLES).'.');
         }
 
+        if (($data['manifest'] ?? self::MANIFEST_VERSION) !== self::MANIFEST_VERSION) {
+            throw new InvalidArgumentException("Module manifest at {$path} must be version ".self::MANIFEST_VERSION.'.');
+        }
+        foreach (['summary', 'icon'] as $field) {
+            if (! isset($data[$field]) || ! is_string($data[$field]) || trim($data[$field]) === '') {
+                throw new InvalidArgumentException("Module manifest at {$path} needs a \"{$field}\" (shown to owners in Settings → Modules).");
+            }
+        }
+        if (mb_strlen($data['summary']) > 160) {
+            throw new InvalidArgumentException("\"summary\" in {$path} must be one short sentence (160 characters at most).");
+        }
+        $stores = [];
+        $rawStores = $data['stores'] ?? null;
+        if (! is_array($rawStores)) {
+            throw new InvalidArgumentException("\"stores\" in {$path} must list what the module keeps (an empty list if nothing).");
+        }
+        foreach ($rawStores as $item) {
+            if (! is_array($item) || ! is_string($item['what'] ?? null) || trim($item['what']) === '') {
+                throw new InvalidArgumentException("Each item in \"stores\" in {$path} needs \"what\" in plain words.");
+            }
+            $stores[] = ['what' => $item['what'], 'personal' => (bool) ($item['personal'] ?? false)];
+        }
+        $dependsOn = self::stringList($data, 'depends_on', $path);
+        if (in_array($data['key'], $dependsOn, true)) {
+            throw new InvalidArgumentException("Module \"{$data['key']}\" can't depend on itself.");
+        }
+
         return new self(
             key: $data['key'],
             name: $data['name'],
@@ -166,7 +248,57 @@ final readonly class ModuleManifest
             roleDefaults: $roleDefaults,
             auditEvents: $auditEvents,
             actions: $actions,
+            summary: trim($data['summary']),
+            icon: trim($data['icon']),
+            dependsOn: $dependsOn,
+            stores: $stores,
+            uses: self::stringList($data, 'uses', $path),
+            settings: self::settingsFrom($data, $path),
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<array{key: string, label: string, type: 'boolean'|'number'|'text'|'choice', default: bool|int|string|null, help: string|null, options: list<array{value: string, label: string}>, min: int|null, max: int|null}>
+     */
+    private static function settingsFrom(array $data, string $path): array
+    {
+        $raw = $data['settings'] ?? [];
+        if (! is_array($raw)) {
+            throw new InvalidArgumentException("\"settings\" in {$path} must be a list.");
+        }
+        $out = [];
+        $keys = [];
+        foreach ($raw as $f) {
+            $type = is_array($f) ? ($f['type'] ?? null) : null;
+            if (! is_array($f) || ! is_string($f['key'] ?? null) || preg_match('/^[a-z][a-z0-9_]*$/', $f['key']) !== 1
+                || ! is_string($f['label'] ?? null) || ! is_string($type) || ! in_array($type, self::SETTING_TYPES, true) || in_array($f['key'], $keys, true)) {
+                throw new InvalidArgumentException("Each setting in {$path} needs a unique snake_case \"key\", a \"label\" and a \"type\" (".implode(', ', self::SETTING_TYPES).').');
+            }
+            $options = [];
+            foreach (is_array($f['options'] ?? null) ? $f['options'] : [] as $o) {
+                if (! is_array($o) || ! is_string($o['value'] ?? null) || ! is_string($o['label'] ?? null)) {
+                    throw new InvalidArgumentException("Options for setting \"{$f['key']}\" in {$path} need a value and a label.");
+                }
+                $options[] = ['value' => $o['value'], 'label' => $o['label']];
+            }
+            if ($type === 'choice' && $options === []) {
+                throw new InvalidArgumentException("Setting \"{$f['key']}\" in {$path} is a choice with no options.");
+            }
+            $field = ['key' => $f['key'], 'label' => $f['label'], 'type' => $type, 'default' => null,
+                'help' => is_string($f['help'] ?? null) ? $f['help'] : null, 'options' => $options,
+                'min' => is_int($f['min'] ?? null) ? $f['min'] : null, 'max' => is_int($f['max'] ?? null) ? $f['max'] : null];
+            $default = $f['default'] ?? null;
+            if ($default !== null && ! self::validSetting($field, $default)) {
+                throw new InvalidArgumentException("The default for setting \"{$f['key']}\" in {$path} doesn't fit its type.");
+            }
+            /** @var bool|int|string|null $default */
+            $field['default'] = $default;
+            $keys[] = $f['key'];
+            $out[] = $field;
+        }
+
+        return $out;
     }
 
     /** Absolute path to the module's API routes file, if it has one. */

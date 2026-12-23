@@ -234,6 +234,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - Clients may attach up to 5 photos to a request. They're stored privately as files on the ticket's job, checked as images by content, and opened only through links that expire after 5 minutes; a client's link opens only their own ticket's photos.
 - Client emails and WhatsApps already held in the Inbox are copied onto the ticket so the team sees one thread; nothing new is collected. Quoted email history is left out.
 
+## Sprint 26C: Modules
+
+- Every module declares what it keeps and marks personal information; owners see it in Settings → Modules before switching a module on. This list feeds the POPIA record of processing.
+- Switching a module off hides and blocks it but keeps its data, so retention settings still apply; deleting data stays a separate, deliberate act.
+- Leave's "who sees who's away" setting: colleagues only ever see that someone is away, never the kind of leave.
+
 ## Sprint 26B: Leave requests
 
 - A reason is optional and limited to 500 characters; managers see it, nobody else. A reason for saying no is shown only to the person.

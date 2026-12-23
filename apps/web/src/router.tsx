@@ -40,6 +40,7 @@ import { DeskPage } from './pages/desk/DeskPage';
 import { StaffPage } from './pages/staff/StaffPage';
 import { LeavePage } from './pages/leave/LeavePage';
 import { LeaveSettingsPage } from './pages/settings/LeaveSettingsPage';
+import { ModulesPage } from './pages/settings/ModulesPage';
 import { StaffRecordPage } from './pages/staff/StaffRecordPage';
 import { ArticleEditor, ArticlesPage } from './pages/desk/ArticlesPage';
 import {
@@ -148,6 +149,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'settings/job-forms', element: <JobFormsPage /> },
           { path: 'settings/recurring', element: <RecurringPage /> },
           { path: 'settings/leave', element: <LeaveSettingsPage /> },
+          { path: 'settings/modules', element: <ModulesPage /> },
           { path: 'settings/routing', element: <RoutingPage /> },
           { path: 'triage', element: <TriagePage /> },
           { path: 'clients', element: <ClientsPage /> },

@@ -73,6 +73,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 26-0       | Sprint 25 gaps closed: one ticket thread, client photos, repeat questions, checklist "who"; 25B, 25C, 25D re-rated to 10         | 10 / 10 | None open for these items                                                                                                                            |
 | 26A        | Leave types and balances: BCEA presets, public holidays, explained day counts, web and phone                                     | 10 / 10 | None open for this scope (requests and calendars are 26B)                                                                                            |
 | 26B        | Leave requests: ask with cover and hand-over, one-tap decisions with clashes shown, who's away grid, away in assign lists, phone | 10 / 10 | None open for this scope (chat-based asking on WhatsApp is My Buddy, 47B)                                                                            |
+| 26C        | Settings → Modules: one-line summaries, what each keeps and can do, switch per company with data kept, generated settings        | 10 / 10 | None open for this scope (third-party modules are Sprint 45)                                                                                         |
 
 ## Final rating after 20G
 

@@ -140,6 +140,7 @@ export function LeavePage() {
             <Holidays items={data.holidays} />
           </div>
           <MyRequests companyId={data.record.company_id} />
+          {!showTeam ? <WhosAway companyId={data.record.company_id} /> : null}
         </>
       )}
     </div>

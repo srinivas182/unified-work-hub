@@ -11,6 +11,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Roles\PermissionResolver;
 use App\Modules\Identity\Services\TwoFactorPolicy;
 use App\Modules\Organisation\Contracts\Organisations;
+use App\Support\Modules\ModuleSwitches;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,7 @@ final class MeController
         PeoplePresenter $presenter,
         TwoFactorPolicy $twoFactor,
         TenantContextManager $tenancy,
+        ModuleSwitches $modules,
     ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
@@ -62,6 +64,8 @@ final class MeController
                     ->mapWithKeys(fn (string $id): array => [$id => $effective->inCompany($id)])->all(),
                 'guest_company_ids' => $effective->guestCompanyIds,
             ],
+            // Optional modules a company has switched off, so screens hide them (ADR-0065).
+            'modules_off' => (object) $modules->offFor($tenancy->current()->companyIds ?? []),
             'two_factor_due_at' => $due?->toIso8601String(),
         ]]);
     }

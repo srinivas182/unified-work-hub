@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "workflows",
   "name": "Workflows",
   "description": "Workflows stored as data with versions: triggers, tasks, conditions, approvals, messages, escalation and handover; running work stays on its version; test runs (ADR-0028).",
+  "summary": "Workflows as data: triggers, tasks, approvals, messages and escalation.",
+  "icon": "workflow",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -80,5 +83,17 @@
     "App\\Modules\\Work\\Events\\JobPriorityChanged",
     "App\\Modules\\Work\\Events\\JobClosed",
     "App\\Modules\\Approvals\\Events\\ApprovalDecided"
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Workflows and their runs",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Jobs",
+    "Approvals",
+    "Inbox"
   ]
 }

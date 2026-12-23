@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Organisation\Http\Controllers\CompanyController;
 use App\Modules\Organisation\Http\Controllers\DomainController;
 use App\Modules\Organisation\Http\Controllers\GroupController;
+use App\Modules\Organisation\Http\Controllers\ModuleController;
 use App\Modules\Organisation\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,9 @@ Route::middleware('tenant')->group(function (): void {
         Route::post('companies/{company}/logo', [CompanyController::class, 'storeLogo'])->whereUuid('company')->middleware('throttle:uploads')->name('companies.logo.store');
         Route::delete('companies/{company}/logo', [CompanyController::class, 'destroyLogo'])->whereUuid('company')->name('companies.logo.destroy');
 
+        Route::get('companies/{company}/modules', [ModuleController::class, 'index'])->whereUuid('company')->name('companies.modules.index');
+        Route::put('companies/{company}/modules/{module}', [ModuleController::class, 'update'])->whereUuid('company')->where('module', '[a-z][a-z0-9-]*')->name('companies.modules.update');
+        Route::put('companies/{company}/modules/{module}/settings', [ModuleController::class, 'settings'])->whereUuid('company')->where('module', '[a-z][a-z0-9-]*')->name('companies.modules.settings');
         Route::post('companies/{company}/domains', [DomainController::class, 'store'])->whereUuid('company')->middleware('throttle:domains')->name('domains.store');
         Route::post('domains/{domain}/check', [DomainController::class, 'check'])->whereUuid('domain')->middleware('throttle:domains')->name('domains.check');
         Route::delete('domains/{domain}', [DomainController::class, 'destroy'])->whereUuid('domain')->name('domains.destroy');

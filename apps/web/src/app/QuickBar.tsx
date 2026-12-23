@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { CornerDownLeft, Plus, Search, Sparkles, type LucideIcon } from 'lucide-react';
 import { useMe } from '../lib/api';
 import { can } from '../lib/permissions';
+import { moduleOn } from '../lib/modules';
 import { allNavItems } from './navigation';
 
 interface Action {
@@ -45,7 +46,11 @@ export function QuickBar({ onClose }: { onClose: () => void }) {
       },
     ];
     const places: Action[] = allNavItems
-      .filter((i) => !i.permission || can(me.data, i.permission))
+      .filter(
+        (i) =>
+          (!i.permission || can(me.data, i.permission)) &&
+          (!i.module || moduleOn(me.data, i.module)),
+      )
       .map((i) => ({ id: i.to, label: i.label, hint: 'Go to', icon: i.icon, run: go(i.to), k: i }))
       .filter(({ k }) => !term || `${k.label} ${k.keywords ?? ''}`.toLowerCase().includes(term))
       .map(({ k: _k, ...a }) => a);
