@@ -23,6 +23,7 @@ import { JobTimeTarget } from '../targets/JobTimeTarget';
 import { JobWorkflowRuns } from '../workflows/JobWorkflowRuns';
 import { JobFields } from './JobFields';
 import { JobLinks } from './JobLinks';
+import { GanttChart } from 'lucide-react';
 import { JobChecklist } from './JobChecklist';
 import { JobDocuments } from '../documents/JobDocuments';
 
@@ -148,6 +149,19 @@ export function JobPage() {
           )}
         </div>
         <JobTimeTarget jobId={j.id} />
+        {j.project || (j.project_jobs ?? 0) > 0 || j.can.update ? (
+          <Link
+            to={`/jobs/${j.project?.id ?? j.id}/timeline`}
+            className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-brand underline"
+          >
+            <GanttChart aria-hidden className="h-4 w-4" />
+            {j.project
+              ? `Part of ${j.project.reference}: ${j.project.title}. See the timeline`
+              : (j.project_jobs ?? 0) > 0
+                ? `Project of ${j.project_jobs} jobs. See the timeline`
+                : 'Plan this as a project on a timeline'}
+          </Link>
+        ) : null}
         <FormMessage message={action.message} />
         {j.source?.module === 'inbox' ? (
           <Link to={`/inbox/${j.source.id}`} className="text-sm underline">

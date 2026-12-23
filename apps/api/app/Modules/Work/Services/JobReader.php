@@ -52,6 +52,11 @@ final readonly class JobReader
         );
         $detail['tasks'] = $this->tasks->list($tasks);
         $detail['tasks_progress'] = ['done' => $tasks->whereNotNull('done_at')->count(), 'total' => $tasks->count()];
+        // Sprint 24A: the project this job is in, or how many jobs it holds (then it is a project with a timeline).
+        $parent = $job->parent_id !== null ? Job::query()->find($job->parent_id) : null;
+        $detail['project'] = $parent instanceof Job && $this->access->canView($parent) ? ['id' => $parent->id, 'reference' => $parent->reference, 'title' => $parent->title] : null;
+        $detail['project_jobs'] = Job::query()->where('parent_id', $job->id)->whereNull('archived_at')->count();
+        $detail['milestone'] = $job->milestone;
 
         return $detail;
     }

@@ -55,6 +55,7 @@
 | 0051 | [Suppliers shared by the group, and a free supplier portal](0051-group-suppliers-and-supplier-portal.md)                         | Accepted                         |
 | 0052 | [The supplier invoice inbox](0052-supplier-invoice-inbox.md)                                                                     | Accepted                         |
 | 0053 | [Protecting supplier payments: bank changes, duplicates and three-way matching](0053-payment-protection.md)                      | Accepted                         |
+| 0054 | [Project timeline: jobs inside a project, dependencies, critical path and baselines](0054-project-timeline.md)                   | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 
