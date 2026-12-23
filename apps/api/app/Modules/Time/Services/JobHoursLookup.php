@@ -26,4 +26,9 @@ final readonly class JobHoursLookup implements JobHours
 
         return $out;
     }
+
+    public function minutesBetween(array $jobIds, string $from, string $to): int
+    {
+        return $jobIds === [] ? 0 : (int) TimeEntry::query()->whereIn('job_id', $jobIds)->whereBetween('worked_on', [$from, $to])->sum('minutes');
+    }
 }

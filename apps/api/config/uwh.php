@@ -112,6 +112,14 @@ return [
                 ]],
             ],
             'workflows' => ['urgent-job', 'whatsapp-enquiry', 'big-quote'],
+            // Sprint 28C (v2): client devices, support contracts with hours and time targets, maintenance visits, the service desk.
+            'modules' => ['devices', 'desk'],
+            'first_steps' => [
+                ['action' => 'devices.device.saved', 'label' => 'Add a client’s devices', 'link' => '/clients'],
+                ['action' => 'devices.contract.saved', 'label' => 'Set up their support contract', 'link' => '/clients'],
+                ['action' => 'devices.device.linked', 'label' => 'Link a ticket to a device', 'link' => '/desk'],
+                ['action' => 'billing.invoice.created', 'label' => 'Bill the month', 'link' => '/invoices'],
+            ],
             'roles' => [
                 ['role' => 'supervisor', 'why' => 'Leads the technicians and handles escalations'],
                 ['role' => 'staff', 'why' => 'Technicians who do the work, often on their phones'],

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, BookOpen, Eye, Plus, Sparkles, ThumbsUp } from 'lucide-react';
 import { ArticleBody } from '../../components/ArticleBody';
 import { Button, EmptyState } from '../../components/ui';
@@ -14,6 +14,7 @@ import {
 } from '../../lib/articles';
 import { useSubmit } from '../../lib/forms';
 import { companiesWhere } from '../../lib/permissions';
+import { getJson } from '../../lib/jobs';
 import { sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 
@@ -130,6 +131,11 @@ export function ArticlesPage() {
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{a.title}</span>
+                  {a.client ? (
+                    <span className="block text-xs font-semibold text-sky-800">
+                      Only for {a.client}
+                    </span>
+                  ) : null}
                   {a.summary ? (
                     <span className="block truncate text-sm text-text-muted">{a.summary}</span>
                   ) : null}
@@ -239,8 +245,17 @@ function Editor({ article: a }: { article: Article }) {
   const [title, setTitle] = useState(a.title);
   const [summary, setSummary] = useState(a.summary ?? '');
   const [body, setBody] = useState(a.body);
+  const [clientId, setClientId] = useState(a.client_id ?? '');
   const [saved, setSaved] = useState<string | null>(null);
-  const changed = title !== a.title || summary !== (a.summary ?? '') || body !== a.body;
+  const clients = useQuery({
+    queryKey: ['clients', 'pick'],
+    queryFn: async () => (await getJson<{ data: { id: string; name: string }[] }>('clients')).data,
+  });
+  const changed =
+    title !== a.title ||
+    summary !== (a.summary ?? '') ||
+    body !== a.body ||
+    clientId !== (a.client_id ?? '');
   const put = (d: Article) => queryClient.setQueryData(['article', a.id], d);
 
   async function save() {
@@ -249,6 +264,7 @@ function Editor({ article: a }: { article: Article }) {
         title,
         summary: summary || null,
         body,
+        client_id: clientId || null,
       }),
     );
     if (r) {
@@ -307,6 +323,21 @@ function Editor({ article: a }: { article: Article }) {
               maxLength={300}
               className={input}
             />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Who sees it
+            <select
+              value={clientId}
+              onChange={(e) => setClientId(e.target.value)}
+              className={input}
+            >
+              <option value="">Every client (on your help page)</option>
+              {(clients.data ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  Only {c.name} (on their own page)
+                </option>
+              ))}
+            </select>
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium">
             Steps

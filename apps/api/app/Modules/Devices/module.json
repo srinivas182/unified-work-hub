@@ -1,0 +1,87 @@
+{
+  "manifest": 1,
+  "key": "devices",
+  "name": "Client IT",
+  "description": "Each client's devices with their warranty and the tickets on them; support contracts with monthly hours (used from timesheets), the contract's own response and fix time targets on that client's tickets, and maintenance visits created on schedule (ADR-0073).",
+  "summary": "Client devices, support contracts with hours and time targets, and maintenance visits.",
+  "icon": "server",
+  "version": "0.1.0",
+  "core": false,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Devices\\Providers\\DevicesServiceProvider"
+  ],
+  "permissions": [
+    "devices.device.manage",
+    "devices.contract.manage"
+  ],
+  "permission_details": {
+    "devices.device.manage": {
+      "label": "Keep clients’ devices up to date and link them to tickets",
+      "scope": "company"
+    },
+    "devices.contract.manage": {
+      "label": "Set up support contracts",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "*"
+    ],
+    "job_lead": [
+      "devices.device.manage"
+    ],
+    "finance": [
+      "devices.contract.manage"
+    ],
+    "staff": [
+      "devices.device.manage"
+    ]
+  },
+  "audit_events": {
+    "devices.device.saved": "Saved a client device",
+    "devices.device.linked": "Linked a device to a ticket",
+    "devices.contract.saved": "Saved a support contract",
+    "devices.visit.created": "Created a maintenance visit"
+  },
+  "publishes": [],
+  "consumes": [],
+  "actions": [
+    {
+      "key": "devices.client",
+      "label": "A client’s devices and contract",
+      "route": "api.v1.devices.client"
+    }
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Client devices: name, kind, make and model, serial number, site, who uses it, warranty dates. Never passwords.",
+      "personal": true
+    },
+    {
+      "what": "Support contracts: plan, hours, time targets, fee and maintenance schedule",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Clients",
+    "Jobs (tickets)",
+    "Timesheets (hours used)",
+    "Time targets"
+  ],
+  "settings": [],
+  "default_on": false
+}

@@ -7,6 +7,8 @@ export interface ArticleRow {
   status: 'draft' | 'published' | 'archived';
   title: string;
   summary: string | null;
+  client_id?: string | null;
+  client?: string | null;
   drafted_by_ai: boolean;
   published_at: string | null;
   updated_at: string;
