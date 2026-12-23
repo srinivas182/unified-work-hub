@@ -19,5 +19,8 @@ final class Permissions
     /** Record goods that arrived. */
     public const RECEIVE = 'purchasing.goods.receive';
 
+    /** Add and change the group's suppliers. */
+    public const SUPPLIERS = 'purchasing.supplier.manage';
+
     public const SETTINGS = 'purchasing.settings.manage';
 }

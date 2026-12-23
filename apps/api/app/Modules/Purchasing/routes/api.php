@@ -4,12 +4,27 @@ declare(strict_types=1);
 
 use App\Modules\Purchasing\Http\Controllers\PurchaseOrderController;
 use App\Modules\Purchasing\Http\Controllers\PurchaseRequestController;
+use App\Modules\Purchasing\Http\Controllers\SupplierController;
+use App\Modules\Purchasing\Http\Controllers\SupplierPortalController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('tenant')->group(function (): void {
     // The signature is the permission (minted only for people who can see the request or order).
     Route::get('purchasing/photos/{photo}/file', [PurchaseRequestController::class, 'file'])
         ->whereUuid('photo')->middleware(['signed', 'throttle:120,1'])->name('purchasing.photos.file');
+    Route::get('purchasing/supplier-documents/{document}/file', [SupplierController::class, 'file'])
+        ->whereUuid('document')->middleware(['signed', 'throttle:60,1'])->name('purchasing.supplier-documents.file');
+
+    // The supplier portal: the private link is the key (Sprint 23B).
+    Route::middleware('throttle:signing')->group(function (): void {
+        Route::get('supplier-links/{token}', [SupplierPortalController::class, 'home'])->name('purchasing.portal.home');
+        Route::put('supplier-links/{token}/details', [SupplierPortalController::class, 'details'])->name('purchasing.portal.details');
+        Route::post('supplier-links/{token}/documents', [SupplierPortalController::class, 'document'])->name('purchasing.portal.documents');
+        Route::get('supplier-links/{token}/orders/{order}', [SupplierPortalController::class, 'order'])->whereUuid('order')->name('purchasing.portal.order');
+        Route::get('supplier-links/{token}/orders/{order}/pdf', [SupplierPortalController::class, 'pdf'])->whereUuid('order')->name('purchasing.portal.pdf');
+        Route::post('supplier-links/{token}/orders/{order}/answer', [SupplierPortalController::class, 'answer'])->whereUuid('order')->name('purchasing.portal.answer');
+        Route::post('supplier-links/{token}/orders/{order}/messages', [SupplierPortalController::class, 'message'])->whereUuid('order')->name('purchasing.portal.message');
+    });
 
     Route::middleware(['auth:sanctum', 'member'])->group(function (): void {
         Route::get('purchasing/settings', [PurchaseOrderController::class, 'settings'])->name('purchasing.settings');
@@ -17,6 +32,15 @@ Route::middleware('tenant')->group(function (): void {
 
         Route::post('purchasing/photos', [PurchaseRequestController::class, 'uploadPhoto'])->middleware('throttle:60,1')->name('purchasing.photos.store');
         Route::post('purchasing/photos/{photo}/read', [PurchaseRequestController::class, 'readPhoto'])->whereUuid('photo')->middleware('throttle:ai')->name('purchasing.photos.read');
+
+        Route::get('purchasing/suppliers', [SupplierController::class, 'index'])->name('purchasing.suppliers.index');
+        Route::get('purchasing/suppliers/search', [SupplierController::class, 'search'])->name('purchasing.suppliers.search');
+        Route::post('purchasing/suppliers', [SupplierController::class, 'store'])->middleware('throttle:60,1')->name('purchasing.suppliers.store');
+        Route::get('purchasing/suppliers/{supplier}', [SupplierController::class, 'show'])->whereUuid('supplier')->name('purchasing.suppliers.show');
+        Route::patch('purchasing/suppliers/{supplier}', [SupplierController::class, 'update'])->whereUuid('supplier')->name('purchasing.suppliers.update');
+        Route::post('purchasing/suppliers/{supplier}/documents', [SupplierController::class, 'document'])->whereUuid('supplier')->middleware('throttle:60,1')->name('purchasing.suppliers.documents');
+        Route::post('purchasing/suppliers/{supplier}/link', [SupplierController::class, 'link'])->whereUuid('supplier')->middleware('throttle:invitations')->name('purchasing.suppliers.link');
+        Route::post('purchasing/orders/{order}/messages', [SupplierController::class, 'message'])->whereUuid('order')->middleware('throttle:invitations')->name('purchasing.orders.messages');
 
         Route::get('purchasing/requests', [PurchaseRequestController::class, 'index'])->name('purchasing.requests.index');
         Route::post('purchasing/requests', [PurchaseRequestController::class, 'store'])->middleware('throttle:60,1')->name('purchasing.requests.store');

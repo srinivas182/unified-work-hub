@@ -1,7 +1,7 @@
 {
   "key": "purchasing",
   "name": "Purchasing",
-  "description": "Asking to buy things from the phone with photos, approval with the group's rules, purchase orders to suppliers, and goods received (ADR-0050).",
+  "description": "Asking to buy things from the phone with photos, approval with the group's rules, purchase orders, goods received, suppliers shared by the group and a free supplier portal (ADR-0050, ADR-0051).",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -15,6 +15,7 @@
     "purchasing.purchase.view",
     "purchasing.order.manage",
     "purchasing.goods.receive",
+    "purchasing.supplier.manage",
     "purchasing.settings.manage"
   ],
   "permission_details": {
@@ -38,6 +39,10 @@
       "label": "Change purchasing settings and the automatic approval limit",
       "scope": "company",
       "sensitive": true
+    },
+    "purchasing.supplier.manage": {
+      "label": "Add and change the group’s suppliers",
+      "scope": "company"
     }
   },
   "role_defaults": {
@@ -66,7 +71,8 @@
       "purchasing.request.create",
       "purchasing.purchase.view",
       "purchasing.order.manage",
-      "purchasing.goods.receive"
+      "purchasing.goods.receive",
+      "purchasing.supplier.manage"
     ],
     "job_lead": [
       "purchasing.request.create",
@@ -92,7 +98,15 @@
     "purchasing.order.cancelled": "Cancelled a purchase order",
     "purchasing.order.closed": "Closed a purchase order that arrived in part",
     "purchasing.goods.received": "Recorded goods that arrived",
-    "purchasing.settings.updated": "Changed purchasing settings"
+    "purchasing.settings.updated": "Changed purchasing settings",
+    "purchasing.supplier.created": "Added a supplier",
+    "purchasing.supplier.updated": "Changed a supplier",
+    "purchasing.supplier.updated_by_supplier": "A supplier changed their details",
+    "purchasing.supplier.document": "Added a supplier document",
+    "purchasing.supplier.link": "Made a supplier portal link",
+    "purchasing.order.supplier_accepted": "A supplier accepted an order",
+    "purchasing.order.supplier_declined": "A supplier declined an order",
+    "purchasing.order.message": "Wrote to a supplier about an order"
   },
   "actions": [
     {
@@ -142,6 +156,30 @@
       "label": "Record goods that arrived against an order",
       "route": "api.v1.purchasing.orders.receive",
       "permission": "purchasing.goods.receive"
+    },
+    {
+      "key": "purchasing.show-suppliers",
+      "label": "Show the group’s suppliers, their spend and documents",
+      "route": "api.v1.purchasing.suppliers.index",
+      "permission": "purchasing.purchase.view"
+    },
+    {
+      "key": "purchasing.add-supplier",
+      "label": "Add a supplier for the whole group",
+      "route": "api.v1.purchasing.suppliers.store",
+      "permission": "purchasing.supplier.manage"
+    },
+    {
+      "key": "purchasing.supplier-link",
+      "label": "Make a supplier portal link to send",
+      "route": "api.v1.purchasing.suppliers.link",
+      "permission": "purchasing.supplier.manage"
+    },
+    {
+      "key": "purchasing.message-supplier",
+      "label": "Write to the supplier about an order",
+      "route": "api.v1.purchasing.orders.messages",
+      "permission": "purchasing.order.manage"
     }
   ],
   "publishes": [

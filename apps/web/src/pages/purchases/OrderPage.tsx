@@ -20,6 +20,8 @@ import {
 import { FormMessage } from '../auth/AuthLayout';
 import { Chip, JobSelect, LinesEditor, PhotoStrip } from './parts';
 import { ReceivePanel } from './ReceivePanel';
+import { OrderThread } from './OrderThread';
+import { SupplierPicker } from './SupplierPicker';
 
 const input = 'min-h-11 rounded-md border border-border bg-background px-3 font-normal';
 
@@ -225,6 +227,44 @@ export function OrderPage() {
         </section>
       )}
 
+      {o.supplier_answer ? (
+        <section
+          role="status"
+          className={`rounded-xl border p-4 text-sm ${o.supplier_answer.answer === 'accepted' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-red-200 bg-red-50 text-red-900'}`}
+        >
+          <p className="font-semibold">
+            {o.supplier_answer.answer === 'accepted'
+              ? `${o.supplier.name ?? 'The supplier'} accepted the order${o.supplier_answer.promised_on ? ` and will deliver by ${new Date(o.supplier_answer.promised_on).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' })}` : ''}.`
+              : `${o.supplier.name ?? 'The supplier'} can’t fill this order.`}
+          </p>
+          {o.supplier_answer.note ? <p className="mt-1">“{o.supplier_answer.note}”</p> : null}
+        </section>
+      ) : o.status === 'sent' && o.supplier_id ? (
+        <p className="text-sm text-text-muted">
+          Waiting for {o.supplier.name ?? 'the supplier'} to accept the order.
+        </p>
+      ) : null}
+
+      {o.status !== 'draft' && o.supplier_id ? (
+        <OrderThread
+          messages={o.messages ?? []}
+          canWrite={o.can_message ?? false}
+          busy={act.busy}
+          ourSide="staff"
+          placeholder={`Write to ${o.supplier.name ?? 'the supplier'}. They get an email and reply here.`}
+          error={act.message}
+          onSend={async (body) => {
+            const done = await act.run(() =>
+              sendJson<{ data: PurchaseOrder }>('POST', `purchasing/orders/${o.id}/messages`, {
+                body,
+              }),
+            );
+            if (done) put(done.data);
+            return Boolean(done);
+          }}
+        />
+      ) : null}
+
       {o.receipts.length > 0 ? (
         <section className="rounded-xl border border-border bg-surface p-4 shadow-sm">
           <h2 className="mb-2 text-sm font-semibold">Deliveries</h2>
@@ -301,6 +341,7 @@ function DraftEditor({
   onSend: () => void;
 }) {
   const [supplier, setSupplier] = useState<Supplier>(order.supplier);
+  const [supplierId, setSupplierId] = useState<string | null>(order.supplier_id ?? null);
   const [title, setTitle] = useState(order.title ?? '');
   const [deliverTo, setDeliverTo] = useState(order.deliver_to ?? '');
   const [expected, setExpected] = useState(order.expected_on ?? '');
@@ -326,7 +367,7 @@ function DraftEditor({
     const done = await save.run(() =>
       sendJson<{ data: PurchaseOrder }>('PUT', `purchasing/orders/${order.id}`, {
         lock_version: order.lock_version,
-        supplier,
+        ...(supplierId ? { supplier_id: supplierId } : { supplier_id: null, supplier }),
         title: title || null,
         deliver_to: deliverTo || null,
         expected_on: expected || null,
@@ -365,7 +406,20 @@ function DraftEditor({
   return (
     <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm">
       <div className="grid gap-3 sm:grid-cols-2">
-        {field('name', 'Supplier')}
+        <SupplierPicker
+          label="Supplier"
+          name={supplier.name ?? ''}
+          supplierId={supplierId}
+          placeholder="Start typing a supplier’s name"
+          onChange={(name, picked) => {
+            setSupplierId(picked?.id ?? null);
+            setSupplier((s) =>
+              picked
+                ? { ...s, name: picked.name, email: picked.email, phone: picked.phone }
+                : { ...s, name },
+            );
+          }}
+        />
         {field('email', 'Supplier’s email', 'email')}
         {field('phone', 'Supplier’s phone', 'tel')}
         {field('vat_number', 'Supplier’s VAT number')}

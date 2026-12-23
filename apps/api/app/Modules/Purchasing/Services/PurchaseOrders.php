@@ -10,6 +10,7 @@ use App\Modules\Identity\Contracts\People;
 use App\Modules\Integrations\Contracts\CompanyMail;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Purchasing\Events\PurchaseOrderSent;
+use App\Modules\Purchasing\Models\OrderMessage;
 use App\Modules\Purchasing\Models\PurchaseEvent;
 use App\Modules\Purchasing\Models\PurchaseOrder;
 use App\Modules\Purchasing\Models\PurchaseOrderLine;
@@ -17,6 +18,7 @@ use App\Modules\Purchasing\Models\PurchaseRequest;
 use App\Modules\Purchasing\Models\PurchaseRequestLine;
 use App\Modules\Purchasing\Models\Receipt;
 use App\Modules\Purchasing\Models\ReceiptLine;
+use App\Modules\Purchasing\Models\Supplier;
 use App\Modules\Purchasing\Permissions;
 use App\Modules\Work\Contracts\Jobs;
 use App\Support\Http\ProblemException;
@@ -46,6 +48,8 @@ final readonly class PurchaseOrders
         private Jobs $jobs,
         private People $people,
         private AuditTrail $audit,
+        private Suppliers $suppliers,
+        private SupplierPortal $portal,
     ) {}
 
     /**
@@ -115,7 +119,8 @@ final readonly class PurchaseOrders
             }
             $o = PurchaseOrder::query()->create([
                 'company_id' => $r->company_id, 'number' => $this->numbering->next($r->company_id, 'order', $settings->order_prefix), 'status' => PurchaseOrder::DRAFT,
-                'request_id' => $r->id, 'supplier' => array_filter(['name' => $r->supplier_name, 'email' => $r->supplier_email, 'phone' => $r->supplier_phone], fn ($v) => $v !== null),
+                'request_id' => $r->id, 'supplier_id' => $r->supplier_id, 'supplier' => $r->supplier_id !== null ? $this->snapshot($this->suppliers->find($r->supplier_id))
+                    : array_filter(['name' => $r->supplier_name, 'email' => $r->supplier_email, 'phone' => $r->supplier_phone], fn ($v) => $v !== null),
                 'job_id' => $r->job_id, 'title' => $r->title, 'deliver_to' => $settings->deliver_to, 'expected_on' => $r->needed_by, 'terms' => $settings->order_terms,
                 'prices_include_vat' => $r->prices_include_vat, 'vat_registered' => $r->vat_registered, 'subtotal_minor' => $r->subtotal_minor, 'vat_minor' => $r->vat_minor,
                 'total_minor' => $r->total_minor, 'created_by' => $this->access->userId(), 'lock_version' => 1,
@@ -181,7 +186,15 @@ final readonly class PurchaseOrders
             }
         }
         DB::transaction(function () use ($o, $data): void {
-            if (isset($data['supplier']) && is_array($data['supplier'])) {
+            if (array_key_exists('supplier_id', $data)) {
+                $o->supplier_id = $data['supplier_id'] === null ? null : (string) $data['supplier_id'];
+                if ($o->supplier_id !== null) {
+                    $supplier = $this->suppliers->find($o->supplier_id);
+                    $o->supplier = $this->snapshot($supplier);
+                    $this->suppliers->usedBy($supplier, $o->company_id);
+                }
+            }
+            if (isset($data['supplier']) && is_array($data['supplier']) && ! isset($data['supplier_id'])) {
                 $o->supplier = array_filter(array_map(fn ($v) => is_string($v) && trim($v) !== '' ? trim($v) : null,
                     array_intersect_key($data['supplier'], array_flip(['name', 'email', 'phone', 'address', 'vat_number']))), fn ($v) => $v !== null);
             }
@@ -224,15 +237,18 @@ final readonly class PurchaseOrders
         if (trim((string) ($o->supplier['name'] ?? '')) === '' || PurchaseOrderLine::query()->where('order_id', $o->id)->doesntExist()) {
             throw new ProblemException(422, 'not-ready', 'Not ready yet', 'Add the supplier and at least one line before sending.');
         }
+        $supplier = $this->linkSupplier($o, $channel === 'email' ? $to : null);
         if ($channel === 'email') {
+            $url = $this->suppliers->portalUrl($supplier, $to, $o->company_id, '/orders/'.$o->id);
             $details = $this->business->details($o->company_id);
             $brand = $this->organisations->mailBrand($o->company_id);
             $this->mail->mailer($o->company_id)->to((string) $to)->send(new DocumentEmail(
                 'purchase order', "Purchase order {$o->number} from {$details->name}", $details->name, $o->number, (string) ($o->supplier['name'] ?? 'there'),
                 array_values(array_filter(["Please find our purchase order {$o->number} for ".Lines::money($o->total_minor).' attached.',
                     $o->expected_on !== null ? 'We need it by '.$o->expected_on->format('j F Y').'.' : null,
+                    'Accept it and tell us when you’ll deliver with the button below. You can ask us questions there too.',
                     "Please put {$o->number} on your delivery note and invoice."])),
-                $message, null, null, $brand->toView()['color'], $this->pdf->render($o), $this->mail->from($o->company_id),
+                $message, 'Open the order', $url, $brand->toView()['color'], $this->pdf->render($o), $this->mail->from($o->company_id),
             ));
         }
         $first = $o->status === PurchaseOrder::DRAFT;
@@ -330,6 +346,11 @@ final readonly class PurchaseOrders
                     'quantity_milli' => $rl->quantity_milli, 'problem' => $rl->problem])->all()),
             ])->all()),
             'sent_at' => $o->sent_at?->toIso8601String(), 'sent_via' => $o->sent_via, 'closed_reason' => $o->closed_reason,
+            'supplier_id' => $o->supplier_id,
+            'supplier_answer' => $o->supplier_answer === null ? null : ['answer' => $o->supplier_answer, 'at' => $o->supplier_answered_at?->toIso8601String(),
+                'promised_on' => $o->supplier_promised_on?->toDateString(), 'note' => $o->supplier_note],
+            'messages' => $this->portal->messages($o),
+            'can_message' => $canOrder && $o->status !== PurchaseOrder::DRAFT && $o->supplier_id !== null,
             'history' => array_values($events->map(fn (PurchaseEvent $e): array => ['kind' => $e->kind, 'at' => $e->at->toIso8601String(),
                 'by' => $e->user_id !== null ? ($names[$e->user_id] ?? null) : null])->all()),
             'can_edit' => $canOrder && $o->status === PurchaseOrder::DRAFT,
@@ -339,6 +360,67 @@ final readonly class PurchaseOrders
             'can_close' => $canOrder && $o->status === PurchaseOrder::PART_RECEIVED,
             'lock_version' => $o->lock_version,
         ];
+    }
+
+    /**
+     * Writes to the supplier about the order; they get an email with a link to reply in the portal.
+     *
+     * @return array<string, mixed>
+     */
+    public function message(string $id, string $body): array
+    {
+        $o = $this->find($id);
+        $this->access->assert(Permissions::ORDER, $o->company_id, 'You can’t write to this company’s suppliers.');
+        $supplier = $o->supplier_id !== null ? Supplier::query()->find($o->supplier_id) : null;
+        if ($o->status === PurchaseOrder::DRAFT || ! $supplier instanceof Supplier) {
+            throw new ProblemException(409, 'conflict', 'Send the order first', 'Send the order to the supplier first, then you can write to them about it.');
+        }
+        $me = $this->access->userId();
+        $name = $this->people->names([$me])[$me] ?? 'Someone';
+        $text = mb_substr(trim($body), 0, 4000);
+        OrderMessage::query()->create(['company_id' => $o->company_id, 'order_id' => $o->id, 'from' => 'staff', 'author_name' => $name, 'user_id' => $me, 'body' => $text, 'created_at' => Carbon::now()]);
+        $this->audit->record('purchasing.order.message', 'purchase_order', $o->id, $o->company_id);
+        if ($supplier->email !== null) {
+            $details = $this->business->details($o->company_id);
+            $this->mail->mailer($o->company_id)->to($supplier->email)->send(new DocumentEmail('purchase order', "About order {$o->number} from {$details->name}", $details->name, $o->number,
+                $supplier->contact_name ?? $supplier->name, ["{$name} wrote about order {$o->number}:"], $text, 'Reply', $this->suppliers->portalUrl($supplier, $supplier->email, $o->company_id, '/orders/'.$o->id),
+                $this->organisations->mailBrand($o->company_id)->toView()['color'], null, $this->mail->from($o->company_id)));
+        }
+
+        return $this->present($o);
+    }
+
+    /** Puts the order's supplier on the group's supplier list if it isn't there yet (matched by email, then name). */
+    private function linkSupplier(PurchaseOrder $o, ?string $email): Supplier
+    {
+        $existing = $o->supplier_id !== null ? Supplier::query()->find($o->supplier_id) : null;
+        if (! $existing instanceof Supplier) {
+            $snapshot = $o->supplier;
+            $mail = $email ?? ($snapshot['email'] ?? null);
+            $existing = $this->suppliers->duplicateOf(['email' => $mail, 'vat_number' => $snapshot['vat_number'] ?? null], null)
+                ?? Supplier::query()->where('archived', false)->whereRaw('lower(name) = ?', [mb_strtolower(trim((string) ($snapshot['name'] ?? '')))])->first();
+            if (! $existing instanceof Supplier) {
+                $existing = Supplier::query()->create(['name' => (string) ($snapshot['name'] ?? 'Supplier'), 'email' => $mail !== null ? mb_strtolower($mail) : null,
+                    'phone' => $snapshot['phone'] ?? null, 'address' => $snapshot['address'] ?? null, 'vat_number' => $snapshot['vat_number'] ?? null,
+                    'company_ids' => [], 'created_by' => $this->access->userId()]);
+                $this->audit->record('purchasing.supplier.created', 'supplier', $existing->id, null, ['after' => ['name' => $existing->name, 'from_order' => $o->number]]);
+            }
+            $o->supplier_id = $existing->id;
+            $o->save();
+        }
+        if ($email !== null && $existing->email === null) {
+            $existing->email = mb_strtolower($email);
+            $existing->save();
+        }
+        $this->suppliers->usedBy($existing, $o->company_id);
+
+        return $existing;
+    }
+
+    /** @return array{name: string, email?: string, phone?: string, address?: string, vat_number?: string} */
+    private function snapshot(Supplier $s): array
+    {
+        return ['name' => $s->name] + array_filter(['email' => $s->email, 'phone' => $s->phone, 'address' => $s->address, 'vat_number' => $s->vat_number], fn ($v) => $v !== null);
     }
 
     /** @return list<array{description: string, quantity_milli: int, unit: string|null, unit_price_minor: int, vat_code: string}> */

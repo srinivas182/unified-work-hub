@@ -35,6 +35,8 @@ import { PurchasesPage } from './pages/purchases/PurchasesPage';
 import { AskToBuy } from './pages/purchases/AskToBuy';
 import { RequestPage } from './pages/purchases/RequestPage';
 import { OrderPage } from './pages/purchases/OrderPage';
+import { SupplierPage } from './pages/purchases/SupplierPage';
+import { SupplierPortalOrderPage, SupplierPortalPage } from './pages/purchases/SupplierPortalPage';
 import { PurchasingSettingsPage } from './pages/settings/PurchasingSettingsPage';
 import { BillingSettingsPage } from './pages/settings/BillingSettingsPage';
 import { PreferencesPage } from './pages/settings/PreferencesPage';
@@ -87,6 +89,8 @@ export const workspaceRoutes: RouteObject[] = [
   { path: '/sign/:token', element: <SignPage /> },
   { path: '/q/:token', element: <PublicQuotePage /> },
   { path: '/i/:token', element: <PublicInvoicePage /> },
+  { path: '/s/:token', element: <SupplierPortalPage /> },
+  { path: '/s/:token/orders/:orderId', element: <SupplierPortalOrderPage /> },
   { path: '/approve/:token', element: <QuickApprovePage /> },
   {
     element: <RequireAuth />,
@@ -125,6 +129,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'purchases/new', element: <AskToBuy /> },
           { path: 'purchases/requests/:requestId', element: <RequestPage /> },
           { path: 'purchases/orders/:orderId', element: <OrderPage /> },
+          { path: 'purchases/suppliers/:supplierId', element: <SupplierPage /> },
           { path: 'settings/preferences', element: <PreferencesPage /> },
           { path: 'setup', element: <SetupPage /> },
           { path: 'ideas', element: <IdeasPage /> },

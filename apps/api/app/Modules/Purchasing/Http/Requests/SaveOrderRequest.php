@@ -16,6 +16,7 @@ final class SaveOrderRequest extends FormRequest
     {
         return [
             'lock_version' => ['sometimes', 'integer', 'min:1'],
+            'supplier_id' => ['sometimes', 'nullable', 'uuid'],
             'supplier' => ['sometimes', 'array'],
             'supplier.name' => ['nullable', 'string', 'max:160'],
             'supplier.email' => ['nullable', 'email:rfc', 'max:254'],
