@@ -1,7 +1,7 @@
 import { useEffect, useState, type DragEvent } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Headset, Link as LinkIcon, Plus, Timer } from 'lucide-react';
+import { BookOpen, Headset, Link as LinkIcon, Plus, Timer } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
 import { hoursText } from '../../lib/approvals';
 import { useMe } from '../../lib/api';
@@ -108,6 +108,14 @@ export function DeskPage() {
                 </option>
               ))}
             </select>
+          ) : null}
+          {b?.enabled ? (
+            <Link
+              to="/desk/articles"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-border bg-surface px-3 text-sm font-semibold"
+            >
+              <BookOpen aria-hidden className="h-4 w-4" /> Help articles
+            </Link>
           ) : null}
           {b?.enabled && b.can_create ? (
             <Button type="button" onClick={() => setAdding((a) => !a)}>

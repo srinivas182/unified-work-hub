@@ -55,4 +55,24 @@ final readonly class ClientPortalController
 
         return response()->json(['data' => $this->portal->rate($token, $job, (string) $data['rating'], isset($data['comment']) ? (string) $data['comment'] : null)]);
     }
+
+    public function articles(Request $request, string $company): JsonResponse
+    {
+        $data = $request->validate(['q' => ['required', 'string', 'min:2', 'max:120']]);
+
+        return response()->json(['data' => ['articles' => $this->portal->searchArticles($company, (string) $data['q'])]]);
+    }
+
+    public function article(string $company, string $article): JsonResponse
+    {
+        return response()->json(['data' => $this->portal->article($company, $article)]);
+    }
+
+    public function vote(Request $request, string $company, string $article): JsonResponse
+    {
+        $data = $request->validate(['helpful' => ['required', 'boolean']]);
+        $this->portal->vote($company, $article, (bool) $data['helpful']);
+
+        return response()->json(null, 204);
+    }
 }

@@ -9,4 +9,7 @@ final class Permissions
 {
     /** Turn the service desk on for a company. */
     public const SETTINGS = 'desk.settings.manage';
+
+    /** Check and publish help articles (the AI only drafts). */
+    public const ARTICLES = 'desk.article.publish';
 }

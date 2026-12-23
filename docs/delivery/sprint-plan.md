@@ -522,6 +522,7 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 
 - [x] Support tickets with response and fix targets (25A, [ADR-0058](../adr/0058-service-desk.md))
 - [x] Client portal for tickets (25B, [ADR-0059](../adr/0059-client-portal-and-ratings.md)), with WhatsApp replies and one-tap ratings
+- [x] Help articles from fixed tickets (25C, [ADR-0060](../adr/0060-help-articles.md)): AI drafts without personal details, a person publishes, answers shown on the help page
 - [ ] Staff records and onboarding checklists
 
 **Done when:** A client logs a ticket in the portal; it's fixed within target; a new hire's onboarding is tracked.

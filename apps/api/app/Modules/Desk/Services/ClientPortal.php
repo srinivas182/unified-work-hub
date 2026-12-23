@@ -42,6 +42,7 @@ final readonly class ClientPortal
         private Organisations $organisations,
         private AuditTrail $audit,
         private TenantContextManager $tenancy,
+        private Articles $articles,
     ) {}
 
     /** @return array<string, mixed> what the help page shows: the company's name and whether it takes requests */
@@ -53,8 +54,34 @@ final readonly class ClientPortal
                 throw new ProblemException(404, 'not_found', 'Not found', 'This help page isn’t available.');
             }
 
-            return ['company' => ['id' => $companyId, 'name' => $names[$companyId]]];
+            return ['company' => ['id' => $companyId, 'name' => $names[$companyId]], 'articles' => $this->articles->published($companyId, null)];
         });
+    }
+
+    /** @return list<array<string, mixed>> published articles matching what the client types */
+    public function searchArticles(string $companyId, string $q): array
+    {
+        return $this->inWorkspace(function () use ($companyId, $q): array {
+            $this->page($companyId);
+
+            return $this->articles->published($companyId, $q);
+        });
+    }
+
+    /** @return array<string, mixed> */
+    public function article(string $companyId, string $id): array
+    {
+        return $this->inWorkspace(function () use ($companyId, $id): array {
+            $page = $this->page($companyId);
+
+            return ['company' => $page['company'], 'article' => $this->articles->publicArticle($companyId, $id)
+                ?? throw new ProblemException(404, 'not_found', 'Not found', 'That article isn’t available.')];
+        });
+    }
+
+    public function vote(string $companyId, string $id, bool $helpful): void
+    {
+        $this->inWorkspace(fn () => $this->articles->vote($companyId, $id, $helpful));
     }
 
     /**
