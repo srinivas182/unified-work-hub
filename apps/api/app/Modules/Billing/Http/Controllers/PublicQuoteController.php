@@ -58,4 +58,16 @@ final readonly class PublicQuoteController
 
         return response()->json(['data' => $this->quotes->decline($token, isset($data['reason']) ? strip_tags((string) $data['reason']) : null)]);
     }
+
+    /**
+     * The client asks a question about the quote.
+     *
+     * @response 201 array{data: array<string, mixed>}
+     */
+    public function ask(Request $request, string $token): JsonResponse
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'max:120'], 'body' => ['required', 'string', 'max:4000']]);
+
+        return response()->json(['data' => $this->quotes->ask($token, (string) $data['name'], (string) $data['body'])], 201);
+    }
 }

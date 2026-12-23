@@ -78,7 +78,8 @@
     "billing.invoice.sent": "Sent an invoice to the client",
     "billing.payment.recorded": "Recorded a payment",
     "billing.payment.removed": "Removed a payment recorded by mistake",
-    "billing.invoice.reminded": "Sent a payment reminder"
+    "billing.invoice.reminded": "Sent a payment reminder",
+    "billing.quote.answered": "Answered a client’s question on a quote"
   },
   "actions": [
     {
@@ -170,6 +171,12 @@
       "label": "Show who owes us and how late",
       "route": "api.v1.billing.receivables",
       "permission": "billing.quote.view"
+    },
+    {
+      "key": "billing.answer-quote",
+      "label": "Answer the client’s question on a quote",
+      "route": "api.v1.billing.quotes.answer",
+      "permission": "billing.quote.manage"
     }
   ],
   "publishes": [

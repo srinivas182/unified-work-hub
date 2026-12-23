@@ -163,3 +163,11 @@ Answers never reveal whether an email address or cell number has an account: sig
 - The portal needs no account: a private link (48 random characters, only its hash stored, valid 90 days) shows that supplier only their own orders. Wrong or old links say only that the link isn't valid.
 - Suppliers can update their contact details and send documents; every change is in the audit log. Bank details can't be changed in the portal (verified changes come in Sprint 23D).
 - The name a supplier types when answering is kept on the order's history; their browser remembers it only on their own device.
+
+## Sprint 23C: Supplier invoice inbox and quote questions
+
+- Invoices arrive at addresses with a random 12-character part. Unknown addresses bounce, automated email is ignored, and the same email is kept once.
+- Only the invoice file is sent to the AI provider (not used for training). The prompt tells it to leave out bank account numbers and personal details, and a person checks every field before an invoice is confirmed.
+- Invoices that couldn't be routed are visible only to people who check supplier invoices in some company of the group, until one of them picks the company. After that, only that company's checkers see them.
+- Questions to suppliers come from the company's own email connection. Replies come back to the invoice address and are matched by Message-ID or the invoice reference. Only the new part of a reply is kept.
+- Quote questions keep the client's typed name and question on the quote.

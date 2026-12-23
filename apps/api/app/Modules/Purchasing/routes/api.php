@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Purchasing\Http\Controllers\PurchaseOrderController;
 use App\Modules\Purchasing\Http\Controllers\PurchaseRequestController;
 use App\Modules\Purchasing\Http\Controllers\SupplierController;
+use App\Modules\Purchasing\Http\Controllers\SupplierInvoiceController;
 use App\Modules\Purchasing\Http\Controllers\SupplierPortalController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,6 +15,8 @@ Route::middleware('tenant')->group(function (): void {
         ->whereUuid('photo')->middleware(['signed', 'throttle:120,1'])->name('purchasing.photos.file');
     Route::get('purchasing/supplier-documents/{document}/file', [SupplierController::class, 'file'])
         ->whereUuid('document')->middleware(['signed', 'throttle:60,1'])->name('purchasing.supplier-documents.file');
+    Route::get('purchasing/supplier-invoices/{invoice}/file', [SupplierInvoiceController::class, 'file'])
+        ->whereUuid('invoice')->middleware(['signed', 'throttle:120,1'])->name('purchasing.supplier-invoices.file');
 
     // The supplier portal: the private link is the key (Sprint 23B).
     Route::middleware('throttle:signing')->group(function (): void {
@@ -24,6 +27,7 @@ Route::middleware('tenant')->group(function (): void {
         Route::get('supplier-links/{token}/orders/{order}/pdf', [SupplierPortalController::class, 'pdf'])->whereUuid('order')->name('purchasing.portal.pdf');
         Route::post('supplier-links/{token}/orders/{order}/answer', [SupplierPortalController::class, 'answer'])->whereUuid('order')->name('purchasing.portal.answer');
         Route::post('supplier-links/{token}/orders/{order}/messages', [SupplierPortalController::class, 'message'])->whereUuid('order')->name('purchasing.portal.message');
+        Route::post('supplier-links/{token}/orders/{order}/invoice', [SupplierPortalController::class, 'invoice'])->whereUuid('order')->name('purchasing.portal.invoice');
     });
 
     Route::middleware(['auth:sanctum', 'member'])->group(function (): void {
@@ -41,6 +45,14 @@ Route::middleware('tenant')->group(function (): void {
         Route::post('purchasing/suppliers/{supplier}/documents', [SupplierController::class, 'document'])->whereUuid('supplier')->middleware('throttle:60,1')->name('purchasing.suppliers.documents');
         Route::post('purchasing/suppliers/{supplier}/link', [SupplierController::class, 'link'])->whereUuid('supplier')->middleware('throttle:invitations')->name('purchasing.suppliers.link');
         Route::post('purchasing/orders/{order}/messages', [SupplierController::class, 'message'])->whereUuid('order')->middleware('throttle:invitations')->name('purchasing.orders.messages');
+
+        Route::get('purchasing/supplier-invoices', [SupplierInvoiceController::class, 'index'])->name('purchasing.supplier-invoices.index');
+        Route::post('purchasing/supplier-invoices', [SupplierInvoiceController::class, 'store'])->middleware('throttle:60,1')->name('purchasing.supplier-invoices.store');
+        Route::get('purchasing/supplier-invoices/{invoice}', [SupplierInvoiceController::class, 'show'])->whereUuid('invoice')->name('purchasing.supplier-invoices.show');
+        Route::patch('purchasing/supplier-invoices/{invoice}', [SupplierInvoiceController::class, 'update'])->whereUuid('invoice')->name('purchasing.supplier-invoices.update');
+        Route::post('purchasing/supplier-invoices/{invoice}/confirm', [SupplierInvoiceController::class, 'confirm'])->whereUuid('invoice')->name('purchasing.supplier-invoices.confirm');
+        Route::post('purchasing/supplier-invoices/{invoice}/reject', [SupplierInvoiceController::class, 'reject'])->whereUuid('invoice')->middleware('throttle:invitations')->name('purchasing.supplier-invoices.reject');
+        Route::post('purchasing/supplier-invoices/{invoice}/messages', [SupplierInvoiceController::class, 'message'])->whereUuid('invoice')->middleware('throttle:invitations')->name('purchasing.supplier-invoices.messages');
 
         Route::get('purchasing/requests', [PurchaseRequestController::class, 'index'])->name('purchasing.requests.index');
         Route::post('purchasing/requests', [PurchaseRequestController::class, 'store'])->middleware('throttle:60,1')->name('purchasing.requests.store');

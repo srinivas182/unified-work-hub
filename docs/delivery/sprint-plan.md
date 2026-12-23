@@ -487,9 +487,9 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 - [x] Purchase requests and approvals (23A, [ADR-0050](../adr/0050-purchase-requests-orders-and-goods-received.md))
 - [x] Purchase orders and goods received (23A)
 - [x] Supplier records shared across the group; suppliers join free (supplier portal) (23B, [ADR-0051](../adr/0051-group-suppliers-and-supplier-portal.md))
-- [ ] Supplier invoice inbox: a hosted invoice address per company, plus forwarding or a connected mailbox; AI reads the invoice, a person confirms
-- [ ] Invoices routed to the right company (address, order number, VAT number, supplier rule) and into its invoice workflow
-- [ ] Two-way thread with the supplier on each invoice (email reply, portal message)
+- [x] Supplier invoice inbox: a hosted invoice address per company, plus forwarding or a connected mailbox; AI reads the invoice, a person confirms (23C, [ADR-0052](../adr/0052-supplier-invoice-inbox.md))
+- [x] Invoices routed to the right company (address, order number, VAT number, supplier rule) and into its invoice workflow (23C)
+- [x] Two-way thread with the supplier on each invoice (email reply, portal message) (23C)
 - [ ] Bank-detail change verification and duplicate invoice checks
 
 **Done when:** A technician requests parts, the supervisor approves, the order goes to the supplier; and an MCS invoice sent to the group reaches Julocode's finance team, a query goes back to MCS, and the answer returns to the same thread.

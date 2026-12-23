@@ -53,6 +53,7 @@
 | 0049 | [Online payments, who owes us, and payment reminders](0049-payments-receivables-and-reminders.md)                                | Accepted                         |
 | 0050 | [Purchase requests, purchase orders and goods received](0050-purchase-requests-orders-and-goods-received.md)                     | Accepted                         |
 | 0051 | [Suppliers shared by the group, and a free supplier portal](0051-group-suppliers-and-supplier-portal.md)                         | Accepted                         |
+| 0052 | [The supplier invoice inbox](0052-supplier-invoice-inbox.md)                                                                     | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

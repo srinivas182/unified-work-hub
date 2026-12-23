@@ -9,6 +9,7 @@ use App\Modules\Billing\Models\Item;
 use App\Modules\Billing\Models\Quote;
 use App\Modules\Billing\Models\QuoteEvent;
 use App\Modules\Billing\Models\QuoteLine;
+use App\Modules\Billing\Models\QuoteMessage;
 use App\Modules\Billing\Models\Settings;
 use App\Modules\Billing\Permissions;
 use App\Modules\Clients\Contracts\ClientDirectory;
@@ -308,6 +309,7 @@ final readonly class Quotes
                 'kind' => $e->kind, 'at' => $e->at->toIso8601String(), 'detail' => $e->detail,
                 'by' => $e->user_id !== null ? ($who[$e->user_id] ?? null) : $e->client_name,
             ])->all()),
+            'messages' => QuoteMessage::thread($q->id),
             'company' => $this->settings->present($q->company_id, $settings),
             'can_manage' => $this->access->can(Permissions::MANAGE, $q->company_id),
         ];

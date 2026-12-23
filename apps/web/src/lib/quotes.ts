@@ -106,6 +106,8 @@ export interface Quote {
   signed: boolean;
   invoice_id?: string | null;
   events: QuoteEvent[];
+  /** Questions and answers with the client (Sprint 23C). */
+  messages?: { from: 'staff' | 'client'; author: string; body: string; at: string }[];
   company: CompanyBilling;
   can_manage: boolean;
 }
@@ -453,6 +455,7 @@ export function eventWords(e: QuoteEvent): string {
 }
 
 export interface PublicQuote {
+  messages?: { from: 'staff' | 'client'; author: string; body: string; at: string }[];
   number: string;
   status: QuoteStatus;
   expired: boolean;

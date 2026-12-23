@@ -9,6 +9,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Mail\Mailables\Headers;
 
 /**
  * Business paper to a client or supplier: a quote, invoice, payment reminder
@@ -35,14 +36,23 @@ final class DocumentEmail extends Mailable
         public string $color,
         public ?string $pdf,
         public ?array $sender = null,
+        public ?string $replyAddress = null,
+        public ?string $threadMessageId = null,
     ) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
             from: $this->sender !== null ? new Address($this->sender['address'], $this->sender['name'] ?? $this->companyName) : null,
+            replyTo: $this->replyAddress !== null ? [new Address($this->replyAddress)] : [],
             subject: $this->subjectLine,
         );
+    }
+
+    /** Our own Message-ID, so replies can be matched to the thread they answer. */
+    public function headers(): Headers
+    {
+        return new Headers(messageId: $this->threadMessageId);
     }
 
     public function content(): Content

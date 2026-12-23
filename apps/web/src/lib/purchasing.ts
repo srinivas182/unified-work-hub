@@ -497,6 +497,14 @@ export interface PortalOrder {
   answer_note: string | null;
   can_answer: boolean;
   messages: OrderMessage[];
+  invoices?: {
+    reference: string;
+    status: InvoiceStatus;
+    invoice_number: string | null;
+    total_minor: number;
+    sent_at: string;
+    rejected_reason: string | null;
+  }[];
 }
 
 export const documentKinds: Record<string, string> = {
@@ -551,4 +559,112 @@ export async function searchSuppliers(
       data: { id: string; name: string; email: string | null; phone: string | null }[];
     }>(`purchasing/suppliers/search?q=${encodeURIComponent(q.trim())}`)
   ).data;
+}
+
+export type InvoiceStatus = 'reading' | 'to_check' | 'confirmed' | 'rejected';
+
+export interface InvoiceRow {
+  id: string;
+  reference: string;
+  status: InvoiceStatus;
+  source: 'email' | 'portal' | 'upload';
+  company: string | null;
+  company_id: string | null;
+  supplier_name: string | null;
+  invoice_number: string | null;
+  invoice_date: string | null;
+  due_date: string | null;
+  total_minor: number;
+  received_at: string;
+  needs_company: boolean;
+  has_order: boolean;
+}
+
+export interface InvoiceAddress {
+  company_id: string | null;
+  company: string;
+  address: string;
+}
+
+export interface SupplierInvoice {
+  id: string;
+  reference: string;
+  status: InvoiceStatus;
+  source: 'email' | 'portal' | 'upload';
+  company_id: string | null;
+  company: string | null;
+  routed_by: string | null;
+  from: { email: string | null; name: string | null; subject: string | null };
+  supplier: { id: string; name: string } | null;
+  supplier_name: string | null;
+  supplier_vat_number: string | null;
+  invoice_number: string | null;
+  invoice_date: string | null;
+  due_date: string | null;
+  order_number_seen: string | null;
+  vat_charged: boolean;
+  subtotal_minor: number;
+  vat_minor: number;
+  total_minor: number;
+  read_by_ai: string[];
+  looks_like_invoice: boolean;
+  order: {
+    id: string;
+    number: string;
+    total_minor: number;
+    received_minor: number;
+    status: OrderStatus;
+  } | null;
+  order_choices: { id: string; number: string; total_minor: number }[];
+  file: { name: string; mime: string; url: string; shows_inline: boolean };
+  messages: OrderMessage[];
+  companies: { id: string; name: string }[];
+  confirmed_at: string | null;
+  rejected_reason: string | null;
+  can_edit: boolean;
+  can_write: boolean;
+  received_at: string;
+  lock_version: number;
+}
+
+export const invoiceStatusWords: Record<InvoiceStatus, string> = {
+  reading: 'Reading…',
+  to_check: 'To check',
+  confirmed: 'Confirmed',
+  rejected: 'Rejected',
+};
+
+export const routedWords: Record<string, string> = {
+  order: 'from the order number on it',
+  vat_number: 'from the VAT number it’s billed to',
+  address: 'from the address it was sent to',
+  supplier: 'because only this company buys from them',
+  person: 'by a person',
+};
+
+export function useSupplierInvoices(enabled = true) {
+  return useQuery({
+    queryKey: ['purchasing', 'supplier-invoices'],
+    enabled,
+    queryFn: async () =>
+      (
+        await getJson<{
+          data: {
+            invoices: InvoiceRow[];
+            counts: Record<string, number>;
+            addresses: InvoiceAddress[];
+          };
+        }>('purchasing/supplier-invoices')
+      ).data,
+  });
+}
+
+export function useSupplierInvoice(id: string | undefined) {
+  return useQuery({
+    queryKey: ['purchasing', 'supplier-invoice', id],
+    enabled: Boolean(id),
+    queryFn: async () =>
+      (await getJson<{ data: SupplierInvoice }>(`purchasing/supplier-invoices/${id}`)).data,
+    refetchInterval: (q) => (q.state.data?.status === 'reading' ? 2000 : false),
+  });
 }

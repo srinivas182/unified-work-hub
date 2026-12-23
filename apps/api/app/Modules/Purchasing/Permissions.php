@@ -7,6 +7,9 @@ namespace App\Modules\Purchasing;
 /** Purchasing permissions (declared in module.json, ADR-0020). */
 final class Permissions
 {
+    /** Check and confirm supplier invoices. */
+    public const INVOICES = 'purchasing.invoice.manage';
+
     /** Ask to buy something (everyone who works in the company, by default). */
     public const REQUEST = 'purchasing.request.create';
 

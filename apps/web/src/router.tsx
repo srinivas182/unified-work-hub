@@ -36,6 +36,7 @@ import { AskToBuy } from './pages/purchases/AskToBuy';
 import { RequestPage } from './pages/purchases/RequestPage';
 import { OrderPage } from './pages/purchases/OrderPage';
 import { SupplierPage } from './pages/purchases/SupplierPage';
+import { InvoiceCheckPage } from './pages/purchases/InvoiceCheckPage';
 import { SupplierPortalOrderPage, SupplierPortalPage } from './pages/purchases/SupplierPortalPage';
 import { PurchasingSettingsPage } from './pages/settings/PurchasingSettingsPage';
 import { BillingSettingsPage } from './pages/settings/BillingSettingsPage';
@@ -130,6 +131,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'purchases/requests/:requestId', element: <RequestPage /> },
           { path: 'purchases/orders/:orderId', element: <OrderPage /> },
           { path: 'purchases/suppliers/:supplierId', element: <SupplierPage /> },
+          { path: 'purchases/invoices/:invoiceId', element: <InvoiceCheckPage /> },
           { path: 'settings/preferences', element: <PreferencesPage /> },
           { path: 'setup', element: <SetupPage /> },
           { path: 'ideas', element: <IdeasPage /> },
