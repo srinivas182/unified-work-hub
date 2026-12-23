@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus, Truck } from 'lucide-react';
+import { MessageCircle, Plus, Truck } from 'lucide-react';
 import { Button, Field } from '../../components/ui';
 import { todayIso, useJobStops } from '../../lib/delivery';
 import { useSubmit } from '../../lib/forms';
@@ -12,6 +12,15 @@ import { StopCard } from './StopCard';
 export function JobStops({ job }: { job: { id: string } }) {
   const q = useJobStops(job.id);
   const [adding, setAdding] = useState<'collect' | 'deliver' | null>(null);
+  async function track(stopId: string) {
+    // Open the tab now (browsers block windows opened after a wait), then point it at WhatsApp.
+    const tab = window.open('about:blank', '_blank');
+    const r = await sendJson<{ data: { whatsapp: string } }>('POST', `stops/${stopId}/tracking`);
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = r.data.whatsapp;
+    } else window.location.assign(r.data.whatsapp);
+  }
   const d = q.data;
   if (!d) return null;
   if (!d.can_dispatch && d.stops.length === 0) return null;
@@ -55,7 +64,21 @@ export function JobStops({ job }: { job: { id: string } }) {
           {d.stops.map((s) => (
             <li key={s.id} className="py-2">
               <StopCard stop={s} />
-              {s.driver ? <p className="mt-1 text-xs text-text-muted">Driver: {s.driver}</p> : null}
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-muted">
+                {s.driver ? <span>Driver: {s.driver}</span> : null}
+                {d.can_dispatch &&
+                s.kind === 'deliver' &&
+                s.contact_phone &&
+                s.status !== 'done' ? (
+                  <button
+                    type="button"
+                    onClick={() => void track(s.id)}
+                    className="inline-flex items-center gap-1 font-semibold text-brand"
+                  >
+                    <MessageCircle aria-hidden className="h-3 w-3" /> Send tracking on WhatsApp
+                  </button>
+                ) : null}
+              </div>
             </li>
           ))}
         </ol>

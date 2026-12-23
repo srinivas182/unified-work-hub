@@ -69,6 +69,11 @@ const PublicInspectionPage = lazyPage(
   () => import('./pages/property/PublicPropertyPages'),
   'PublicInspectionPage',
 );
+const FleetPage = lazyPage(() => import('./pages/delivery/FleetPage'), 'FleetPage');
+const PublicTrackingPage = lazyPage(
+  () => import('./pages/delivery/PublicTrackingPage'),
+  'PublicTrackingPage',
+);
 const DispatchPage = lazyPage(() => import('./pages/delivery/DispatchPage'), 'DispatchPage');
 const KeyDatesPage = lazyPage(() => import('./pages/keydates/KeyDatesPage'), 'KeyDatesPage');
 const ModulesPage = lazyPage(() => import('./pages/settings/ModulesPage'), 'ModulesPage');
@@ -188,6 +193,7 @@ export const workspaceRoutes: RouteObject[] = [
   { path: '/v/:token', element: <PublicVariationPage /> },
   { path: '/snags/:token', element: <PublicSnagsPage /> },
   { path: '/r/:token', element: <PublicRepairPage /> },
+  { path: '/t/:token', element: <PublicTrackingPage /> },
   { path: '/o/:token', element: <PublicOwnerPage /> },
   { path: '/insp/:token', element: <PublicInspectionPage /> },
   { path: '/s/:token', element: <SupplierPortalPage /> },
@@ -235,6 +241,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'settings/modules', element: <ModulesPage /> },
           { path: 'key-dates', element: <KeyDatesPage /> },
           { path: 'dispatch', element: <DispatchPage /> },
+          { path: 'fleet', element: <FleetPage /> },
           { path: 'properties', element: <PropertiesPage /> },
           { path: 'properties/:id', element: <UnitPage /> },
           { path: 'inspections/:id', element: <InspectionPage /> },

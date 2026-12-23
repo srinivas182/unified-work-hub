@@ -239,6 +239,11 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 28B-2: Tracking and fleet
+
+- The tracking page shows the receiver their own delivery: what, where, when, stops ahead, their code, and afterwards the photo and who signed. It never shows the driver's location or surname. The link is stored hashed.
+- Drivers' licence and PrDP dates are kept for compliance; only dispatchers and the driver see them, and reminders about a driver's papers go to that driver and the managers.
+
 ## Sprint 28B-1: Deliveries
 
 - Stops hold an address and, when given, the contact's name and cell number; proof holds photos, the receiver's signature and typed name, and the time. The phone's location is stored only when the phone sends it.

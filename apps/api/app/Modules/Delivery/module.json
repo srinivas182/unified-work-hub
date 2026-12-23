@@ -53,7 +53,8 @@
     "delivery.stop.assigned": "Gave a stop to a driver",
     "delivery.run.ordered": "Put a run in route order",
     "delivery.stop.done": "Completed a stop with proof",
-    "delivery.stop.failed": "Couldn’t complete a stop"
+    "delivery.stop.failed": "Couldn’t complete a stop",
+    "delivery.tracking.sent": "Sent a tracking link"
   },
   "publishes": [],
   "consumes": [],
@@ -73,6 +74,10 @@
   "stores": [
     {
       "what": "Stops: addresses, the contact person's name and cell number, time windows",
+      "personal": true
+    },
+    {
+      "what": "Vehicles (registration and paperwork dates) and drivers’ licence and PrDP expiry dates",
       "personal": true
     },
     {
