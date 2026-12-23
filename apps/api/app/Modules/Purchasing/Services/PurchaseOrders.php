@@ -50,6 +50,7 @@ final readonly class PurchaseOrders
         private AuditTrail $audit,
         private Suppliers $suppliers,
         private SupplierPortal $portal,
+        private Webhooks $webhooks,
     ) {}
 
     /**
@@ -293,6 +294,7 @@ final readonly class PurchaseOrders
             }
             PurchaseEvent::log($o->company_id, 'order', $o->id, 'cancelled', ['reason' => $reason], $this->access->userId());
             $this->audit->record('purchasing.order.cancelled', 'purchase_order', $o->id, $o->company_id, ['after' => ['reason' => $reason]]);
+            $this->webhooks->queue($o->company_id, $o->supplier_id, 'order.cancelled', ['order' => ['id' => $o->id, 'number' => $o->number], 'reason' => $reason]);
         });
 
         return $this->present($o);
@@ -380,6 +382,7 @@ final readonly class PurchaseOrders
         $text = mb_substr(trim($body), 0, 4000);
         OrderMessage::query()->create(['company_id' => $o->company_id, 'order_id' => $o->id, 'from' => 'staff', 'author_name' => $name, 'user_id' => $me, 'body' => $text, 'created_at' => Carbon::now()]);
         $this->audit->record('purchasing.order.message', 'purchase_order', $o->id, $o->company_id);
+        $this->webhooks->queue($o->company_id, $o->supplier_id, 'order.message', ['order' => ['id' => $o->id, 'number' => $o->number], 'from' => $name, 'body' => $text]);
         if ($supplier->email !== null) {
             $details = $this->business->details($o->company_id);
             $this->mail->mailer($o->company_id)->to($supplier->email)->send(new DocumentEmail('purchase order', "About order {$o->number} from {$details->name}", $details->name, $o->number,

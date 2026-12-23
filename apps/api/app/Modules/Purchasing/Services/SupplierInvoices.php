@@ -51,6 +51,7 @@ final readonly class SupplierInvoices
         private FilesystemManager $files,
         private TenantContextManager $tenancy,
         private InvoiceChecks $checks,
+        private Webhooks $webhooks,
     ) {}
 
     /** @return list<string> */
@@ -280,6 +281,9 @@ final readonly class SupplierInvoices
         $i->forceFill(['status' => SupplierInvoice::REJECTED, 'rejected_reason' => mb_substr(trim($reason), 0, 500), 'lock_version' => $i->lock_version + 1])->save();
         $this->audit->record('purchasing.invoice.rejected', 'supplier_invoice', $i->id, $i->company_id, ['after' => ['reason' => $reason]]);
         $this->write($i, "We can’t accept this invoice: {$reason}", false);
+        if ($i->company_id !== null) {
+            $this->webhooks->queue($i->company_id, $i->supplier_id, 'invoice.rejected', ['invoice' => self::webhookInvoice($i), 'reason' => $reason]);
+        }
 
         return $this->present($i);
     }
@@ -292,8 +296,18 @@ final readonly class SupplierInvoices
             $this->assertIn($i->company_id);
         }
         $this->write($i, $body, true);
+        if ($i->company_id !== null) {
+            $this->webhooks->queue($i->company_id, $i->supplier_id, 'invoice.message', ['invoice' => self::webhookInvoice($i), 'body' => mb_substr(trim($body), 0, 4000)]);
+        }
 
         return $this->present($i);
+    }
+
+    /** @return array<string, mixed> what a supplier's system is told about its invoice */
+    public static function webhookInvoice(SupplierInvoice $i): array
+    {
+        return ['reference' => $i->reference, 'invoice_number' => $i->invoice_number, 'order_id' => $i->order_id, 'status' => $i->status,
+            'total_minor' => $i->total_minor, 'currency' => 'ZAR'];
     }
 
     /** A message from the supplier (an email reply). Call inside the workspace's context. */
