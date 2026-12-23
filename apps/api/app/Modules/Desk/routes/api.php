@@ -27,6 +27,8 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::get('desk/tickets/{job}', [DeskController::class, 'show'])->whereUuid('job')->name('desk.tickets.show');
     Route::post('desk/tickets/{job}/reply', [DeskController::class, 'reply'])->whereUuid('job')->middleware('throttle:jobs')->name('desk.tickets.reply');
     Route::post('desk/tickets/{job}/article', [ArticleController::class, 'fromTicket'])->whereUuid('job')->middleware('throttle:ai')->name('desk.tickets.article');
+    Route::get('desk/articles/repeats', [ArticleController::class, 'repeats'])->name('desk.articles.repeats');
+    Route::post('desk/articles/from-tickets', [ArticleController::class, 'fromTickets'])->middleware('throttle:ai')->name('desk.articles.from-tickets');
     Route::get('desk/tickets/{job}/articles', [ArticleController::class, 'forTicket'])->whereUuid('job')->name('desk.tickets.articles');
     Route::get('desk/articles', [ArticleController::class, 'index'])->name('desk.articles.index');
     Route::post('desk/articles', [ArticleController::class, 'store'])->name('desk.articles.store');

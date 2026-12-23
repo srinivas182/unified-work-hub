@@ -61,6 +61,11 @@ final class FakeConversationMessages implements ClientMessages
 
         return 'sent';
     }
+
+    public function jobMessage(string $jobId, string $messageId): ?array
+    {
+        return null;
+    }
 }
 
 beforeEach(function (): void {

@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $id
  * @property string $company_id
  * @property string $name
- * @property list<array{title: string, due_days: int|null}> $tasks
+ * @property list<array{title: string, due_days: int|null, who?: string|null}> $tasks
  * @property string|null $created_by
  */
 final class TaskTemplate extends Model

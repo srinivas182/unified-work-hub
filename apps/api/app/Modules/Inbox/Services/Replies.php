@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Inbox\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Inbox\Events\ReplySent;
 use App\Modules\Inbox\Jobs\SendReply;
 use App\Modules\Inbox\Models\Conversation;
 use App\Modules\Inbox\Models\Mailbox;
@@ -12,6 +13,7 @@ use App\Modules\Inbox\Models\Message;
 use App\Modules\Inbox\Permissions;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Http\ProblemException;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -28,6 +30,7 @@ final readonly class Replies
         private Organisations $organisations,
         private Conversations $conversations,
         private AuditTrail $audit,
+        private AuthFactory $auth,
     ) {}
 
     /**
@@ -35,6 +38,19 @@ final readonly class Replies
      * @param  string|null  $seenMessageId  The newest message the person saw; if the customer wrote since, ask before sending.
      */
     public function reply(Conversation $conversation, string $body, array $cc, ?string $seenMessageId, bool $sendAnyway, ?string $status, bool $checkAccess = true): Message
+    {
+        $message = $this->deliver($conversation, $body, $cc, $seenMessageId, $sendAnyway, $status, $checkAccess);
+        // A person's reply on a conversation linked to a job: the Service desk shows it on the ticket (Sprint 26-0).
+        if ($checkAccess && $conversation->job_id !== null) {
+            $id = $this->auth->guard()->id();
+            ReplySent::dispatch($conversation->group_id, $conversation->id, $message->id, $conversation->job_id, is_string($id) ? $id : null);
+        }
+
+        return $message;
+    }
+
+    /** @param list<string> $cc */
+    private function deliver(Conversation $conversation, string $body, array $cc, ?string $seenMessageId, bool $sendAnyway, ?string $status, bool $checkAccess): Message
     {
         if ($checkAccess) {
             $this->access->assert(Permissions::REPLY, $conversation->company_id, 'You can’t reply to these emails.');

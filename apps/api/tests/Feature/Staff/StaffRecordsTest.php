@@ -30,6 +30,7 @@ beforeEach(function (): void {
         ['title' => 'Order a laptop and cell phone', 'due_days' => -7],
         ['title' => 'Welcome and site tour', 'due_days' => 0],
         ['title' => 'Shadow a site visit', 'due_days' => 3],
+        ['title' => 'Read the safety handbook', 'due_days' => 1, 'who' => 'person'],
     ]])->assertCreated()->json('data.id');
 });
 
@@ -42,14 +43,14 @@ it('adds a new starter with an onboarding checklist due from the start date, giv
         'checklist_id' => $this->checklist, 'invite' => true])->assertCreated();
     $r = $res->json('data.record');
     expect($r)->toMatchArray(['status' => 'starting', 'invited' => true, 'joined' => false, 'work_email' => 'lerato@ekasi.example'])
-        ->and($r['onboarding'])->toMatchArray(['done' => 0, 'total' => 3, 'overdue' => 0])
+        ->and($r['onboarding'])->toMatchArray(['done' => 0, 'total' => 4, 'overdue' => 0])
         ->and($res->json('data.invite.link'))->toContain('invitations/accept');
 
     $job = $r['onboarding']['job_id'];
     $tasks = $this->ws->within(fn () => DB::table('work_job_tasks')->where('job_id', $job)->orderBy('due_at')->get(['title', 'owner_id', 'due_at']));
     expect($tasks->pluck('owner_id')->unique()->all())->toBe([$this->manager->id])
         ->and(substr((string) $tasks[0]->due_at, 0, 10))->toBe('2027-01-04')
-        ->and(substr((string) $tasks[2]->due_at, 0, 10))->toBe('2027-01-14');
+        ->and(substr((string) $tasks[3]->due_at, 0, 10))->toBe('2027-01-14');
     actAs($this->ws, $this->manager);
     expect(api('GET', "jobs/{$job}")->assertOk()->json('data.title'))->toBe('Onboarding: Lerato Mokoena');
     $team = api('GET', 'staff')->assertOk();
@@ -60,6 +61,9 @@ it('adds a new starter with an onboarding checklist due from the start date, giv
     $invitation = $this->ws->within(fn () => DB::table('staff_records')->where('id', $r['id'])->value('invitation_id'));
     $lerato = $this->ws->addMember('staff', 'Ekasi iT Solutions');
     $this->ws->within(fn () => event(new InvitationAccepted($this->ws->group->id, $this->ekasi, $invitation, $lerato->id)));
+    // Their own task ("the person it's about") moved to them when they joined.
+    $mine = $this->ws->within(fn () => DB::table('work_job_tasks')->where('job_id', $job)->where('title', 'Read the safety handbook')->first(['owner_id', 'for_subject']));
+    expect($mine->owner_id)->toBe($lerato->id)->and((bool) $mine->for_subject)->toBeFalse();
     actAs($this->ws, $lerato);
     expect(api('GET', 'staff/me')->assertOk()->json('data'))->toMatchArray(['full_name' => 'Lerato Mokoena', 'joined' => true, 'first_day_note' => 'Come to reception at 08:00 and ask for Sipho.']);
     Carbon::setTestNow('2027-01-12 09:00:00');
@@ -86,7 +90,7 @@ it('checks the details and only lets people who keep records add or change them'
     // Leaving: last day, then a leaving checklist due from it.
     api('POST', "staff/{$id}/leaving", ['end_date' => '2026-01-01'])->assertStatus(422);
     $left = api('POST', "staff/{$id}/leaving", ['end_date' => '2027-01-29', 'checklist_id' => $this->checklist])->assertOk();
-    expect($left->json('data'))->toMatchArray(['status' => 'leaving', 'end_date' => '2027-01-29'])->and($left->json('data.leaving.total'))->toBe(3);
+    expect($left->json('data'))->toMatchArray(['status' => 'leaving', 'end_date' => '2027-01-29'])->and($left->json('data.leaving.total'))->toBe(4);
     expect(api('GET', 'staff?filter=leaving')->json('data.records.0.id'))->toBe($id);
     $actions = $this->ws->within(fn () => DB::table('audit_events')->where('subject_id', $id)->pluck('action')->all());
     expect($actions)->toContain('staff.record.created', 'staff.record.invited', 'staff.record.updated', 'staff.record.leaving');

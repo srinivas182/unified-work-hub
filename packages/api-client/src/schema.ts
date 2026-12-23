@@ -161,6 +161,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/desk/articles/repeats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.desk.articles.repeats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desk/articles/from-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.desk.articles.from-tickets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/desk/tickets/{job}/articles": {
         parameters: {
             query?: never;
@@ -7157,6 +7189,70 @@ export interface operations {
             };
         };
     };
+    "v1.desk.articles.repeats": {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.desk.articles.from-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    job_ids: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.desk.tickets.articles": {
         parameters: {
             query?: never;
@@ -8983,13 +9079,14 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
+                "multipart/form-data": {
                     name: string;
                     /** Format: email */
                     email: string;
                     phone?: string | null;
                     title: string;
                     details?: string | null;
+                    photos?: string[] | null;
                     website?: string | null;
                 };
             };
@@ -9219,10 +9316,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": {
-                    body: string;
+                "multipart/form-data": {
+                    body?: string | null;
+                    photos?: string[] | null;
                 };
             };
         };
@@ -17017,6 +17115,7 @@ export interface operations {
                             tasks: {
                                 title: string;
                                 due_days: number | null;
+                                who?: string | null;
                             }[];
                         };
                     };
@@ -17061,6 +17160,7 @@ export interface operations {
                             tasks: {
                                 title: string;
                                 due_days: number | null;
+                                who?: string | null;
                             }[];
                         };
                     };

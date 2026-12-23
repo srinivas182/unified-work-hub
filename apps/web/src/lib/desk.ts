@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { hoursText } from './approvals';
 import { getJson } from './jobs';
+import type { PhotoLink } from '../components/Photos';
 
 export interface DeskClock {
   kind: 'respond' | 'resolve';
@@ -72,6 +73,7 @@ export interface TicketDetail {
       body: string;
       via: string | null;
       at: string;
+      photos?: PhotoLink[];
     }[];
     replies_via: 'email' | 'whatsapp' | null;
     rating: { value: 'good' | 'okay' | 'bad'; comment: string | null; at: string | null } | null;
@@ -165,7 +167,13 @@ export interface ClientTicket {
   open: boolean;
   created_at: string;
   rating: 'good' | 'okay' | 'bad' | null;
-  messages?: { from: 'staff' | 'client'; author: string; body: string; at: string }[];
+  messages?: {
+    from: 'staff' | 'client';
+    author: string;
+    body: string;
+    at: string;
+    photos?: PhotoLink[];
+  }[];
   can_rate?: boolean;
   rating_comment?: string | null;
 }

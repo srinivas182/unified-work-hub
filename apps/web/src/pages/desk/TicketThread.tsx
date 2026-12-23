@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { MessagePhotos } from '../../components/Photos';
 import { useQueryClient } from '@tanstack/react-query';
 import { Send } from 'lucide-react';
 import { Button } from '../../components/ui';
@@ -62,9 +63,12 @@ export function TicketThread({
               })}
               {m.from === 'staff' && m.via
                 ? ` · sent by ${m.via === 'whatsapp' ? 'WhatsApp' : m.via}`
-                : ''}
+                : m.from === 'client' && (m.via === 'email' || m.via === 'whatsapp')
+                  ? ` · by ${m.via === 'whatsapp' ? 'WhatsApp' : 'email'}`
+                  : ''}
             </p>
-            <p className="whitespace-pre-wrap">{m.body}</p>
+            {m.body ? <p className="whitespace-pre-wrap">{m.body}</p> : null}
+            <MessagePhotos photos={m.photos} />
           </li>
         ))}
         {(ticket.messages ?? []).length === 0 ? (

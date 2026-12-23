@@ -536,6 +536,7 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 
 **Deliverables**
 
+- [x] 26-0: Sprint 25 gaps closed ([ADR-0062](../adr/0062-closing-sprint-25-gaps.md)): one ticket thread, client photos, repeat questions, checklist "who"
 - [ ] Leave requests, approvals and team calendars
 - [ ] Module plug-in framework finalised (description file, events, settings)
 - [ ] Regression testing and performance across modules

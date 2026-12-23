@@ -72,6 +72,36 @@ final readonly class AttachmentService
         });
     }
 
+    /** Photo types a client may attach from the help page (Sprint 26-0). */
+    public const CLIENT_IMAGES = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'heic' => 'image/heic', 'heif' => 'image/heif'];
+
+    public const CLIENT_MAX_BYTES = 8 * 1024 * 1024;
+
+    /**
+     * A photo a client attached to their request (no signed-in person): images only, checked by content,
+     * stored on the job for everyone on it to see.
+     */
+    public function addFromClient(Job $job, UploadedFile $file): JobAttachment
+    {
+        $name = self::safeName($file->getClientOriginalName());
+        $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+        $mime = (string) $file->getMimeType();
+        if (! isset(self::CLIENT_IMAGES[$extension]) || ! in_array($mime, array_values(self::CLIENT_IMAGES), true) || (int) $file->getSize() > self::CLIENT_MAX_BYTES) {
+            throw new ProblemException(422, 'validation', 'Some details need fixing', 'Add photos (JPEG, PNG, WebP or HEIC), up to 8 MB each.',
+                ['errors' => ['photos' => ['Add photos (JPEG, PNG, WebP or HEIC), up to 8 MB each.']]]);
+        }
+        $path = sprintf('%s/%s/jobs/%s/%s.%s', $job->group_id, $job->company_id, $job->id, Str::uuid7(), $extension);
+        $this->disk()->putFileAs(dirname($path), $file, basename($path));
+
+        return DB::transaction(function () use ($job, $file, $name, $path, $mime): JobAttachment {
+            $attachment = JobAttachment::create(['company_id' => $job->company_id, 'job_id' => $job->id, 'uploaded_by' => null, 'name' => $name,
+                'mime' => $mime, 'size' => (int) $file->getSize(), 'path' => $path, 'visibility' => 'everyone']);
+            $this->history->add($job, 'attachment', ['name' => $name, 'from' => 'client'], 'everyone');
+
+            return $attachment;
+        });
+    }
+
     /** A link that works for a few minutes, minted only for people who can see the file. */
     public function link(JobAttachment $attachment): string
     {

@@ -98,4 +98,30 @@ describe('speed', () => {
     expect(speedWord(650).word).toBe('OK');
     expect(speedWord(2400).word).toBe('Slow');
   });
+
+  it('lets each checklist task go to the job’s owner, the person it’s about, or a named person', async () => {
+    let saved: { tasks: { title: string; who: string | null }[] } | null = null;
+    mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /recurring-jobs': () => json({ data: [] }),
+      'GET /task-templates': () => json({ data: [] }),
+      'GET /companies/c1/assignable': () => json({ data: [{ id: 'p2', name: 'Thabo' }] }),
+      'POST /task-templates': async (r) => {
+        saved = (await r.json()) as typeof saved;
+        return json({ data: { id: 't9' } }, 201);
+      },
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/settings/recurring', <RecurringPage />)], '/settings/recurring');
+    await user.click(await screen.findByRole('button', { name: /New checklist/ }));
+    await user.type(screen.getByPlaceholderText('Site survey'), 'New technician');
+    await user.type(screen.getByLabelText('Task 1'), 'Read the safety handbook');
+    await user.selectOptions(await screen.findByLabelText('Task 1 who'), 'person');
+    await user.click(screen.getByText('+ Add a task'));
+    await user.type(screen.getByLabelText('Task 2'), 'Set up the laptop');
+    await user.selectOptions(screen.getByLabelText('Task 2 who'), 'user:p2');
+    await user.click(screen.getByRole('button', { name: 'Save checklist' }));
+    await waitFor(() => expect(saved).not.toBeNull());
+    expect(saved!.tasks.map((t) => t.who)).toEqual(['person', 'user:p2']);
+  });
 });

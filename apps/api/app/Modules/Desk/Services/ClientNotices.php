@@ -48,6 +48,16 @@ final readonly class ClientNotices
         return 'email';
     }
 
+    /**
+     * A message on the ticket's Inbox conversation (Sprint 26-0), or null when it isn't on that conversation.
+     *
+     * @return array{direction: string, author: string, body: string, channel: string}|null
+     */
+    public function inboxMessage(string $jobId, string $messageId): ?array
+    {
+        return $this->container->make(ClientMessages::class)->jobMessage($jobId, $messageId);
+    }
+
     /** The one-tap "how did we do?" when a ticket is fixed: WhatsApp buttons if we have their number, and email. */
     public function askRating(Ticket $t, JobRef $ref): void
     {

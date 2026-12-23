@@ -63,6 +63,7 @@
 | 0059 | [Clients follow their tickets: help page, private link, replies the way they wrote, one-tap ratings](0059-client-portal-and-ratings.md) | Accepted                         |
 | 0060 | [Help articles drafted from fixed tickets, checked by a person, shown before clients ask](0060-help-articles.md)                        | Accepted                         |
 | 0061 | [Staff records with onboarding and leaving checklists built on job checklists](0061-staff-records-and-onboarding.md)                    | Accepted                         |
+| 0062 | [Closing the Sprint 25 gaps: ticket threads, client photos, repeat questions, checklist "who"](0062-closing-sprint-25-gaps.md)          | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

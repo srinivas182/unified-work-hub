@@ -91,6 +91,8 @@
   "publishes": [],
   "consumes": [
     "App\\Modules\\Work\\Events\\JobStatusChanged",
-    "App\\Modules\\Inbox\\Events\\WhatsAppActionPressed"
+    "App\\Modules\\Inbox\\Events\\WhatsAppActionPressed",
+    "App\\Modules\\Inbox\\Events\\MessageReceived",
+    "App\\Modules\\Inbox\\Events\\ReplySent"
   ]
 }

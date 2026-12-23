@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Work\Contracts;
 
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\UploadedFile;
 
 /**
  * Jobs, as other modules may use them (published interface). Every call runs
@@ -201,10 +202,30 @@ interface Jobs
     public function checklists(string $companyId): array;
 
     /**
-     * Adds a checklist's tasks to a job, each due its days after `from` (now when null; negative days fall before),
-     * given to `ownerId` when they work in the company. Returns how many tasks were added.
+     * Adds a checklist's tasks to a job, each due its days after `from` (now when null; negative days fall before).
+     * Each task goes to its "who" (Sprint 26-0): the owner (`ownerId`), the person it's about (`subjectId`; until they
+     * have an account it stays with the owner, marked, see assignSubjectTasks), or a named person in the company.
+     * Returns how many tasks were added.
      */
-    public function applyChecklist(string $jobId, string $checklistId, ?\DateTimeInterface $from, ?string $ownerId): int;
+    public function applyChecklist(string $jobId, string $checklistId, ?\DateTimeInterface $from, ?string $ownerId, ?string $subjectId = null): int;
+
+    /** The person a checklist is about now has an account: their open marked tasks move to them. Returns how many moved. */
+    public function assignSubjectTasks(string $jobId, string $userId): int;
+
+    /**
+     * A photo a client attached (Sprint 26-0): stored on the job as a file everyone on the job can see.
+     * Images only (JPEG, PNG, WebP, HEIC), up to 8 MB. Returns the file's id.
+     */
+    public function addClientFile(string $jobId, UploadedFile $file): string;
+
+    /**
+     * Short-lived links to files on jobs, for people who can see the job. With `clientJobId` (the caller has checked
+     * the client owns that job's request) only that job's files everyone may see are linked, without a signed-in person.
+     *
+     * @param  list<string>  $ids
+     * @return array<string, array{name: string, url: string, image: bool}>
+     */
+    public function fileLinks(array $ids, ?string $clientJobId = null): array;
 
     /**
      * Task progress for these jobs (unknown ids left out).

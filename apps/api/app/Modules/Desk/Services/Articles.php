@@ -61,33 +61,127 @@ final readonly class Articles
      */
     public function draftFromTicket(string $jobId): array
     {
-        $ref = $this->jobs->find($jobId) ?? throw new ProblemException(404, 'not_found', 'Not found', 'That ticket isn’t available.');
-        $this->assertSee($ref->companyId);
-        $t = Ticket::query()->where('job_id', $ref->id)->first() ?? throw new ProblemException(404, 'not_found', 'Not found', 'That ticket isn’t available.');
-        if ($ref->isOpen()) {
-            throw new ProblemException(409, 'conflict', 'Not fixed yet', 'Draft an article once the ticket is fixed, so it has the answer.');
+        return $this->draftFrom([$jobId]);
+    }
+
+    /**
+     * One article from several fixed tickets about the same question (Sprint 26-0, "questions that keep coming back").
+     *
+     * @param  list<string>  $jobIds
+     * @return array<string, mixed>
+     */
+    public function draftFrom(array $jobIds): array
+    {
+        $jobIds = array_values(array_unique(array_slice($jobIds, 0, 10)));
+        $refs = [];
+        foreach ($jobIds as $id) {
+            $ref = $this->jobs->find($id) ?? throw new ProblemException(404, 'not_found', 'Not found', 'That ticket isn’t available.');
+            $refs[] = $ref;
         }
-        $existing = Article::query()->where('company_id', $ref->companyId)->whereJsonContains('ticket_ids', $ref->id)->first();
+        if ($refs === []) {
+            throw new ProblemException(422, 'validation', 'Some details need fixing', 'Choose at least one ticket.', ['errors' => ['job_ids' => ['Choose at least one ticket.']]]);
+        }
+        $companyId = $refs[0]->companyId;
+        $this->assertSee($companyId);
+        foreach ($refs as $ref) {
+            if ($ref->companyId !== $companyId) {
+                throw new ProblemException(422, 'validation', 'Some details need fixing', 'Choose tickets from one company.', ['errors' => ['job_ids' => ['Choose tickets from one company.']]]);
+            }
+            if ($ref->isOpen()) {
+                throw new ProblemException(409, 'conflict', 'Not fixed yet', 'Draft an article once the ticket is fixed, so it has the answer.');
+            }
+        }
+        $existing = Article::query()->where('company_id', $companyId)->where(function ($w) use ($jobIds): void {
+            foreach ($jobIds as $id) {
+                $w->orWhereJsonContains('ticket_ids', $id);
+            }
+        })->first();
         if ($existing instanceof Article) {
             return ['article' => $this->present($existing, true), 'similar' => [], 'created' => false];
         }
-        $similar = $this->similar($ref->companyId, $ref->title, null);
-        $messages = Message::query()->where('ticket_id', $t->id)->orderBy('created_at')->limit(40)->get();
-        $staff = $messages->where('from', 'staff')->pluck('body')->implode("\n---\n");
-        $client = $messages->where('from', 'client')->pluck('body')->implode("\n---\n");
-        $staffIds = array_values(array_unique(array_filter($messages->pluck('user_id')->map(fn ($v): string => (string) $v)->all())));
-        $names = array_values(array_filter([$t->requester_name, ...array_values($this->people->names($staffIds))]));
-        $source = self::redact("Problem: {$ref->title}\n\nClient wrote:\n{$client}\n\nOur replies (how it was fixed):\n{$staff}", $names);
-        if (trim($staff) === '') {
+        $tickets = Ticket::query()->whereIn('job_id', $jobIds)->get()->keyBy('job_id');
+        $parts = [];
+        $names = [];
+        $hasAnswer = false;
+        foreach ($refs as $ref) {
+            $t = $tickets[$ref->id] ?? throw new ProblemException(404, 'not_found', 'Not found', 'That ticket isn’t available.');
+            $messages = Message::query()->where('ticket_id', $t->id)->orderBy('created_at')->limit(40)->get();
+            $staff = $messages->where('from', 'staff')->pluck('body')->implode("\n---\n");
+            $client = $messages->where('from', 'client')->pluck('body')->implode("\n---\n");
+            $hasAnswer = $hasAnswer || trim($staff) !== '';
+            $staffIds = array_values(array_unique(array_filter($messages->pluck('user_id')->map(fn ($v): string => (string) $v)->all())));
+            $names = [...$names, ...array_values(array_filter([$t->requester_name, ...array_values($this->people->names($staffIds))]))];
+            $parts[] = "Problem: {$ref->title}\n\nClient wrote:\n{$client}\n\nOur replies (how it was fixed):\n{$staff}";
+        }
+        if (! $hasAnswer) {
             throw new ProblemException(422, 'no_answer', 'No answer to learn from', 'There are no replies on this ticket that say how it was fixed. Write the article yourself, or answer the client first.');
         }
+        $similar = $this->similar($companyId, $refs[0]->title, null);
+        $source = self::redact(implode("\n\n=====\n\n", $parts), $names);
 
-        [$title, $summary, $body, $fromAi] = $this->write($ref->title, $source);
-        $a = Article::query()->create(['company_id' => $ref->companyId, 'status' => Article::DRAFT, 'title' => $title, 'summary' => $summary, 'body' => $body,
-            'ticket_ids' => [$ref->id], 'drafted_by_ai' => $fromAi, 'created_by' => $this->userId()]);
-        $this->audit->record('desk.article.drafted', 'desk_article', $a->id, $ref->companyId, ['after' => ['from_ticket' => $ref->reference, 'ai' => $fromAi]]);
+        [$title, $summary, $body, $fromAi] = $this->write($refs[0]->title, $source);
+        $a = Article::query()->create(['company_id' => $companyId, 'status' => Article::DRAFT, 'title' => $title, 'summary' => $summary, 'body' => $body,
+            'ticket_ids' => $jobIds, 'drafted_by_ai' => $fromAi, 'created_by' => $this->userId()]);
+        $this->audit->record('desk.article.drafted', 'desk_article', $a->id, $companyId, ['after' => ['from_ticket' => implode(', ', array_map(fn ($r): string => $r->reference, $refs)), 'ai' => $fromAi]]);
 
         return ['article' => $this->present($a, true), 'similar' => $similar, 'created' => true];
+    }
+
+    /**
+     * Questions that keep coming back (Sprint 26-0): fixed tickets from the last 90 days with no article yet,
+     * grouped by similar wording. Groups of two or more, biggest first.
+     *
+     * @return list<array{title: string, count: int, tickets: list<array{id: string, reference: string, title: string}>}>
+     */
+    public function repeats(string $companyId): array
+    {
+        $this->assertSee($companyId);
+        $jobIds = Ticket::query()->where('company_id', $companyId)->where('created_at', '>=', now()->subDays(90))->orderByDesc('created_at')->limit(400)->pluck('job_id')->all();
+        $covered = [];
+        foreach (Article::query()->where('company_id', $companyId)->pluck('ticket_ids') as $ids) {
+            foreach ((array) $ids as $id) {
+                $covered[(string) $id] = true;
+            }
+        }
+        $refs = array_filter($this->jobs->findForPlatform(array_values(array_map('strval', $jobIds))), fn ($r): bool => ! $r->isOpen() && ! isset($covered[$r->id]));
+        $groups = [];
+        foreach ($refs as $ref) {
+            $words = self::words($ref->title);
+            if ($words === []) {
+                continue;
+            }
+            $placed = false;
+            foreach ($groups as &$g) {
+                $common = count(array_intersect($g['words'], $words));
+                if ($common / max(1, count(array_unique([...$g['words'], ...$words]))) >= 0.5 || ($common >= 2 && $common >= min(count($g['words']), count($words)) - 1)) {
+                    $g['tickets'][] = ['id' => $ref->id, 'reference' => $ref->reference, 'title' => $ref->title];
+                    $placed = true;
+                    break;
+                }
+            }
+            unset($g);
+            if (! $placed) {
+                $groups[] = ['words' => $words, 'tickets' => [['id' => $ref->id, 'reference' => $ref->reference, 'title' => $ref->title]]];
+            }
+        }
+        $out = array_values(array_filter($groups, fn (array $g): bool => count($g['tickets']) >= 2));
+        usort($out, fn (array $a, array $b): int => count($b['tickets']) <=> count($a['tickets']));
+
+        return array_map(fn (array $g): array => ['title' => $g['tickets'][0]['title'], 'count' => count($g['tickets']), 'tickets' => array_slice($g['tickets'], 0, 10)], array_slice($out, 0, 10));
+    }
+
+    /** @return list<string> the words that carry meaning in a ticket title */
+    private static function words(string $title): array
+    {
+        $stop = ['the', 'and', 'for', 'not', 'can', 'cant', 'won', 'wont', 'doesn', 'does', 'isn', 'with', 'our', 'my', 'any', 'all', 'from', 'when', 'please', 'help', 'issue', 'problem', 'working', 'work', 'again'];
+        $out = [];
+        foreach (preg_split('/[^a-z0-9]+/', mb_strtolower(str_replace(['-', '’', "'"], '', $title))) ?: [] as $w) {
+            if (mb_strlen($w) > 2 && ! in_array($w, $stop, true)) {
+                $out[] = preg_replace('/(ing|es|s)$/', '', $w) ?: $w;
+            }
+        }
+
+        return array_values(array_unique($out));
     }
 
     /**

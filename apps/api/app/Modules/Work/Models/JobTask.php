@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $created_by
  * @property string|null $source_module
  * @property string|null $source_id
+ * @property bool $for_subject
  * @property Carbon|null $created_at
  * @property-read Job|null $job
  */
@@ -40,11 +41,11 @@ final class JobTask extends Model
 
     protected $table = 'work_job_tasks';
 
-    protected $fillable = ['company_id', 'job_id', 'title', 'owner_id', 'due_at', 'position', 'done_at', 'done_by', 'created_by', 'source_module', 'source_id'];
+    protected $fillable = ['company_id', 'job_id', 'title', 'owner_id', 'due_at', 'position', 'done_at', 'done_by', 'created_by', 'source_module', 'source_id', 'for_subject'];
 
     protected function casts(): array
     {
-        return ['due_at' => 'datetime', 'done_at' => 'datetime', 'position' => 'integer'];
+        return ['for_subject' => 'boolean', 'due_at' => 'datetime', 'done_at' => 'datetime', 'position' => 'integer'];
     }
 
     /** @return BelongsTo<Job, $this> */

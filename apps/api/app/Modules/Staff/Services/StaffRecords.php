@@ -193,6 +193,10 @@ final readonly class StaffRecords
     {
         foreach (StaffRecord::query()->where('invitation_id', $invitationId)->whereNull('user_id')->get() as $r) {
             $r->forceFill(['user_id' => $userId])->save();
+            // Their own checklist tasks ("the person it's about") move to them now they can see them.
+            foreach (array_filter([$r->onboarding_job_id, $r->leaving_job_id]) as $jobId) {
+                $this->jobs->assignSubjectTasks($jobId, $userId);
+            }
             $this->audit->record('staff.record.joined', 'staff_record', $r->id, $r->company_id);
         }
     }
@@ -204,7 +208,7 @@ final readonly class StaffRecords
         $when = $prefix === 'Leaving: ' ? 'Last day '.$from->format('j M Y') : 'Starts '.$from->format('j M Y');
         $ref = $this->jobs->createJob($r->company_id, self::ONBOARDING, $prefix.$r->full_name, trim("{$r->job_title}. {$when}.".($r->first_day_note !== null && $prefix !== 'Leaving: ' ? "\n\nFirst day: {$r->first_day_note}" : '')),
             'normal', null, $owner, 'staff', $r->id, 'Staff record', true);
-        $this->jobs->applyChecklist($ref->id, $checklistId, $from, $owner);
+        $this->jobs->applyChecklist($ref->id, $checklistId, $from, $owner, $r->user_id);
 
         return $ref;
     }
