@@ -19,6 +19,7 @@ final class SavePurchaseRequest extends FormRequest
             'title' => ['sometimes', 'nullable', 'string', 'max:160'],
             'reason' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'needed_by' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'supplier_id' => ['sometimes', 'nullable', 'uuid'],
             'supplier_name' => ['sometimes', 'nullable', 'string', 'max:160'],
             'supplier_email' => ['sometimes', 'nullable', 'email:rfc', 'max:254'],
             'supplier_phone' => ['sometimes', 'nullable', 'string', 'max:30', 'regex:/^[0-9+() -]{6,30}$/'],

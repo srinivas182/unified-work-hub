@@ -59,6 +59,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 22C        | Invoices, credit notes, VAT summary              | 9 / 9  | Input VAT joins with supplier invoices (23C); payments and reminders come in 22D                                 |
 | 22D        | Payments, who owes us, reminders                 | 9 / 9  | Ozow, Yoco and Peach don't take invoice payments yet; WhatsApp templates need Meta approval once                 |
 | 23A        | Ask with a photo, approve, order, goods received | 9 / 9  | Suppliers are typed per order until 23B; no supplier link to confirm the order yet                               |
+| 23B        | Group suppliers and the free supplier portal     | 9 / 9  | Suppliers can't send their invoice in the portal until 23C; no expiry reminders for documents yet                |
 
 ## Final rating after 20G
 

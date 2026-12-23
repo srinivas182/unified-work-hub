@@ -14,6 +14,7 @@ use App\Modules\Purchasing\Models\PurchaseEvent;
 use App\Modules\Purchasing\Models\PurchaseOrder;
 use App\Modules\Purchasing\Models\PurchaseRequest;
 use App\Modules\Purchasing\Models\PurchaseRequestLine;
+use App\Modules\Purchasing\Models\Supplier;
 use App\Modules\Purchasing\Notifications\PurchaseNews;
 use App\Modules\Purchasing\Permissions;
 use App\Modules\Work\Contracts\Jobs;
@@ -249,7 +250,7 @@ final readonly class PurchaseRequests
         return [
             'id' => $r->id, 'company_id' => $r->company_id, 'number' => $r->number, 'status' => $r->status, 'title' => $r->title, 'reason' => $r->reason,
             'needed_by' => $r->needed_by?->toDateString(),
-            'supplier' => ['name' => $r->supplier_name, 'email' => $r->supplier_email, 'phone' => $r->supplier_phone],
+            'supplier' => ['id' => $r->supplier_id, 'name' => $r->supplier_name, 'email' => $r->supplier_email, 'phone' => $r->supplier_phone],
             'job' => $job?->toArray(), 'prices_include_vat' => $r->prices_include_vat, 'vat_registered' => $r->vat_registered,
             'lines' => array_values($lines->map(fn (PurchaseRequestLine $l): array => Lines::present($l))->all()),
             'totals' => ['subtotal_minor' => $r->subtotal_minor, 'vat_minor' => $r->vat_minor, 'total_minor' => $r->total_minor],
@@ -286,7 +287,16 @@ final readonly class PurchaseRequests
                 throw new ProblemException(422, 'validation', 'Some details need fixing', 'That job isn’t in this company, or you can’t see it.', ['errors' => ['job_id' => ['Pick a job in this company.']]]);
             }
         }
-        foreach (['title', 'reason', 'needed_by', 'supplier_name', 'supplier_email', 'supplier_phone', 'job_id', 'prices_include_vat'] as $field) {
+        if (array_key_exists('supplier_id', $data) && $data['supplier_id'] !== null) {
+            $supplier = Supplier::query()->where('archived', false)->find((string) $data['supplier_id']);
+            if (! $supplier instanceof Supplier) {
+                throw new ProblemException(422, 'validation', 'Some details need fixing', 'That supplier isn’t available.', ['errors' => ['supplier_id' => ['Pick a supplier from the list.']]]);
+            }
+            $data['supplier_name'] = $supplier->name;
+            $data['supplier_email'] = $supplier->email;
+            $data['supplier_phone'] = $supplier->phone;
+        }
+        foreach (['title', 'reason', 'needed_by', 'supplier_id', 'supplier_name', 'supplier_email', 'supplier_phone', 'job_id', 'prices_include_vat'] as $field) {
             if (array_key_exists($field, $data)) {
                 $value = $data[$field];
                 $r->setAttribute($field, is_string($value) ? (trim($value) === '' ? null : trim($value)) : $value);

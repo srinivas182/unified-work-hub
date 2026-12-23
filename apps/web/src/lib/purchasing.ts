@@ -53,7 +53,7 @@ export interface PurchaseRequest {
   title: string;
   reason: string | null;
   needed_by: string | null;
-  supplier: { name: string | null; email: string | null; phone: string | null };
+  supplier: { id?: string | null; name: string | null; email: string | null; phone: string | null };
   job: JobLink | null;
   prices_include_vat: boolean;
   vat_registered: boolean;
@@ -128,6 +128,15 @@ export interface PurchaseOrder {
   sent_at: string | null;
   sent_via: string | null;
   closed_reason: string | null;
+  supplier_id?: string | null;
+  supplier_answer?: {
+    answer: 'accepted' | 'declined';
+    at: string | null;
+    promised_on: string | null;
+    note: string | null;
+  } | null;
+  messages?: OrderMessage[];
+  can_message?: boolean;
   history: HistoryItem[];
   can_edit: boolean;
   can_send: boolean;
@@ -299,6 +308,8 @@ export function historyWords(kind: string): string {
       part_received: 'Part of it arrived',
       received: 'Everything arrived',
       closed: 'Closed: the rest isn’t coming',
+      supplier_accepted: 'The supplier accepted it',
+      supplier_declined: 'The supplier can’t fill it',
     }[kind] ?? kind
   );
 }
@@ -371,4 +382,173 @@ export function toDraftLine(l: PurchaseLine): DraftLine {
     unit_price_minor: l.unit_price_minor,
     vat_code: (l.vat_code === 'none' ? 'standard' : l.vat_code) as VatCode,
   };
+}
+
+export type DocState = 'valid' | 'expiring' | 'expired' | 'missing';
+
+export interface SupplierRow {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  contact_name: string | null;
+  vat_number: string | null;
+  registration_number: string | null;
+  address: string | null;
+  bbbee_level: number | null;
+  notes: string | null;
+  archived: boolean;
+  company_ids: string[];
+  companies: string[];
+  open_orders: number;
+  spend_12m_minor: number;
+  documents: { bbbee: DocState; tax_clearance: DocState };
+}
+
+export interface SupplierDocument {
+  id: string;
+  kind: string;
+  name: string;
+  mime: string;
+  expires_on: string | null;
+  state: DocState;
+  from?: 'staff' | 'supplier';
+  added_at: string;
+  url: string;
+}
+
+export interface SupplierDetail extends Omit<
+  SupplierRow,
+  'companies' | 'documents' | 'open_orders' | 'spend_12m_minor'
+> {
+  companies: { id: string; name: string }[];
+  documents: SupplierDocument[];
+  document_status: { bbbee: DocState; tax_clearance: DocState };
+  orders: {
+    id: string;
+    number: string;
+    company: string;
+    status: OrderStatus;
+    total_minor: number;
+    sent_at: string | null;
+    supplier_answer: string | null;
+  }[];
+  can_manage: boolean;
+}
+
+export interface OrderMessage {
+  from: 'staff' | 'supplier';
+  author: string;
+  body: string;
+  at: string;
+}
+
+export interface PortalHome {
+  group: string | null;
+  supplier: {
+    name: string;
+    contact_name: string | null;
+    email: string | null;
+    phone: string | null;
+    address: string | null;
+    vat_number: string | null;
+    registration_number: string | null;
+    bbbee_level: number | null;
+  };
+  orders: {
+    id: string;
+    number: string;
+    company: string;
+    status: OrderStatus;
+    total_minor: number;
+    sent_at: string | null;
+    expected_on: string | null;
+    answer: string | null;
+    needs_answer: boolean;
+  }[];
+  documents: SupplierDocument[];
+  document_status: { bbbee: DocState; tax_clearance: DocState };
+}
+
+export interface PortalOrder {
+  id: string;
+  number: string;
+  company: string;
+  status: OrderStatus;
+  title: string | null;
+  deliver_to: string | null;
+  expected_on: string | null;
+  terms: string | null;
+  notes: string | null;
+  prices_include_vat: boolean;
+  vat_registered: boolean;
+  lines: {
+    description: string;
+    quantity_milli: number;
+    unit: string | null;
+    unit_price_minor: number;
+    total_minor: number;
+    received_milli: number;
+  }[];
+  totals: PurchaseTotals;
+  answer: 'accepted' | 'declined' | null;
+  answered_at: string | null;
+  promised_on: string | null;
+  answer_note: string | null;
+  can_answer: boolean;
+  messages: OrderMessage[];
+}
+
+export const documentKinds: Record<string, string> = {
+  bbbee: 'B-BBEE certificate',
+  tax_clearance: 'Tax clearance (SARS)',
+  company_registration: 'Company registration',
+  other: 'Other document',
+};
+
+export const docStateWords: Record<DocState, string> = {
+  valid: 'Valid',
+  expiring: 'Runs out soon',
+  expired: 'Expired',
+  missing: 'Missing',
+};
+
+export const docStateTone: Record<DocState, string> = {
+  valid: 'bg-emerald-100 text-emerald-800',
+  expiring: 'bg-amber-100 text-amber-900',
+  expired: 'bg-red-100 text-red-800',
+  missing: 'bg-slate-100 text-slate-600',
+};
+
+export function useSuppliers(q: string, enabled = true) {
+  return useQuery({
+    queryKey: ['purchasing', 'suppliers', q],
+    enabled,
+    queryFn: async () =>
+      (
+        await getJson<{ data: { suppliers: SupplierRow[]; can_manage: boolean } }>(
+          `purchasing/suppliers?q=${encodeURIComponent(q)}`,
+        )
+      ).data,
+  });
+}
+
+export function useSupplier(id: string | undefined) {
+  return useQuery({
+    queryKey: ['purchasing', 'supplier', id],
+    enabled: Boolean(id),
+    queryFn: async () =>
+      (await getJson<{ data: SupplierDetail }>(`purchasing/suppliers/${id}`)).data,
+  });
+}
+
+export async function searchSuppliers(
+  q: string,
+): Promise<{ id: string; name: string; email: string | null; phone: string | null }[]> {
+  if (q.trim().length < 2) return [];
+  return (
+    await getJson<{
+      data: { id: string; name: string; email: string | null; phone: string | null }[];
+    }>(`purchasing/suppliers/search?q=${encodeURIComponent(q.trim())}`)
+  ).data;
 }

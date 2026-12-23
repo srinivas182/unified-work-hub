@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Camera, Image as ImageIcon, Plus, Settings2, ShoppingCart, Truck } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
@@ -17,8 +17,9 @@ import {
 } from '../../lib/purchasing';
 import { FormMessage } from '../auth/AuthLayout';
 import { Chip } from './parts';
+import { SuppliersTab } from './SuppliersTab';
 
-type Tab = RequestShow | 'orders';
+type Tab = RequestShow | 'orders' | 'suppliers';
 
 /** Purchases (Sprint 23A): my requests, what's ready to order, every request, and orders on their way. */
 export function PurchasesPage() {
@@ -39,13 +40,20 @@ export function PurchasesPage() {
   const buyer = company ? canOrder.includes(company) : false;
   const seesAll = company ? buyer || canSee.includes(company) : false;
   const receives = company ? canReceive.includes(company) || seesAll : false;
-  const [tab, setTab] = useState<Tab>();
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<Tab | undefined>(() =>
+    params.get('tab') === 'suppliers' ? 'suppliers' : undefined,
+  );
   const current: Tab = tab ?? (buyer ? 'to_order' : 'mine');
-  const requests = usePurchaseRequests(company, current === 'orders' ? 'mine' : current);
+  const requests = usePurchaseRequests(
+    company,
+    current === 'orders' || current === 'suppliers' ? 'mine' : current,
+  );
   const orders = usePurchaseOrders(company, current === 'orders');
   const start = useSubmit();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const canSuppliers = companiesWhere(me.data, 'purchasing.supplier.manage').length > 0;
   const canSettings = company
     ? companiesWhere(me.data, 'purchasing.settings.manage').includes(company)
     : false;
@@ -84,6 +92,7 @@ export function PurchasesPage() {
     { key: 'mine', label: 'My requests' },
     ...(seesAll ? [{ key: 'all' as Tab, label: 'All requests' }] : []),
     ...(receives ? [{ key: 'orders' as Tab, label: 'Orders' }] : []),
+    ...(seesAll || canSuppliers ? [{ key: 'suppliers' as Tab, label: 'Suppliers' }] : []),
   ];
   const rows = requests.data?.requests ?? [];
 
@@ -169,7 +178,9 @@ export function PurchasesPage() {
         ))}
       </div>
 
-      {current === 'orders' ? (
+      {current === 'suppliers' ? (
+        <SuppliersTab />
+      ) : current === 'orders' ? (
         orders.isLoading ? (
           <p className="text-sm text-text-muted">Loading orders…</p>
         ) : (orders.data?.orders ?? []).length === 0 ? (

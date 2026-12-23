@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $supplier_name
  * @property string|null $supplier_email
  * @property string|null $supplier_phone
+ * @property string|null $supplier_id
  * @property string|null $job_id
  * @property bool $prices_include_vat
  * @property bool $vat_registered
@@ -46,7 +47,7 @@ final class PurchaseRequest extends Model
 
     protected $table = 'purchasing_requests';
 
-    protected $fillable = ['company_id', 'number', 'status', 'title', 'reason', 'needed_by', 'supplier_name', 'supplier_email', 'supplier_phone', 'job_id', 'prices_include_vat', 'vat_registered', 'subtotal_minor', 'vat_minor', 'total_minor', 'approval_request_id', 'decided_at', 'order_id', 'requested_by', 'lock_version'];
+    protected $fillable = ['company_id', 'number', 'status', 'title', 'reason', 'needed_by', 'supplier_name', 'supplier_email', 'supplier_phone', 'supplier_id', 'job_id', 'prices_include_vat', 'vat_registered', 'subtotal_minor', 'vat_minor', 'total_minor', 'approval_request_id', 'decided_at', 'order_id', 'requested_by', 'lock_version'];
 
     public const DRAFT = 'draft';
 

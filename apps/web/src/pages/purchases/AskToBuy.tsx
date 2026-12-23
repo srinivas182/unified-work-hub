@@ -19,6 +19,7 @@ import {
   type PurchaseRequest,
 } from '../../lib/purchasing';
 import { FormMessage } from '../auth/AuthLayout';
+import { SupplierPicker } from './SupplierPicker';
 import { CameraButton, JobSelect, LinesEditor, PhotoStrip } from './parts';
 
 /**
@@ -64,6 +65,7 @@ function AskForm({
     existing?.lines.length ? existing.lines.map(toDraftLine) : [blankDraftLine()],
   );
   const [supplier, setSupplier] = useState(existing?.supplier.name ?? '');
+  const [supplierId, setSupplierId] = useState<string | null>(existing?.supplier.id ?? null);
   const [neededBy, setNeededBy] = useState(existing?.needed_by ?? '');
   const [reason, setReason] = useState(existing?.reason ?? '');
   const [jobId, setJobId] = useState<string | null>(existing?.job?.id ?? null);
@@ -93,7 +95,10 @@ function AskForm({
     if (!s) return;
     const found = s.data;
     if (found.title && !title) setTitle(found.title);
-    if (found.supplier_name && !supplier) setSupplier(found.supplier_name);
+    if (found.supplier_name && !supplier) {
+      setSupplier(found.supplier_name);
+      setSupplierId(null);
+    }
     setInclusive(found.prices_include_vat);
     if (found.lines.length) {
       setLines(
@@ -124,6 +129,7 @@ function AskForm({
     const body = {
       title: title.trim() || lines.find((l) => l.description.trim())?.description || '',
       supplier_name: supplier.trim() || null,
+      supplier_id: supplierId,
       needed_by: neededBy || null,
       reason: reason.trim() || null,
       job_id: jobId,
@@ -268,16 +274,16 @@ function AskForm({
       </section>
 
       <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          From which supplier or shop? (optional)
-          <input
-            value={supplier}
-            onChange={(e) => setSupplier(e.target.value)}
-            placeholder="e.g. Builders Warehouse"
-            maxLength={160}
-            className="min-h-11 rounded-md border border-border bg-background px-3 font-normal"
-          />
-        </label>
+        <SupplierPicker
+          label="From which supplier or shop? (optional)"
+          name={supplier}
+          supplierId={supplierId}
+          placeholder="e.g. Builders Warehouse"
+          onChange={(name, picked) => {
+            setSupplier(name);
+            setSupplierId(picked?.id ?? null);
+          }}
+        />
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium">
             Needed by (optional)

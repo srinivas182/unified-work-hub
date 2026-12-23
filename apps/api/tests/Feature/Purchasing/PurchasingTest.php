@@ -103,7 +103,7 @@ it('runs the whole buying flow from photo to order', function (): void {
     $sent = api('POST', "purchasing/orders/{$o['id']}/send", ['channel' => 'email', 'to' => 'orders@builders.example', 'message' => 'Please call before delivery.'])->assertOk()->json('data');
     expect($sent)->toMatchArray(['status' => 'sent', 'sent_via' => 'email', 'can_edit' => false, 'can_receive' => true]);
     Mail::assertSent(DocumentEmail::class, fn (DocumentEmail $m): bool => $m->hasTo('orders@builders.example') && $m->number === 'EKA-PO0001'
-        && $m->url === null && str_starts_with((string) $m->pdf, '%PDF') && $m->subjectLine === 'Purchase order EKA-PO0001 from Ekasi iT Solutions (Pty) Ltd');
+        && str_ends_with((string) $m->url, '/orders/'.$o['id']) && str_starts_with((string) $m->pdf, '%PDF') && $m->subjectLine === 'Purchase order EKA-PO0001 from Ekasi iT Solutions (Pty) Ltd');
     Event::assertDispatched(PurchaseOrderSent::class, fn (PurchaseOrderSent $e): bool => $e->totalMinor === 414300 && $e->number === 'EKA-PO0001');
     Notification::assertSentTo($this->thabo, PurchaseNews::class, fn (PurchaseNews $n): bool => $n->kind === 'ordered' && $n->orderNumber === 'EKA-PO0001');
     api('PUT', "purchasing/orders/{$o['id']}", ['title' => 'Changed'])->assertStatus(409);
