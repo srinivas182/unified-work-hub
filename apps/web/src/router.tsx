@@ -37,6 +37,7 @@ import { ProjectsPage } from './pages/projects/ProjectsPage';
 import { TimePage } from './pages/time/TimePage';
 import { RatesPage } from './pages/time/RatesPage';
 import { DeskPage } from './pages/desk/DeskPage';
+import { ClientTicketPage, ClientTicketsPage, HelpPage } from './pages/desk/HelpPages';
 import { AskToBuy } from './pages/purchases/AskToBuy';
 import { RequestPage } from './pages/purchases/RequestPage';
 import { OrderPage } from './pages/purchases/OrderPage';
@@ -96,6 +97,9 @@ export const workspaceRoutes: RouteObject[] = [
   { path: '/q/:token', element: <PublicQuotePage /> },
   { path: '/i/:token', element: <PublicInvoicePage /> },
   { path: '/s/:token', element: <SupplierPortalPage /> },
+  { path: '/help/:companyId', element: <HelpPage /> },
+  { path: '/help/t/:token', element: <ClientTicketsPage /> },
+  { path: '/help/t/:token/:jobId', element: <ClientTicketPage /> },
   { path: '/s/:token/orders/:orderId', element: <SupplierPortalOrderPage /> },
   { path: '/approve/:token', element: <QuickApprovePage /> },
   {

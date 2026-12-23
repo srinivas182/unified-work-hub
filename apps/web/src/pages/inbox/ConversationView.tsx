@@ -66,12 +66,15 @@ export function ConversationView({ id }: { id: string }) {
     if (ok) await refresh();
   }
 
-  async function makeJob(companyId?: string) {
+  async function makeJob(companyId?: string, asTicket = false) {
     const ok = await action.run(async () =>
       unwrap(
         await api.POST('/inbox/conversations/{conversation}/job', {
           params: { path: { conversation: id } },
-          body: (companyId ? { company_id: companyId } : {}) as never,
+          body: {
+            ...(companyId ? { company_id: companyId } : {}),
+            ...(asTicket ? { as_ticket: true } : {}),
+          } as never,
         }),
       ),
     );
@@ -141,9 +144,16 @@ export function ConversationView({ id }: { id: string }) {
           </Link>
         ) : c.can.reply ? (
           c.company_id ? (
-            <Button variant="secondary" onClick={() => void makeJob()}>
-              Make a job
-            </Button>
+            <>
+              {c.can.ticket ? (
+                <Button variant="secondary" onClick={() => void makeJob(undefined, true)}>
+                  Make a support ticket
+                </Button>
+              ) : null}
+              <Button variant="secondary" onClick={() => void makeJob()}>
+                Make a job
+              </Button>
+            </>
           ) : (
             <select
               aria-label="Make a job in"

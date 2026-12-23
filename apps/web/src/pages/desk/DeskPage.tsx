@@ -1,7 +1,7 @@
 import { useEffect, useState, type DragEvent } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Headset, Plus, Timer } from 'lucide-react';
+import { Headset, Link as LinkIcon, Plus, Timer } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
 import { hoursText } from '../../lib/approvals';
 import { useMe } from '../../lib/api';
@@ -152,6 +152,16 @@ export function DeskPage() {
               ) : null}
               {b.counts.unassigned ? ` · ${b.counts.unassigned} not given to anyone` : ''}
             </p>
+            {b.ratings && b.ratings.happy_percent !== null ? (
+              <span
+                className="rounded-full bg-emerald-50 px-3 py-1 text-sm text-emerald-900"
+                title={`${b.ratings.good} good, ${b.ratings.okay} okay, ${b.ratings.bad} not good`}
+              >
+                🙂 {b.ratings.happy_percent}% happy · {b.ratings.count}{' '}
+                {b.ratings.count === 1 ? 'rating' : 'ratings'} in 30 days
+              </span>
+            ) : null}
+            <HelpLink companyId={b.company_id} />
           </div>
           {adding ? (
             <LogTicket
@@ -294,6 +304,23 @@ function Card({
         </select>
       </div>
     </article>
+  );
+}
+
+/** The public help page to put on the website or in email signatures. */
+function HelpLink({ companyId }: { companyId: string }) {
+  const [copied, setCopied] = useState(false);
+  const url = `${globalThis.location?.origin ?? ''}/help/${companyId}`;
+  return (
+    <button
+      type="button"
+      onClick={() => void navigator.clipboard?.writeText(url).then(() => setCopied(true))}
+      className="ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-surface px-3 text-sm"
+      title={url}
+    >
+      <LinkIcon aria-hidden className="h-4 w-4" />{' '}
+      {copied ? 'Help page link copied' : 'Copy the help page link'}
+    </button>
   );
 }
 

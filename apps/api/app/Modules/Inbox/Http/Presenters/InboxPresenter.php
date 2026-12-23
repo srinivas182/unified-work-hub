@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inbox\Http\Presenters;
 
+use App\Modules\Desk\Contracts\Tickets;
 use App\Modules\Identity\Contracts\People;
 use App\Modules\Inbox\Models\Attachment;
 use App\Modules\Inbox\Models\Conversation;
@@ -17,7 +18,7 @@ use Illuminate\Support\Collection;
 /** API shapes for the inbox. Provider tokens never appear here. */
 final readonly class InboxPresenter
 {
-    public function __construct(private People $people, private InboxAccess $access) {}
+    public function __construct(private People $people, private InboxAccess $access, private Tickets $tickets) {}
 
     /** @return array<string, mixed> */
     public function mailbox(Mailbox $mailbox): array
@@ -108,6 +109,8 @@ final readonly class InboxPresenter
             'can' => [
                 'reply' => $this->access->can(Permissions::REPLY, $c->company_id),
                 'assign' => $this->access->can(Permissions::ASSIGN, $c->company_id),
+                // Sprint 25B: "Make a ticket" when the company's service desk is on.
+                'ticket' => $c->company_id !== null && $this->tickets->enabled($c->company_id),
             ],
             'messages' => $messages->map(fn (Message $m): array => [
                 'id' => $m->id,

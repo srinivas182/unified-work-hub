@@ -1,65 +1,66 @@
 # Architecture decision records
 
-| #    | Decision                                                                                                                         | Status                           |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| 0001 | [Record architecture decisions](0001-record-architecture-decisions.md)                                                           | Accepted                         |
-| 0002 | [Cell-based architecture](0002-cell-based-architecture.md)                                                                       | Accepted                         |
-| 0003 | [Modular monolith: Laravel, API-only](0003-modular-monolith-laravel-api.md)                                                      | Accepted                         |
-| 0004 | [PostgreSQL shared schema with row-level security](0004-postgresql-shared-schema-with-rls.md)                                    | Accepted                         |
-| 0005 | [Monorepo with pnpm workspaces and Turborepo](0005-monorepo-structure.md)                                                        | Accepted                         |
-| 0006 | [React and TypeScript for the web app](0006-react-typescript-web-app.md)                                                         | Accepted                         |
-| 0007 | [React Native with Expo for the mobile app](0007-react-native-expo-mobile-app.md)                                                | Accepted                         |
-| 0008 | [Workflows, forms and industry packs as data](0008-workflows-and-industry-packs-as-data.md)                                      | Accepted                         |
-| 0009 | [Built-in accounting and payroll, with optional sync](0009-built-in-accounting-and-payroll.md)                                   | Accepted                         |
-| 0010 | [Cloud provider](0010-cloud-provider.md)                                                                                         | Accepted (interim: DigitalOcean) |
-| 0011 | [AI drafts, humans approve](0011-ai-drafts-humans-approve.md)                                                                    | Accepted                         |
-| 0012 | [Zero-downtime release strategy](0012-zero-downtime-release-strategy.md)                                                         | Accepted                         |
-| 0013 | [Sign-in accounts live in each cell](0013-identity-per-cell.md)                                                                  | Accepted                         |
-| 0014 | [Secure cookies for web, short-lived tokens for mobile](0014-web-cookie-sessions-mobile-tokens.md)                               | Accepted                         |
-| 0015 | [Control plane runs from the same codebase](0015-control-plane-in-same-codebase.md)                                              | Accepted                         |
-| 0016 | [Cloudflare for SaaS at the edge](0016-edge-cloudflare-for-saas.md)                                                              | Accepted                         |
-| 0017 | [Tenant context in session-level database settings](0017-tenant-context-session-settings.md)                                     | Accepted (amends 0004)           |
-| 0018 | [Company web addresses, branding and custom domains](0018-company-addresses-branding-and-custom-domains.md)                      | Accepted                         |
-| 0019 | [Supplier invoices, vendor API and e-invoicing](0019-supplier-invoices-vendor-api-and-e-invoicing.md)                            | Accepted                         |
-| 0020 | [Permission engine, guests, hidden fields and the audit log](0020-permission-engine-guests-and-audit-log.md)                     | Accepted                         |
-| 0021 | [HQ console, packages and the first production cell](0021-hq-console-packages-and-production-cell.md)                            | Accepted                         |
-| 0022 | [Jobs and tasks](0022-jobs-and-tasks.md)                                                                                         | Accepted                         |
-| 0023 | [Unified inbox (email)](0023-unified-inbox-email.md)                                                                             | Accepted                         |
-| 0024 | [WhatsApp, team chat, live updates and push](0024-whatsapp-team-chat-and-live-updates.md)                                        | Accepted                         |
-| 0025 | [Calendar, documents and e-signature v1](0025-calendar-documents-e-signature.md)                                                 | Accepted                         |
-| 0026 | [Approvals, time targets and escalation](0026-approvals-time-targets-escalation.md)                                              | Accepted                         |
-| 0027 | [Dashboards, search, morning summary and offline jobs](0027-dashboards-search-offline.md)                                        | Accepted                         |
-| 0028 | [Workflow engine](0028-workflow-engine.md)                                                                                       | Accepted                         |
-| 0029 | [Visual builder, suggestions and group rules](0029-visual-builder.md)                                                            | Accepted                         |
-| 0030 | [Drafting workflows from words and voice, custom job fields and company wording](0030-ai-drafting-custom-fields-wording.md)      | Accepted                         |
-| 0031 | [Request routing, linked jobs, work orders and a shared client list](0031-routing-and-work-between-companies.md)                 | Accepted                         |
-| 0032 | [Setup from a description, the built-in guide, template studio v1 and personal preferences](0032-setup-guide-template-studio.md) | Accepted                         |
-| 0033 | [Ideas and issues, imports for moving over, and the acceptance workspace](0033-feedback-imports-acceptance.md)                   | Accepted                         |
-| 0034 | [One answer when the same person is asked at consecutive approval steps](0034-one-answer-for-consecutive-steps.md)               | Accepted                         |
-| 0035 | [Acceptance rehearsals and query budgets for every new module](0035-acceptance-as-a-habit.md)                                    | Accepted                         |
-| 0036 | [Grouped navigation, quick bar and a visual language](0036-navigation-and-visual-language.md)                                    | Accepted                         |
-| 0037 | [Tasks inside jobs, bulk changes and visual work screens](0037-tasks-in-jobs-and-visual-work.md)                                 | Accepted                         |
-| 0038 | [Build workflows by chat, edit them as sentences](0038-chat-first-builder.md)                                                    | Accepted                         |
-| 0039 | [Sign in with Google, Microsoft or a passkey; see the app as someone else](0039-social-sign-in-passkeys-and-view-as.md)          | Accepted                         |
-| 0040 | [Chat like WhatsApp, saved replies, and an HQ overview](0040-chat-reactions-saved-replies-hq-overview.md)                        | Accepted                         |
-| 0041 | [Change things where you see them: resize, drag, drill down, approve several](0041-direct-manipulation-and-drill-down.md)        | Accepted                         |
-| 0042 | [Repeating jobs, reusable checklists, and showing speed](0042-recurring-jobs-checklists-and-speed.md)                            | Accepted                         |
-| 0043 | [One Integrations page, keys tested before saving, platform keys set in HQ](0043-integrations-hub-and-platform-keys.md)          | Accepted                         |
-| 0044 | [One page per client, a shared timeline contract, and sharing per client](0044-client-page-and-timeline.md)                      | Accepted                         |
-| 0045 | [The sales board, and how modules publish their actions](0045-sales-board-and-module-actions.md)                                 | Accepted                         |
-| 0046 | [Quotes, South African VAT and the Billing module](0046-quotes-vat-and-billing-module.md)                                        | Accepted                         |
-| 0047 | [Quote approval, sending, and the client's answer](0047-quote-approval-sending-and-acceptance.md)                                | Accepted                         |
-| 0048 | [Invoices, credit notes and the VAT summary](0048-invoices-credit-notes-and-vat-summary.md)                                      | Accepted                         |
-| 0049 | [Online payments, who owes us, and payment reminders](0049-payments-receivables-and-reminders.md)                                | Accepted                         |
-| 0050 | [Purchase requests, purchase orders and goods received](0050-purchase-requests-orders-and-goods-received.md)                     | Accepted                         |
-| 0051 | [Suppliers shared by the group, and a free supplier portal](0051-group-suppliers-and-supplier-portal.md)                         | Accepted                         |
-| 0052 | [The supplier invoice inbox](0052-supplier-invoice-inbox.md)                                                                     | Accepted                         |
-| 0053 | [Protecting supplier payments: bank changes, duplicates and three-way matching](0053-payment-protection.md)                      | Accepted                         |
-| 0054 | [Project timeline: jobs inside a project, dependencies, critical path and baselines](0054-project-timeline.md)                   | Accepted                         |
-| 0055 | [Timesheets: timer, weekly grid and weekly approval](0055-timesheets.md)                                                         | Accepted                         |
-| 0056 | [Live cost against budget and billable hours to invoices](0056-job-costing.md)                                                   | Accepted                         |
-| 0057 | [Supplier connections: approved keys and signed updates](0057-supplier-connections.md)                                           | Accepted                         |
-| 0058 | [Service desk: tickets are jobs with reply and fix time targets](0058-service-desk.md)                                           | Accepted                         |
+| #    | Decision                                                                                                                                | Status                           |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| 0001 | [Record architecture decisions](0001-record-architecture-decisions.md)                                                                  | Accepted                         |
+| 0002 | [Cell-based architecture](0002-cell-based-architecture.md)                                                                              | Accepted                         |
+| 0003 | [Modular monolith: Laravel, API-only](0003-modular-monolith-laravel-api.md)                                                             | Accepted                         |
+| 0004 | [PostgreSQL shared schema with row-level security](0004-postgresql-shared-schema-with-rls.md)                                           | Accepted                         |
+| 0005 | [Monorepo with pnpm workspaces and Turborepo](0005-monorepo-structure.md)                                                               | Accepted                         |
+| 0006 | [React and TypeScript for the web app](0006-react-typescript-web-app.md)                                                                | Accepted                         |
+| 0007 | [React Native with Expo for the mobile app](0007-react-native-expo-mobile-app.md)                                                       | Accepted                         |
+| 0008 | [Workflows, forms and industry packs as data](0008-workflows-and-industry-packs-as-data.md)                                             | Accepted                         |
+| 0009 | [Built-in accounting and payroll, with optional sync](0009-built-in-accounting-and-payroll.md)                                          | Accepted                         |
+| 0010 | [Cloud provider](0010-cloud-provider.md)                                                                                                | Accepted (interim: DigitalOcean) |
+| 0011 | [AI drafts, humans approve](0011-ai-drafts-humans-approve.md)                                                                           | Accepted                         |
+| 0012 | [Zero-downtime release strategy](0012-zero-downtime-release-strategy.md)                                                                | Accepted                         |
+| 0013 | [Sign-in accounts live in each cell](0013-identity-per-cell.md)                                                                         | Accepted                         |
+| 0014 | [Secure cookies for web, short-lived tokens for mobile](0014-web-cookie-sessions-mobile-tokens.md)                                      | Accepted                         |
+| 0015 | [Control plane runs from the same codebase](0015-control-plane-in-same-codebase.md)                                                     | Accepted                         |
+| 0016 | [Cloudflare for SaaS at the edge](0016-edge-cloudflare-for-saas.md)                                                                     | Accepted                         |
+| 0017 | [Tenant context in session-level database settings](0017-tenant-context-session-settings.md)                                            | Accepted (amends 0004)           |
+| 0018 | [Company web addresses, branding and custom domains](0018-company-addresses-branding-and-custom-domains.md)                             | Accepted                         |
+| 0019 | [Supplier invoices, vendor API and e-invoicing](0019-supplier-invoices-vendor-api-and-e-invoicing.md)                                   | Accepted                         |
+| 0020 | [Permission engine, guests, hidden fields and the audit log](0020-permission-engine-guests-and-audit-log.md)                            | Accepted                         |
+| 0021 | [HQ console, packages and the first production cell](0021-hq-console-packages-and-production-cell.md)                                   | Accepted                         |
+| 0022 | [Jobs and tasks](0022-jobs-and-tasks.md)                                                                                                | Accepted                         |
+| 0023 | [Unified inbox (email)](0023-unified-inbox-email.md)                                                                                    | Accepted                         |
+| 0024 | [WhatsApp, team chat, live updates and push](0024-whatsapp-team-chat-and-live-updates.md)                                               | Accepted                         |
+| 0025 | [Calendar, documents and e-signature v1](0025-calendar-documents-e-signature.md)                                                        | Accepted                         |
+| 0026 | [Approvals, time targets and escalation](0026-approvals-time-targets-escalation.md)                                                     | Accepted                         |
+| 0027 | [Dashboards, search, morning summary and offline jobs](0027-dashboards-search-offline.md)                                               | Accepted                         |
+| 0028 | [Workflow engine](0028-workflow-engine.md)                                                                                              | Accepted                         |
+| 0029 | [Visual builder, suggestions and group rules](0029-visual-builder.md)                                                                   | Accepted                         |
+| 0030 | [Drafting workflows from words and voice, custom job fields and company wording](0030-ai-drafting-custom-fields-wording.md)             | Accepted                         |
+| 0031 | [Request routing, linked jobs, work orders and a shared client list](0031-routing-and-work-between-companies.md)                        | Accepted                         |
+| 0032 | [Setup from a description, the built-in guide, template studio v1 and personal preferences](0032-setup-guide-template-studio.md)        | Accepted                         |
+| 0033 | [Ideas and issues, imports for moving over, and the acceptance workspace](0033-feedback-imports-acceptance.md)                          | Accepted                         |
+| 0034 | [One answer when the same person is asked at consecutive approval steps](0034-one-answer-for-consecutive-steps.md)                      | Accepted                         |
+| 0035 | [Acceptance rehearsals and query budgets for every new module](0035-acceptance-as-a-habit.md)                                           | Accepted                         |
+| 0036 | [Grouped navigation, quick bar and a visual language](0036-navigation-and-visual-language.md)                                           | Accepted                         |
+| 0037 | [Tasks inside jobs, bulk changes and visual work screens](0037-tasks-in-jobs-and-visual-work.md)                                        | Accepted                         |
+| 0038 | [Build workflows by chat, edit them as sentences](0038-chat-first-builder.md)                                                           | Accepted                         |
+| 0039 | [Sign in with Google, Microsoft or a passkey; see the app as someone else](0039-social-sign-in-passkeys-and-view-as.md)                 | Accepted                         |
+| 0040 | [Chat like WhatsApp, saved replies, and an HQ overview](0040-chat-reactions-saved-replies-hq-overview.md)                               | Accepted                         |
+| 0041 | [Change things where you see them: resize, drag, drill down, approve several](0041-direct-manipulation-and-drill-down.md)               | Accepted                         |
+| 0042 | [Repeating jobs, reusable checklists, and showing speed](0042-recurring-jobs-checklists-and-speed.md)                                   | Accepted                         |
+| 0043 | [One Integrations page, keys tested before saving, platform keys set in HQ](0043-integrations-hub-and-platform-keys.md)                 | Accepted                         |
+| 0044 | [One page per client, a shared timeline contract, and sharing per client](0044-client-page-and-timeline.md)                             | Accepted                         |
+| 0045 | [The sales board, and how modules publish their actions](0045-sales-board-and-module-actions.md)                                        | Accepted                         |
+| 0046 | [Quotes, South African VAT and the Billing module](0046-quotes-vat-and-billing-module.md)                                               | Accepted                         |
+| 0047 | [Quote approval, sending, and the client's answer](0047-quote-approval-sending-and-acceptance.md)                                       | Accepted                         |
+| 0048 | [Invoices, credit notes and the VAT summary](0048-invoices-credit-notes-and-vat-summary.md)                                             | Accepted                         |
+| 0049 | [Online payments, who owes us, and payment reminders](0049-payments-receivables-and-reminders.md)                                       | Accepted                         |
+| 0050 | [Purchase requests, purchase orders and goods received](0050-purchase-requests-orders-and-goods-received.md)                            | Accepted                         |
+| 0051 | [Suppliers shared by the group, and a free supplier portal](0051-group-suppliers-and-supplier-portal.md)                                | Accepted                         |
+| 0052 | [The supplier invoice inbox](0052-supplier-invoice-inbox.md)                                                                            | Accepted                         |
+| 0053 | [Protecting supplier payments: bank changes, duplicates and three-way matching](0053-payment-protection.md)                             | Accepted                         |
+| 0054 | [Project timeline: jobs inside a project, dependencies, critical path and baselines](0054-project-timeline.md)                          | Accepted                         |
+| 0055 | [Timesheets: timer, weekly grid and weekly approval](0055-timesheets.md)                                                                | Accepted                         |
+| 0056 | [Live cost against budget and billable hours to invoices](0056-job-costing.md)                                                          | Accepted                         |
+| 0057 | [Supplier connections: approved keys and signed updates](0057-supplier-connections.md)                                                  | Accepted                         |
+| 0058 | [Service desk: tickets are jobs with reply and fix time targets](0058-service-desk.md)                                                  | Accepted                         |
+| 0059 | [Clients follow their tickets: help page, private link, replies the way they wrote, one-tap ratings](0059-client-portal-and-ratings.md) | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

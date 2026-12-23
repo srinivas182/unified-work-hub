@@ -132,8 +132,9 @@ final readonly class ConversationController
             'company_id' => ['nullable', 'uuid'],
             'title' => ['nullable', 'string', 'max:200'],
             'owner_id' => ['nullable', 'uuid'],
+            'as_ticket' => ['nullable', 'boolean'],
         ]);
-        $job = $conversations->createJob($access->conversation($conversation), $data['company_id'] ?? null, $data['title'] ?? null, $data['owner_id'] ?? null);
+        $job = $conversations->createJob($access->conversation($conversation), $data['company_id'] ?? null, $data['title'] ?? null, $data['owner_id'] ?? null, (bool) ($data['as_ticket'] ?? false));
 
         return response()->json(['data' => $job->toArray()], 201);
     }

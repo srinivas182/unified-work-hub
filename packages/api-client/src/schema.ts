@@ -606,6 +606,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/help/{company}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.desk.help.page"];
+        put?: never;
+        post: operations["v1.desk.help.submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client-links/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.desk.portal.home"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client-links/{token}/tickets/{job}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.desk.portal.ticket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client-links/{token}/tickets/{job}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.desk.portal.reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client-links/{token}/tickets/{job}/rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.desk.portal.rate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies": {
         parameters: {
             query?: never;
@@ -1034,6 +1114,22 @@ export interface paths {
         get: operations["v1.desk.tickets.show"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/desk/tickets/{job}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.desk.tickets.reply"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8411,6 +8507,250 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "v1.desk.help.page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.desk.help.submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** Format: email */
+                    email: string;
+                    phone?: string | null;
+                    title: string;
+                    details?: string | null;
+                    website?: string | null;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            sent: boolean;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.desk.portal.home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.desk.portal.ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.desk.portal.reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.desk.portal.rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    rating: "good" | "okay" | "bad";
+                    comment?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.companies.index": {
         parameters: {
             query?: never;
@@ -9033,6 +9373,7 @@ export interface operations {
                     title?: string | null;
                     /** Format: uuid */
                     owner_id?: string | null;
+                    as_ticket?: boolean | null;
                 };
             };
         };
@@ -9522,6 +9863,14 @@ export interface operations {
                                     stopped_at: string | null;
                                 }[];
                                 can_make_job: boolean;
+                                messages: unknown[];
+                                /** @enum {string|null} */
+                                replies_via: "whatsapp" | "email" | null;
+                                rating: {
+                                    value: string | null;
+                                    comment: string | null;
+                                    at: string | null;
+                                } | null;
                             };
                         } | {
                             job_id: string;
@@ -9589,6 +9938,14 @@ export interface operations {
                                     stopped_at: string | null;
                                 }[];
                                 can_make_job: boolean;
+                                messages: unknown[];
+                                /** @enum {string|null} */
+                                replies_via: "whatsapp" | "email" | null;
+                                rating: {
+                                    value: string | null;
+                                    comment: string | null;
+                                    at: string | null;
+                                } | null;
                             };
                         } | {
                             job_id: string;
@@ -9598,6 +9955,87 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.desk.tickets.reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            job_id: string;
+                            ticket: {
+                                channel: string;
+                                requester: {
+                                    name: string | null;
+                                    email: string | null;
+                                    phone: string | null;
+                                };
+                                work_job: {
+                                    id: string;
+                                    reference: string;
+                                    title: string;
+                                    status_name: string;
+                                    open: boolean;
+                                } | null;
+                                clocks: {
+                                    kind: string;
+                                    target_minutes: number;
+                                    used_minutes: number;
+                                    due_at: string | null;
+                                    paused: boolean;
+                                    stage: string;
+                                    stopped_at: string | null;
+                                }[];
+                                can_make_job: boolean;
+                                messages: unknown[];
+                                /** @enum {string|null} */
+                                replies_via: "whatsapp" | "email" | null;
+                                rating: {
+                                    value: string | null;
+                                    comment: string | null;
+                                    at: string | null;
+                                } | null;
+                            };
+                        } | {
+                            job_id: string;
+                            ticket: null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.desk.tickets.job": {
@@ -9651,6 +10089,14 @@ export interface operations {
                                     stopped_at: string | null;
                                 }[];
                                 can_make_job: boolean;
+                                messages: unknown[];
+                                /** @enum {string|null} */
+                                replies_via: "whatsapp" | "email" | null;
+                                rating: {
+                                    value: string | null;
+                                    comment: string | null;
+                                    at: string | null;
+                                } | null;
                             };
                         } | {
                             job_id: string;

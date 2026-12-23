@@ -6,6 +6,7 @@ namespace App\Modules\Inbox\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Clients\Contracts\ClientDirectory;
+use App\Modules\Desk\Contracts\Tickets;
 use App\Modules\Identity\Contracts\People;
 use App\Modules\Inbox\Broadcasts\InboxChanged;
 use App\Modules\Inbox\Models\Attachment;
@@ -45,6 +46,7 @@ final readonly class Conversations
         private Organisations $organisations,
         private ClientDirectory $clients,
         private Leads $leads,
+        private Tickets $tickets,
     ) {}
 
     /**
@@ -178,7 +180,7 @@ final readonly class Conversations
     }
 
     /** Turns the email into a job in its company (or a chosen company, for the group's inbox). */
-    public function createJob(Conversation $conversation, ?string $companyId, ?string $title, ?string $ownerId): JobRef
+    public function createJob(Conversation $conversation, ?string $companyId, ?string $title, ?string $ownerId, bool $asTicket = false): JobRef
     {
         $this->access->assert(Permissions::REPLY, $conversation->company_id, 'You can’t work on these emails.');
         if ($conversation->job_id !== null) {
@@ -197,17 +199,21 @@ final readonly class Conversations
         $body = trim((string) ($first->text_body ?? ''));
         $description = "From: {$from}\n\n".mb_substr($body, 0, 4000).(mb_strlen($body) > 4000 ? '…' : '');
 
-        return DB::transaction(function () use ($conversation, $target, $title, $ownerId, $description): JobRef {
-            $job = $this->jobs->createFromSource(
-                $target,
-                $title !== null && trim($title) !== '' ? trim($title) : $conversation->subject,
-                $description,
-                'inbox',
-                $conversation->id,
-                $conversation->subject,
-                $ownerId ?? $conversation->assignee_id,
-                $this->clients->findByContact($conversation->contact_email, $conversation->contact_phone)?->id,
-            );
+        return DB::transaction(function () use ($conversation, $target, $title, $ownerId, $description, $asTicket): JobRef {
+            // Sprint 25B: a support ticket instead, whose replies go back through this conversation.
+            $job = $asTicket ? $this->tickets->fromConversation($target, $title !== null && trim($title) !== '' ? trim($title) : $conversation->subject, $description,
+                $conversation->channel === 'whatsapp' ? 'whatsapp' : 'email', $conversation->contact_name, $conversation->contact_email, $conversation->contact_phone,
+                $this->clients->findByContact($conversation->contact_email, $conversation->contact_phone)?->id, $ownerId ?? $conversation->assignee_id, 'inbox', $conversation->id, $conversation->subject)
+                : $this->jobs->createFromSource(
+                    $target,
+                    $title !== null && trim($title) !== '' ? trim($title) : $conversation->subject,
+                    $description,
+                    'inbox',
+                    $conversation->id,
+                    $conversation->subject,
+                    $ownerId ?? $conversation->assignee_id,
+                    $this->clients->findByContact($conversation->contact_email, $conversation->contact_phone)?->id,
+                );
             $conversation->forceFill(['job_id' => $job->id, 'job_company_id' => $job->companyId])->save();
             $this->audit->record('inbox.conversation.job_created', 'conversation', $conversation->id, $conversation->company_id, ['after' => ['job' => $job->reference]]);
 

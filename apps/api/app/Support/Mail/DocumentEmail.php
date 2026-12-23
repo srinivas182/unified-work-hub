@@ -38,6 +38,8 @@ final class DocumentEmail extends Mailable
         public ?array $sender = null,
         public ?string $replyAddress = null,
         public ?string $threadMessageId = null,
+        /** @var list<array{label: string, url: string}> one-tap choices shown as buttons in a row (e.g. a rating) */
+        public array $actions = [],
     ) {}
 
     public function envelope(): Envelope
@@ -64,6 +66,7 @@ final class DocumentEmail extends Mailable
         return new Content(htmlString: '<div style="font-family:Arial,sans-serif;font-size:15px;color:#1a1a1a;max-width:560px">'
             .'<p>Hi '.$e($this->clientName).',</p>'.$body.$note
             .($this->url !== null && $this->buttonLabel !== null ? '<p><a href="'.$e($this->url).'" style="display:inline-block;background:'.$e($this->color).';color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:bold">'.$e($this->buttonLabel).'</a></p>' : '')
+            .($this->actions !== [] ? '<p>'.implode(' ', array_map(fn (array $a): string => '<a href="'.$e($a['url']).'" style="display:inline-block;margin:0 6px 6px 0;border:2px solid '.$e($this->color).';color:'.$e($this->color).';padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:bold">'.$e($a['label']).'</a>', $this->actions)).'</p>' : '')
             .($this->pdf !== null ? '<p style="color:#555">The PDF is attached too.</p>' : '')
             .'<p>Thanks,<br>'.$e($this->companyName).'</p></div>');
     }

@@ -183,4 +183,13 @@ interface Jobs
      * @return list<string> job ids
      */
     public function idsOfType(string $companyId, string $typeKey, bool $openOnly, int $limit = 300): array;
+
+    /**
+     * Jobs by id without the signed-in person's visibility check, for work the platform does on its own or for
+     * people outside (a client following their ticket). Callers must already know these jobs belong to them.
+     *
+     * @param  list<string>  $jobIds
+     * @return array<string, JobRef>
+     */
+    public function findForPlatform(array $jobIds): array;
 }

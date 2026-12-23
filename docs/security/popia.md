@@ -210,3 +210,9 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A ticket keeps only who asked (name, email, phone) and how it came in: the minimum needed to reply. If their email or phone matches a client, the ticket is linked to that client instead of copying more details.
 - Tickets are jobs, so who can see them follows job permissions and company RLS; desk tables are company-scoped with RLS.
 - Turning the desk on and making jobs from tickets are in the audit log.
+
+## Sprint 25B: Client portal and ratings
+
+- The help page collects only name, email, an optional cell number and the problem, and says what they're used for. The answer is the same whether or not the person is already a client.
+- Private links store only a SHA-256 hash with the requester's email or phone, expire after 90 days, and show only that requester's tickets with that company.
+- WhatsApp ratings are accepted only from the number the ticket was asked from. Ratings, replies and client messages are company-scoped with RLS and in the audit log where they change a ticket.

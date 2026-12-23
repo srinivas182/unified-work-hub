@@ -78,6 +78,19 @@ final readonly class JobDirectory implements Jobs
             ->orderByDesc('created_at')->limit($limit)->pluck('id')->map(fn ($id): string => (string) $id)->all());
     }
 
+    public function findForPlatform(array $jobIds): array
+    {
+        if ($jobIds === []) {
+            return [];
+        }
+        $out = [];
+        foreach (Job::query()->with('type')->whereIn('id', $jobIds)->get() as $job) {
+            $out[$job->id] = $this->ref($job);
+        }
+
+        return $out;
+    }
+
     public function childIds(string $jobId): array
     {
         return array_values(Job::query()->where('parent_id', $jobId)->whereNull('archived_at')->pluck('id')->map(fn ($id): string => (string) $id)->all());
