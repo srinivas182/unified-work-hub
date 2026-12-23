@@ -6,6 +6,7 @@ namespace App\Modules\Inbox\Services;
 
 use App\Modules\Inbox\Contracts\ClientMessages;
 use App\Modules\Inbox\Models\Conversation;
+use App\Modules\Inbox\Models\Message;
 use App\Support\Http\ProblemException;
 use Illuminate\Support\Facades\Log;
 
@@ -31,5 +32,19 @@ final readonly class ClientMessenger implements ClientMessages
 
             return 'failed';
         }
+    }
+
+    public function jobMessage(string $jobId, string $messageId): ?array
+    {
+        $m = Message::query()->with('conversation')->find($messageId);
+        if (! $m instanceof Message || $m->conversation === null || $m->conversation->job_id !== $jobId) {
+            return null;
+        }
+        $body = trim((string) ($m->text_body ?? $m->snippet ?? ''));
+        // Quoted history below an email reply isn't needed on the ticket.
+        $body = trim((string) preg_replace('/\n(On .{5,200} wrote:|-{2,} ?Original Message ?-{2,}|From: .+\nSent: ).*$/s', '', $body));
+
+        return ['direction' => $m->direction, 'author' => (string) ($m->from_name ?? $m->conversation->contact_name ?? ($m->direction === 'in' ? 'Client' : 'Us')),
+            'body' => mb_substr($body !== '' ? $body : '(no text)', 0, 8000), 'channel' => $m->conversation->channel === 'whatsapp' ? 'whatsapp' : 'email'];
     }
 }

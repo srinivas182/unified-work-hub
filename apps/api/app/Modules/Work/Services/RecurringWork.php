@@ -44,7 +44,7 @@ final readonly class RecurringWork
         return TaskTemplate::query()->whereIn('company_id', $this->companies())->orderBy('name')->get();
     }
 
-    /** @param list<array{title: string, due_days: int|null}> $tasks */
+    /** @param list<array{title: string, due_days: int|null, who?: string|null}> $tasks */
     public function saveTemplate(?string $id, string $companyId, string $name, array $tasks): TaskTemplate
     {
         if ($id === null) {

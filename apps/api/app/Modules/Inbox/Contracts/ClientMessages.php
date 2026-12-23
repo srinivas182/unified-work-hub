@@ -11,4 +11,12 @@ interface ClientMessages
      * @return string sent | no_conversation | window_closed | failed
      */
     public function tellJobClient(string $jobId, string $text): string;
+
+    /**
+     * One message on a conversation linked to a job, for showing it on the job's ticket (Sprint 26-0).
+     * Null when it isn't on a conversation linked to that job.
+     *
+     * @return array{direction: string, author: string, body: string, channel: string}|null
+     */
+    public function jobMessage(string $jobId, string $messageId): ?array;
 }

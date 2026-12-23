@@ -7,6 +7,8 @@ namespace App\Modules\Desk\Providers;
 use App\Modules\Desk\Contracts\Tickets;
 use App\Modules\Desk\Services\ClientPortal;
 use App\Modules\Desk\Services\ServiceDesk;
+use App\Modules\Inbox\Events\MessageReceived;
+use App\Modules\Inbox\Events\ReplySent;
 use App\Modules\Inbox\Events\WhatsAppActionPressed;
 use App\Modules\Work\Events\JobStatusChanged;
 use Illuminate\Support\Facades\Event;
@@ -23,5 +25,7 @@ final class DeskServiceProvider extends ServiceProvider
     {
         Event::listen(JobStatusChanged::class, [ServiceDesk::class, 'workJobChanged']);
         Event::listen(WhatsAppActionPressed::class, [ClientPortal::class, 'fromWhatsApp']);
+        Event::listen(MessageReceived::class, [ClientPortal::class, 'fromInbox']);
+        Event::listen(ReplySent::class, [ClientPortal::class, 'fromInboxReply']);
     }
 }

@@ -7,6 +7,7 @@ namespace App\Modules\Inbox\Models;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -18,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $group_id
  * @property string|null $company_id
  * @property string $conversation_id
+ * @property-read Conversation|null $conversation
  * @property string $mailbox_id
  * @property string $direction
  * @property string|null $message_id
@@ -57,6 +59,12 @@ final class Message extends Model
     protected function casts(): array
     {
         return ['to' => 'array', 'cc' => 'array', 'sent_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<Conversation, $this> */
+    public function conversation(): BelongsTo
+    {
+        return $this->belongsTo(Conversation::class);
     }
 
     /** @return HasMany<Attachment, $this> */

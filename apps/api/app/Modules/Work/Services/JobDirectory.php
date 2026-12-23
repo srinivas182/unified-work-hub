@@ -11,18 +11,21 @@ use App\Modules\Work\Contracts\Jobs;
 use App\Modules\Work\Contracts\JobStats;
 use App\Modules\Work\Data\JobInput;
 use App\Modules\Work\Models\Job;
+use App\Modules\Work\Models\JobAttachment;
 use App\Modules\Work\Models\JobComment;
 use App\Modules\Work\Models\JobTask;
 use App\Modules\Work\Models\JobType;
+use App\Modules\Work\Models\JobWatcher;
 use App\Modules\Work\Models\TaskTemplate;
 use App\Modules\Work\Permissions;
 use App\Support\Http\ProblemException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 
 /** Work's published Jobs interface (see Contracts\Jobs). */
 final readonly class JobDirectory implements Jobs
 {
-    public function __construct(private JobService $jobs, private JobAccess $access, private JobHistory $history, private JobQuery $query, private JobTypes $types, private WorkBetweenCompanies $between, private JobTasks $tasks, private People $people) {}
+    public function __construct(private JobService $jobs, private JobAccess $access, private JobHistory $history, private JobQuery $query, private JobTypes $types, private WorkBetweenCompanies $between, private JobTasks $tasks, private People $people, private AttachmentService $attachments) {}
 
     public function createFromSource(string $companyId, string $title, ?string $description, string $sourceModule, string $sourceId, string $sourceLabel, ?string $ownerId = null, ?string $clientId = null): JobRef
     {
@@ -343,24 +346,75 @@ final readonly class JobDirectory implements Jobs
             ->map(fn (TaskTemplate $t): array => ['id' => $t->id, 'name' => $t->name, 'tasks' => count($t->tasks)])->all());
     }
 
-    public function applyChecklist(string $jobId, string $checklistId, ?\DateTimeInterface $from, ?string $ownerId): int
+    public function applyChecklist(string $jobId, string $checklistId, ?\DateTimeInterface $from, ?string $ownerId, ?string $subjectId = null): int
     {
         $job = Job::query()->findOrFail($jobId);
         $template = TaskTemplate::query()->where('company_id', $job->company_id)->find($checklistId)
             ?? throw new ProblemException(422, 'validation', 'Some details need fixing', 'That checklist isn’t in this company.',
                 ['errors' => ['checklist_id' => ['That checklist isn’t in this company.']]]);
-        if ($ownerId !== null && ! $this->people->isAssignable($ownerId, $job->company_id)) {
-            $ownerId = null;
-        }
+        $ok = fn (?string $id): ?string => $id !== null && $this->people->isAssignable($id, $job->company_id) ? $id : null;
+        $owner = $ok($ownerId);
+        $subject = $ok($subjectId);
         $base = Carbon::instance($from ?? now());
         $added = 0;
         foreach ($template->tasks as $task) {
+            $who = (string) ($task['who'] ?? 'owner');
+            $forSubject = $who === 'person' && $subject === null;
+            $assignee = match (true) {
+                $who === 'person' => $subject ?? $owner,
+                str_starts_with($who, 'user:') => $ok(substr($who, 5)) ?? $owner,
+                default => $owner,
+            };
             $due = isset($task['due_days']) ? $base->copy()->addDays((int) $task['due_days'])->setTime(17, 0) : null;
-            $this->tasks->add($job, (string) $task['title'], $ownerId, $due, ['source_module' => 'work', 'source_id' => $template->id], checkAccess: false);
+            $made = $this->tasks->add($job, (string) $task['title'], $assignee, $due, ['source_module' => 'work', 'source_id' => $template->id], checkAccess: false);
+            if ($forSubject) {
+                $made->forceFill(['for_subject' => true])->save();
+            }
             $added++;
         }
 
         return $added;
+    }
+
+    public function assignSubjectTasks(string $jobId, string $userId): int
+    {
+        $job = Job::query()->find($jobId);
+        if (! $job instanceof Job || ! $this->people->isAssignable($userId, $job->company_id)) {
+            return 0;
+        }
+        $moved = 0;
+        foreach (JobTask::query()->where('job_id', $jobId)->where('for_subject', true)->whereNull('done_at')->get() as $task) {
+            $task->forceFill(['owner_id' => $userId, 'for_subject' => false])->save();
+            JobWatcher::query()->firstOrCreate(['job_id' => $jobId, 'user_id' => $userId], ['company_id' => $job->company_id]);
+            $moved++;
+        }
+
+        return $moved;
+    }
+
+    public function addClientFile(string $jobId, UploadedFile $file): string
+    {
+        $job = Job::query()->findOrFail($jobId);
+
+        return $this->attachments->addFromClient($job, $file)->id;
+    }
+
+    public function fileLinks(array $ids, ?string $clientJobId = null): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $out = [];
+        foreach (JobAttachment::query()->whereIn('id', $ids)->whereNull('deleted_at')->with('job')->get() as $a) {
+            $allowed = $clientJobId !== null
+                ? $a->job_id === $clientJobId && $a->visibility === 'everyone'
+                : $a->job instanceof Job && $this->access->canView($a->job) && ($a->visibility === 'everyone' || $this->access->seesInternal($a->company_id));
+            if ($allowed) {
+                $out[$a->id] = ['name' => $a->name, 'url' => $this->attachments->link($a), 'image' => str_starts_with($a->mime, 'image/')];
+            }
+        }
+
+        return $out;
     }
 
     public function taskProgress(array $jobIds): array

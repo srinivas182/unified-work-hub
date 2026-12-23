@@ -15,7 +15,9 @@ import { ArticleBody } from '../../components/ArticleBody';
 import type { ArticleHit } from '../../lib/articles';
 import { getJson } from '../../lib/jobs';
 import { ratingWords, type ClientTicket } from '../../lib/desk';
-import { sendJson } from '../../lib/quotes';
+import { sendForm, sendJson } from '../../lib/quotes';
+import { MessagePhotos, PhotoPicker } from '../../components/Photos';
+import { checkPhotos, formWith } from '../../lib/photos';
 
 const card = 'rounded-xl bg-white p-4 shadow-sm sm:p-6';
 const input = 'min-h-11 rounded-md border border-slate-300 bg-white px-3 font-normal';
@@ -246,6 +248,7 @@ export function HelpPage() {
     website: '',
   });
   const [sent, setSent] = useState(false);
+  const [photos, setPhotos] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
@@ -268,15 +271,35 @@ export function HelpPage() {
       </Shell>
     );
   async function submit() {
+    const bad = checkPhotos(photos);
+    if (bad) {
+      setError(bad);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await sendJson('POST', `help/${companyId}`, {
-        ...f,
-        phone: f.phone || null,
-        details: f.details || null,
-        website: f.website || null,
-      });
+      if (photos.length) {
+        await sendForm(
+          'help/' + companyId,
+          formWith(
+            {
+              ...f,
+              phone: f.phone || null,
+              details: f.details || null,
+              website: f.website || null,
+            },
+            photos,
+          ),
+        );
+      } else {
+        await sendJson('POST', `help/${companyId}`, {
+          ...f,
+          phone: f.phone || null,
+          details: f.details || null,
+          website: f.website || null,
+        });
+      }
       setSent(true);
     } catch (e) {
       setError(problem(e));
@@ -332,6 +355,10 @@ export function HelpPage() {
               maxLength={8000}
             />
           </label>
+          <div className="flex flex-col gap-1 text-sm font-medium sm:col-span-2">
+            Photos (optional): a screen, an error, the broken part
+            <PhotoPicker files={photos} onChange={setPhotos} />
+          </div>
           <label className="flex flex-col gap-1 text-sm font-medium">
             Your name
             <input
@@ -464,11 +491,36 @@ export function ClientTicketPage() {
       (await getJson<{ data: ClientTicket }>(`client-links/${token}/tickets/${jobId}`)).data,
   });
   const [body, setBody] = useState('');
+  const [photos, setPhotos] = useState<File[]>([]);
   const [comment, setComment] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const asked = useRef(false);
   const t = ticket.data;
+
+  async function sendReply() {
+    if (photos.length === 0) return run('reply', { body });
+    const bad = checkPhotos(photos);
+    if (bad) {
+      setError(bad);
+      return false;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await sendForm<{ data: ClientTicket }>(
+        `client-links/${token}/tickets/${jobId}/reply`,
+        formWith({ body }, photos),
+      );
+      queryClient.setQueryData(key, r.data);
+      return true;
+    } catch (e) {
+      setError(problem(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function run(path: string, payload: unknown) {
     setBusy(true);
@@ -600,7 +652,8 @@ export function ClientTicketPage() {
                   minute: '2-digit',
                 })}
               </p>
-              <p className="whitespace-pre-wrap">{m.body}</p>
+              {m.body ? <p className="whitespace-pre-wrap">{m.body}</p> : null}
+              <MessagePhotos photos={m.photos} />
             </li>
           ))}
         </ol>
@@ -614,10 +667,20 @@ export function ClientTicketPage() {
             className="rounded-md border border-slate-300 px-3 py-2"
           />
         </label>
+        <div className="mt-2">
+          <PhotoPicker files={photos} onChange={setPhotos} />
+        </div>
         <button
           type="button"
-          disabled={busy || !body.trim()}
-          onClick={() => void run('reply', { body }).then((ok) => ok && setBody(''))}
+          disabled={busy || (!body.trim() && photos.length === 0)}
+          onClick={() =>
+            void sendReply().then((ok) => {
+              if (ok) {
+                setBody('');
+                setPhotos([]);
+              }
+            })
+          }
           className={`${button} mt-2 bg-teal-700 text-white`}
         >
           <Send aria-hidden className="h-4 w-4" /> Send

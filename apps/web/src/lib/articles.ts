@@ -41,6 +41,23 @@ export function useArticles(companyId: string | undefined, q: string) {
   });
 }
 
+export interface RepeatGroup {
+  title: string;
+  count: number;
+  tickets: { id: string; reference: string; title: string }[];
+}
+
+/** Fixed tickets from the last 90 days that ask the same thing and have no article yet (Sprint 26-0). */
+export function useRepeats(companyId: string | undefined) {
+  return useQuery({
+    queryKey: ['article-repeats', companyId],
+    enabled: Boolean(companyId),
+    queryFn: async () =>
+      (await getJson<{ data: RepeatGroup[] }>(`desk/articles/repeats?company_id=${companyId}`))
+        .data,
+  });
+}
+
 export function useArticle(id: string | undefined) {
   return useQuery({
     queryKey: ['article', id],

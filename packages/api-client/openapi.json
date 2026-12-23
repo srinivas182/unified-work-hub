@@ -881,6 +881,121 @@
                 }
             }
         },
+        "/desk/articles/repeats": {
+            "get": {
+                "operationId": "v1.desk.articles.repeats",
+                "tags": [
+                    "Article"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/desk/articles/from-tickets": {
+            "post": {
+                "operationId": "v1.desk.articles.from-tickets",
+                "tags": [
+                    "Article"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "job_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 10
+                                    }
+                                },
+                                "required": [
+                                    "job_ids"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/desk/tickets/{job}/articles": {
             "get": {
                 "operationId": "v1.desk.tickets.articles",
@@ -5208,7 +5323,7 @@
                 "requestBody": {
                     "required": true,
                     "content": {
-                        "application/json": {
+                        "multipart/form-data": {
                             "schema": {
                                 "type": "object",
                                 "properties": {
@@ -5240,6 +5355,19 @@
                                             "null"
                                         ],
                                         "maxLength": 8000
+                                    },
+                                    "photos": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary",
+                                            "contentMediaType": "application/octet-stream",
+                                            "description": "Maximum file size: 8192 kilobytes."
+                                        },
+                                        "maxItems": 5
                                     },
                                     "website": {
                                         "type": [
@@ -5671,21 +5799,32 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
-                        "application/json": {
+                        "multipart/form-data": {
                             "schema": {
                                 "type": "object",
                                 "properties": {
                                     "body": {
-                                        "type": "string",
-                                        "minLength": 1,
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
                                         "maxLength": 8000
+                                    },
+                                    "photos": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary",
+                                            "contentMediaType": "application/octet-stream",
+                                            "description": "Maximum file size: 8192 kilobytes."
+                                        },
+                                        "maxItems": 5
                                     }
-                                },
-                                "required": [
-                                    "body"
-                                ]
+                                }
                             }
                         }
                     }
@@ -24102,6 +24241,12 @@
                                                                     "integer",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "who": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
                                                             }
                                                         },
                                                         "required": [
@@ -24198,6 +24343,12 @@
                                                             "due_days": {
                                                                 "type": [
                                                                     "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "who": {
+                                                                "type": [
+                                                                    "string",
                                                                     "null"
                                                                 ]
                                                             }

@@ -55,6 +55,21 @@ final readonly class ArticleController
         return response()->json(['data' => $r], $r['created'] ? 201 : 200);
     }
 
+    public function repeats(Request $request): JsonResponse
+    {
+        $d = $request->validate(['company_id' => ['required', 'uuid']]);
+
+        return response()->json(['data' => $this->articles->repeats((string) $d['company_id'])]);
+    }
+
+    public function fromTickets(Request $request): JsonResponse
+    {
+        $d = $request->validate(['job_ids' => ['required', 'array', 'min:1', 'max:10'], 'job_ids.*' => ['uuid']]);
+        $r = $this->articles->draftFrom(array_values(array_map('strval', (array) $d['job_ids'])));
+
+        return response()->json(['data' => $r], $r['created'] ? 201 : 200);
+    }
+
     public function forTicket(string $job): JsonResponse
     {
         return response()->json(['data' => $this->articles->forTicket($job)]);

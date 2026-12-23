@@ -98,19 +98,22 @@ final readonly class RecurringWorkController
             'tasks' => ['required', 'array', 'min:1', 'max:'.RecurringWork::MAX_TASKS],
             'tasks.*.title' => ['required', 'string', 'max:200'],
             'tasks.*.due_days' => ['nullable', 'integer', 'min:-60', 'max:365'],
+            // Who does it (Sprint 26-0): the job's owner (default), the person it's about, or a named person.
+            'tasks.*.who' => ['nullable', 'string', 'regex:/^(owner|person|user:[0-9a-f-]{36})$/'],
         ]);
     }
 
     /**
      * @param  array<string, mixed>  $data
-     * @return list<array{title: string, due_days: int|null}>
+     * @return list<array{title: string, due_days: int|null, who: string|null}>
      */
     private static function tasks(array $data): array
     {
         $out = [];
         foreach ((array) ($data['tasks'] ?? []) as $t) {
             if (is_array($t)) {
-                $out[] = ['title' => trim((string) ($t['title'] ?? '')), 'due_days' => isset($t['due_days']) ? (int) $t['due_days'] : null];
+                $who = isset($t['who']) && is_string($t['who']) && $t['who'] !== 'owner' ? $t['who'] : null;
+                $out[] = ['title' => trim((string) ($t['title'] ?? '')), 'due_days' => isset($t['due_days']) ? (int) $t['due_days'] : null, 'who' => $who];
             }
         }
 

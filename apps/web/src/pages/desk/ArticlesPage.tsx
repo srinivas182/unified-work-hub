@@ -5,7 +5,13 @@ import { ArrowLeft, BookOpen, Eye, Plus, Sparkles, ThumbsUp } from 'lucide-react
 import { ArticleBody } from '../../components/ArticleBody';
 import { Button, EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
-import { useArticle, useArticles, type Article } from '../../lib/articles';
+import {
+  useArticle,
+  useArticles,
+  useRepeats,
+  type Article,
+  type RepeatGroup,
+} from '../../lib/articles';
 import { useSubmit } from '../../lib/forms';
 import { companiesWhere } from '../../lib/permissions';
 import { sendJson } from '../../lib/quotes';
@@ -101,6 +107,7 @@ export function ArticlesPage() {
         placeholder="Search articles…"
         className="min-h-11 max-w-md rounded-md border border-border bg-surface px-3"
       />
+      {company && !q ? <Repeats companyId={company} /> : null}
       {drafts.length && !q ? (
         <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
           {drafts.length} {drafts.length === 1 ? 'draft waits' : 'drafts wait'} for someone to
@@ -159,6 +166,60 @@ export function ArticlesPage() {
         </ul>
       )}
     </div>
+  );
+}
+
+/** "Questions that keep coming back" (Sprint 26-0): one article answers them all. */
+function Repeats({ companyId }: { companyId: string }) {
+  const repeats = useRepeats(companyId);
+  const navigate = useNavigate();
+  const act = useSubmit();
+  const groups = repeats.data ?? [];
+  if (groups.length === 0) return null;
+  async function draft(g: RepeatGroup) {
+    const r = await act.run(() =>
+      sendJson<{ data: { article: Article } }>('POST', 'desk/articles/from-tickets', {
+        job_ids: g.tickets.map((t) => t.id),
+      }),
+    );
+    if (r) navigate(`/desk/articles/${r.data.article.id}`);
+  }
+  return (
+    <section
+      aria-label="Questions that keep coming back"
+      className="flex flex-col gap-2 rounded-xl border border-violet-200 bg-violet-50 p-4"
+    >
+      <h2 className="flex items-center gap-2 font-semibold text-violet-950">
+        <Sparkles aria-hidden className="h-4 w-4" /> Questions that keep coming back
+      </h2>
+      <p className="text-sm text-violet-950">
+        Fixed in the last 90 days, with no article yet. One article can answer them all.
+      </p>
+      <ul className="flex flex-col gap-2">
+        {groups.map((g) => (
+          <li
+            key={g.tickets[0]!.id}
+            className="flex flex-wrap items-center gap-3 rounded-lg bg-white px-3 py-2 shadow-sm"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{g.title}</span>
+              <span className="block text-xs text-text-muted">
+                Asked {g.count} times: {g.tickets.map((t) => t.reference).join(', ')}
+              </span>
+            </span>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void draft(g)}
+              loading={act.busy}
+            >
+              Draft one article from these
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <FormMessage message={act.message} />
+    </section>
   );
 }
 

@@ -5,7 +5,8 @@ export interface TaskTemplate {
   id: string;
   company_id: string;
   name: string;
-  tasks: { title: string; due_days: number | null }[];
+  /** who: null = the job's owner; 'person' = the person it's about (a new starter); 'user:<id>' = a named person (Sprint 26-0). */
+  tasks: { title: string; due_days: number | null; who?: string | null }[];
 }
 
 export interface RecurringJob {

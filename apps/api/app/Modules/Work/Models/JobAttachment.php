@@ -7,6 +7,7 @@ namespace App\Modules\Work\Models;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -23,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string $visibility
  * @property Carbon|null $deleted_at
  * @property Carbon|null $created_at
+ * @property-read Job|null $job
  */
 final class JobAttachment extends Model
 {
@@ -38,6 +40,12 @@ final class JobAttachment extends Model
     protected $fillable = ['company_id', 'job_id', 'comment_id', 'uploaded_by', 'name', 'mime', 'size', 'path', 'visibility'];
 
     protected $hidden = ['path'];
+
+    /** @return BelongsTo<Job, $this> */
+    public function job(): BelongsTo
+    {
+        return $this->belongsTo(Job::class);
+    }
 
     protected function casts(): array
     {

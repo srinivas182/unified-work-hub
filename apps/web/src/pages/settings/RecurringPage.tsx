@@ -175,6 +175,11 @@ export function RecurringPage() {
                       {x.due_days !== null
                         ? ` · due ${x.due_days < 0 ? `${-x.due_days} days before a start date` : x.due_days === 0 ? 'the same day' : x.due_days === 1 ? 'the next day' : `after ${x.due_days} days`}`
                         : ''}
+                      {x.who === 'person'
+                        ? ' · for the person it’s about'
+                        : x.who?.startsWith('user:')
+                          ? ' · for a named person'
+                          : ''}
                     </li>
                   ))}
                 </ol>
@@ -403,9 +408,10 @@ function TemplateForm({
   const form = useSubmit();
   const [name, setName] = useState(editing?.name ?? '');
   const [companyId, setCompanyId] = useState(editing?.company_id ?? companies[0]?.id ?? '');
-  const [tasks, setTasks] = useState(
-    editing?.tasks.length ? editing.tasks : [{ title: '', due_days: null as number | null }],
+  const [tasks, setTasks] = useState<TaskTemplate['tasks']>(
+    editing?.tasks.length ? editing.tasks : [{ title: '', due_days: null, who: null }],
   );
+  const people = useAssignable(editing?.company_id ?? companyId);
 
   async function save() {
     const body = {
@@ -507,6 +513,24 @@ function TemplateForm({
               <option value="3">after 3 days</option>
               <option value="7">after a week</option>
             </select>
+            <select
+              aria-label={`Task ${i + 1} who`}
+              className={input}
+              value={t.who ?? ''}
+              onChange={(e) =>
+                setTasks(
+                  tasks.map((x, j) => (j === i ? { ...x, who: e.currentTarget.value || null } : x)),
+                )
+              }
+            >
+              <option value="">the job’s owner</option>
+              <option value="person">the person it’s about</option>
+              {(people.data ?? []).map((p) => (
+                <option key={p.id} value={`user:${p.id}`}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
               aria-label={`Remove task ${i + 1}`}
@@ -520,7 +544,7 @@ function TemplateForm({
       <button
         type="button"
         className="self-start text-sm font-semibold text-brand underline"
-        onClick={() => setTasks([...tasks, { title: '', due_days: null }])}
+        onClick={() => setTasks([...tasks, { title: '', due_days: null, who: null }])}
       >
         + Add a task
       </button>

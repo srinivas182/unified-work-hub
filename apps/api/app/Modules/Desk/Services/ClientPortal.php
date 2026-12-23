@@ -12,6 +12,8 @@ use App\Modules\Desk\Models\Ticket;
 use App\Modules\Desk\Notifications\TicketNews;
 use App\Modules\Identity\Contracts\People;
 use App\Modules\Inbox\Contracts\WhatsAppActions;
+use App\Modules\Inbox\Events\MessageReceived;
+use App\Modules\Inbox\Events\ReplySent;
 use App\Modules\Inbox\Events\WhatsAppActionPressed;
 use App\Modules\Integrations\Contracts\CompanyMail;
 use App\Modules\Organisation\Contracts\Organisations;
@@ -22,6 +24,7 @@ use App\Support\Mail\DocumentEmail;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 
 /**
@@ -32,6 +35,8 @@ use Illuminate\Support\Carbon;
  */
 final readonly class ClientPortal
 {
+    public const MAX_PHOTOS = 5;
+
     public function __construct(
         private ServiceDesk $desk,
         private ClientNotices $notices,
@@ -88,17 +93,18 @@ final readonly class ClientPortal
      * A request from the help page. The ticket is opened and a private link is emailed; the answer is the same either way.
      *
      * @param  array{name: string, email: string, phone?: string|null, title: string, details?: string|null}  $d
+     * @param  array<int, mixed>  $photos  uploaded photos (Sprint 26-0)
      */
-    public function submit(string $companyId, array $d): void
+    public function submit(string $companyId, array $d, array $photos = []): void
     {
-        $this->inWorkspace(function () use ($companyId, $d): void {
+        $this->inWorkspace(function () use ($companyId, $d, $photos): void {
             $this->page($companyId);
             $email = mb_strtolower(trim($d['email']));
             $t = $this->desk->open($companyId, $d['title'], $d['details'] ?? null, 'normal', 'portal', mb_substr(trim($d['name']), 0, 120), $email,
                 isset($d['phone']) && trim($d['phone']) !== '' ? mb_substr(trim($d['phone']), 0, 30) : null, null, null, null, true);
             $ref = $this->jobs->findForPlatform([$t->job_id])[$t->job_id] ?? throw new \LogicException('Ticket job missing.');
             Message::query()->create(['company_id' => $companyId, 'ticket_id' => $t->id, 'from' => 'client', 'author_name' => $t->requester_name ?? 'Client',
-                'body' => trim(($d['title'])."\n\n".($d['details'] ?? '')), 'sent_via' => 'portal', 'created_at' => Carbon::now()]);
+                'body' => trim(($d['title'])."\n\n".($d['details'] ?? '')), 'sent_via' => 'portal', 'attachment_ids' => $this->photos($t->job_id, $photos), 'created_at' => Carbon::now()]);
             $company = $this->organisations->companyNames()[$companyId] ?? 'Support';
             $this->mail->mailer($companyId)->to($email)->send(new DocumentEmail('ticket', "We’ve got your request {$ref->reference}", $company, $ref->reference,
                 $t->requester_name ?? 'there', ["Thanks, we’ve got your request “{$ref->title}”. We’ll answer you here and by email.", 'Use this private link to see where it is or add something:'],
@@ -128,20 +134,27 @@ final readonly class ClientPortal
         return $this->withLink($token, fn (ClientLink $l): array => $this->full($this->own($l, $jobId)));
     }
 
-    /** @return array<string, mixed> */
-    public function reply(string $token, string $jobId, string $body): array
+    /**
+     * @param  array<int, mixed>  $photos  uploaded photos (Sprint 26-0)
+     * @return array<string, mixed>
+     */
+    public function reply(string $token, string $jobId, string $body, array $photos = []): array
     {
-        return $this->withLink($token, function (ClientLink $l) use ($jobId, $body): array {
+        return $this->withLink($token, function (ClientLink $l) use ($jobId, $body, $photos): array {
             $t = $this->own($l, $jobId);
             $ref = $this->jobs->findForPlatform([$t->job_id])[$t->job_id] ?? throw new \LogicException('Ticket job missing.');
+            $ids = $this->photos($t->job_id, $photos);
             $text = mb_substr(trim($body), 0, 8000);
+            if ($text === '' && $ids === null) {
+                throw new ProblemException(422, 'validation', 'Some details need fixing', 'Write something or add a photo.', ['errors' => ['body' => ['Write something or add a photo.']]]);
+            }
             Message::query()->create(['company_id' => $t->company_id, 'ticket_id' => $t->id, 'from' => 'client', 'author_name' => $t->requester_name ?? 'Client',
-                'body' => $text, 'sent_via' => 'portal', 'created_at' => Carbon::now()]);
+                'body' => $text, 'sent_via' => 'portal', 'attachment_ids' => $ids, 'created_at' => Carbon::now()]);
             // Waiting on them, and they answered: the clock runs again. A fixed ticket they write about opens again.
             if (in_array($ref->statusKey, ['waiting', 'fixed'], true)) {
                 $this->jobs->setStatus($ref->id, 'open', true);
             }
-            $this->tellStaff($t, $ref->reference, $ref->title, mb_substr($text, 0, 300));
+            $this->tellStaff($t, $ref->reference, $ref->title, $text !== '' ? mb_substr($text, 0, 300) : 'Added '.count($ids ?? []).' photo(s).');
 
             return $this->full($t->refresh());
         });
@@ -174,6 +187,76 @@ final readonly class ClientPortal
             $this->saveRating($t, $m[2], null);
             $this->whatsapp->reply($t->company_id, $e->phone, $m[2] === 'bad'
                 ? 'Thanks for telling us. Someone will look at what went wrong and get back to you.' : 'Thanks for letting us know!');
+        });
+    }
+
+    /**
+     * The client wrote again on the email or WhatsApp conversation a ticket came from (Sprint 26-0):
+     * it shows on the ticket, and a ticket waiting on them or already fixed opens again.
+     */
+    public function fromInbox(MessageReceived $e): void
+    {
+        if ($e->jobId === null || $e->newConversation) {
+            return;
+        }
+        $this->onTicket($e->groupId, $e->jobId, function (Ticket $t, JobRef $ref) use ($e): void {
+            $m = $this->notices->inboxMessage($ref->id, $e->messageId);
+            if ($m === null || $m['direction'] !== 'in' || Message::query()->where('ticket_id', $t->id)->where('inbox_message_id', $e->messageId)->exists()) {
+                return;
+            }
+            Message::query()->create(['company_id' => $t->company_id, 'ticket_id' => $t->id, 'from' => 'client', 'author_name' => $t->requester_name ?? $m['author'],
+                'body' => $m['body'], 'sent_via' => $m['channel'], 'inbox_message_id' => $e->messageId, 'created_at' => Carbon::now()]);
+            if (in_array($ref->statusKey, ['waiting', 'fixed'], true)) {
+                $this->jobs->setStatus($ref->id, 'open', true);
+            }
+        });
+    }
+
+    /** Someone answered the client from the Inbox: the answer shows on the ticket too (Sprint 26-0). */
+    public function fromInboxReply(ReplySent $e): void
+    {
+        $this->onTicket($e->groupId, $e->jobId, function (Ticket $t, JobRef $ref) use ($e): void {
+            $m = $this->notices->inboxMessage($ref->id, $e->messageId);
+            if ($m === null || Message::query()->where('ticket_id', $t->id)->where('inbox_message_id', $e->messageId)->exists()) {
+                return;
+            }
+            $name = $e->userId !== null ? ($this->people->names([$e->userId])[$e->userId] ?? $m['author']) : $m['author'];
+            Message::query()->create(['company_id' => $t->company_id, 'ticket_id' => $t->id, 'from' => 'staff', 'author_name' => $name, 'user_id' => $e->userId,
+                'body' => $m['body'], 'sent_via' => $m['channel'], 'inbox_message_id' => $e->messageId, 'created_at' => Carbon::now()]);
+            if ($ref->statusKey === 'new') {
+                $this->jobs->setStatus($ref->id, 'open', true);
+            }
+        });
+    }
+
+    /**
+     * Stores a client's photos on the ticket's job (at most 5) and returns their ids, or null for none.
+     *
+     * @param  array<int, mixed>  $photos
+     * @return list<string>|null
+     */
+    private function photos(string $jobId, array $photos): ?array
+    {
+        $ids = [];
+        foreach (array_slice($photos, 0, self::MAX_PHOTOS) as $p) {
+            if ($p instanceof UploadedFile) {
+                $ids[] = $this->jobs->addClientFile($jobId, $p);
+            }
+        }
+
+        return $ids === [] ? null : $ids;
+    }
+
+    /** @param \Closure(Ticket, JobRef): void $fn */
+    private function onTicket(string $groupId, string $jobId, \Closure $fn): void
+    {
+        $companies = $this->tenancy->run(new TenantContext($groupId), fn (): array => $this->organisations->companyIds());
+        $this->tenancy->run(new TenantContext($groupId, $companies), function () use ($jobId, $fn): void {
+            $t = Ticket::query()->where('job_id', $jobId)->first();
+            $ref = $t instanceof Ticket ? ($this->jobs->findForPlatform([$jobId])[$jobId] ?? null) : null;
+            if ($t instanceof Ticket && $ref !== null) {
+                $fn($t, $ref);
+            }
         });
     }
 
@@ -240,8 +323,8 @@ final readonly class ClientPortal
         $ref = $this->jobs->findForPlatform([$t->job_id])[$t->job_id] ?? throw new \LogicException('Ticket job missing.');
 
         return $this->summary($t, $ref) + [
-            'messages' => array_values(Message::query()->where('ticket_id', $t->id)->orderBy('created_at')->limit(300)->get()
-                ->map(fn (Message $m): array => ['from' => $m->from, 'author' => $m->author_name, 'body' => $m->body, 'at' => $m->created_at->toIso8601String()])->all()),
+            'messages' => Message::present(array_values(Message::query()->where('ticket_id', $t->id)->orderBy('created_at')->limit(300)->get()->all()),
+                fn (array $ids): array => $this->jobs->fileLinks($ids, $t->job_id), false),
             'can_rate' => ! $ref->isOpen(),
             'rating_comment' => $t->rating_comment,
         ];

@@ -249,8 +249,8 @@ final readonly class ServiceDesk implements Tickets
             'work_job' => $work !== null ? ['id' => $work->id, 'reference' => $work->reference, 'title' => $work->title, 'status_name' => $work->statusName, 'open' => $work->isOpen()] : null,
             'clocks' => $this->targets->clocksFor([$ref->id])[$ref->id] ?? [],
             'can_make_job' => $t->work_job_id === null && $ref->isOpen() && $this->can('work.job.create', $ref->companyId),
-            'messages' => array_values(Message::query()->where('ticket_id', $t->id)->orderBy('created_at')->limit(300)->get()
-                ->map(fn (Message $m): array => ['from' => $m->from, 'author' => $m->author_name, 'body' => $m->body, 'via' => $m->sent_via, 'at' => $m->created_at->toIso8601String()])->all()),
+            'messages' => Message::present(array_values(Message::query()->where('ticket_id', $t->id)->orderBy('created_at')->limit(300)->get()->all()),
+                fn (array $ids): array => $this->jobs->fileLinks($ids), true),
             'replies_via' => $t->conversation_source === 'inbox' ? ($t->channel === 'whatsapp' ? 'whatsapp' : 'email') : ($t->requester_email !== null ? 'email' : null),
             'rating' => $t->rating !== null ? ['value' => $t->rating, 'comment' => $t->rating_comment, 'at' => $t->rated_at?->toIso8601String()] : null,
         ]];
