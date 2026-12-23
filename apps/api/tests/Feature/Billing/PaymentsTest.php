@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Modules\Billing\Events\PaymentReceived;
-use App\Modules\Billing\Mail\DocumentEmail;
 use App\Modules\Billing\Notifications\InvoicePaid;
 use App\Modules\Inbox\Contracts\WhatsAppActions;
+use App\Support\Mail\DocumentEmail;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;

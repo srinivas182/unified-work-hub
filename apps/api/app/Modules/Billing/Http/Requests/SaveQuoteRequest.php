@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing\Http\Requests;
 
-use App\Modules\Billing\Services\Vat;
+use App\Support\Money\Vat;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

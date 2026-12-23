@@ -50,6 +50,8 @@ final readonly class ApprovalPresenter
             'steps_total' => count($r->steps),
             'requested_by' => ['id' => $r->requested_by, 'name' => $names[$r->requested_by] ?? null],
             'job_id' => $r->job_id,
+            // What asked for it, so the page can link back (a quote, a purchase request).
+            'source' => $r->source_module !== null && $r->source_module !== 'work' && $r->source_id !== null ? ['module' => $r->source_module, 'id' => $r->source_id] : null,
             'waiting_for_me' => $mine,
             'created_at' => $r->created_at->toIso8601String(),
             'decided_at' => $r->decided_at?->toIso8601String(),

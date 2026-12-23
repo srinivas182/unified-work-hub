@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Support\Ai\AnthropicModel;
+use App\Support\Ai\DocumentReader;
 use App\Support\Ai\LanguageModel;
 use App\Support\Ai\Transcriber;
 use App\Support\Ai\WhisperTranscriber;
@@ -27,6 +28,7 @@ final class AppServiceProvider extends ServiceProvider
         // ControlPlane module rebinds this to per-cell keys on the control plane.
         $this->app->singletonIf(SigningKeys::class, ConfigSigningKeys::class);
         $this->app->bind(LanguageModel::class, AnthropicModel::class);
+        $this->app->bind(DocumentReader::class, AnthropicModel::class);
         $this->app->bind(Transcriber::class, WhisperTranscriber::class);
     }
 

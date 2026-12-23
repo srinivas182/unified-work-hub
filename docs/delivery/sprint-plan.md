@@ -484,8 +484,8 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 
 **Deliverables**
 
-- [ ] Purchase requests and approvals
-- [ ] Purchase orders and goods received
+- [x] Purchase requests and approvals (23A, [ADR-0050](../adr/0050-purchase-requests-orders-and-goods-received.md))
+- [x] Purchase orders and goods received (23A)
 - [ ] Supplier records shared across the group; suppliers join free as guests (supplier portal)
 - [ ] Supplier invoice inbox: a hosted invoice address per company, plus forwarding or a connected mailbox; AI reads the invoice, a person confirms
 - [ ] Invoices routed to the right company (address, order number, VAT number, supplier rule) and into its invoice workflow

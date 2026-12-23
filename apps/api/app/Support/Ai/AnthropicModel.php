@@ -8,13 +8,27 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /** Claude through Anthropic's Messages API. API data isn't used to train models. */
-final class AnthropicModel implements LanguageModel
+final class AnthropicModel implements DocumentReader, LanguageModel
 {
     public function available(): bool
     {
         return is_string(config('uwh.ai.anthropic_key')) && config('uwh.ai.anthropic_key') !== '';
     }
 
+    public function read(string $system, string $prompt, string $mime, string $bytes, int $maxTokens = 2000): string
+    {
+        if (! in_array($mime, self::TYPES, true)) {
+            throw AiUnavailable::failed();
+        }
+        $source = ['type' => 'base64', 'media_type' => $mime, 'data' => base64_encode($bytes)];
+
+        return $this->complete($system, [['role' => 'user', 'content' => [
+            ['type' => $mime === 'application/pdf' ? 'document' : 'image', 'source' => $source],
+            ['type' => 'text', 'text' => $prompt],
+        ]]], $maxTokens);
+    }
+
+    /** @param  list<array{role: string, content: string|list<array<string, mixed>>}>  $messages */
     public function complete(string $system, array $messages, int $maxTokens = 4000): string
     {
         if (! $this->available()) {

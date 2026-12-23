@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Modules\Billing\Services\Vat;
+use App\Support\Money\Vat;
 
 $line = fn (int $qtyMilli, int $unit, string $code = 'standard', int $discount = 0, string $kind = 'item'): array => ['kind' => $kind, 'quantity_milli' => $qtyMilli, 'unit_price_minor' => $unit, 'discount_bp' => $discount, 'vat_code' => $code];
 

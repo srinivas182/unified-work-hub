@@ -150,3 +150,9 @@ Answers never reveal whether an email address or cell number has an account: sig
 - Card details never reach us: the payer types them on Paystack's or Payfast's own page. We keep the provider's reference, the amount and (for Paystack) the payer's email for the receipt.
 - Provider notifications are accepted only when signed (Paystack) or signed and confirmed by the provider (Payfast).
 - Reminders go only to the email or cell number on the invoice, for invoices still owed, and each company can turn them off.
+
+## Sprint 23A: Purchase requests and goods received
+
+- Photos on requests and deliveries are stored privately and open only through links that work for five minutes. Photos show in the page with a locked-down content policy; other files download.
+- Reading a photo sends only that photo to the AI provider (not used for training). The prompt tells it to leave out names, phone numbers and ID numbers, and a person checks everything before asking.
+- Supplier contact details on orders are business details the buyer types; nothing is collected from the supplier.
