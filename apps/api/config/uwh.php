@@ -148,6 +148,13 @@ return [
             'industry' => 'Professional services',
             'description' => 'Matters with key dates (SARS, prescription, court) and reminders, FICA documents from clients, time and one-step billing by the hour, fixed fee or retainer.',
             'not_included' => 'Trust accounting isn’t included yet: keep your trust account in your accounting system.',
+            'first_steps' => [
+                ['action' => 'setup.company.applied', 'label' => 'Set up from the pack', 'link' => '/setup'],
+                ['action' => 'work.job.created', 'label' => 'Open your first matter', 'link' => '/jobs'],
+                ['action' => 'work.key_date.added', 'label' => 'Add a key date (court, SARS or prescription)', 'link' => '/key-dates'],
+                ['action' => 'clients.documents.requested', 'label' => 'Ask a client for FICA documents', 'link' => '/clients'],
+                ['action' => 'billing.invoice.created', 'label' => 'Bill a matter', 'link' => '/invoices'],
+            ],
             'words' => ['legal', 'law', 'attorney', 'attorneys', 'lawyer', 'firm', 'accounting', 'accountant', 'accountants', 'bookkeeping', 'bookkeeper', 'audit', 'consulting', 'consultant', 'advice', 'tax', 'sars', 'conveyancing', 'practice'],
             'wording' => 'legal',
             'job_types' => [
@@ -179,6 +186,14 @@ return [
             'industry' => 'Construction',
             'description' => 'Projects with variations the client approves on WhatsApp, daily site logs from a phone (also without signal), snag lists signed off by the client, and safety inspections.',
             'not_included' => 'Drawings and RFIs aren’t included yet: keep drawings in Documents on the job.',
+            'first_steps' => [
+                ['action' => 'setup.company.applied', 'label' => 'Set up from the pack', 'link' => '/setup'],
+                ['action' => 'work.job.created', 'label' => 'Add your first project', 'link' => '/jobs'],
+                ['action' => 'site.log.added', 'label' => 'Fill in a site log from your phone', 'link' => '/jobs'],
+                ['action' => 'site.variation.approved', 'label' => 'Get a variation approved on WhatsApp', 'link' => '/jobs'],
+                ['action' => 'site.snag.added', 'label' => 'Add a snag with a photo', 'link' => '/jobs'],
+                ['action' => 'site.variations.invoiced', 'label' => 'Put approved variations on an invoice', 'link' => '/invoices'],
+            ],
             'modules' => ['site'],
             'words' => ['construction', 'building', 'builder', 'builders', 'site', 'sites', 'renovation', 'renovations', 'plumbing', 'electrical', 'contractor', 'contractors', 'subcontractor', 'civil', 'roofing', 'paving', 'extensions', 'tiling'],
             'wording' => 'construction',

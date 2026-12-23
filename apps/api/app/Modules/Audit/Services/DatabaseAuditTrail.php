@@ -87,4 +87,16 @@ final readonly class DatabaseAuditTrail implements AuditTrail
 
         return false;
     }
+
+    public function firsts(string $companyId, array $actions): array
+    {
+        $out = [];
+        $rows = AuditEvent::query()->where('company_id', $companyId)->whereIn('action', $actions)
+            ->orderBy('occurred_at')->get(['action', 'occurred_at', 'changes']);
+        foreach ($rows as $e) {
+            $out[$e->action] ??= ['at' => $e->occurred_at->toIso8601String(), 'changes' => $e->changes];
+        }
+
+        return $out;
+    }
 }

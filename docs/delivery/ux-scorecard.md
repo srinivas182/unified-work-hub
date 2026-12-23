@@ -77,6 +77,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 26D        | Speed: first screen 154 KB (was 406 KB), every main screen under 2 s on a slow-4G phone, budgets in every PR                                    | 10 / 10 | Staging load test runs when staging exists                                                                                                           |
 | 27A        | Professional services: key dates with reminders, SARS and prescription by rule, FICA on the client's phone, bill by hour, fixed fee or retainer | 10 / 10 | Trust accounting out of scope (stated in the pack)                                                                                                   |
 | 27B        | Construction: WhatsApp variation approval to budget and invoice, offline site log, photo-closed snags with sign-off, inspections to jobs        | 10 / 10 | Drawings and RFIs out of scope (stated in the pack)                                                                                                  |
+| 27C        | First steps ticked from real work with minutes since setup; one-tap "tell us"; founding trial kit                                               | 10 / 10 | Trials wait for the founding businesses                                                                                                              |
 
 ## Final rating after 20G
 

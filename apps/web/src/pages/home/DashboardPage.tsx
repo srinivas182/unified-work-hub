@@ -1,3 +1,4 @@
+import { FirstSteps } from '../../components/FirstSteps';
 import { createElement, useState } from 'react';
 import {
   AlarmClock,
@@ -403,6 +404,7 @@ export function DashboardPage() {
           ) : null}
         </div>
       </div>
+      <FirstSteps />
 
       {d.view === 'me' ? (
         <>

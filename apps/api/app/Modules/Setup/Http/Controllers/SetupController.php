@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Setup\Http\Controllers;
 
+use App\Modules\Setup\Services\FirstSteps;
 use App\Modules\Setup\Services\PackCatalogue;
 use App\Modules\Setup\Services\SetupAdvisor;
 use App\Modules\Setup\Services\SetupApplier;
@@ -74,5 +75,13 @@ final readonly class SetupController
             'workflows' => array_values(array_map(strval(...), (array) $data['workflows'])),
             'routing_words' => array_values(array_map(strval(...), (array) $data['routing_words'])),
         ])]);
+    }
+
+    /** A new company's first steps, ticked off from what happened (Sprint 27C). */
+    public function firstSteps(Request $request, FirstSteps $steps): JsonResponse
+    {
+        $d = $request->validate(['company_id' => ['required', 'uuid']]);
+
+        return response()->json(['data' => $steps->for((string) $d['company_id'])]);
     }
 }

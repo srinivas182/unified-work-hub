@@ -27,4 +27,13 @@ interface AuditTrail
         ?string $actorId = null,
         ?string $actorName = null,
     ): void;
+
+    /**
+     * When each of these actions first happened in a company, and what it
+     * recorded (Sprint 27C: a new company's first steps).
+     *
+     * @param  list<string>  $actions
+     * @return array<string, array{at: string, changes: array<string, mixed>}>
+     */
+    public function firsts(string $companyId, array $actions): array;
 }
