@@ -7,6 +7,7 @@ namespace App\Modules\Work\Providers;
 use App\Modules\Identity\Events\InvitationAccepted;
 use App\Modules\Inbox\Events\MessageReceived;
 use App\Modules\Work\Console\RunRecurringJobsCommand;
+use App\Modules\Work\Console\SendKeyDateRemindersCommand;
 use App\Modules\Work\Contracts\Jobs;
 use App\Modules\Work\Events\JobClosed;
 use App\Modules\Work\Listeners\AddMessageToJobHistory;
@@ -35,10 +36,12 @@ final class WorkServiceProvider extends ServiceProvider
         RateLimiter::for('jobs', fn (Request $r): Limit => Limit::perMinute(60)->by('jobs:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([RunRecurringJobsCommand::class]);
+            $this->commands([RunRecurringJobsCommand::class, SendKeyDateRemindersCommand::class]);
         }
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('work:recurring')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
+            // Key-date reminders go out in the morning, South African time (Sprint 27A).
+            $schedule->command('work:key-dates')->dailyAt('07:00')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
         });
     }
 }

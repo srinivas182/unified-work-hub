@@ -144,25 +144,35 @@ return [
             'routing_words' => ['app', 'website', 'software', 'mobile'],
         ],
         'legal' => [
-            'name' => 'Legal and professional services',
+            'name' => 'Professional services: attorneys, accountants and consultants',
             'industry' => 'Professional services',
-            'description' => 'Matters, consultations, fee estimates and deadlines.',
-            'words' => ['legal', 'law', 'attorney', 'attorneys', 'lawyer', 'firm', 'accounting', 'accountant', 'audit', 'consulting', 'consultant', 'advice', 'tax'],
+            'description' => 'Matters with key dates (SARS, prescription, court) and reminders, FICA documents from clients, time and one-step billing by the hour, fixed fee or retainer.',
+            'not_included' => 'Trust accounting isn’t included yet: keep your trust account in your accounting system.',
+            'words' => ['legal', 'law', 'attorney', 'attorneys', 'lawyer', 'firm', 'accounting', 'accountant', 'accountants', 'bookkeeping', 'bookkeeper', 'audit', 'consulting', 'consultant', 'advice', 'tax', 'sars', 'conveyancing', 'practice'],
             'wording' => 'legal',
             'job_types' => [
                 ['name' => 'Matter', 'statuses' => 'quoted', 'fields' => [
+                    ['key' => 'matter_type', 'label' => 'Type of matter', 'type' => 'select', 'required' => false, 'options' => ['Litigation', 'Contract', 'Conveyancing', 'Estate', 'Labour', 'Family', 'Corporate', 'Other']],
                     ['key' => 'quote_amount', 'label' => 'Fee estimate', 'type' => 'money', 'required' => false],
-                    ['key' => 'deadline', 'label' => 'Court or filing date', 'type' => 'date', 'required' => false],
+                    ['key' => 'other_party', 'label' => 'Other party', 'type' => 'text', 'required' => false],
+                ]],
+                ['name' => 'Tax and compliance', 'statuses' => null, 'fields' => [
+                    ['key' => 'tax_number', 'label' => 'Tax number', 'type' => 'text', 'required' => false],
+                    ['key' => 'period', 'label' => 'Tax year or period', 'type' => 'text', 'required' => false],
+                    ['key' => 'service', 'label' => 'Service', 'type' => 'select', 'required' => false, 'options' => ['Income tax return', 'Provisional tax', 'VAT', 'Payroll (EMP201/EMP501)', 'Annual financial statements', 'CIPC annual return', 'Bookkeeping']],
+                ]],
+                ['name' => 'Consultation', 'statuses' => null, 'fields' => [
+                    ['key' => 'topic', 'label' => 'Topic', 'type' => 'text', 'required' => false],
                 ]],
             ],
             'workflows' => ['urgent-job', 'big-quote'],
             'roles' => [
                 ['role' => 'job_lead', 'why' => 'Partners or managers responsible for matters'],
-                ['role' => 'staff', 'why' => 'Associates and assistants'],
-                ['role' => 'finance', 'why' => 'Fee estimates and billing'],
+                ['role' => 'staff', 'why' => 'Associates, clerks and assistants who log time'],
+                ['role' => 'finance', 'why' => 'Billing, and FICA documents from clients'],
             ],
             'dashboard' => 'company',
-            'routing_words' => ['legal', 'contract', 'tax', 'audit'],
+            'routing_words' => ['legal', 'contract', 'tax', 'audit', 'sars', 'vat', 'estate', 'divorce', 'transfer'],
         ],
         'construction' => [
             'name' => 'Construction',

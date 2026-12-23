@@ -1,3 +1,4 @@
+import { ClientDocuments } from './ClientDocuments';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -478,6 +479,7 @@ function Contacts({
 
   return (
     <aside aria-label="People" className="flex flex-col gap-3">
+      <ClientDocuments clientId={clientId} />
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">People</h2>
         {canManage ? (

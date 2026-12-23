@@ -557,7 +557,7 @@ Five full industry packs, packages and billing, website and feedback portal, bui
 
 **Deliverables**
 
-- [ ] Professional services pack: onboarding, matters, deadlines, time to invoice
+- [x] 27A: professional services pack: key dates, FICA documents, one-step billing ([ADR-0067](../adr/0067-professional-services-pack.md))
 - [ ] Construction pack: variations, site logs, snags, safety inspections
 - [ ] Built and tested with founding businesses
 

@@ -24,6 +24,8 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     // Sprint 24C: cost against budget, rates and billing hours.
     Route::get('time/jobs/{job}/cost', [CostController::class, 'show'])->whereUuid('job')->name('time.cost');
     Route::put('time/jobs/{job}/budget', [CostController::class, 'budget'])->whereUuid('job')->name('time.budget');
+    Route::put('time/jobs/{job}/billing', [CostController::class, 'billing'])->whereUuid('job')->name('time.billing');
+    Route::post('time/jobs/{job}/bill', [CostController::class, 'bill'])->whereUuid('job')->middleware('throttle:20,1')->name('time.bill');
     Route::post('time/jobs/{job}/invoice', [CostController::class, 'invoice'])->whereUuid('job')->middleware('throttle:20,1')->name('time.invoice');
     Route::post('time/cost-states', [CostController::class, 'states'])->name('time.cost-states');
     Route::get('time/rates', [CostController::class, 'rates'])->name('time.rates');

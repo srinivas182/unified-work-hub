@@ -20,7 +20,22 @@ export interface JobCost {
   people: { user: { id: string; name: string }; minutes: number }[];
   client: boolean;
   can: { rates: boolean; invoice: boolean };
+  /** Sprint 27A: by the hour (default), a fixed fee once, or a monthly retainer. */
+  billing?: {
+    mode: BillingMode;
+    fee_minor: number | null;
+    fixed_billed: boolean;
+    retainer_through: string | null;
+  };
 }
+
+export type BillingMode = 'hourly' | 'fixed' | 'retainer';
+
+export const billingWords: Record<BillingMode, string> = {
+  hourly: 'By the hour',
+  fixed: 'Fixed fee',
+  retainer: 'Monthly retainer',
+};
 
 export interface RateRow {
   user: { id: string; name: string };
