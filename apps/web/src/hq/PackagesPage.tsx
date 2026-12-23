@@ -73,7 +73,10 @@ export function PackagesPage() {
                 </span>
                 <span className="block text-xs text-text-muted">
                   {money(p.price_per_seat_minor, p.currency)} per paid seat a month · at least{' '}
-                  {p.min_seats} · guests free · {p.modules.length} modules · {p.customers} customers
+                  {p.min_seats} · guests free · {p.modules.length} modules
+                  {p.limits?.companies ? ` · up to ${p.limits.companies} companies` : ''}
+                  {p.limits?.people ? ` · up to ${p.limits.people} people` : ''} · {p.customers}{' '}
+                  customers
                 </span>
               </span>
               {canManage ? (
@@ -150,6 +153,11 @@ function PackageEditor({ editing, onDone }: { editing: Package | 'new'; onDone: 
       price_per_seat_minor: Math.round(Number(field(data, 'price')) * 100),
       currency: field(data, 'currency'),
       min_seats: Number(field(data, 'min_seats')),
+      limits: {
+        companies: Number(field(data, 'limit_companies')) || null,
+        people: Number(field(data, 'limit_people')) || null,
+      },
+      trial_days: Number(field(data, 'trial_days') || 14),
     };
     const ok = await form.run(() =>
       existing
@@ -225,6 +233,29 @@ function PackageEditor({ editing, onDone }: { editing: Package | 'new'; onDone: 
           hint="No buckets: customers pay for the seats they choose."
           defaultValue={String(existing?.min_seats ?? 1)}
           required
+        />
+        <Field
+          name="limit_companies"
+          type="number"
+          min={1}
+          label="Most companies (empty: no limit)"
+          defaultValue={existing?.limits?.companies ? String(existing.limits.companies) : ''}
+        />
+        <Field
+          name="limit_people"
+          type="number"
+          min={1}
+          label="Most people (empty: no limit; guests are free)"
+          defaultValue={existing?.limits?.people ? String(existing.limits.people) : ''}
+        />
+        <Field
+          name="trial_days"
+          type="number"
+          min={0}
+          max={60}
+          label="Days to try a module from a bigger package"
+          hint="Customers see “In Growth: try free for 14 days” where they need it. 0: no trials."
+          defaultValue={String(existing?.trial_days ?? 14)}
         />
         <fieldset className="sm:col-span-2">
           <legend className="text-sm font-semibold">

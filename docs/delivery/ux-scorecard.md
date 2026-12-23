@@ -82,6 +82,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 28B-1      | Dispatch board with drag or one choice; route order; driver proof (photo, signature, code) that survives no signal                                                            | 10 / 10 | Distance routing needs a maps connection                                                                                                             |
 | 28B-2      | Tracking link and code on WhatsApp in one tap; stops ahead and estimate; proof on the same page; fleet dates at a glance with reminders                                       | 10 / 10 | Automatic sending waits for Meta templates                                                                                                           |
 | 28C        | Ticket shows contract, hours left and device history; client page shows their IT; visits and warranty reminders come by themselves; help just for one client                  | 10 / 10 | Full week at Ekasi runs with the founding trials                                                                                                     |
+| 29A        | Upgrade prompt where it's needed with a one-tap free trial; no page errors when a module is off; downgrades keep data                                                         | 10 / 10 | Self-service upgrade and payment in 29B/29C                                                                                                          |
 
 ## Final rating after 20G
 

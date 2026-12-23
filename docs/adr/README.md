@@ -75,6 +75,7 @@
 | 0071 | [Deliveries: dispatch board and proof of delivery](0071-deliveries-dispatch-and-proof.md)                                               | Accepted                         |
 | 0072 | [Tracking links and fleet reminders](0072-tracking-and-fleet-reminders.md)                                                              | Accepted                         |
 | 0073 | [Client IT: devices, support contracts and maintenance visits](0073-client-it-devices-and-contracts.md)                                 | Accepted                         |
+| 0074 | [Packages and entitlements](0074-packages-and-entitlements.md)                                                                          | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

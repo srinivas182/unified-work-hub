@@ -239,6 +239,11 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 29A: Packages
+
+- HQ sends a cell only package data (modules, limits, offers), never business data; the call is signed and only the control plane may send it.
+- Locking a module keeps its data; retention settings still apply.
+
 ## Sprint 28C: Client IT
 
 - Devices hold what a technician needs (name, model, serial number, site, who uses it, warranty), never passwords; the form says so.

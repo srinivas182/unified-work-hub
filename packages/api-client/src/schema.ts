@@ -3880,6 +3880,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company}/modules/{module}/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Try a module the package doesn't include, free for the package's trial days (Sprint 29A) */
+        post: operations["v1.companies.modules.trial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{company}/modules/{module}/settings": {
         parameters: {
             query?: never;
@@ -18799,6 +18816,8 @@ export interface operations {
                             };
                             /** @description Optional modules a company has switched off, so screens hide them (ADR-0065). */
                             modules_off: string;
+                            /** @description Modules the package doesn't include, with the package that does (Sprint 29A). */
+                            modules_locked: string;
                             two_factor_due_at: null;
                         };
                     };
@@ -19059,6 +19078,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             module: {
+                                locked: unknown;
                                 key: string;
                                 name: string;
                                 summary: string;
@@ -19086,6 +19106,37 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.companies.modules.trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: string;
+                module: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            module: {
+                                [key: string]: unknown;
+                            };
+                            also_on: string[];
+                            until: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "v1.companies.modules.settings": {
         parameters: {
             query?: never;
@@ -19111,6 +19162,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            locked: unknown;
                             key: string;
                             name: string;
                             summary: string;

@@ -25,6 +25,8 @@ use Illuminate\Support\Carbon;
  * @property string $currency
  * @property int $min_seats
  * @property bool $guests_free
+ * @property array{companies?: int|null, people?: int|null} $limits
+ * @property int $trial_days
  * @property Carbon|null $published_at
  * @property string|null $created_by
  */
@@ -42,7 +44,7 @@ final class Package extends Model
 
     protected $table = 'hq_packages';
 
-    protected $fillable = ['key', 'version', 'name', 'description', 'status', 'modules', 'features', 'price_per_seat_minor', 'currency', 'min_seats', 'guests_free', 'created_by'];
+    protected $fillable = ['key', 'version', 'name', 'description', 'status', 'modules', 'features', 'price_per_seat_minor', 'currency', 'min_seats', 'guests_free', 'created_by', 'limits', 'trial_days'];
 
     protected function casts(): array
     {
@@ -54,6 +56,8 @@ final class Package extends Model
             'version' => 'integer',
             'guests_free' => 'boolean',
             'published_at' => 'datetime',
+            'limits' => 'array',
+            'trial_days' => 'integer',
         ];
     }
 

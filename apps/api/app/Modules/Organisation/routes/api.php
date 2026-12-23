@@ -27,6 +27,7 @@ Route::middleware('tenant')->group(function (): void {
 
         Route::get('companies/{company}/modules', [ModuleController::class, 'index'])->whereUuid('company')->name('companies.modules.index');
         Route::put('companies/{company}/modules/{module}', [ModuleController::class, 'update'])->whereUuid('company')->where('module', '[a-z][a-z0-9-]*')->name('companies.modules.update');
+        Route::post('companies/{company}/modules/{module}/trial', [ModuleController::class, 'trial'])->whereUuid('company')->where('module', '[a-z][a-z0-9-]*')->name('companies.modules.trial');
         Route::put('companies/{company}/modules/{module}/settings', [ModuleController::class, 'settings'])->whereUuid('company')->where('module', '[a-z][a-z0-9-]*')->name('companies.modules.settings');
         Route::post('companies/{company}/domains', [DomainController::class, 'store'])->whereUuid('company')->middleware('throttle:domains')->name('domains.store');
         Route::post('domains/{domain}/check', [DomainController::class, 'check'])->whereUuid('domain')->middleware('throttle:domains')->name('domains.check');

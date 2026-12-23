@@ -22,13 +22,17 @@ final class CompanyModules implements ModuleSwitches
     /** @var array<string, array<string, CompanyModule>> company id => module key => row, for this request */
     private array $rows = [];
 
-    public function __construct(private readonly ModuleRegistry $modules, private readonly AuditTrail $audit, private readonly AuthFactory $auth) {}
+    public function __construct(private readonly ModuleRegistry $modules, private readonly AuditTrail $audit, private readonly AuthFactory $auth, private readonly PackageEntitlements $entitlements) {}
 
     public function isOn(string $moduleKey, string $companyId): bool
     {
         $m = $this->modules->get($moduleKey);
         if ($m === null || ! $m->canSwitchOff()) {
             return true;
+        }
+        // Not in the package: locked, whatever the switch says; its data stays (Sprint 29A).
+        if (! $this->entitlements->allows($moduleKey)) {
+            return false;
         }
 
         return $this->rowsFor($companyId)[$moduleKey]->enabled ?? $m->defaultOn;
@@ -59,7 +63,7 @@ final class CompanyModules implements ModuleSwitches
     public function turnOn(string $moduleKey, string $companyId): array
     {
         $m = $this->manifest($moduleKey);
-        if (! $m->canSwitchOff() || $this->isOn($moduleKey, $companyId)) {
+        if (! $m->canSwitchOff() || $this->isOn($moduleKey, $companyId) || ! $this->entitlements->allows($moduleKey)) {
             return [];
         }
 
@@ -92,6 +96,10 @@ final class CompanyModules implements ModuleSwitches
             throw new ProblemException(409, 'module-core', "{$m->name} is always on", 'Everything else is built on it.');
         }
         $alsoOn = [];
+        if ($on && ($lock = $this->entitlements->locked()[$moduleKey] ?? null) !== null) {
+            throw new ProblemException(403, 'module-locked', "{$m->name} isn’t in your package", $lock['package'] !== null
+                ? "It’s in {$lock['package']}.".($lock['can_try'] ? " Try it free for {$lock['trial_days']} days." : '') : 'Ask us about a package that includes it.');
+        }
         if ($on) {
             foreach ($this->modules->requires($moduleKey) as $needed) {
                 if (! $this->isOn($needed, $companyId)) {
@@ -113,6 +121,21 @@ final class CompanyModules implements ModuleSwitches
         }
 
         return ['module' => $this->present($m, $companyId), 'also_on' => $alsoOn];
+    }
+
+    /**
+     * The owner tries a module the package doesn't include, free for the package's trial days, and it's switched on here.
+     *
+     * @return array{module: array<string, mixed>, also_on: list<string>, until: string}
+     */
+    public function tryModule(string $companyId, string $moduleKey): array
+    {
+        $m = $this->manifest($moduleKey);
+        $until = $this->entitlements->startTrial($moduleKey);
+        $this->audit->record('organisation.module.trial_started', 'company', $companyId, $companyId, ['after' => ['module' => $m->name, 'until' => $until]]);
+        $this->rows = [];
+
+        return $this->switch($companyId, $moduleKey, true) + ['until' => $until];
     }
 
     /**
@@ -160,8 +183,10 @@ final class CompanyModules implements ModuleSwitches
     private function present(ModuleManifest $m, string $companyId): array
     {
         $on = $this->isOn($m->key, $companyId);
+        $lock = $m->canSwitchOff() ? ($this->entitlements->locked()[$m->key] ?? null) : null;
 
         return [
+            'locked' => $lock,
             'key' => $m->key,
             'name' => $m->name,
             'summary' => $m->summary,

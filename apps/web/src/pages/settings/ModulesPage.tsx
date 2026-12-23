@@ -97,6 +97,21 @@ function ModuleCard({
   const act = useSubmit();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  async function tryIt() {
+    const r = await act.run(() =>
+      sendJson<{ data: { until: string } }>(
+        'POST',
+        `companies/${companyId}/modules/${m.key}/trial`,
+      ),
+    );
+    if (r) {
+      setNote(
+        `${m.name} is yours to try until ${new Date(`${r.data.until}T12:00:00`).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' })}. Nothing is charged.`,
+      );
+      void queryClient.invalidateQueries({ queryKey: ['company-modules', companyId] });
+      void queryClient.invalidateQueries({ queryKey: ['me'] });
+    }
+  }
   async function flip() {
     if (
       m.on &&
@@ -140,7 +155,28 @@ function ModuleCard({
             </p>
           ) : null}
         </div>
-        {m.can_switch_off ? (
+        {m.locked ? (
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">
+              <Lock aria-hidden className="h-3 w-3" />{' '}
+              {m.locked.package ? `In ${m.locked.package}` : 'Not in your package'}
+            </span>
+            {m.locked.can_try && canChange ? (
+              <button
+                type="button"
+                disabled={act.busy}
+                onClick={() => void tryIt()}
+                className="text-sm font-semibold text-brand"
+              >
+                Try free for {m.locked.trial_days} days
+              </button>
+            ) : m.locked.package ? (
+              <span className="text-xs text-text-muted">
+                Ask us to move you to {m.locked.package}
+              </span>
+            ) : null}
+          </div>
+        ) : m.can_switch_off ? (
           <button
             type="button"
             role="switch"

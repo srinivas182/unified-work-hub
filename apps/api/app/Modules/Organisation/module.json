@@ -122,7 +122,8 @@
     "organisation.group.resumed": "HQ restored the workspace",
     "organisation.module.switched_on": "Switched a module on",
     "organisation.module.switched_off": "Switched a module off",
-    "organisation.module.settings_changed": "Changed a module's settings"
+    "organisation.module.settings_changed": "Changed a module's settings",
+    "organisation.module.trial_started": "Started a free trial of a module"
   },
   "depends_on": [],
   "stores": [

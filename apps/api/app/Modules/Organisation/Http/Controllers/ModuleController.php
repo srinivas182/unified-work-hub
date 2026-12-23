@@ -33,6 +33,14 @@ final readonly class ModuleController
         return response()->json(['data' => $this->modules->switch($company, $module, (bool) $d['on'])]);
     }
 
+    /** Try a module the package doesn't include, free for the package's trial days (Sprint 29A). */
+    public function trial(string $company, string $module): JsonResponse
+    {
+        $this->company($company, Permissions::COMPANY_MANAGE);
+
+        return response()->json(['data' => $this->modules->tryModule($company, $module)]);
+    }
+
     /** Save a module's settings for this company. */
     public function settings(Request $request, string $company, string $module): JsonResponse
     {

@@ -24,10 +24,14 @@ final class PackageInput extends FormRequest
             'price_per_seat_minor' => ['required', 'integer', 'min:0', 'max:100000000'],
             'currency' => ['required', 'string', 'in:ZAR,USD,EUR,KES,NGN,BWP,NAD'],
             'min_seats' => ['required', 'integer', 'min:1', 'max:10000'],
+            'limits' => ['sometimes', 'array'],
+            'limits.companies' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'limits.people' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'trial_days' => ['sometimes', 'integer', 'min:0', 'max:60'],
         ];
     }
 
-    /** @return array{name: string, description: string|null, modules: list<string>, features: list<string>, price_per_seat_minor: int, currency: string, min_seats: int} */
+    /** @return array{name: string, description: string|null, modules: list<string>, features: list<string>, price_per_seat_minor: int, currency: string, min_seats: int, limits: array{companies: int|null, people: int|null}, trial_days: int} */
     public function contents(): array
     {
         /** @var list<string> $modules */
@@ -44,6 +48,13 @@ final class PackageInput extends FormRequest
             'price_per_seat_minor' => $this->integer('price_per_seat_minor'),
             'currency' => $this->string('currency')->value(),
             'min_seats' => $this->integer('min_seats'),
+            'limits' => ['companies' => self::limit($this->input('limits.companies')), 'people' => self::limit($this->input('limits.people'))],
+            'trial_days' => $this->has('trial_days') ? $this->integer('trial_days') : 14,
         ];
+    }
+
+    private static function limit(mixed $v): ?int
+    {
+        return is_numeric($v) && (int) $v > 0 ? (int) $v : null;
     }
 }
