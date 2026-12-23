@@ -1,0 +1,40 @@
+import { hint, num, typedDate } from '../lib/leave';
+
+describe('leave on the phone', () => {
+  it('reads typed dates the South African way', () => {
+    expect(typedDate('21/12/2026')).toBe('2026-12-21');
+    expect(typedDate('1-1-2027')).toBe('2027-01-01');
+    expect(typedDate('2027-01-11')).toBe('2027-01-11');
+    expect(typedDate('next week')).toBeNull();
+  });
+
+  it('shows what comes next under a balance', () => {
+    expect(num(13.75)).toBe('13.75');
+    expect(
+      hint({
+        type_id: 'a',
+        kind: 'annual',
+        name: 'Annual leave',
+        color: '#000',
+        tracked: true,
+        available: 13.75,
+        carried: 2,
+        carried_use_by: '2099-07-04',
+        taken: 0,
+        next_earning: { date: '2099-02-05', days: 1.25 },
+        note: null,
+      }),
+    ).toBe('2 from last year, use by 4 Jul 2099 · +1.25 on 5 Feb 2099');
+    expect(
+      hint({
+        type_id: 'p',
+        kind: 'parental',
+        name: 'Parental leave',
+        color: '#000',
+        tracked: false,
+        taken: 0,
+        note: 'Shared between the parents.',
+      }),
+    ).toBe('Shared between the parents.');
+  });
+});

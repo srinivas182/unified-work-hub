@@ -12,6 +12,7 @@ import {
   Clock3,
   Headset,
   IdCard,
+  Palmtree,
   Home,
   Inbox,
   KeyRound,
@@ -161,6 +162,12 @@ export const navGroups: NavGroup[] = [
         keywords: 'buy purchase request purchase order po supplier goods received delivery',
       },
       {
+        to: '/leave',
+        label: 'Leave',
+        icon: Palmtree,
+        keywords: 'leave holiday annual sick family parental maternity balance days off time off',
+      },
+      {
         to: '/staff',
         label: 'Staff',
         icon: IdCard,
@@ -214,6 +221,13 @@ export const navGroups: NavGroup[] = [
         icon: Repeat,
         permission: 'work.job.create',
         keywords: 'recurring monthly weekly checklist template',
+      },
+      {
+        to: '/settings/leave',
+        label: 'Leave set-up',
+        icon: Palmtree,
+        permission: 'leave.settings.manage',
+        keywords: 'leave types working week public holidays company days off bcea',
       },
       {
         to: '/settings/job-forms',

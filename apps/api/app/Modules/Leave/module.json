@@ -1,0 +1,36 @@
+{
+  "key": "leave",
+  "name": "Leave",
+  "description": "Leave types with South African rules built in (BCEA annual, sick, family responsibility and shared parental leave), public holidays, the working week, company days off and balances everyone can see (ADR-0063).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": ["cell"],
+  "providers": ["App\\Modules\\Leave\\Providers\\LeaveServiceProvider"],
+  "permissions": ["leave.settings.manage"],
+  "permission_details": {
+    "leave.settings.manage": { "label": "Set up leave and see everyone’s balances", "scope": "company" }
+  },
+  "role_defaults": {
+    "group_admin": ["*"],
+    "company_owner": ["*"],
+    "company_admin": ["*"],
+    "hr": ["leave.settings.manage"]
+  },
+  "audit_events": {
+    "leave.settings.changed": "Changed the working week",
+    "leave.type.created": "Added a leave type",
+    "leave.type.changed": "Changed a leave type",
+    "leave.closed_day.added": "Added a company day off",
+    "leave.closed_day.removed": "Removed a company day off",
+    "leave.balance.adjusted": "Corrected someone's leave balance",
+    "leave.profile.changed": "Changed someone's working days"
+  },
+  "publishes": [],
+  "consumes": [],
+  "actions": [
+    { "key": "leave.my-balance", "label": "How much leave do I have left", "route": "api.v1.leave.me" },
+    { "key": "leave.count-days", "label": "How many leave days would these dates take", "route": "api.v1.leave.count" },
+    { "key": "leave.team-balances", "label": "Show my team's leave balances", "route": "api.v1.leave.team" },
+    { "key": "leave.adjust-balance", "label": "Correct someone's leave balance", "route": "api.v1.leave.adjustments.store", "permission": "leave.settings.manage" }
+  ]
+}

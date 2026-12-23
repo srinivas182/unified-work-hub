@@ -233,3 +233,8 @@ Answers never reveal whether an email address or cell number has an account: sig
 
 - Clients may attach up to 5 photos to a request. They're stored privately as files on the ticket's job, checked as images by content, and opened only through links that expire after 5 minutes; a client's link opens only their own ticket's photos.
 - Client emails and WhatsApps already held in the Inbox are copied onto the ticket so the team sees one thread; nothing new is collected. Quoted email history is left out.
+
+## Sprint 26A: Leave
+
+- Leave holds dates, leave types and day counts only; no reason is required for annual leave. Sick notes are kept by the employee for now (26B adds an optional photo, stored privately on the request).
+- Everyone sees their own balances, managers their team's, people who manage leave their company's. Balance corrections are audited with a reason. Company-scoped with RLS.

@@ -38,6 +38,8 @@ import { TimePage } from './pages/time/TimePage';
 import { RatesPage } from './pages/time/RatesPage';
 import { DeskPage } from './pages/desk/DeskPage';
 import { StaffPage } from './pages/staff/StaffPage';
+import { LeavePage } from './pages/leave/LeavePage';
+import { LeaveSettingsPage } from './pages/settings/LeaveSettingsPage';
 import { StaffRecordPage } from './pages/staff/StaffRecordPage';
 import { ArticleEditor, ArticlesPage } from './pages/desk/ArticlesPage';
 import {
@@ -136,6 +138,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'time/rates', element: <RatesPage /> },
           { path: 'desk', element: <DeskPage /> },
           { path: 'staff', element: <StaffPage /> },
+          { path: 'leave', element: <LeavePage /> },
           { path: 'staff/:recordId', element: <StaffRecordPage /> },
           { path: 'desk/articles', element: <ArticlesPage /> },
           { path: 'desk/articles/:articleId', element: <ArticleEditor /> },
@@ -144,6 +147,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'settings/templates', element: <TemplatesPage /> },
           { path: 'settings/job-forms', element: <JobFormsPage /> },
           { path: 'settings/recurring', element: <RecurringPage /> },
+          { path: 'settings/leave', element: <LeaveSettingsPage /> },
           { path: 'settings/routing', element: <RoutingPage /> },
           { path: 'triage', element: <TriagePage /> },
           { path: 'clients', element: <ClientsPage /> },

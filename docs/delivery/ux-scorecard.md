@@ -71,6 +71,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 25C        | Help articles: AI drafts from fixed tickets, a person publishes, answers before asking                                   | 9 / 9   | Drafting is per ticket, not a scan of repeat questions; text only, no pictures; later client messages still in the Inbox                             |
 | 25D        | Staff records, onboarding and leaving checklists, invite in the same step                                                | 9 / 9   | Checklist tasks all go to the manager (no per-task "who" yet); no documents to sign or leave until Sprint 26                                         |
 | 26-0       | Sprint 25 gaps closed: one ticket thread, client photos, repeat questions, checklist "who"; 25B, 25C, 25D re-rated to 10 | 10 / 10 | None open for these items                                                                                                                            |
+| 26A        | Leave types and balances: BCEA presets, public holidays, explained day counts, web and phone                             | 10 / 10 | None open for this scope (requests and calendars are 26B)                                                                                            |
 
 ## Final rating after 20G
 
