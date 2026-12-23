@@ -16,6 +16,7 @@ import {
 import { FormMessage } from '../auth/AuthLayout';
 import { Chip } from './parts';
 import { DocChip } from './SuppliersTab';
+import { BankSection } from './BankSection';
 
 const input = 'min-h-11 rounded-md border border-border bg-background px-3 font-normal';
 
@@ -107,6 +108,7 @@ export function SupplierPage() {
       ) : null}
 
       <Details supplier={s} onSaved={put} />
+      <BankSection supplier={s} onChange={() => void supplier.refetch()} />
       <Documents supplier={s} onAdded={() => void supplier.refetch()} />
 
       <section className="rounded-xl border border-border bg-surface p-4 shadow-sm">

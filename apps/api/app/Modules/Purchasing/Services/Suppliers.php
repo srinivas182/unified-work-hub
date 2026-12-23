@@ -9,6 +9,7 @@ use App\Modules\Identity\Contracts\Access;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Purchasing\Models\PurchaseOrder;
 use App\Modules\Purchasing\Models\Supplier;
+use App\Modules\Purchasing\Models\SupplierBankAccount;
 use App\Modules\Purchasing\Models\SupplierDocument;
 use App\Modules\Purchasing\Models\SupplierLink;
 use App\Modules\Purchasing\Permissions;
@@ -31,7 +32,7 @@ use Illuminate\Support\Str;
  */
 final readonly class Suppliers
 {
-    public const DOCUMENT_KINDS = ['bbbee', 'tax_clearance', 'company_registration', 'other'];
+    public const DOCUMENT_KINDS = ['bbbee', 'tax_clearance', 'company_registration', 'bank_letter', 'other'];
 
     public const LINK_DAYS = 90;
 
@@ -75,8 +76,9 @@ final readonly class Suppliers
         $orders = PurchaseOrder::query()->whereIn('supplier_id', $rows->modelKeys())->whereNotIn('status', [PurchaseOrder::DRAFT, PurchaseOrder::CANCELLED])
             ->get(['supplier_id', 'status', 'total_minor', 'sent_at'])->groupBy('supplier_id');
         $names = $this->organisations->companyNames();
+        $pendingBank = SupplierBankAccount::query()->whereIn('supplier_id', $rows->modelKeys())->where('status', SupplierBankAccount::PENDING)->pluck('supplier_id')->flip()->all();
 
-        return ['suppliers' => array_values($rows->map(function (Supplier $s) use ($docs, $orders, $since, $names): array {
+        return ['suppliers' => array_values($rows->map(function (Supplier $s) use ($docs, $orders, $since, $names, $pendingBank): array {
             $mine = $orders->get($s->id) ?? collect();
 
             return $this->row($s) + [
@@ -84,6 +86,7 @@ final readonly class Suppliers
                 'open_orders' => $mine->whereIn('status', PurchaseOrders::OPEN)->count(),
                 'spend_12m_minor' => (int) $mine->filter(fn (PurchaseOrder $o): bool => $o->sent_at !== null && $o->sent_at->greaterThanOrEqualTo($since))->sum('total_minor'),
                 'documents' => self::documentStatus($docs->get($s->id) ?? collect()),
+                'bank_change_pending' => isset($pendingBank[$s->id]),
             ];
         })->all()), 'can_manage' => $this->canManage()];
     }
@@ -125,6 +128,8 @@ final readonly class Suppliers
             'document_status' => self::documentStatus(SupplierDocument::query()->where('supplier_id', $s->id)->get()),
             'orders' => array_values($orders->map(fn (PurchaseOrder $o): array => ['id' => $o->id, 'number' => $o->number, 'company' => $names[$o->company_id] ?? '',
                 'status' => $o->status, 'total_minor' => $o->total_minor, 'sent_at' => $o->sent_at?->toIso8601String(), 'supplier_answer' => $o->supplier_answer])->all()),
+            // Resolved here: BankDetails needs this service, so it can't be a constructor dependency.
+            'bank' => app(BankDetails::class)->for($s),
             'can_manage' => $this->canManage(),
         ];
     }

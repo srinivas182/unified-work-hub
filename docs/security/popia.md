@@ -171,3 +171,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - Invoices that couldn't be routed are visible only to people who check supplier invoices in some company of the group, until one of them picks the company. After that, only that company's checkers see them.
 - Questions to suppliers come from the company's own email connection. Replies come back to the invoice address and are matched by Message-ID or the invoice reference. Only the new part of a reply is kept.
 - Quote questions keep the client's typed name and question on the quote.
+
+## Sprint 23D: Protecting supplier payments
+
+- Supplier bank account numbers are encrypted at rest (Laravel `encrypted` cast with the app key) and never returned by the API. Screens and emails show only the last four digits. These are business accounts that a supplier gives so it can be paid; they're kept only for paying them.
+- A new account counts only after someone other than the requester phones the supplier on the number on file before the request, and records it. The supplier's contact on file is emailed about every request and every change.
+- Bank confirmation letters are stored as private supplier documents behind signed links.
+- Reasons given for going past an invoice warning are kept on the invoice and in the audit log, with who gave them.

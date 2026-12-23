@@ -101,4 +101,23 @@ final readonly class SupplierPortalController
 
         return response()->json(['data' => $this->portal->invoice($token, $order, $file)], 201);
     }
+
+    /**
+     * Asks to change bank details, with the bank's confirmation letter. The company phones to check before using them.
+     *
+     * @response array{data: array<string, mixed>}
+     */
+    public function bank(Request $request, string $token): JsonResponse
+    {
+        $data = $request->validate(SupplierController::bankRules() + ['name' => ['required', 'string', 'max:120'], 'letter' => ['required', 'file', 'max:10240']]);
+        $letter = $request->file('letter');
+        if (! $letter instanceof UploadedFile) {
+            throw new ProblemException(422, 'validation', 'Some details need fixing', 'Add the bank’s letter.', ['errors' => ['letter' => ['Add the bank’s letter.']]]);
+        }
+        $name = (string) $data['name'];
+        unset($data['name'], $data['letter']);
+
+        /** @var array{bank: string, account_holder: string, account_number: string, branch_code?: string|null, account_type?: string|null} $data */
+        return response()->json(['data' => $this->portal->bank($token, $data, $name, $letter)]);
+    }
 }

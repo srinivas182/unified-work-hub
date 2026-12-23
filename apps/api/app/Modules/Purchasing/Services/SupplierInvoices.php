@@ -50,6 +50,7 @@ final readonly class SupplierInvoices
         private AuditTrail $audit,
         private FilesystemManager $files,
         private TenantContextManager $tenancy,
+        private InvoiceChecks $checks,
     ) {}
 
     /** @return list<string> */
@@ -134,7 +135,7 @@ final readonly class SupplierInvoices
             'subject' => $subject !== null ? mb_substr($subject, 0, 300) : null, 'supplier_id' => $supplierId, 'order_id' => $orderId,
             'routed_by' => $companyId !== null ? ($orderId !== null ? 'order' : 'address') : null, 'read' => [],
             'file_path' => $path, 'file_name' => mb_substr((string) preg_replace('/[^\pL\pN ._()-]+/u', '_', $name) ?: 'invoice', 0, 200), 'file_mime' => $mime,
-            'file_size' => strlen($bytes), 'message_id' => $messageId !== null ? mb_substr($messageId, 0, 300) : null, 'lock_version' => 1,
+            'file_size' => strlen($bytes), 'file_hash' => hash('sha256', $bytes), 'message_id' => $messageId !== null ? mb_substr($messageId, 0, 300) : null, 'lock_version' => 1,
         ]);
         ReadSupplierInvoice::dispatch($group, $invoice->id, $addressCompanyId);
 
@@ -204,6 +205,7 @@ final readonly class SupplierInvoices
                 $i->setAttribute($k, is_string($v) ? (trim($v) === '' ? null : trim($v)) : $v);
             }
         }
+        $i->number_key = InvoiceChecks::numberKey($i->invoice_number);
         $i->lock_version++;
         $i->save();
         $this->audit->record('purchasing.invoice.updated', 'supplier_invoice', $i->id, $i->company_id, ['after' => array_intersect_key($data, array_flip(['company_id', 'order_id', 'invoice_number', 'total_minor']))]);
@@ -211,8 +213,13 @@ final readonly class SupplierInvoices
         return $this->present($i);
     }
 
-    /** @return array<string, mixed> */
-    public function confirm(string $id): array
+    /**
+     * Confirms the invoice. Duplicates can't be confirmed; every other warning needs the person's reason, kept on the invoice.
+     *
+     * @param  array<string, string>  $reasons  check => why it's fine
+     * @return array<string, mixed>
+     */
+    public function confirm(string $id, array $reasons = []): array
     {
         $i = $this->find($id);
         $this->assertEditable($i);
@@ -235,10 +242,27 @@ final readonly class SupplierInvoices
             throw new ProblemException(422, 'validation', 'Some details need fixing', (string) reset($problems)[0], ['errors' => $problems]);
         }
         $supplier = $this->supplierFor($i);
-        $i->forceFill(['supplier_id' => $supplier->id, 'status' => SupplierInvoice::CONFIRMED, 'confirmed_by' => $this->purchasing->userId(), 'confirmed_at' => Carbon::now(),
+        $i->supplier_id = $supplier->id;
+        $i->number_key = InvoiceChecks::numberKey($i->invoice_number);
+        $checks = $this->checks->for($i);
+        $standing = InvoiceChecks::standing($checks, $reasons);
+        if ($standing !== []) {
+            $blocked = array_values(array_filter($standing, fn (array $c): bool => $c['level'] === 'block'));
+            throw new ProblemException(422, $blocked !== [] ? 'duplicate' : 'checks', $blocked !== [] ? 'Already received' : 'Check these first',
+                $blocked !== [] ? $blocked[0]['words'].' Reject this one instead.' : 'Say why each warning is fine before confirming.', ['checks' => $standing]);
+        }
+        $me = $this->purchasing->userId();
+        $by = $this->people->names([$me])[$me] ?? 'Someone';
+        $overrides = [];
+        foreach ($checks as $c) {
+            if ($c['level'] === 'warn') {
+                $overrides[] = ['check' => $c['check'], 'reason' => mb_substr(trim($reasons[$c['check']]), 0, 300), 'by' => $by, 'at' => InvoiceChecks::stamp()];
+            }
+        }
+        $i->forceFill(['overrides' => $overrides, 'supplier_id' => $supplier->id, 'status' => SupplierInvoice::CONFIRMED, 'confirmed_by' => $this->purchasing->userId(), 'confirmed_at' => Carbon::now(),
             'lock_version' => $i->lock_version + 1])->save();
         $this->suppliers->usedBy($supplier, $company);
-        $this->audit->record('purchasing.invoice.confirmed', 'supplier_invoice', $i->id, $i->company_id, ['after' => ['total_minor' => $i->total_minor, 'vat_minor' => $i->vat_minor]]);
+        $this->audit->record('purchasing.invoice.confirmed', 'supplier_invoice', $i->id, $i->company_id, ['after' => ['total_minor' => $i->total_minor, 'vat_minor' => $i->vat_minor, 'overrides' => $overrides]]);
         event(new SupplierInvoiceConfirmed($i->group_id, $company, $i->id, $i->supplier_id, $i->order_id, (string) $i->invoice_date?->toDateString(),
             $i->subtotal_minor, $i->vat_minor, $i->total_minor));
 
@@ -336,6 +360,7 @@ final readonly class SupplierInvoices
                 ->map(fn (InvoiceMessage $m): array => ['from' => $m->from, 'author' => $m->author_name, 'body' => $m->body, 'at' => $m->created_at->toIso8601String()])->all()),
             'companies' => array_values(array_map(fn (string $c): array => ['id' => $c, 'name' => $names[$c] ?? ''], $this->companies())),
             'confirmed_at' => $i->confirmed_at?->toIso8601String(), 'rejected_reason' => $i->rejected_reason,
+            'checks' => $editable ? $this->checks->for($i) : [], 'overrides' => $i->overrides, 'payment_hold' => $this->checks->paymentHold($i),
             'can_edit' => $editable, 'can_write' => $this->replyAddress($i) !== null,
             'received_at' => $i->created_at->toIso8601String(), 'lock_version' => $i->lock_version,
         ];

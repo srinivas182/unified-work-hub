@@ -403,6 +403,7 @@ export interface SupplierRow {
   open_orders: number;
   spend_12m_minor: number;
   documents: { bbbee: DocState; tax_clearance: DocState };
+  bank_change_pending?: boolean;
 }
 
 export interface SupplierDocument {
@@ -424,6 +425,7 @@ export interface SupplierDetail extends Omit<
   companies: { id: string; name: string }[];
   documents: SupplierDocument[];
   document_status: { bbbee: DocState; tax_clearance: DocState };
+  bank?: BankDetails;
   orders: {
     id: string;
     number: string;
@@ -468,6 +470,7 @@ export interface PortalHome {
   }[];
   documents: SupplierDocument[];
   document_status: { bbbee: DocState; tax_clearance: DocState };
+  bank?: BankDetails;
 }
 
 export interface PortalOrder {
@@ -511,6 +514,7 @@ export const documentKinds: Record<string, string> = {
   bbbee: 'B-BBEE certificate',
   tax_clearance: 'Tax clearance (SARS)',
   company_registration: 'Company registration',
+  bank_letter: 'Bank confirmation letter',
   other: 'Other document',
 };
 
@@ -621,6 +625,9 @@ export interface SupplierInvoice {
   companies: { id: string; name: string }[];
   confirmed_at: string | null;
   rejected_reason: string | null;
+  checks?: InvoiceCheck[];
+  overrides?: { check: string; reason: string; by: string; at: string }[];
+  payment_hold?: boolean;
   can_edit: boolean;
   can_write: boolean;
   received_at: string;
@@ -668,3 +675,59 @@ export function useSupplierInvoice(id: string | undefined) {
     refetchInterval: (q) => (q.state.data?.status === 'reading' ? 2000 : false),
   });
 }
+
+export interface InvoiceCheck {
+  check: string;
+  level: 'block' | 'warn' | 'ok' | 'info';
+  words: string;
+  other?: { id: string; reference: string };
+}
+
+export interface BankAccount {
+  id?: string;
+  status: 'pending' | 'verified' | 'rejected' | 'replaced';
+  bank: string;
+  account_holder: string;
+  account_ending: string;
+  branch_code?: string;
+  account_type?: string;
+  requested_via: 'staff' | 'portal';
+  requested_by?: string;
+  requested_at: string;
+  number_to_phone?: string;
+  decided_by?: string;
+  decided_at?: string;
+  note?: string;
+  asked_by_me?: boolean;
+}
+
+export interface BankDetails {
+  current: BankAccount | null;
+  pending: BankAccount | null;
+  history: BankAccount[];
+}
+
+export const banks = [
+  'ABSA',
+  'Capitec',
+  'Discovery Bank',
+  'FNB',
+  'Investec',
+  'Nedbank',
+  'Standard Bank',
+  'TymeBank',
+  'African Bank',
+  'Bidvest Bank',
+  'Other',
+];
+
+export const checkNames: Record<string, string> = {
+  duplicate: 'Same invoice twice',
+  same_file: 'Same file twice',
+  look_alike: 'Looks like another invoice',
+  no_order: 'No purchase order',
+  over_order: 'More than was ordered',
+  not_received: 'More than has arrived',
+  bank_change: 'Bank details not checked',
+  matched: 'Matches the order',
+};

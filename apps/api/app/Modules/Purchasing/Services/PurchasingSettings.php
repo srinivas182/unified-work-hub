@@ -20,7 +20,7 @@ final readonly class PurchasingSettings
         return $s instanceof Settings ? $s : new Settings(['company_id' => $companyId, 'request_prefix' => 'PR-', 'order_prefix' => 'PO-', 'receipt_prefix' => 'GRN-']);
     }
 
-    /** @return array{request_prefix: string, order_prefix: string, receipt_prefix: string, deliver_to: string|null, order_terms: string|null, approve_below_minor: int|null, can_manage: bool} */
+    /** @return array{request_prefix: string, order_prefix: string, receipt_prefix: string, deliver_to: string|null, order_terms: string|null, approve_below_minor: int|null, match_tolerance_minor: int, can_manage: bool} */
     public function show(string $companyId): array
     {
         if (! $this->access->canAny([Permissions::REQUEST, Permissions::VIEW, Permissions::ORDER, Permissions::RECEIVE], $companyId)) {
@@ -31,7 +31,7 @@ final readonly class PurchasingSettings
     }
 
     /**
-     * @param  array{request_prefix?: string, order_prefix?: string, receipt_prefix?: string, deliver_to?: string|null, order_terms?: string|null, approve_below_minor?: int|null}  $data
+     * @param  array{request_prefix?: string, order_prefix?: string, receipt_prefix?: string, deliver_to?: string|null, order_terms?: string|null, approve_below_minor?: int|null, match_tolerance_minor?: int}  $data
      * @return array<string, mixed>
      */
     public function update(string $companyId, array $data): array
@@ -45,10 +45,10 @@ final readonly class PurchasingSettings
         return $this->present($s, true);
     }
 
-    /** @return array{request_prefix: string, order_prefix: string, receipt_prefix: string, deliver_to: string|null, order_terms: string|null, approve_below_minor: int|null, can_manage: bool} */
+    /** @return array{request_prefix: string, order_prefix: string, receipt_prefix: string, deliver_to: string|null, order_terms: string|null, approve_below_minor: int|null, match_tolerance_minor: int, can_manage: bool} */
     private function present(Settings $s, bool $canManage): array
     {
         return ['request_prefix' => $s->request_prefix, 'order_prefix' => $s->order_prefix, 'receipt_prefix' => $s->receipt_prefix, 'deliver_to' => $s->deliver_to,
-            'order_terms' => $s->order_terms, 'approve_below_minor' => $s->approve_below_minor, 'can_manage' => $canManage];
+            'order_terms' => $s->order_terms, 'approve_below_minor' => $s->approve_below_minor, 'match_tolerance_minor' => $s->match_tolerance_minor ?? 100, 'can_manage' => $canManage];
     }
 }

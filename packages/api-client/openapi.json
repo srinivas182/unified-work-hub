@@ -18119,6 +18119,9 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "match_tolerance_minor": {
+                                                    "type": "integer"
+                                                },
                                                 "can_manage": {
                                                     "type": "boolean"
                                                 }
@@ -18130,6 +18133,7 @@
                                                 "deliver_to",
                                                 "order_terms",
                                                 "approve_below_minor",
+                                                "match_tolerance_minor",
                                                 "can_manage"
                                             ]
                                         }
@@ -18201,6 +18205,11 @@
                                         ],
                                         "minimum": 0,
                                         "maximum": 100000000000
+                                    },
+                                    "match_tolerance_minor": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 1000000
                                     }
                                 },
                                 "required": [
@@ -26608,6 +26617,7 @@
                                             "bbbee",
                                             "tax_clearance",
                                             "company_registration",
+                                            "bank_letter",
                                             "other"
                                         ]
                                     },
@@ -26653,6 +26663,258 @@
                                     },
                                     "required": [
                                         "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/purchasing/suppliers/{supplier}/bank": {
+            "post": {
+                "operationId": "v1.purchasing.suppliers.bank",
+                "summary": "Records new bank details for a supplier. They're used only after someone else phones the supplier to check",
+                "tags": [
+                    "Supplier"
+                ],
+                "parameters": [
+                    {
+                        "name": "supplier",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "bank": {
+                                        "type": "string",
+                                        "enum": [
+                                            "ABSA",
+                                            "Capitec",
+                                            "Discovery Bank",
+                                            "FNB",
+                                            "Investec",
+                                            "Nedbank",
+                                            "Standard Bank",
+                                            "TymeBank",
+                                            "African Bank",
+                                            "Bidvest Bank",
+                                            "Other"
+                                        ]
+                                    },
+                                    "account_holder": {
+                                        "type": "string",
+                                        "maxLength": 160
+                                    },
+                                    "account_number": {
+                                        "type": "string",
+                                        "pattern": "^[0-9 ]{6,20}$"
+                                    },
+                                    "branch_code": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^\\d{6}$"
+                                    },
+                                    "account_type": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "cheque",
+                                            "savings",
+                                            "transmission",
+                                            null
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "bank",
+                                    "account_holder",
+                                    "account_number"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "integer",
+                                    "const": 201
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/purchasing/bank-accounts/{account}/verify": {
+            "post": {
+                "operationId": "v1.purchasing.bank.verify",
+                "summary": "Confirms a bank change after phoning the supplier on the number on file (someone other than whoever asked)",
+                "tags": [
+                    "Supplier"
+                ],
+                "parameters": [
+                    {
+                        "name": "account",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "phoned": {
+                                        "type": "boolean"
+                                    },
+                                    "note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "phoned"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/purchasing/bank-accounts/{account}/reject": {
+            "post": {
+                "operationId": "v1.purchasing.bank.reject",
+                "tags": [
+                    "Supplier"
+                ],
+                "parameters": [
+                    {
+                        "name": "account",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "note": {
+                                        "type": "string",
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "note"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
                                     ]
                                 }
                             }
@@ -27246,6 +27508,7 @@
         "/purchasing/supplier-invoices/{invoice}/confirm": {
             "post": {
                 "operationId": "v1.purchasing.supplier-invoices.confirm",
+                "summary": "Confirms the invoice. Warnings (no order, more than ordered or arrived, a look-alike, an unchecked bank change) each need a reason; duplicates can't be confirmed",
                 "tags": [
                     "SupplierInvoice"
                 ],
@@ -27259,6 +27522,27 @@
                         }
                     }
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "reasons": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 300
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "",
@@ -27278,6 +27562,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -27504,6 +27791,140 @@
                 }
             }
         },
+        "/supplier-links/{token}/bank": {
+            "post": {
+                "operationId": "v1.purchasing.portal.bank",
+                "summary": "Asks to change bank details, with the bank's confirmation letter. The company phones to check before using them",
+                "tags": [
+                    "SupplierPortal"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "bank": {
+                                        "type": "string",
+                                        "enum": [
+                                            "ABSA",
+                                            "Capitec",
+                                            "Discovery Bank",
+                                            "FNB",
+                                            "Investec",
+                                            "Nedbank",
+                                            "Standard Bank",
+                                            "TymeBank",
+                                            "African Bank",
+                                            "Bidvest Bank",
+                                            "Other"
+                                        ]
+                                    },
+                                    "account_holder": {
+                                        "type": "string",
+                                        "maxLength": 160
+                                    },
+                                    "account_number": {
+                                        "type": "string",
+                                        "pattern": "^[0-9 ]{6,20}$"
+                                    },
+                                    "branch_code": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^\\d{6}$"
+                                    },
+                                    "account_type": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "cheque",
+                                            "savings",
+                                            "transmission",
+                                            null
+                                        ]
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 120
+                                    },
+                                    "letter": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 10240 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "bank",
+                                    "account_holder",
+                                    "account_number",
+                                    "name",
+                                    "letter"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/supplier-links/{token}/details": {
             "put": {
                 "operationId": "v1.purchasing.portal.details",
@@ -27682,6 +28103,7 @@
                                             "bbbee",
                                             "tax_clearance",
                                             "company_registration",
+                                            "bank_letter",
                                             "other"
                                         ]
                                     },

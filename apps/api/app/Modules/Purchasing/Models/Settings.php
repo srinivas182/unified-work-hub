@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $deliver_to
  * @property string|null $order_terms
  * @property int|null $approve_below_minor
+ * @property int $match_tolerance_minor
  * @property string|null $updated_by
  */
 final class Settings extends Model
@@ -31,10 +32,10 @@ final class Settings extends Model
 
     protected $table = 'purchasing_settings';
 
-    protected $fillable = ['company_id', 'request_prefix', 'order_prefix', 'receipt_prefix', 'deliver_to', 'order_terms', 'approve_below_minor', 'updated_by'];
+    protected $fillable = ['company_id', 'request_prefix', 'order_prefix', 'receipt_prefix', 'deliver_to', 'order_terms', 'approve_below_minor', 'match_tolerance_minor', 'updated_by'];
 
     protected function casts(): array
     {
-        return ['approve_below_minor' => 'integer'];
+        return ['approve_below_minor' => 'integer', 'match_tolerance_minor' => 'integer'];
     }
 }

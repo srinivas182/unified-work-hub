@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Purchasing\Http\Controllers;
 
+use App\Modules\Purchasing\Services\BankDetails;
 use App\Modules\Purchasing\Services\PurchaseOrders;
 use App\Modules\Purchasing\Services\Suppliers;
 use App\Support\Http\ProblemException;
@@ -137,5 +138,48 @@ final readonly class SupplierController
         $data = $request->validate(['body' => ['required', 'string', 'max:4000']]);
 
         return response()->json(['data' => $this->orders->message($order, (string) $data['body'])], 201);
+    }
+
+    /** @return array<string, mixed> */
+    public static function bankRules(): array
+    {
+        return [
+            'bank' => ['required', Rule::in(BankDetails::BANKS)], 'account_holder' => ['required', 'string', 'max:160'],
+            'account_number' => ['required', 'string', 'regex:/^[0-9 ]{6,20}$/'], 'branch_code' => ['nullable', 'regex:/^\d{6}$/'],
+            'account_type' => ['nullable', 'in:cheque,savings,transmission'],
+        ];
+    }
+
+    /**
+     * Records new bank details for a supplier. They're used only after someone else phones the supplier to check.
+     *
+     * @response 201 array{data: array<string, mixed>}
+     */
+    public function bank(Request $request, string $supplier, BankDetails $bank): JsonResponse
+    {
+        /** @var array{bank: string, account_holder: string, account_number: string, branch_code?: string|null, account_type?: string|null} $data */
+        $data = $request->validate(self::bankRules());
+
+        return response()->json(['data' => $bank->request($this->suppliers->find($supplier), $data, 'staff', null)], 201);
+    }
+
+    /**
+     * Confirms a bank change after phoning the supplier on the number on file (someone other than whoever asked).
+     *
+     * @response array{data: array<string, mixed>}
+     */
+    public function verifyBank(Request $request, string $account, BankDetails $bank): JsonResponse
+    {
+        $data = $request->validate(['phoned' => ['required', 'boolean'], 'note' => ['nullable', 'string', 'max:500']]);
+
+        return response()->json(['data' => $bank->verify($account, (bool) $data['phoned'], isset($data['note']) ? (string) $data['note'] : null)]);
+    }
+
+    /** @response array{data: array<string, mixed>} */
+    public function rejectBank(Request $request, string $account, BankDetails $bank): JsonResponse
+    {
+        $data = $request->validate(['note' => ['required', 'string', 'max:500']]);
+
+        return response()->json(['data' => $bank->reject($account, (string) $data['note'])]);
     }
 }

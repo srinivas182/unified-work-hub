@@ -69,10 +69,18 @@ final readonly class SupplierInvoiceController
         return response()->json(['data' => $this->invoices->update($invoice, $data)]);
     }
 
-    /** @response array{data: array<string, mixed>} */
-    public function confirm(string $invoice): JsonResponse
+    /**
+     * Confirms the invoice. Warnings (no order, more than ordered or arrived, a look-alike, an unchecked bank change) each need a reason; duplicates can't be confirmed.
+     *
+     * @response array{data: array<string, mixed>}
+     */
+    public function confirm(Request $request, string $invoice): JsonResponse
     {
-        return response()->json(['data' => $this->invoices->confirm($invoice)]);
+        $data = $request->validate(['reasons' => ['sometimes', 'array'], 'reasons.*' => ['nullable', 'string', 'max:300']]);
+        /** @var array<string, string> $reasons */
+        $reasons = array_filter(array_map(fn ($r) => is_string($r) ? $r : '', (array) ($data['reasons'] ?? [])));
+
+        return response()->json(['data' => $this->invoices->confirm($invoice, $reasons)]);
     }
 
     /**

@@ -43,6 +43,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $confirmed_by
  * @property Carbon|null $confirmed_at
  * @property string|null $rejected_reason
+ * @property string|null $file_hash
+ * @property string|null $number_key
+ * @property list<array{check: string, reason: string, by: string, at: string}> $overrides
  * @property int $lock_version
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -56,7 +59,7 @@ final class SupplierInvoice extends Model
 
     protected $table = 'purchasing_supplier_invoices';
 
-    protected $fillable = ['company_id', 'reference', 'status', 'source', 'from_email', 'from_name', 'subject', 'supplier_id', 'order_id', 'supplier_name', 'supplier_vat_number', 'invoice_number', 'invoice_date', 'due_date', 'order_number_seen', 'vat_charged', 'subtotal_minor', 'vat_minor', 'total_minor', 'routed_by', 'read', 'file_path', 'file_name', 'file_mime', 'file_size', 'message_id', 'confirmed_by', 'confirmed_at', 'rejected_reason', 'lock_version'];
+    protected $fillable = ['company_id', 'reference', 'status', 'source', 'from_email', 'from_name', 'subject', 'supplier_id', 'order_id', 'supplier_name', 'supplier_vat_number', 'invoice_number', 'invoice_date', 'due_date', 'order_number_seen', 'vat_charged', 'subtotal_minor', 'vat_minor', 'total_minor', 'routed_by', 'read', 'file_path', 'file_name', 'file_mime', 'file_size', 'message_id', 'confirmed_by', 'confirmed_at', 'rejected_reason', 'file_hash', 'number_key', 'overrides', 'lock_version'];
 
     public const READING = 'reading';
 
@@ -71,6 +74,6 @@ final class SupplierInvoice extends Model
 
     protected function casts(): array
     {
-        return ['invoice_date' => 'date', 'due_date' => 'date', 'vat_charged' => 'boolean', 'subtotal_minor' => 'integer', 'vat_minor' => 'integer', 'total_minor' => 'integer', 'read' => 'array', 'file_size' => 'integer', 'confirmed_at' => 'datetime', 'lock_version' => 'integer'];
+        return ['invoice_date' => 'date', 'due_date' => 'date', 'vat_charged' => 'boolean', 'subtotal_minor' => 'integer', 'vat_minor' => 'integer', 'total_minor' => 'integer', 'read' => 'array', 'file_size' => 'integer', 'confirmed_at' => 'datetime', 'overrides' => 'array', 'lock_version' => 'integer'];
     }
 }
