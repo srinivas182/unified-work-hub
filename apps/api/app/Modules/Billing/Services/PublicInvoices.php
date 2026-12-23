@@ -12,6 +12,7 @@ use App\Modules\Integrations\Contracts\PaymentLinks;
 use App\Modules\Integrations\Contracts\PaymentRequest;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Http\ProblemException;
+use App\Support\Money\Vat;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Support\Carbon;

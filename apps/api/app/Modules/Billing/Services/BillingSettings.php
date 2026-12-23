@@ -8,6 +8,7 @@ use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Billing\Models\Settings;
 use App\Modules\Billing\Permissions;
 use App\Modules\Organisation\Contracts\Organisations;
+use App\Support\Money\Vat;
 
 /**
  * Each company's details for its quotes and invoices: legal name, VAT number,

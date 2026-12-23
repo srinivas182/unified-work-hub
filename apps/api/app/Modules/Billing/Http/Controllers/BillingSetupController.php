@@ -6,7 +6,7 @@ namespace App\Modules\Billing\Http\Controllers;
 
 use App\Modules\Billing\Services\BillingSettings;
 use App\Modules\Billing\Services\Items;
-use App\Modules\Billing\Services\Vat;
+use App\Support\Money\Vat;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;

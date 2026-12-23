@@ -23,6 +23,12 @@ const groups: {
         icon: 'trending-up-outline',
         to: '/sales',
       },
+      {
+        label: 'Purchases',
+        hint: 'Ask to buy something with a photo',
+        icon: 'cart-outline',
+        to: '/purchases',
+      },
     ],
   },
   {

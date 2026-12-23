@@ -31,6 +31,11 @@ import { PublicQuotePage } from './pages/quotes/PublicQuotePage';
 import { InvoicesPage } from './pages/invoices/InvoicesPage';
 import { InvoiceEditor } from './pages/invoices/InvoiceEditor';
 import { PublicInvoicePage } from './pages/invoices/PublicInvoicePage';
+import { PurchasesPage } from './pages/purchases/PurchasesPage';
+import { AskToBuy } from './pages/purchases/AskToBuy';
+import { RequestPage } from './pages/purchases/RequestPage';
+import { OrderPage } from './pages/purchases/OrderPage';
+import { PurchasingSettingsPage } from './pages/settings/PurchasingSettingsPage';
 import { BillingSettingsPage } from './pages/settings/BillingSettingsPage';
 import { PreferencesPage } from './pages/settings/PreferencesPage';
 import { SetupPage } from './pages/setup/SetupPage';
@@ -116,6 +121,10 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'quotes/:quoteId', element: <QuoteEditor /> },
           { path: 'invoices', element: <InvoicesPage /> },
           { path: 'invoices/:invoiceId', element: <InvoiceEditor /> },
+          { path: 'purchases', element: <PurchasesPage /> },
+          { path: 'purchases/new', element: <AskToBuy /> },
+          { path: 'purchases/requests/:requestId', element: <RequestPage /> },
+          { path: 'purchases/orders/:orderId', element: <OrderPage /> },
           { path: 'settings/preferences', element: <PreferencesPage /> },
           { path: 'setup', element: <SetupPage /> },
           { path: 'ideas', element: <IdeasPage /> },
@@ -126,6 +135,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'settings/inbox', element: <InboxSettingsPage /> },
           { path: 'settings/integrations', element: <IntegrationsPage /> },
           { path: 'settings/billing', element: <BillingSettingsPage /> },
+          { path: 'settings/purchasing', element: <PurchasingSettingsPage /> },
           { path: 'approvals', element: <ApprovalsPage /> },
           { path: 'approvals/:id', element: <ApprovalDetailPage /> },
           { path: 'settings/approvals', element: <ApprovalRulesPage /> },

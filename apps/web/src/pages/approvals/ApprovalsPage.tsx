@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, EmptyState } from '../../components/ui';
 import { api, unwrap } from '../../lib/api';
 import {
+  sourceLink,
   statusText,
   subjectLabel,
   type ApprovalDetail,
@@ -203,6 +204,14 @@ export function ApprovalDetailPage() {
           ) : null}
         </dl>
         {a.details ? <p className="mt-3 whitespace-pre-wrap text-sm">{a.details}</p> : null}
+        {sourceLink(a.source) ? (
+          <Link
+            className="mt-3 inline-block text-sm font-medium text-primary underline"
+            to={sourceLink(a.source)!.to}
+          >
+            {sourceLink(a.source)!.label}
+          </Link>
+        ) : null}
       </Card>
 
       <Card title="Steps">

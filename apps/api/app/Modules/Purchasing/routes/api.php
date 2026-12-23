@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Purchasing\Http\Controllers\PurchaseOrderController;
+use App\Modules\Purchasing\Http\Controllers\PurchaseRequestController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('tenant')->group(function (): void {
+    // The signature is the permission (minted only for people who can see the request or order).
+    Route::get('purchasing/photos/{photo}/file', [PurchaseRequestController::class, 'file'])
+        ->whereUuid('photo')->middleware(['signed', 'throttle:120,1'])->name('purchasing.photos.file');
+
+    Route::middleware(['auth:sanctum', 'member'])->group(function (): void {
+        Route::get('purchasing/settings', [PurchaseOrderController::class, 'settings'])->name('purchasing.settings');
+        Route::put('purchasing/settings', [PurchaseOrderController::class, 'saveSettings'])->name('purchasing.settings.update');
+
+        Route::post('purchasing/photos', [PurchaseRequestController::class, 'uploadPhoto'])->middleware('throttle:60,1')->name('purchasing.photos.store');
+        Route::post('purchasing/photos/{photo}/read', [PurchaseRequestController::class, 'readPhoto'])->whereUuid('photo')->middleware('throttle:ai')->name('purchasing.photos.read');
+
+        Route::get('purchasing/requests', [PurchaseRequestController::class, 'index'])->name('purchasing.requests.index');
+        Route::post('purchasing/requests', [PurchaseRequestController::class, 'store'])->middleware('throttle:60,1')->name('purchasing.requests.store');
+        Route::get('purchasing/requests/{purchaseRequest}', [PurchaseRequestController::class, 'show'])->whereUuid('purchaseRequest')->name('purchasing.requests.show');
+        Route::put('purchasing/requests/{purchaseRequest}', [PurchaseRequestController::class, 'update'])->whereUuid('purchaseRequest')->middleware('throttle:120,1')->name('purchasing.requests.update');
+        Route::post('purchasing/requests/{purchaseRequest}/submit', [PurchaseRequestController::class, 'submit'])->whereUuid('purchaseRequest')->name('purchasing.requests.submit');
+        Route::post('purchasing/requests/{purchaseRequest}/cancel', [PurchaseRequestController::class, 'cancel'])->whereUuid('purchaseRequest')->name('purchasing.requests.cancel');
+        Route::post('purchasing/requests/{purchaseRequest}/order', [PurchaseOrderController::class, 'fromRequest'])->whereUuid('purchaseRequest')->name('purchasing.requests.order');
+
+        Route::get('purchasing/orders', [PurchaseOrderController::class, 'index'])->name('purchasing.orders.index');
+        Route::post('purchasing/orders', [PurchaseOrderController::class, 'store'])->middleware('throttle:60,1')->name('purchasing.orders.store');
+        Route::get('purchasing/orders/{order}', [PurchaseOrderController::class, 'show'])->whereUuid('order')->name('purchasing.orders.show');
+        Route::put('purchasing/orders/{order}', [PurchaseOrderController::class, 'update'])->whereUuid('order')->middleware('throttle:120,1')->name('purchasing.orders.update');
+        Route::post('purchasing/orders/{order}/send', [PurchaseOrderController::class, 'send'])->whereUuid('order')->middleware('throttle:invitations')->name('purchasing.orders.send');
+        Route::get('purchasing/orders/{order}/pdf', [PurchaseOrderController::class, 'pdf'])->whereUuid('order')->middleware('throttle:60,1')->name('purchasing.orders.pdf');
+        Route::post('purchasing/orders/{order}/cancel', [PurchaseOrderController::class, 'cancel'])->whereUuid('order')->name('purchasing.orders.cancel');
+        Route::post('purchasing/orders/{order}/close', [PurchaseOrderController::class, 'close'])->whereUuid('order')->name('purchasing.orders.close');
+        Route::post('purchasing/orders/{order}/receive', [PurchaseOrderController::class, 'receive'])->whereUuid('order')->name('purchasing.orders.receive');
+    });
+});

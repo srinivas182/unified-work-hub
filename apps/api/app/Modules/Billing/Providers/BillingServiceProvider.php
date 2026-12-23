@@ -6,7 +6,9 @@ namespace App\Modules\Billing\Providers;
 
 use App\Modules\Approvals\Events\ApprovalDecided;
 use App\Modules\Billing\Console\SendPaymentRemindersCommand;
+use App\Modules\Billing\Contracts\BusinessDirectory;
 use App\Modules\Billing\Services\BillingClientTimeline;
+use App\Modules\Billing\Services\BusinessLookup;
 use App\Modules\Billing\Services\PublicQuotes;
 use App\Modules\Billing\Services\QuoteSending;
 use App\Modules\Clients\Contracts\ClientTimelineSource;
@@ -20,6 +22,7 @@ final class BillingServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->tag([BillingClientTimeline::class], ClientTimelineSource::TAG);
+        $this->app->bind(BusinessDirectory::class, BusinessLookup::class);
     }
 
     public function boot(): void

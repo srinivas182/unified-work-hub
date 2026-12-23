@@ -7,6 +7,7 @@ import {
   Contact,
   FileText,
   Receipt,
+  ShoppingCart,
   Home,
   Inbox,
   KeyRound,
@@ -128,6 +129,13 @@ export const navGroups: NavGroup[] = [
         keywords: 'invoice tax invoice credit note vat summary sars',
       },
       {
+        to: '/purchases',
+        label: 'Purchases',
+        icon: ShoppingCart,
+        permission: 'purchasing.request.create',
+        keywords: 'buy purchase request purchase order po supplier goods received delivery',
+      },
+      {
         to: '/settings/people',
         label: 'People',
         icon: Users,
@@ -226,6 +234,13 @@ export const navGroups: NavGroup[] = [
         icon: FileText,
         permission: 'billing.settings.manage',
         keywords: 'vat number registration address terms numbering prefix',
+      },
+      {
+        to: '/settings/purchasing',
+        label: 'Purchasing settings',
+        icon: ShoppingCart,
+        permission: 'purchasing.settings.manage',
+        keywords: 'purchase order terms deliver approval limit',
       },
       {
         to: '/settings/inbox',

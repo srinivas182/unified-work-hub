@@ -16,6 +16,8 @@ export interface ApprovalSummary {
   steps_total: number;
   requested_by: { id: string; name: string | null };
   job_id: string | null;
+  /** What asked for it (a quote, a purchase request), to link back. */
+  source?: { module: string; id: string } | null;
   waiting_for_me: boolean;
   created_at: string;
   decided_at: string | null;
@@ -136,4 +138,15 @@ export function hoursText(minutes: number): string {
   const m = minutes % 60;
   if (h === 0) return `${m} min`;
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
+/** Where the thing that asked for approval lives in the app, if it has a page. */
+export function sourceLink(
+  source: ApprovalSummary['source'],
+): { to: string; label: string } | null {
+  if (!source) return null;
+  if (source.module === 'purchasing')
+    return { to: `/purchases/requests/${source.id}`, label: 'Open the request and its photos' };
+  if (source.module === 'billing') return { to: `/quotes/${source.id}`, label: 'Open the quote' };
+  return null;
 }

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Modules\Billing\Mail\DocumentEmail;
 use App\Modules\Billing\Notifications\QuoteNews;
 use App\Modules\Inbox\Contracts\WhatsAppActions;
 use App\Modules\Inbox\Events\WhatsAppActionPressed;
+use App\Support\Mail\DocumentEmail;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;

@@ -1,0 +1,154 @@
+{
+  "key": "purchasing",
+  "name": "Purchasing",
+  "description": "Asking to buy things from the phone with photos, approval with the group's rules, purchase orders to suppliers, and goods received (ADR-0050).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Purchasing\\Providers\\PurchasingServiceProvider"
+  ],
+  "permissions": [
+    "purchasing.request.create",
+    "purchasing.purchase.view",
+    "purchasing.order.manage",
+    "purchasing.goods.receive",
+    "purchasing.settings.manage"
+  ],
+  "permission_details": {
+    "purchasing.request.create": {
+      "label": "Ask to buy things",
+      "scope": "company"
+    },
+    "purchasing.purchase.view": {
+      "label": "See every purchase request and order",
+      "scope": "company"
+    },
+    "purchasing.order.manage": {
+      "label": "Make and send purchase orders",
+      "scope": "company"
+    },
+    "purchasing.goods.receive": {
+      "label": "Record goods that arrived",
+      "scope": "company"
+    },
+    "purchasing.settings.manage": {
+      "label": "Change purchasing settings and the automatic approval limit",
+      "scope": "company",
+      "sensitive": true
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_coordinator": [
+      "purchasing.request.create",
+      "purchasing.purchase.view",
+      "purchasing.goods.receive"
+    ],
+    "group_executive": [
+      "purchasing.request.create",
+      "purchasing.purchase.view"
+    ],
+    "group_finance": [
+      "*"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "purchasing.request.create",
+      "purchasing.purchase.view",
+      "purchasing.order.manage",
+      "purchasing.goods.receive"
+    ],
+    "job_lead": [
+      "purchasing.request.create",
+      "purchasing.goods.receive"
+    ],
+    "staff": [
+      "purchasing.request.create",
+      "purchasing.goods.receive"
+    ],
+    "finance": [
+      "*"
+    ]
+  },
+  "audit_events": {
+    "purchasing.request.created": "Asked to buy something",
+    "purchasing.request.updated": "Changed a purchase request",
+    "purchasing.request.submitted": "Sent a purchase request for approval",
+    "purchasing.request.cancelled": "Cancelled a purchase request",
+    "purchasing.order.created": "Started a purchase order",
+    "purchasing.order.updated": "Changed a purchase order",
+    "purchasing.order.sent": "Sent a purchase order to the supplier",
+    "purchasing.order.resent": "Sent a purchase order again",
+    "purchasing.order.cancelled": "Cancelled a purchase order",
+    "purchasing.order.closed": "Closed a purchase order that arrived in part",
+    "purchasing.goods.received": "Recorded goods that arrived",
+    "purchasing.settings.updated": "Changed purchasing settings"
+  },
+  "actions": [
+    {
+      "key": "purchasing.ask",
+      "label": "Ask to buy something, with photos, and send it for approval",
+      "route": "api.v1.purchasing.requests.store",
+      "permission": "purchasing.request.create"
+    },
+    {
+      "key": "purchasing.read-photo",
+      "label": "Suggest a purchase request from a photo",
+      "route": "api.v1.purchasing.photos.read",
+      "permission": "purchasing.request.create"
+    },
+    {
+      "key": "purchasing.show-requests",
+      "label": "Show purchase requests: mine, all, or ready to order",
+      "route": "api.v1.purchasing.requests.index",
+      "permission": "purchasing.request.create"
+    },
+    {
+      "key": "purchasing.order-request",
+      "label": "Make the purchase order for an approved request",
+      "route": "api.v1.purchasing.requests.order",
+      "permission": "purchasing.order.manage"
+    },
+    {
+      "key": "purchasing.new-order",
+      "label": "Start a purchase order without a request",
+      "route": "api.v1.purchasing.orders.store",
+      "permission": "purchasing.order.manage"
+    },
+    {
+      "key": "purchasing.send-order",
+      "label": "Send a purchase order to the supplier",
+      "route": "api.v1.purchasing.orders.send",
+      "permission": "purchasing.order.manage"
+    },
+    {
+      "key": "purchasing.show-orders",
+      "label": "Show purchase orders, open ones or all",
+      "route": "api.v1.purchasing.orders.index",
+      "permission": "purchasing.goods.receive"
+    },
+    {
+      "key": "purchasing.goods.receive",
+      "label": "Record goods that arrived against an order",
+      "route": "api.v1.purchasing.orders.receive",
+      "permission": "purchasing.goods.receive"
+    }
+  ],
+  "publishes": [
+    "App\\Modules\\Purchasing\\Events\\PurchaseOrderSent",
+    "App\\Modules\\Purchasing\\Events\\GoodsReceived"
+  ],
+  "consumes": [
+    "App\\Modules\\Approvals\\Events\\ApprovalDecided"
+  ]
+}

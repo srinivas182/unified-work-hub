@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Purchasing\Services;
+
+use App\Modules\Identity\Contracts\Access;
+use App\Support\Http\ProblemException;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
+
+/** Who may ask to buy, order and receive in a company: per company, never guests (on top of row-level security). */
+final readonly class PurchasingAccess
+{
+    public function __construct(private Access $access, private AuthFactory $auth) {}
+
+    public function userId(): string
+    {
+        $id = $this->auth->guard()->id();
+
+        return $id === null ? throw new \LogicException('Not signed in.') : (string) $id;
+    }
+
+    public function can(string $permission, string $companyId): bool
+    {
+        return ! $this->access->isGuestIn($companyId) && in_array($companyId, $this->access->companiesWhere($permission), true);
+    }
+
+    /** @param list<string> $permissions */
+    public function canAny(array $permissions, string $companyId): bool
+    {
+        foreach ($permissions as $p) {
+            if ($this->can($p, $companyId)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function assert(string $permission, string $companyId, string $message): void
+    {
+        if (! $this->can($permission, $companyId)) {
+            throw new ProblemException(403, 'forbidden', 'Not allowed', $message);
+        }
+    }
+}

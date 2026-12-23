@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
-use App\Modules\Billing\Mail\DocumentEmail;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\InvoiceLink;
 use App\Modules\Billing\Permissions;
@@ -13,6 +12,7 @@ use App\Modules\Inbox\Contracts\WhatsAppActions;
 use App\Modules\Integrations\Contracts\CompanyMail;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Http\ProblemException;
+use App\Support\Mail\DocumentEmail;
 use Illuminate\Support\Str;
 
 /**

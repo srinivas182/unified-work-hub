@@ -225,6 +225,29 @@ export async function sendJson<T>(
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
+/** Sends a form with files (photos) the same way as sendJson. */
+export async function sendForm<T>(path: string, body: FormData): Promise<T> {
+  const viewAs = currentViewAs();
+  if (viewAs) {
+    throw {
+      title: 'Changes are off',
+      status: 409,
+      detail: `You’re seeing the app as ${viewAs.name}. Stop to make changes.`,
+    };
+  }
+  if (!readXsrf()) {
+    await fetch(`${apiOrigin}/sanctum/csrf-cookie`, { credentials: 'include' });
+  }
+  const response = await fetch(`${apiOrigin}/api/v1/${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { Accept: 'application/json', 'X-XSRF-TOKEN': readXsrf() },
+    body,
+  });
+  if (!response.ok) throw await response.json().catch(() => ({ status: response.status }));
+  return (await response.json()) as T;
+}
+
 /** R 1 899.00: quotes show cents. */
 export function money(minor: number): string {
   const sign = minor < 0 ? '-' : '';

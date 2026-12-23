@@ -13,6 +13,7 @@ use App\Modules\Inbox\Contracts\WhatsAppActions;
 use App\Modules\Inbox\Events\WhatsAppActionPressed;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Http\ProblemException;
+use App\Support\Money\Vat;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Support\Carbon;

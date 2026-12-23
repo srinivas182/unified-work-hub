@@ -339,6 +339,11 @@ return [
     ],
 
     // Quotes and invoices (ADR-0046). VAT in basis points: 1500 = 15%.
+    'purchasing' => [
+        // Photos on purchase requests and deliveries: private, opened through signed links.
+        'disk' => env('UWH_PURCHASING_DISK', env('UWH_ATTACHMENTS_DISK', 'local')),
+    ],
+
     'billing' => [
         'vat_rate_bp' => 1500,
         // Document dates are South African dates.

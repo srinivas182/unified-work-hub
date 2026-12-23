@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Billing\Services;
+namespace App\Support\Money;
 
 /**
  * South African VAT on document lines (Sprint 22A). Pure maths, no storage.

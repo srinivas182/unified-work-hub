@@ -15,6 +15,7 @@ use App\Modules\Clients\Contracts\ClientDirectory;
 use App\Modules\Identity\Contracts\People;
 use App\Modules\Sales\Contracts\DealDirectory;
 use App\Support\Http\ProblemException;
+use App\Support\Money\Vat;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
