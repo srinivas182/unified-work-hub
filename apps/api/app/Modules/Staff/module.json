@@ -1,0 +1,66 @@
+{
+  "key": "staff",
+  "name": "Staff",
+  "description": "Staff records (who works where, their role, manager and start date) and onboarding and leaving checklists built on the company's job checklists, with an invite to join (ADR-0061).",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Staff\\Providers\\StaffServiceProvider"
+  ],
+  "permissions": [
+    "staff.record.manage"
+  ],
+  "permission_details": {
+    "staff.record.manage": {
+      "label": "Add staff and keep their records",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "hr": [
+      "staff.record.manage"
+    ]
+  },
+  "audit_events": {
+    "staff.record.created": "Added a member of staff",
+    "staff.record.updated": "Changed a staff record",
+    "staff.record.invited": "Invited a member of staff to join",
+    "staff.record.leaving": "Started someone's leaving checklist",
+    "staff.record.joined": "A new member of staff joined"
+  },
+  "publishes": [],
+  "consumes": [
+    "App\\Modules\\Identity\\Events\\InvitationAccepted"
+  ],
+  "actions": [
+    {
+      "key": "staff.add-starter",
+      "label": "Add a new starter with their role, manager and start date; start an onboarding checklist and invite them",
+      "route": "api.v1.staff.store",
+      "permission": "staff.record.manage"
+    },
+    {
+      "key": "staff.find",
+      "label": "Find staff by name, role or department and see how their onboarding is going",
+      "route": "api.v1.staff.index"
+    },
+    {
+      "key": "staff.start-leaving",
+      "label": "Set someone's last day and start a leaving checklist",
+      "route": "api.v1.staff.leaving",
+      "permission": "staff.record.manage"
+    }
+  ]
+}

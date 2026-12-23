@@ -12,7 +12,9 @@ use App\Modules\Work\Contracts\JobStats;
 use App\Modules\Work\Data\JobInput;
 use App\Modules\Work\Models\Job;
 use App\Modules\Work\Models\JobComment;
+use App\Modules\Work\Models\JobTask;
 use App\Modules\Work\Models\JobType;
+use App\Modules\Work\Models\TaskTemplate;
 use App\Modules\Work\Permissions;
 use App\Support\Http\ProblemException;
 use Illuminate\Support\Carbon;
@@ -333,5 +335,52 @@ final readonly class JobDirectory implements Jobs
 
         return new JobRef($job->id, $job->company_id, $job->reference, $job->title, $status['name'] ?? $job->status, $job->status_category,
             $job->due_at?->toIso8601String(), $job->owner_id, $job->last_activity_at?->toIso8601String(), $job->client_id, $job->parent_id, $job->status, $job->priority);
+    }
+
+    public function checklists(string $companyId): array
+    {
+        return array_values(TaskTemplate::query()->where('company_id', $companyId)->orderBy('name')->get()
+            ->map(fn (TaskTemplate $t): array => ['id' => $t->id, 'name' => $t->name, 'tasks' => count($t->tasks)])->all());
+    }
+
+    public function applyChecklist(string $jobId, string $checklistId, ?\DateTimeInterface $from, ?string $ownerId): int
+    {
+        $job = Job::query()->findOrFail($jobId);
+        $template = TaskTemplate::query()->where('company_id', $job->company_id)->find($checklistId)
+            ?? throw new ProblemException(422, 'validation', 'Some details need fixing', 'That checklist isn’t in this company.',
+                ['errors' => ['checklist_id' => ['That checklist isn’t in this company.']]]);
+        if ($ownerId !== null && ! $this->people->isAssignable($ownerId, $job->company_id)) {
+            $ownerId = null;
+        }
+        $base = Carbon::instance($from ?? now());
+        $added = 0;
+        foreach ($template->tasks as $task) {
+            $due = isset($task['due_days']) ? $base->copy()->addDays((int) $task['due_days'])->setTime(17, 0) : null;
+            $this->tasks->add($job, (string) $task['title'], $ownerId, $due, ['source_module' => 'work', 'source_id' => $template->id], checkAccess: false);
+            $added++;
+        }
+
+        return $added;
+    }
+
+    public function taskProgress(array $jobIds): array
+    {
+        if ($jobIds === []) {
+            return [];
+        }
+        $out = [];
+        $now = now();
+        foreach (JobTask::query()->whereIn('job_id', $jobIds)->get(['job_id', 'done_at', 'due_at']) as $t) {
+            $row = $out[$t->job_id] ?? ['done' => 0, 'total' => 0, 'overdue' => 0];
+            $row['total']++;
+            if ($t->done_at !== null) {
+                $row['done']++;
+            } elseif ($t->due_at !== null && $t->due_at->lt($now)) {
+                $row['overdue']++;
+            }
+            $out[$t->job_id] = $row;
+        }
+
+        return $out;
     }
 }

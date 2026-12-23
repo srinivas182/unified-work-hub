@@ -23,7 +23,7 @@ final readonly class RoleAssignment
     /**
      * @param  string|null  $companyId  Where the role is given; null for a group-wide membership.
      */
-    public function check(EffectivePermissions $actor, string $roleKey, ?string $roleId, ?string $companyId): AssignableRole
+    public function check(EffectivePermissions $actor, string $roleKey, ?string $roleId, ?string $companyId, bool $baselineStaff = false): AssignableRole
     {
         $custom = null;
         if ($roleKey === Membership::ROLE_CUSTOM) {
@@ -48,7 +48,9 @@ final readonly class RoleAssignment
         if ($groupLevel && ! $actor->groupLevel) {
             throw self::forbidden('Only group owners and admins can give group-wide roles.');
         }
-        if (! $actor->covers($grants['permissions'], $groupLevel ? null : $companyId)) {
+        // People who keep staff records may invite new starters with the baseline staff role (ADR-0061), even without all its access.
+        $baseline = $baselineStaff && $roleKey === 'staff' && $custom === null;
+        if (! $baseline && ! $actor->covers($grants['permissions'], $groupLevel ? null : $companyId)) {
             throw self::forbidden('You can only give roles with access you have yourself.');
         }
 

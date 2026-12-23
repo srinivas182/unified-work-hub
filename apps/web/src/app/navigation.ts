@@ -11,6 +11,7 @@ import {
   GanttChart,
   Clock3,
   Headset,
+  IdCard,
   Home,
   Inbox,
   KeyRound,
@@ -158,6 +159,12 @@ export const navGroups: NavGroup[] = [
         icon: ShoppingCart,
         permission: 'purchasing.request.create',
         keywords: 'buy purchase request purchase order po supplier goods received delivery',
+      },
+      {
+        to: '/staff',
+        label: 'Staff',
+        icon: IdCard,
+        keywords: 'staff records onboarding new starter new hire leaving offboarding hr employee',
       },
       {
         to: '/settings/people',

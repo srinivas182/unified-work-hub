@@ -222,3 +222,9 @@ Answers never reveal whether an email address or cell number has an account: sig
 - Before a ticket goes to the AI to draft an article, emails, South African phone numbers, 13-digit ID-like numbers and the names of the requester and staff on the ticket are replaced. Only the ticket title and messages are sent, with no client record.
 - Drafts never reach the help page on their own: a person with `desk.article.publish` checks and publishes them, and the editor warns them to check nothing is about one client.
 - Article votes and views are counts only; we don't record who read or voted. Articles are company-scoped with RLS, and publishing and taking down are audited.
+
+## Sprint 25D: Staff records
+
+- Staff records hold only what runs the work: name, job title, team, manager, employment type, start and last day, a work email or cell, and a first-day note. No ID numbers, salary, bank details, home address or next of kin are collected here.
+- Records are company-scoped with RLS. People who keep staff records see their company's records; managers see their own team; everyone sees their own. Contact details show only to those three. Changes are audited.
+- Invites go to the work email or cell given, with the baseline staff role only.

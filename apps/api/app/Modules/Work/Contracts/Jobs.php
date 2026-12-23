@@ -192,4 +192,25 @@ interface Jobs
      * @return array<string, JobRef>
      */
     public function findForPlatform(array $jobIds): array;
+
+    /**
+     * The company's reusable checklists (Sprint 20G), for other modules to offer (Sprint 25D: onboarding).
+     *
+     * @return list<array{id: string, name: string, tasks: int}>
+     */
+    public function checklists(string $companyId): array;
+
+    /**
+     * Adds a checklist's tasks to a job, each due its days after `from` (now when null; negative days fall before),
+     * given to `ownerId` when they work in the company. Returns how many tasks were added.
+     */
+    public function applyChecklist(string $jobId, string $checklistId, ?\DateTimeInterface $from, ?string $ownerId): int;
+
+    /**
+     * Task progress for these jobs (unknown ids left out).
+     *
+     * @param  list<string>  $jobIds
+     * @return array<string, array{done: int, total: int, overdue: int}>
+     */
+    public function taskProgress(array $jobIds): array;
 }
