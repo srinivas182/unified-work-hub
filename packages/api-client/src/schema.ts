@@ -14459,7 +14459,7 @@ export interface operations {
                                 name: string;
                                 job_title: string;
                                 start_date: string;
-                                work_days: unknown[];
+                                work_days: number[];
                                 is_me: boolean;
                             } | null;
                             balances: unknown[];
@@ -14498,7 +14498,7 @@ export interface operations {
                         data: {
                             can_manage: boolean;
                             types: unknown[];
-                            people: unknown[];
+                            people: string;
                         };
                     };
                 };
@@ -15261,7 +15261,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             month: string;
-                            work_days: unknown[];
+                            work_days: number[];
                             people: unknown[];
                             entries: unknown[];
                             days_off: {
@@ -15295,12 +15295,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: {
-                                until: string;
-                                back: string;
-                            };
-                        };
+                        data: string[];
                     };
                 };
             };

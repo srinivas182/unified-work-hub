@@ -17801,7 +17801,9 @@
                                                         },
                                                         "work_days": {
                                                             "type": "array",
-                                                            "items": {}
+                                                            "items": {
+                                                                "type": "integer"
+                                                            }
                                                         },
                                                         "is_me": {
                                                             "type": "boolean"
@@ -17913,8 +17915,7 @@
                                                     "items": {}
                                                 },
                                                 "people": {
-                                                    "type": "array",
-                                                    "items": {}
+                                                    "type": "string"
                                                 }
                                             },
                                             "required": [
@@ -20066,7 +20067,9 @@
                                                 },
                                                 "work_days": {
                                                     "type": "array",
-                                                    "items": {}
+                                                    "items": {
+                                                        "type": "integer"
+                                                    }
                                                 },
                                                 "people": {
                                                     "type": "array",
@@ -20164,22 +20167,12 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "type": "object",
-                                            "additionalProperties": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "until": {
-                                                        "type": "string"
-                                                    },
-                                                    "back": {
-                                                        "type": "string"
-                                                    }
-                                                },
-                                                "required": [
-                                                    "until",
-                                                    "back"
-                                                ]
-                                            }
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "minItems": 0,
+                                            "maxItems": 0
                                         }
                                     },
                                     "required": [

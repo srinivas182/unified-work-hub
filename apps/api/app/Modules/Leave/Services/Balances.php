@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  */
 final readonly class Balances
 {
-    public function __construct(private Calendar $calendar) {}
+    public function __construct(private Calendar $calendar, private Ledger $ledger) {}
 
     /** @return array<string, mixed> */
     public function forType(StaffRef $s, LeaveType $t, ?Carbon $asOf = null): array
@@ -90,8 +90,9 @@ final readonly class Balances
      */
     public function all(StaffRef $s, ?Carbon $asOf = null): array
     {
-        return array_values(LeaveType::query()->where('company_id', $s->companyId)->where('active', true)->orderBy('position')->get()
-            ->map(fn (LeaveType $t): array => $this->forType($s, $t, $asOf))->all());
+        $types = $this->ledger->types($s->companyId) ?? LeaveType::query()->where('company_id', $s->companyId)->where('active', true)->orderBy('position')->get()->all();
+
+        return array_values(array_map(fn (LeaveType $t): array => $this->forType($s, $t, $asOf), $types));
     }
 
     /** @return array{0: Carbon, 1: Carbon} the cycle (from the start date, every N months) that holds a date */
@@ -109,6 +110,10 @@ final readonly class Balances
 
     private function used(StaffRef $s, LeaveType $t, ?Carbon $from, ?Carbon $to, string $status): float
     {
+        $loaded = $this->ledger->used($s->id, $t->id, $status, $from?->toDateString(), $to?->toDateString());
+        if ($loaded !== null) {
+            return $loaded;
+        }
         $q = LeaveRequest::query()->where('staff_record_id', $s->id)->where('leave_type_id', $t->id)->where('status', $status);
         if ($from !== null && $to !== null) {
             $q->whereBetween('starts_on', [$from->toDateString(), $to->toDateString()]);
@@ -119,6 +124,11 @@ final readonly class Balances
 
     private function adjusted(StaffRef $s, LeaveType $t, Carbon $from, Carbon $to): float
     {
+        $loaded = $this->ledger->adjusted($s->id, $t->id, $from->toDateString(), $to->toDateString());
+        if ($loaded !== null) {
+            return $loaded;
+        }
+
         return round((float) Adjustment::query()->where('staff_record_id', $s->id)->where('leave_type_id', $t->id)
             ->whereBetween('effective_on', [$from->toDateString(), $to->toDateString()])->sum('days'), 2);
     }

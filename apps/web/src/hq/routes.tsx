@@ -1,12 +1,15 @@
 import { Navigate, type RouteObject } from 'react-router';
-import { CustomerPage, CustomersPage } from './CustomersPages';
+import { lazyPage } from '../app/lazyPage';
 import { HqShell, HqSignInPage, HqTwoFactorPage } from './HqApp';
-import { PackagesPage } from './PackagesPage';
-import { HqAuditPage, RegistryPage } from './RegistryPages';
-import { TemplateStudioPage } from './TemplateStudio';
-import { FeedbackInboxPage } from './FeedbackInbox';
-import { OverviewPage } from './OverviewPage';
-import { PlatformPage } from './PlatformPage';
+const CustomerPage = lazyPage(() => import('./CustomersPages'), 'CustomerPage');
+const CustomersPage = lazyPage(() => import('./CustomersPages'), 'CustomersPage');
+const PackagesPage = lazyPage(() => import('./PackagesPage'), 'PackagesPage');
+const HqAuditPage = lazyPage(() => import('./RegistryPages'), 'HqAuditPage');
+const RegistryPage = lazyPage(() => import('./RegistryPages'), 'RegistryPage');
+const TemplateStudioPage = lazyPage(() => import('./TemplateStudio'), 'TemplateStudioPage');
+const FeedbackInboxPage = lazyPage(() => import('./FeedbackInbox'), 'FeedbackInboxPage');
+const OverviewPage = lazyPage(() => import('./OverviewPage'), 'OverviewPage');
+const PlatformPage = lazyPage(() => import('./PlatformPage'), 'PlatformPage');
 
 export const hqRoutes: RouteObject[] = [
   { path: '/sign-in', element: <HqSignInPage /> },

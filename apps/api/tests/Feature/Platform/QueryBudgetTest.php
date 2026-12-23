@@ -22,8 +22,12 @@ function queriesFor(string $path): int
 {
     DB::flushQueryLog();
     DB::enableQueryLog();
-    test()->withHeader('Origin', test()->origin)->getJson(test()->ws->url($path))->assertOk();
+    $r = test()->withHeader('Origin', test()->origin)->getJson(test()->ws->url($path));
+    expect($r->status())->toBe(200, "{$path}: ".$r->getContent());
     $count = count(DB::getQueryLog());
+    if (getenv('UWH_QDUMP') && str_starts_with($path, (string) getenv('UWH_QDUMP'))) {
+        file_put_contents('/tmp/q-'.$count.'.txt', implode("\n", array_column(DB::getQueryLog(), 'query')));
+    }
     DB::disableQueryLog();
 
     return $count;
@@ -97,5 +101,48 @@ it('keeps query counts flat as work grows', function (): void {
         $large = queriesFor($path);
         expect($large)->toBe($small[$path], "{$path}: {$small[$path]} queries with 3 of each, {$large} with 13")
             ->and($large)->toBeLessThanOrEqual(25);
+    }
+});
+
+/*
+ * Sprint 26D: the screens added in Sprints 21–26 (staff, leave, modules,
+ * service desk, sales, time, purchasing, quotes, invoices, calendar,
+ * integrations) hold their query counts as people, staff records and leave grow.
+ */
+it('keeps query counts flat for the newer modules as a company grows', function (): void {
+    Notification::fake();
+    $ekasi = $this->ws->companyId('Ekasi iT Solutions');
+    actAs($this->ws, $this->ws->owner);
+    $types = collect(api('GET', "leave/settings?company_id={$ekasi}")->json('data.types'))->keyBy('kind');
+    $day = 0;
+    $add = function (int $n) use ($ekasi, $types, &$day): void {
+        foreach (range(1, $n) as $i) {
+            $user = test()->ws->addMember('staff', 'Ekasi iT Solutions');
+            $record = api('POST', 'staff', ['company_id' => $ekasi, 'full_name' => "Person {$user->id}", 'job_title' => 'Technician', 'start_date' => '2024-01-08', 'manager_id' => test()->ws->owner->id])
+                ->assertCreated()->json('data.record.id');
+            test()->ws->within(fn () => DB::table('staff_records')->where('id', $record)->update(['user_id' => $user->id]));
+            $from = now()->addDays(10 + $day++)->next('Monday')->toDateString();
+            api('POST', 'leave/requests', ['type_id' => $types['annual']['id'], 'staff_record_id' => $record, 'from' => $from, 'to' => $from])->assertCreated();
+            test()->travel(1)->minutes();
+        }
+    };
+    $month = now()->addDays(14)->format('Y-m');
+    $from = now()->startOfWeek()->toDateString();
+    $to = now()->startOfWeek()->addDays(7)->toDateString();
+    $paths = ['staff', "leave/team?company_id={$ekasi}", "leave/requests?company_id={$ekasi}&scope=team", "leave/month?company_id={$ekasi}&month={$month}",
+        'leave/me', "leave/away?company_id={$ekasi}&from=".now()->toDateString().'&to='.now()->addDays(28)->toDateString(), "companies/{$ekasi}/modules",
+        "desk/board?company_id={$ekasi}", "sales/board?company_id={$ekasi}", "time/team?company_id={$ekasi}", "purchasing/requests?company_id={$ekasi}", "billing/quotes?company_id={$ekasi}", "billing/invoices?company_id={$ekasi}", 'integrations', "calendar/events?from={$from}&to={$to}"];
+    $add(2);
+    $small = [];
+    foreach ($paths as $path) {
+        queriesFor($path);
+        $small[$path] = queriesFor($path);
+    }
+    $add(10);
+    foreach ($paths as $path) {
+        queriesFor($path); // warm the workspace lookup again after the clock moved
+        $large = queriesFor($path);
+        expect($large)->toBe($small[$path], "{$path}: {$small[$path]} queries with 2 staff, {$large} with 12")
+            ->and($large)->toBeLessThanOrEqual(30);
     }
 });
