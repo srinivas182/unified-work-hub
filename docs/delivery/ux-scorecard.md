@@ -79,6 +79,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 27B        | Construction: WhatsApp variation approval to budget and invoice, offline site log, photo-closed snags with sign-off, inspections to jobs                                      | 10 / 10 | Drawings and RFIs out of scope (stated in the pack)                                                                                                  |
 | 27C        | First steps ticked from real work with minutes since setup; one-tap "tell us"; founding trial kit                                                                             | 10 / 10 | Trials wait for the founding businesses                                                                                                              |
 | 28A        | Repair tenant → contractor → owner (one tap) → fixed → rated with no calls; inspection on a phone with the move-in finding beside each item, signed on the spot, also offline | 10 / 10 | Automatic WhatsApp sending waits for Meta templates                                                                                                  |
+| 28B-1      | Dispatch board with drag or one choice; route order; driver proof (photo, signature, code) that survives no signal                                                            | 10 / 10 | Distance routing needs a maps connection                                                                                                             |
 
 ## Final rating after 20G
 

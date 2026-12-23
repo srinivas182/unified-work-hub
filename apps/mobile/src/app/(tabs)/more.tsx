@@ -41,6 +41,13 @@ const groups: {
         module: 'time',
       },
       {
+        label: 'My run',
+        hint: 'Today’s stops in order, proof at each one, also with no signal',
+        icon: 'car-outline',
+        to: '/run',
+        module: 'delivery',
+      },
+      {
         label: 'Properties',
         hint: 'Ingoing and outgoing inspections, also with no signal',
         icon: 'business-outline',

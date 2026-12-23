@@ -1,0 +1,109 @@
+{
+  "manifest": 1,
+  "key": "delivery",
+  "name": "Deliveries",
+  "description": "Collections and deliveries on jobs, a dispatch board where stops are dragged to drivers and put in route order, and a driver app that works without signal and takes proof at each stop: a photo, the receiver's signature and a one-time code (ADR-0071).",
+  "summary": "Stops on jobs, a dispatch board, and proof of collection and delivery from the driver's phone.",
+  "icon": "truck",
+  "version": "0.1.0",
+  "core": false,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Delivery\\Providers\\DeliveryServiceProvider"
+  ],
+  "permissions": [
+    "delivery.stops.dispatch",
+    "delivery.stops.drive"
+  ],
+  "permission_details": {
+    "delivery.stops.dispatch": {
+      "label": "Plan stops and give them to drivers",
+      "scope": "company"
+    },
+    "delivery.stops.drive": {
+      "label": "Drive: see my stops and give proof",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "*"
+    ],
+    "job_lead": [
+      "delivery.stops.dispatch",
+      "delivery.stops.drive"
+    ],
+    "staff": [
+      "delivery.stops.drive"
+    ]
+  },
+  "audit_events": {
+    "delivery.stop.added": "Added a stop",
+    "delivery.stop.assigned": "Gave a stop to a driver",
+    "delivery.run.ordered": "Put a run in route order",
+    "delivery.stop.done": "Completed a stop with proof",
+    "delivery.stop.failed": "Couldn’t complete a stop"
+  },
+  "publishes": [],
+  "consumes": [],
+  "actions": [
+    {
+      "key": "delivery.board",
+      "label": "Dispatch board",
+      "route": "api.v1.delivery.board"
+    },
+    {
+      "key": "delivery.my-run",
+      "label": "My run today",
+      "route": "api.v1.delivery.my-run"
+    }
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Stops: addresses, the contact person's name and cell number, time windows",
+      "personal": true
+    },
+    {
+      "what": "Proof: photos, the receiver's signature and name, the time and (when the phone allows) where it was taken",
+      "personal": true
+    }
+  ],
+  "uses": [
+    "Jobs (loads)",
+    "People (drivers)"
+  ],
+  "settings": [
+    {
+      "key": "proof_photo",
+      "label": "Ask for a photo at each stop",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "proof_signature",
+      "label": "Ask the receiver to sign at deliveries",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "proof_code",
+      "label": "Ask for the receiver's one-time code at deliveries",
+      "type": "boolean",
+      "default": false,
+      "help": "The receiver gets a 4-digit code with their tracking link and gives it to the driver."
+    }
+  ],
+  "default_on": false
+}

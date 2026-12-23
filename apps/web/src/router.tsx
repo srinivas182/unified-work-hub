@@ -69,6 +69,7 @@ const PublicInspectionPage = lazyPage(
   () => import('./pages/property/PublicPropertyPages'),
   'PublicInspectionPage',
 );
+const DispatchPage = lazyPage(() => import('./pages/delivery/DispatchPage'), 'DispatchPage');
 const KeyDatesPage = lazyPage(() => import('./pages/keydates/KeyDatesPage'), 'KeyDatesPage');
 const ModulesPage = lazyPage(() => import('./pages/settings/ModulesPage'), 'ModulesPage');
 const StaffRecordPage = lazyPage(() => import('./pages/staff/StaffRecordPage'), 'StaffRecordPage');
@@ -233,6 +234,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'settings/leave', element: <LeaveSettingsPage /> },
           { path: 'settings/modules', element: <ModulesPage /> },
           { path: 'key-dates', element: <KeyDatesPage /> },
+          { path: 'dispatch', element: <DispatchPage /> },
           { path: 'properties', element: <PropertiesPage /> },
           { path: 'properties/:id', element: <UnitPage /> },
           { path: 'inspections/:id', element: <InspectionPage /> },
