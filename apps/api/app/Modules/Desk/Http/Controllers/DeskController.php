@@ -54,4 +54,11 @@ final readonly class DeskController
 
         return response()->json(['data' => $this->desk->makeJob($job, isset($data['title']) ? (string) $data['title'] : null, isset($data['owner_id']) ? (string) $data['owner_id'] : null)], 201);
     }
+
+    public function reply(Request $request, string $job): JsonResponse
+    {
+        $data = $request->validate(['body' => ['required', 'string', 'min:1', 'max:8000']]);
+
+        return response()->json(['data' => $this->desk->reply($job, (string) $data['body'])], 201);
+    }
 }

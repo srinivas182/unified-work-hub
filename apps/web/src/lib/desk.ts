@@ -43,6 +43,13 @@ export interface DeskBoard {
     tickets: TicketCard[];
   }[];
   counts: { open: number; late: number; at_risk: number; unassigned: number };
+  ratings?: {
+    count: number;
+    good: number;
+    okay: number;
+    bad: number;
+    happy_percent: number | null;
+  };
 }
 
 export interface TicketDetail {
@@ -59,6 +66,15 @@ export interface TicketDetail {
     } | null;
     clocks: DeskClock[];
     can_make_job: boolean;
+    messages: {
+      from: 'staff' | 'client';
+      author: string;
+      body: string;
+      via: string | null;
+      at: string;
+    }[];
+    replies_via: 'email' | 'whatsapp' | null;
+    rating: { value: 'good' | 'okay' | 'bad'; comment: string | null; at: string | null } | null;
   } | null;
 }
 
@@ -131,3 +147,25 @@ export const toneClass = {
   paused: 'bg-slate-100 text-slate-600 border-slate-200',
   done: 'bg-slate-50 text-slate-500 border-slate-200',
 };
+
+export const ratingWords: Record<
+  'good' | 'okay' | 'bad',
+  { label: string; face: string; tone: string }
+> = {
+  good: { label: 'Good', face: '🙂', tone: 'bg-emerald-100 text-emerald-900' },
+  okay: { label: 'Okay', face: '😐', tone: 'bg-amber-100 text-amber-900' },
+  bad: { label: 'Not good', face: '🙁', tone: 'bg-red-100 text-red-900' },
+};
+
+export interface ClientTicket {
+  id: string;
+  reference: string;
+  title: string;
+  status: string;
+  open: boolean;
+  created_at: string;
+  rating: 'good' | 'okay' | 'bad' | null;
+  messages?: { from: 'staff' | 'client'; author: string; body: string; at: string }[];
+  can_rate?: boolean;
+  rating_comment?: string | null;
+}

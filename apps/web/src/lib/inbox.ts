@@ -61,7 +61,8 @@ export interface ConversationDetail extends ConversationSummary {
   } | null;
   /** Sprint 21D: on the sales board as a lead. */
   deal_id?: string | null;
-  can: { reply: boolean; assign: boolean };
+  /** `ticket`: the company's service desk is on (Sprint 25B). */
+  can: { reply: boolean; assign: boolean; ticket?: boolean };
   reply_window_closes_at?: string | null;
   messages: InboxMessage[];
 }

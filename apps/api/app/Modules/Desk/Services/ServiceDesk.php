@@ -6,7 +6,9 @@ namespace App\Modules\Desk\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Clients\Contracts\ClientDirectory;
+use App\Modules\Desk\Contracts\Tickets;
 use App\Modules\Desk\Models\DeskSettings;
+use App\Modules\Desk\Models\Message;
 use App\Modules\Desk\Models\Ticket;
 use App\Modules\Desk\Permissions;
 use App\Modules\Identity\Contracts\Access;
@@ -28,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  * with live countdowns. A ticket can become a job; when that job is done, the
  * ticket is marked fixed.
  */
-final readonly class ServiceDesk
+final readonly class ServiceDesk implements Tickets
 {
     public const TYPE = 'support_ticket';
 
@@ -62,6 +64,7 @@ final readonly class ServiceDesk
         private Organisations $organisations,
         private AuditTrail $audit,
         private TenantContextManager $tenancy,
+        private ClientNotices $notices,
     ) {}
 
     /** @return array<string, mixed> */
@@ -114,7 +117,7 @@ final readonly class ServiceDesk
         }
         $open = array_filter($cards, fn (array $c): bool => $c['open']);
 
-        return $base + ['columns' => $columns, 'counts' => [
+        return $base + ['ratings' => $this->ratings($companyId), 'columns' => $columns, 'counts' => [
             'open' => count($open),
             'late' => count(array_filter($open, fn (array $c): bool => $c['stage'] === 'over')),
             'at_risk' => count(array_filter($open, fn (array $c): bool => $c['stage'] === 'warning')),
@@ -143,17 +146,92 @@ final readonly class ServiceDesk
         if ($clientId === null && ($email !== null || $phone !== null)) {
             $clientId = $this->clients->findByContact($email, $phone)?->id;
         }
-        $ticket = DB::transaction(function () use ($companyId, $d, $channel, $clientId, $name, $email, $phone): Ticket {
+        $ticket = $this->open($companyId, $d['title'], $d['description'] ?? null, (string) ($d['priority'] ?? 'normal'), $channel, $name, $email, $phone,
+            $clientId, $d['owner_id'] ?? null, null, false);
+
+        return $this->detail($ticket->job_id);
+    }
+
+    public function enabled(string $companyId): bool
+    {
+        return DeskSettings::query()->where('company_id', $companyId)->exists();
+    }
+
+    public function fromConversation(string $companyId, string $title, ?string $description, string $channel, ?string $name, ?string $email, ?string $phone,
+        ?string $clientId, ?string $ownerId, string $sourceModule, string $sourceId, string $sourceLabel): JobRef
+    {
+        if (! $this->can('work.job.create', $companyId)) {
+            throw new ProblemException(403, 'forbidden', 'Not allowed', 'You can’t log tickets in this company.');
+        }
+        $this->assertEnabled($companyId);
+        $t = $this->open($companyId, $title, $description, 'normal', in_array($channel, Ticket::CHANNELS, true) ? $channel : 'email',
+            $this->clean($name, 120), $this->clean($email, 200), $this->clean($phone, 30), $clientId, $ownerId, $sourceModule, false);
+
+        return $this->jobs->find($t->job_id) ?? throw new \LogicException('Ticket job missing.');
+    }
+
+    /**
+     * Opens a ticket (call inside the workspace's context). `conversationSource` = the module whose conversation replies go back through.
+     */
+    public function open(string $companyId, string $title, ?string $description, string $priority, string $channel, ?string $name, ?string $email, ?string $phone,
+        ?string $clientId, ?string $ownerId, ?string $conversationSource, bool $system): Ticket
+    {
+        if ($clientId === null && ($email !== null || $phone !== null)) {
+            $clientId = $this->clients->findByContact($email, $phone)?->id;
+        }
+
+        return DB::transaction(function () use ($companyId, $title, $description, $priority, $channel, $name, $email, $phone, $clientId, $ownerId, $conversationSource, $system): Ticket {
             $t = Ticket::query()->create(['company_id' => $companyId, 'job_id' => '00000000-0000-0000-0000-000000000000', 'channel' => $channel,
-                'requester_name' => $name, 'requester_email' => $email, 'requester_phone' => $phone, 'created_by' => $this->userIdOrNull()]);
-            $ref = $this->jobs->createJob($companyId, self::TYPE, $d['title'], $d['description'] ?? null, (string) ($d['priority'] ?? 'normal'), $clientId,
-                $d['owner_id'] ?? null, 'desk', $t->id, 'Ticket'.($name !== null ? " from {$name}" : ''));
+                'requester_name' => $name, 'requester_email' => $email !== null ? mb_strtolower($email) : null, 'requester_phone' => $phone,
+                'created_by' => $this->userIdOrNull(), 'conversation_source' => $conversationSource]);
+            $ref = $this->jobs->createJob($companyId, self::TYPE, $title, $description, $priority, $clientId, $ownerId, 'desk', $t->id,
+                'Ticket'.($name !== null ? " from {$name}" : ''), $system);
             $t->forceFill(['job_id' => $ref->id])->save();
 
             return $t;
         });
+    }
 
-        return $this->detail($ticket->job_id);
+    /**
+     * A reply to the client: by the conversation the ticket came from (email or WhatsApp), else by email with their private link.
+     * The first reply moves a new ticket to "Working on it" (its reply clock stops).
+     *
+     * @return array<string, mixed>
+     */
+    public function reply(string $jobId, string $body): array
+    {
+        $ref = $this->jobs->find($jobId) ?? throw new ProblemException(404, 'not_found', 'Not found', 'That ticket isn’t available.');
+        $t = Ticket::query()->where('job_id', $ref->id)->first() ?? throw new ProblemException(404, 'not_found', 'Not found', 'That ticket isn’t available.');
+        if (! $this->can('work.job.update', $ref->companyId) && $ref->ownerId !== $this->userIdOrNull()) {
+            throw new ProblemException(403, 'forbidden', 'Not allowed', 'You can’t answer this ticket.');
+        }
+        $text = mb_substr(trim($body), 0, 8000);
+        $me = $this->userId();
+        $name = $this->people->names([$me])[$me] ?? 'Support';
+        $via = $this->notices->reply($t, $ref, $name, $text);
+        Message::query()->create(['company_id' => $t->company_id, 'ticket_id' => $t->id, 'from' => 'staff', 'author_name' => $name, 'user_id' => $me,
+            'body' => $text, 'sent_via' => $via, 'created_at' => now()]);
+        if ($ref->statusKey === 'new') {
+            $this->jobs->setStatus($ref->id, 'open');
+        }
+        $this->audit->record('desk.ticket.replied', 'job', $ref->id, $ref->companyId, ['after' => ['via' => $via]]);
+
+        return $this->detail($ref->id);
+    }
+
+    /**
+     * Ratings over the last 30 days: how many, and the share that were good.
+     *
+     * @return array{count: int, good: int, okay: int, bad: int, happy_percent: int|null}
+     */
+    public function ratings(string $companyId): array
+    {
+        $rows = Ticket::query()->where('company_id', $companyId)->whereNotNull('rating')->where('rated_at', '>=', now()->subDays(30))->pluck('rating');
+        $c = $rows->countBy();
+        $n = $rows->count();
+
+        return ['count' => $n, 'good' => (int) ($c['good'] ?? 0), 'okay' => (int) ($c['okay'] ?? 0), 'bad' => (int) ($c['bad'] ?? 0),
+            'happy_percent' => $n > 0 ? (int) round(((int) ($c['good'] ?? 0)) * 100 / $n) : null];
     }
 
     /** @return array<string, mixed> the ticket part of a job, or `ticket: null` when the job isn't a ticket */
@@ -171,6 +249,10 @@ final readonly class ServiceDesk
             'work_job' => $work !== null ? ['id' => $work->id, 'reference' => $work->reference, 'title' => $work->title, 'status_name' => $work->statusName, 'open' => $work->isOpen()] : null,
             'clocks' => $this->targets->clocksFor([$ref->id])[$ref->id] ?? [],
             'can_make_job' => $t->work_job_id === null && $ref->isOpen() && $this->can('work.job.create', $ref->companyId),
+            'messages' => array_values(Message::query()->where('ticket_id', $t->id)->orderBy('created_at')->limit(300)->get()
+                ->map(fn (Message $m): array => ['from' => $m->from, 'author' => $m->author_name, 'body' => $m->body, 'via' => $m->sent_via, 'at' => $m->created_at->toIso8601String()])->all()),
+            'replies_via' => $t->conversation_source === 'inbox' ? ($t->channel === 'whatsapp' ? 'whatsapp' : 'email') : ($t->requester_email !== null ? 'email' : null),
+            'rating' => $t->rating !== null ? ['value' => $t->rating, 'comment' => $t->rating_comment, 'at' => $t->rated_at?->toIso8601String()] : null,
         ]];
     }
 
@@ -213,6 +295,14 @@ final readonly class ServiceDesk
             $t = Ticket::query()->where('work_job_id', $e->jobId)->first();
             if ($t instanceof Ticket) {
                 $this->jobs->setStatus($t->job_id, 'fixed', true);
+            }
+            $self = Ticket::query()->where('job_id', $e->jobId)->first();
+            if ($self instanceof Ticket && $self->rating_asked_at === null) {
+                $self->forceFill(['rating_asked_at' => now()])->save();
+                $ref = $this->jobs->findForPlatform([$self->job_id])[$self->job_id] ?? null;
+                if ($ref !== null) {
+                    $this->notices->askRating($self, $ref);
+                }
             }
         });
     }

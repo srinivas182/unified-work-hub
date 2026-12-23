@@ -72,7 +72,7 @@ it('takes email from the edge, cleans it and keeps attachments', function (): vo
         ->toContain('rel="noopener noreferrer nofollow"')
         ->and($c['messages'][0]['text'])->toContain('printer at reception')
         ->and($c['messages'][0]['attachments'][0])->toMatchArray(['name' => 'quote.pdf', 'size' => 13])
-        ->and($c['can'])->toBe(['reply' => true, 'assign' => false]);
+        ->and($c['can'])->toBe(['reply' => true, 'assign' => false, 'ticket' => false]);
 
     $link = api('GET', "inbox/attachments/{$c['messages'][0]['attachments'][0]['id']}/link")->assertOk()->json('url');
     expect($this->get($link)->assertOk()->streamedContent())->toBe('%PDF-1.4 test');

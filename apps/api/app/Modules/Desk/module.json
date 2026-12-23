@@ -1,7 +1,7 @@
 {
   "key": "desk",
   "name": "Service desk",
-  "description": "Support tickets with reply and fix time targets on a live board; a ticket can become a job (ADR-0058).",
+  "description": "Support tickets with reply and fix time targets on a live board; a ticket can become a job; a client help page and private link, replies by email or WhatsApp, and one-tap ratings (ADR-0058, ADR-0059).",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -32,7 +32,9 @@
   },
   "audit_events": {
     "desk.enabled": "Turned on the service desk",
-    "desk.ticket.made_job": "Made a job from a ticket"
+    "desk.ticket.made_job": "Made a job from a ticket",
+    "desk.ticket.replied": "Answered a client on a ticket",
+    "desk.ticket.rated": "A client rated a ticket"
   },
   "actions": [
     {
@@ -49,10 +51,16 @@
       "key": "desk.ticket-to-job",
       "label": "Make a job from a ticket; the ticket is fixed when the job is done",
       "route": "api.v1.desk.tickets.job"
+    },
+    {
+      "key": "desk.reply",
+      "label": "Answer the client on a ticket (by their email or WhatsApp)",
+      "route": "api.v1.desk.tickets.reply"
     }
   ],
   "publishes": [],
   "consumes": [
-    "App\\Modules\\Work\\Events\\JobStatusChanged"
+    "App\\Modules\\Work\\Events\\JobStatusChanged",
+    "App\\Modules\\Inbox\\Events\\WhatsAppActionPressed"
   ]
 }

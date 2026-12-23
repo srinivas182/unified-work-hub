@@ -7,6 +7,7 @@ import { channelWords, clockText, toneClass, useTicket, type TicketDetail } from
 import { useSubmit } from '../../lib/forms';
 import { sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { TicketThread } from './TicketThread';
 
 /** On a ticket's page (Sprint 25A): who asked and how, the reply and fix clocks, and making it a job. */
 export function TicketPanel({ jobId }: { jobId: string }) {
@@ -111,6 +112,7 @@ export function TicketPanel({ jobId }: { jobId: string }) {
         )
       ) : null}
       <FormMessage message={act.message} />
+      <TicketThread jobId={jobId} ticket={t} />
     </section>
   );
 }
