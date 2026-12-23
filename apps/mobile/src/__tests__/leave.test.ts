@@ -1,4 +1,5 @@
-import { hint, num, typedDate } from '../lib/leave';
+import type { ApiClient } from '@uwh/api-client';
+import { askLeave, hint, num, statusText, typedDate } from '../lib/leave';
 
 describe('leave on the phone', () => {
   it('reads typed dates the South African way', () => {
@@ -36,5 +37,29 @@ describe('leave on the phone', () => {
         note: 'Shared between the parents.',
       }),
     ).toBe('Shared between the parents.');
+  });
+});
+
+describe('asking for leave on the phone', () => {
+  it('sends the request and gives the problem back in plain words', async () => {
+    const posts: unknown[] = [];
+    const api = {
+      POST: async (path: string, init: { body: unknown }) => {
+        posts.push([path, init.body]);
+        return posts.length === 1
+          ? { data: { data: { id: 'r1', status: 'pending' } } }
+          : { error: { errors: { to: ['You already have leave on some of these days.'] } } };
+      },
+    } as unknown as ApiClient;
+    const ok = await askLeave(api, { type_id: 'annual', from: '2027-01-11', to: '2027-01-15' });
+    expect(typeof ok === 'string' ? ok : ok.id).toBe('r1');
+    expect(posts[0]).toEqual([
+      '/leave/requests',
+      { type_id: 'annual', from: '2027-01-11', to: '2027-01-15' },
+    ]);
+    expect(await askLeave(api, { type_id: 'annual', from: '2027-01-11', to: '2027-01-15' })).toBe(
+      'You already have leave on some of these days.',
+    );
+    expect(statusText.pending).toBe('Waiting for approval');
   });
 });

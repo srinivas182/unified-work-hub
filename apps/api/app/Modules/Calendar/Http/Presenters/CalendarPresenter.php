@@ -62,7 +62,7 @@ final readonly class CalendarPresenter
                 'location' => null, 'notes' => null, 'guests' => [], 'job_id' => null, 'company_id' => null, 'can' => ['change' => false, 'notes' => false],
             ];
         }
-        $canChange = $e->kind !== 'external' && ($e->organiser_id === $me || $this->access->can(Permissions::SCHEDULE, $e->company_id));
+        $canChange = ! in_array($e->kind, ['external', CalendarEvent::AWAY], true) && ($e->organiser_id === $me || $this->access->can(Permissions::SCHEDULE, $e->company_id));
 
         return [
             'id' => $e->id,

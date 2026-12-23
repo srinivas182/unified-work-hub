@@ -39,6 +39,9 @@ final class CalendarEvent extends Model
 
     public const KINDS = ['meeting', 'site_visit'];
 
+    /** Approved leave (Sprint 26B): an all-day block, made only by the Leave module. */
+    public const AWAY = 'away';
+
     protected bool $companyScoped = true;
 
     protected bool $groupWideRows = true;

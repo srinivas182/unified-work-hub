@@ -112,6 +112,7 @@ final readonly class Schedule
 
     public function change(CalendarEvent $event, EventInput $in): CalendarEvent
     {
+        $this->assertNotLeave($event);
         $this->access->assertChange($event);
         $before = $event->people();
         $moved = false;
@@ -135,6 +136,7 @@ final readonly class Schedule
 
     public function cancel(CalendarEvent $event): void
     {
+        $this->assertNotLeave($event);
         $this->access->assertChange($event);
         $event->forceFill(['status' => 'cancelled'])->save();
         $this->afterChange($event, 'cancelled', []);
@@ -149,6 +151,14 @@ final readonly class Schedule
         $event->forceFill(['notes' => $notes])->save();
 
         return $event;
+    }
+
+    /** Leave on the calendar is changed or cancelled on the Leave page (Sprint 26B). */
+    private function assertNotLeave(CalendarEvent $event): void
+    {
+        if ($event->kind === CalendarEvent::AWAY) {
+            throw new ProblemException(409, 'leave', 'This is leave', 'Change or cancel leave on the Leave page.');
+        }
     }
 
     /**

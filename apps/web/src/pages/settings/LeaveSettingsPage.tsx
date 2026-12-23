@@ -56,6 +56,7 @@ export function LeaveSettingsPage() {
       {s ? (
         <>
           <WorkWeek s={s} />
+          <MaxAway key={String(s.max_away)} s={s} />
           <Types s={s} />
           <ClosedDays s={s} />
           <PublicHolidays s={s} />
@@ -115,6 +116,45 @@ function WorkWeek({ s }: { s: LeaveSettings }) {
         {s.work_days.length}-day week: {s.work_days.length * 3} days’ annual leave and{' '}
         {s.work_days.length * 6} days’ sick leave every 3 years.
       </p>
+      <FormMessage message={act.message ?? Object.values(act.fieldErrors)[0]} />
+    </section>
+  );
+}
+
+/** Most people in one team away at once. Managers see a warning before approving more. */
+function MaxAway({ s }: { s: LeaveSettings }) {
+  const act = useSave(s.company_id);
+  const [value, setValue] = useState(s.max_away ? String(s.max_away) : '');
+  const save = () => {
+    const n = value.trim() === '' ? null : Number(value);
+    if (n === s.max_away) return;
+    void act.save('PUT', 'leave/settings/max-away', { company_id: s.company_id, max_away: n });
+  };
+  return (
+    <section
+      aria-label="How many can be away at once"
+      className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4 shadow-sm"
+    >
+      <h2 className="font-semibold">How many can be away at once</h2>
+      <p className="text-sm text-text-muted">
+        Managers get a warning before approving leave that goes over this. Leave it empty for no
+        limit.
+      </p>
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <input
+          type="number"
+          min={1}
+          max={500}
+          inputMode="numeric"
+          aria-label="Most people away at once"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onBlur={save}
+          placeholder="No limit"
+          className="min-h-11 w-28 rounded-md border border-border bg-background px-3"
+        />
+        people in a team
+      </label>
       <FormMessage message={act.message ?? Object.values(act.fieldErrors)[0]} />
     </section>
   );

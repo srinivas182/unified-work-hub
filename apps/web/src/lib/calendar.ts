@@ -1,6 +1,6 @@
 export interface CalendarEntry {
   id: string;
-  kind: 'meeting' | 'site_visit' | 'external' | 'busy';
+  kind: 'meeting' | 'site_visit' | 'external' | 'busy' | 'away';
   title: string;
   starts_at: string;
   ends_at: string;
@@ -29,6 +29,7 @@ export const kindLabel: Record<CalendarEntry['kind'], string> = {
   site_visit: 'Site visit',
   external: 'Your calendar',
   busy: 'Busy',
+  away: 'Away',
 };
 
 /** Monday 00:00 of the week containing `d`. */

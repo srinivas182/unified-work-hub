@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $id
  * @property string $company_id
  * @property list<int> $work_days
+ * @property int|null $max_away
  */
 final class LeaveSetting extends Model
 {
@@ -24,10 +25,10 @@ final class LeaveSetting extends Model
 
     protected $table = 'leave_settings';
 
-    protected $fillable = ['company_id', 'work_days'];
+    protected $fillable = ['company_id', 'work_days', 'max_away'];
 
     protected function casts(): array
     {
-        return ['work_days' => 'array'];
+        return ['work_days' => 'array', 'max_away' => 'integer'];
     }
 }

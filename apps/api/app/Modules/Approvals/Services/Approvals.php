@@ -59,14 +59,32 @@ final readonly class Approvals
      * For another module (a workflow): no personal permission check; the request is made for $requestedBy.
      *
      * @param  array{company_id: string, subject_type: string, title: string, details?: string|null, amount?: int|null, currency?: string|null, job_id?: string|null}  $data
+     * @param  list<string>|null  $approverIds  people who answer first when the company has no rule of its own (Sprint 26B)
      */
-    public function askFor(array $data, string $requestedBy, string $sourceModule, string $sourceId): ApprovalRequest
+    public function askFor(array $data, string $requestedBy, string $sourceModule, string $sourceId, ?array $approverIds = null): ApprovalRequest
     {
-        return $this->create($data, $requestedBy, $sourceModule, $sourceId, false);
+        return $this->create($data, $requestedBy, $sourceModule, $sourceId, false, $approverIds);
     }
 
-    /** @param array{company_id: string, subject_type: string, title: string, details?: string|null, amount?: int|null, currency?: string|null, job_id?: string|null} $data */
-    private function create(array $data, string $requestedBy, ?string $sourceModule, ?string $sourceId, bool $checkJob): ApprovalRequest
+    /** A module withdrew its own request (no person to check). */
+    public function withdraw(string $requestId): void
+    {
+        $request = ApprovalRequest::query()->find($requestId);
+        if (! $request instanceof ApprovalRequest || $request->status !== 'pending') {
+            return;
+        }
+        DB::transaction(function () use ($request): void {
+            $this->skip($this->ids(Decision::query()->where('request_id', $request->id)->where('status', 'waiting')));
+            $request->fill(['status' => 'cancelled', 'decided_at' => now()])->save();
+        });
+        ApprovalDecided::dispatch($request->group_id, $request->company_id, $request->id, 'cancelled', $request->subject_type, $request->source_module, $request->source_id, $request->job_id);
+    }
+
+    /**
+     * @param  array{company_id: string, subject_type: string, title: string, details?: string|null, amount?: int|null, currency?: string|null, job_id?: string|null}  $data
+     * @param  list<string>|null  $approverIds
+     */
+    private function create(array $data, string $requestedBy, ?string $sourceModule, ?string $sourceId, bool $checkJob, ?array $approverIds = null): ApprovalRequest
     {
         $jobId = $data['job_id'] ?? null;
         if ($jobId !== null && $checkJob) {
@@ -77,7 +95,16 @@ final readonly class Approvals
         }
         $amount = $data['amount'] ?? null;
         $rule = $this->rules->match($data['company_id'], $data['subject_type'], $amount);
-        $steps = $rule !== null ? $rule->steps : [[
+        // The asking module named who answers first (e.g. the person's manager), unless the company set its own rule for this kind.
+        $named = array_values(array_filter($approverIds ?? [], fn (string $id): bool => $id !== $requestedBy));
+        if ($named !== [] && ($rule === null || $rule->subject_type !== $data['subject_type'])) {
+            $rule = null;
+            $steps = [[
+                'name' => 'Manager', 'approvers' => array_map(fn (string $id): array => ['kind' => 'user', 'id' => $id], $named), 'mode' => 'any',
+                'remind_after_minutes' => 240, 'escalate_after_minutes' => 960, 'escalate_to' => [['kind' => 'role', 'role' => 'hr'], ['kind' => 'role', 'role' => 'company_owner']],
+            ]];
+        }
+        $steps ??= $rule !== null ? $rule->steps : [[
             'name' => 'Company owner', 'approvers' => [['kind' => 'role', 'role' => 'company_owner']], 'mode' => 'any',
             'remind_after_minutes' => 240, 'escalate_after_minutes' => 960, 'escalate_to' => [['kind' => 'role', 'role' => 'group_owner']],
         ]];

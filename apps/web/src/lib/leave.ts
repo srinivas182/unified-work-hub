@@ -74,6 +74,7 @@ export interface LeaveCount {
 export interface LeaveSettings {
   company_id: string;
   work_days: number[];
+  max_away: number | null;
   types: LeaveType[];
   closed_days: { id: string; date: string; name: string }[];
   holidays: { date: string; name: string }[];
@@ -150,3 +151,85 @@ export function balanceHint(b: Balance): string | null {
   if (b.booked) parts.push(`${daysText(b.booked)} waiting for approval`);
   return parts.join(' · ') || (b.taken ? `${daysText(b.taken)} taken this cycle` : null);
 }
+
+export interface LeaveRequest {
+  id: string;
+  company_id: string;
+  staff_record_id: string;
+  person: string | null;
+  is_me: boolean;
+  type: { id: string; name: string; color: string; kind: LeaveType['kind'] } | null;
+  from: string;
+  to: string;
+  start_half: boolean;
+  end_half: boolean;
+  days: number;
+  status: 'pending' | 'approved' | 'declined' | 'cancelled';
+  reason: string | null;
+  cover: { id: string; name: string | null } | null;
+  hand_over: boolean;
+  has_note: boolean;
+  note_needed: boolean;
+  approval_id: string | null;
+  decided_at: string | null;
+  created_at: string;
+  can_cancel: boolean;
+  clashes?: {
+    people: { name: string; from: string; to: string }[];
+    limit: number | null;
+    over_limit: boolean;
+  };
+}
+
+export interface LeaveMonth {
+  month: string;
+  work_days: number[];
+  people: { id: string; name: string; is_me: boolean }[];
+  entries: {
+    id: string;
+    staff_record_id: string;
+    from: string;
+    to: string;
+    status: 'pending' | 'approved';
+    type: string;
+    color: string;
+  }[];
+  days_off: { date: string; name: string }[];
+}
+
+export function useLeaveRequests(companyId: string | undefined, scope: 'mine' | 'team') {
+  return useQuery({
+    queryKey: ['leave-requests', companyId, scope],
+    enabled: Boolean(companyId),
+    retry: false,
+    queryFn: async () =>
+      (
+        await getJson<{ data: { can_manage: boolean; requests: LeaveRequest[] } }>(
+          `leave/requests?company_id=${companyId}&scope=${scope}`,
+        )
+      ).data,
+  });
+}
+
+export function useLeaveMonth(companyId: string | undefined, month: string) {
+  return useQuery({
+    queryKey: ['leave-month', companyId, month],
+    enabled: Boolean(companyId),
+    retry: false,
+    queryFn: async () =>
+      (await getJson<{ data: LeaveMonth }>(`leave/month?company_id=${companyId}&month=${month}`))
+        .data,
+  });
+}
+
+/** "Mon 11 Jan – Fri 15 Jan", or one day. */
+export function rangeLabel(from: string, to: string): string {
+  return from === to ? dayLabel(from) : `${dayLabel(from)} – ${dayLabel(to)}`;
+}
+
+export const statusWords: Record<LeaveRequest['status'], { label: string; tone: string }> = {
+  pending: { label: 'Waiting for approval', tone: 'bg-amber-100 text-amber-900' },
+  approved: { label: 'Approved', tone: 'bg-emerald-100 text-emerald-900' },
+  declined: { label: 'Not approved', tone: 'bg-red-100 text-red-900' },
+  cancelled: { label: 'Cancelled', tone: 'bg-slate-100 text-slate-600' },
+};

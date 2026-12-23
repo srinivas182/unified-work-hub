@@ -47,4 +47,14 @@ final readonly class ClientMessenger implements ClientMessages
         return ['direction' => $m->direction, 'author' => (string) ($m->from_name ?? $m->conversation->contact_name ?? ($m->direction === 'in' ? 'Client' : 'Us')),
             'body' => mb_substr($body !== '' ? $body : '(no text)', 0, 8000), 'channel' => $m->conversation->channel === 'whatsapp' ? 'whatsapp' : 'email'];
     }
+
+    public function inboundWhatsApp(string $messageId): ?array
+    {
+        $m = Message::query()->find($messageId);
+        if (! $m instanceof Message || $m->direction !== 'in' || $m->from_phone === null) {
+            return null;
+        }
+
+        return ['phone' => $m->from_phone, 'body' => mb_substr(trim((string) ($m->text_body ?? '')), 0, 500)];
+    }
 }

@@ -118,6 +118,9 @@ describe('my leave', () => {
     mockApi({
       'GET /me': () => json({ data: me }),
       'GET /leave/me': () => json({ data: mine }),
+      'GET /leave/requests': () => json({ data: { can_manage: false, requests: [] } }),
+      'GET /companies/c1/assignable': () => json({ data: [] }),
+      'GET /leave/away': () => json({ data: {} }),
       'GET /leave/team': () =>
         json({
           data: {
@@ -164,6 +167,7 @@ describe('my leave', () => {
       'GET /me': () => json({ data: me }),
       'GET /leave/me': () =>
         json({ data: { ...mine, record: null, balances: [], types: [], can_manage: false } }),
+      'GET /leave/requests': () => json({ data: { can_manage: false, requests: [] } }),
       'GET /leave/team': () => json({ data: { can_manage: false, types: [], people: [] } }),
     });
     renderRoutes([at('/leave', <LeavePage />)], '/leave');
@@ -179,6 +183,7 @@ describe('leave set-up', () => {
     const settings = {
       company_id: 'c1',
       work_days: [1, 2, 3, 4, 5],
+      max_away: null,
       types: [
         type('annual', 'Annual leave', { weeks_per_cycle: 3 }),
         type('custom', 'Study leave', { legal: false }),
@@ -210,6 +215,10 @@ describe('leave set-up', () => {
           },
           422,
         ),
+      'PUT /leave/settings/max-away': async (r) => {
+        calls.push(`max:${((await r.json()) as { max_away: number }).max_away}`);
+        return json({ data: settings });
+      },
       'POST /leave/closed-days': async (r) => {
         calls.push(`closed:${((await r.json()) as { name: string }).name}`);
         return json({ data: settings }, 201);
@@ -218,6 +227,9 @@ describe('leave set-up', () => {
     renderRoutes([at('/settings/leave', <LeaveSettingsPage />)], '/settings/leave');
     await userEvent.click(await screen.findByRole('button', { name: 'Saturday' }));
     await waitFor(() => expect(calls).toContain('days:[1,2,3,4,5,6]'));
+    await userEvent.type(screen.getByLabelText('Most people away at once'), '2');
+    await userEvent.tab();
+    await waitFor(() => expect(calls).toContain('max:2'));
     expect(screen.getAllByText('BCEA')).toHaveLength(1);
     await userEvent.click(screen.getAllByRole('button', { name: 'Change' })[0]!);
     const weeks = screen.getByLabelText('Weeks a year');

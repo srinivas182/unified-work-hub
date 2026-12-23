@@ -81,3 +81,51 @@ export function typedDate(text: string): string | null {
   if (!m) return null;
   return `${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}`;
 }
+
+/** One of my leave requests (GET /leave/requests?scope=mine, Sprint 26B). */
+export interface LeaveRequestRow {
+  id: string;
+  type: { name: string; color: string } | null;
+  from: string;
+  to: string;
+  days: number;
+  status: 'pending' | 'approved' | 'declined' | 'cancelled';
+  can_cancel: boolean;
+}
+
+export const statusText: Record<LeaveRequestRow['status'], string> = {
+  pending: 'Waiting for approval',
+  approved: 'Approved',
+  declined: 'Not approved',
+  cancelled: 'Cancelled',
+};
+
+export async function myRequests(api: ApiClient, companyId: string): Promise<LeaveRequestRow[]> {
+  const { data } = await api
+    .GET(`/leave/requests?company_id=${companyId}&scope=mine` as never)
+    .catch(() => ({ data: undefined }));
+  return (
+    (data as unknown as { data?: { requests: LeaveRequestRow[] } } | undefined)?.data?.requests ??
+    []
+  );
+}
+
+/** Ask for leave. Returns the request, or what went wrong in plain words. */
+export async function askLeave(
+  api: ApiClient,
+  body: { type_id: string; from: string; to: string; reason?: string },
+): Promise<LeaveRequestRow | string> {
+  const r = await api
+    .POST('/leave/requests' as never, { body } as never)
+    .catch(() => ({ data: undefined, error: { detail: 'No connection. Try again.' } }));
+  const e = (r as { error?: { detail?: string; errors?: Record<string, string[]> } }).error;
+  if (e) return Object.values(e.errors ?? {})[0]?.[0] ?? e.detail ?? 'That didn’t work. Try again.';
+  return (r as { data?: { data: LeaveRequestRow } }).data!.data;
+}
+
+export async function cancelLeave(api: ApiClient, id: string): Promise<boolean> {
+  const r = await api
+    .POST(`/leave/requests/${id}/cancel` as never, {} as never)
+    .catch(() => ({ error: true }));
+  return !(r as { error?: unknown }).error;
+}
