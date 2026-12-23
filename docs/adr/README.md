@@ -59,6 +59,7 @@
 | 0055 | [Timesheets: timer, weekly grid and weekly approval](0055-timesheets.md)                                                         | Accepted                         |
 | 0056 | [Live cost against budget and billable hours to invoices](0056-job-costing.md)                                                   | Accepted                         |
 | 0057 | [Supplier connections: approved keys and signed updates](0057-supplier-connections.md)                                           | Accepted                         |
+| 0058 | [Service desk: tickets are jobs with reply and fix time targets](0058-service-desk.md)                                           | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

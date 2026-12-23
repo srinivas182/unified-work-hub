@@ -520,7 +520,7 @@ Add the modules businesses need most: CRM, quotes and invoicing, purchasing, pro
 
 **Deliverables**
 
-- [ ] Support tickets with response and fix targets
+- [x] Support tickets with response and fix targets (25A, [ADR-0058](../adr/0058-service-desk.md))
 - [ ] Client portal for tickets
 - [ ] Staff records and onboarding checklists
 

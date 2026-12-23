@@ -21,6 +21,9 @@ final readonly class JobRef
         public ?string $clientId = null,
         /** The project the job is in (Sprint 24A). */
         public ?string $parentId = null,
+        /** Sprint 25A: the status key and priority, for boards. */
+        public ?string $statusKey = null,
+        public ?string $priority = null,
     ) {}
 
     public function isOpen(): bool

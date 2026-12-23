@@ -25,6 +25,7 @@ import { JobFields } from './JobFields';
 import { JobLinks } from './JobLinks';
 import { JobTime } from '../time/JobTime';
 import { JobCost } from '../time/JobCost';
+import { TicketPanel } from '../desk/TicketPanel';
 import { GanttChart } from 'lucide-react';
 import { JobChecklist } from './JobChecklist';
 import { JobDocuments } from '../documents/JobDocuments';
@@ -151,6 +152,7 @@ export function JobPage() {
           )}
         </div>
         <JobTimeTarget jobId={j.id} />
+        <TicketPanel jobId={j.id} />
         {j.project || (j.project_jobs ?? 0) > 0 || j.can.update ? (
           <Link
             to={`/jobs/${j.project?.id ?? j.id}/timeline`}

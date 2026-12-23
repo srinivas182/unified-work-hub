@@ -14,6 +14,7 @@ use App\Modules\Work\Models\Job;
 use App\Modules\Work\Models\JobComment;
 use App\Modules\Work\Models\JobType;
 use App\Modules\Work\Permissions;
+use App\Support\Http\ProblemException;
 use Illuminate\Support\Carbon;
 
 /** Work's published Jobs interface (see Contracts\Jobs). */
@@ -33,6 +34,48 @@ final readonly class JobDirectory implements Jobs
         ), source: ['source_module' => $sourceModule, 'source_id' => $sourceId, 'source_label' => $sourceLabel]);
 
         return $this->ref($job->refresh());
+    }
+
+    public function ensureType(string $companyId, string $key, string $name, array $statuses, string $defaultStatus): string
+    {
+        $type = JobType::query()->where('company_id', $companyId)->where('key', $key)->whereNull('archived_at')->first();
+
+        return ($type ?? $this->types->save(null, $companyId, $key, $name, $statuses, $defaultStatus, []))->id;
+    }
+
+    public function createJob(string $companyId, ?string $typeKey, string $title, ?string $description, string $priority, ?string $clientId, ?string $ownerId,
+        string $sourceModule, string $sourceId, string $sourceLabel, bool $system = false): JobRef
+    {
+        $typeId = $typeKey !== null ? JobType::query()->where('company_id', $companyId)->where('key', $typeKey)->whereNull('archived_at')->value('id') : null;
+        $job = $this->jobs->create($companyId, new JobInput(
+            title: mb_substr($title, 0, 200), description: $description, priority: in_array($priority, Job::PRIORITIES, true) ? $priority : 'normal',
+            jobTypeId: $typeId !== null ? (string) $typeId : null, ownerSet: true, ownerId: $ownerId, clientSet: $clientId !== null, clientId: $clientId,
+        ), system: $system, source: ['source_module' => $sourceModule, 'source_id' => $sourceId, 'source_label' => $sourceLabel]);
+
+        return $this->ref($job->refresh());
+    }
+
+    public function setStatus(string $jobId, string $status, bool $system = false): void
+    {
+        $job = Job::query()->with('type')->find($jobId);
+        if (! $job instanceof Job || (! $system && ! $this->access->canView($job))) {
+            throw new ProblemException(404, 'not-found', 'Not found', 'That job isn’t available.');
+        }
+        $this->jobs->update($job, new JobInput(status: $status), $system);
+    }
+
+    public function linkSameRequest(string $fromJobId, string $toJobId): void
+    {
+        $this->between->link($fromJobId, $toJobId);
+    }
+
+    public function idsOfType(string $companyId, string $typeKey, bool $openOnly, int $limit = 300): array
+    {
+        $typeIds = JobType::query()->where('company_id', $companyId)->where('key', $typeKey)->pluck('id');
+
+        return array_values(Job::query()->where('company_id', $companyId)->whereIn('job_type_id', $typeIds)->whereNull('archived_at')
+            ->when($openOnly, fn ($q) => $q->where(fn ($w) => $w->whereIn('status_category', ['open', 'active'])->orWhere('closed_at', '>=', now()->subDays(7))))
+            ->orderByDesc('created_at')->limit($limit)->pluck('id')->map(fn ($id): string => (string) $id)->all());
     }
 
     public function childIds(string $jobId): array
@@ -276,6 +319,6 @@ final readonly class JobDirectory implements Jobs
         $status = $job->type?->status($job->status);
 
         return new JobRef($job->id, $job->company_id, $job->reference, $job->title, $status['name'] ?? $job->status, $job->status_category,
-            $job->due_at?->toIso8601String(), $job->owner_id, $job->last_activity_at?->toIso8601String(), $job->client_id, $job->parent_id);
+            $job->due_at?->toIso8601String(), $job->owner_id, $job->last_activity_at?->toIso8601String(), $job->client_id, $job->parent_id, $job->status, $job->priority);
     }
 }

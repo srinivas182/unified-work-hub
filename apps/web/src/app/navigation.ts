@@ -10,6 +10,7 @@ import {
   ShoppingCart,
   GanttChart,
   Clock3,
+  Headset,
   Home,
   Inbox,
   KeyRound,
@@ -80,6 +81,13 @@ export const navGroups: NavGroup[] = [
         icon: Clock3,
         permission: 'time.entry.log',
         keywords: 'time timesheet hours timer clock billable week log',
+      },
+      {
+        to: '/desk',
+        label: 'Service desk',
+        icon: Headset,
+        permission: 'work.job.view',
+        keywords: 'tickets support help desk service client problems time target reply fix',
       },
       {
         to: '/inbox',
