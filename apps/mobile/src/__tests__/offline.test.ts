@@ -6,6 +6,7 @@ import {
   flush,
   myJobsOffline,
   outbox,
+  saveSiteLog,
   savedJob,
   useStore,
   keepForOffline,
@@ -152,5 +153,48 @@ describe('ticking tasks off with no signal', () => {
       params: { path: { task: 't1' } },
       body: { done: true },
     });
+  });
+});
+
+describe('site logs without signal', () => {
+  it('keeps the log with its photos and sends it once when back online', async () => {
+    const mem = new Map<string, string>();
+    useStore({
+      getItem: async (k) => mem.get(k) ?? null,
+      setItem: async (k, v) => void mem.set(k, v),
+      removeItem: async (k) => void mem.delete(k),
+      getAllKeys: async () => [...mem.keys()],
+    });
+    let online = false;
+    const posted: string[] = [];
+    const api = {
+      POST: async (path: string, init: { body: FormData }) => {
+        if (!online) throw new Error('no signal');
+        posted.push(
+          `${path}:${String(init.body.get('work_done'))}:${String(init.body.get('client_ref')).length}`,
+        );
+        return { data: { data: {} }, response: { ok: true, status: 201 } };
+      },
+    } as unknown as ApiClient;
+    const fields = {
+      weather: 'rain',
+      work_done: 'Slab poured',
+      deliveries: '',
+      issues: '',
+      log_date: '2027-01-13',
+    };
+    expect(
+      await saveSiteLog(api, 'j1', fields, [
+        { uri: 'file:///slab.jpg', name: 'slab.jpg', type: 'image/jpeg' },
+      ]),
+    ).toEqual({ queued: true });
+    expect((await outbox())[0]).toMatchObject({
+      kind: 'site_log',
+      jobId: 'j1',
+      photos: [{ name: 'slab.jpg' }],
+    });
+    online = true;
+    expect(await flush(api)).toEqual({ sent: 1, refused: [], left: 0 });
+    expect(posted).toEqual(['/jobs/j1/site-logs:Slab poured:36']);
   });
 });

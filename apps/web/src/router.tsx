@@ -49,6 +49,11 @@ const LeaveSettingsPage = lazyPage(
   'LeaveSettingsPage',
 );
 const ClientDocsPage = lazyPage(() => import('./pages/clients/ClientDocsPage'), 'ClientDocsPage');
+const PublicVariationPage = lazyPage(
+  () => import('./pages/site/PublicSitePages'),
+  'PublicVariationPage',
+);
+const PublicSnagsPage = lazyPage(() => import('./pages/site/PublicSitePages'), 'PublicSnagsPage');
 const KeyDatesPage = lazyPage(() => import('./pages/keydates/KeyDatesPage'), 'KeyDatesPage');
 const ModulesPage = lazyPage(() => import('./pages/settings/ModulesPage'), 'ModulesPage');
 const StaffRecordPage = lazyPage(() => import('./pages/staff/StaffRecordPage'), 'StaffRecordPage');
@@ -164,6 +169,8 @@ export const workspaceRoutes: RouteObject[] = [
   { path: '/q/:token', element: <PublicQuotePage /> },
   { path: '/i/:token', element: <PublicInvoicePage /> },
   { path: '/d/:token', element: <ClientDocsPage /> },
+  { path: '/v/:token', element: <PublicVariationPage /> },
+  { path: '/snags/:token', element: <PublicSnagsPage /> },
   { path: '/s/:token', element: <SupplierPortalPage /> },
   { path: '/help/:companyId', element: <HelpPage /> },
   { path: '/help/:companyId/a/:articleId', element: <HelpArticlePage /> },

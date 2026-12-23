@@ -31,7 +31,7 @@ final class CompanyModules implements ModuleSwitches
             return true;
         }
 
-        return $this->rowsFor($companyId)[$moduleKey]->enabled ?? true;
+        return $this->rowsFor($companyId)[$moduleKey]->enabled ?? $m->defaultOn;
     }
 
     public function offFor(array $companyIds): array
@@ -39,9 +39,9 @@ final class CompanyModules implements ModuleSwitches
         $out = [];
         foreach ($companyIds as $id) {
             $out[$id] = [];
-            foreach ($this->rowsFor($id) as $r) {
-                if (! $r->enabled && ($this->modules->get($r->module_key)?->canSwitchOff() ?? false)) {
-                    $out[$id][] = $r->module_key;
+            foreach ($this->modules->all() as $m) {
+                if ($m->canSwitchOff() && ! $this->isOn($m->key, $id)) {
+                    $out[$id][] = $m->key;
                 }
             }
         }
@@ -54,6 +54,16 @@ final class CompanyModules implements ModuleSwitches
         $m = $this->modules->get($moduleKey);
 
         return $m === null ? [] : $m->settingValues($this->rowsFor($companyId)[$moduleKey]->settings ?? []);
+    }
+
+    public function turnOn(string $moduleKey, string $companyId): array
+    {
+        $m = $this->manifest($moduleKey);
+        if (! $m->canSwitchOff() || $this->isOn($moduleKey, $companyId)) {
+            return [];
+        }
+
+        return [$m->name, ...$this->switch($companyId, $moduleKey, true)['also_on']];
     }
 
     /**

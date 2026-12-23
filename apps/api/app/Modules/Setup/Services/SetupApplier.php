@@ -12,6 +12,7 @@ use App\Modules\Routing\Contracts\RoutingDrafts;
 use App\Modules\Work\Contracts\Jobs;
 use App\Modules\Workflows\Contracts\WorkflowStarters;
 use App\Support\Http\ProblemException;
+use App\Support\Modules\ModuleSwitches;
 use Illuminate\Auth\Access\AuthorizationException;
 
 /**
@@ -41,6 +42,7 @@ final readonly class SetupApplier
         private RoutingDrafts $routing,
         private Organisations $organisations,
         private AuditTrail $audit,
+        private ModuleSwitches $modules,
     ) {}
 
     /**
@@ -75,6 +77,14 @@ final readonly class SetupApplier
                 $n = count($type['fields']);
 
                 return ["“{$type['name']}” job form with {$n} ".($n === 1 ? 'detail' : 'details').'.', '/settings/job-forms'];
+            });
+        }
+        // Sprint 27B: the pack's own modules (e.g. Construction site) are switched on.
+        foreach (array_filter((array) ($pack['modules'] ?? []), 'is_string') as $module) {
+            $results[] = $this->attempt('module', function () use ($companyId, $module): array {
+                $on = $this->modules->turnOn($module, $companyId);
+
+                return [$on === [] ? 'The modules this industry uses are on.' : implode(' and ', $on).' switched on.', '/settings/modules'];
             });
         }
         foreach ($input['workflows'] as $key) {

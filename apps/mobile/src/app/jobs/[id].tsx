@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { modulesOff } from '@/lib/modules';
 import { resolveTheme } from '@/lib/theme';
 import { clientFor, session } from '@/lib/api';
 import {
@@ -30,6 +31,14 @@ export default function JobScreen() {
   const [message, setMessage] = useState<string>();
   const theme = resolveTheme(undefined, useMode().mode);
   const [me, setMe] = useState<string | null>(null);
+  const [siteOn, setSiteOn] = useState(false);
+  useEffect(() => {
+    void (async () => {
+      const host = await session.workspaceHost();
+      // Sprint 27B: the site log button shows where the Construction site module is on.
+      if (host) setSiteOn(!(await modulesOff(clientFor(host))).includes('site'));
+    })();
+  }, []);
   useEffect(() => {
     void (async () => {
       const host = await session.workspaceHost();
@@ -128,6 +137,20 @@ export default function JobScreen() {
         <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
           {message}
         </Text>
+      ) : null}
+
+      {siteOn ? (
+        <View style={css.chips}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              router.push({ pathname: '/site/[id]', params: { id: job.id, title: job.title } })
+            }
+            style={[css.chip, { borderColor: theme.colors.border }]}
+          >
+            <Text style={{ color: theme.colors.text, fontWeight: '600' }}>Site log for today</Text>
+          </Pressable>
+        </View>
       ) : null}
 
       <Text style={[css.label, { color: theme.colors.textMuted }]}>Status</Text>
