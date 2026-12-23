@@ -216,3 +216,9 @@ Answers never reveal whether an email address or cell number has an account: sig
 - The help page collects only name, email, an optional cell number and the problem, and says what they're used for. The answer is the same whether or not the person is already a client.
 - Private links store only a SHA-256 hash with the requester's email or phone, expire after 90 days, and show only that requester's tickets with that company.
 - WhatsApp ratings are accepted only from the number the ticket was asked from. Ratings, replies and client messages are company-scoped with RLS and in the audit log where they change a ticket.
+
+## Sprint 25C: Help articles
+
+- Before a ticket goes to the AI to draft an article, emails, South African phone numbers, 13-digit ID-like numbers and the names of the requester and staff on the ticket are replaced. Only the ticket title and messages are sent, with no client record.
+- Drafts never reach the help page on their own: a person with `desk.article.publish` checks and publishes them, and the editor warns them to check nothing is about one client.
+- Article votes and views are counts only; we don't record who read or voted. Articles are company-scoped with RLS, and publishing and taking down are audited.

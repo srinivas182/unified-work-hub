@@ -1,7 +1,7 @@
 {
   "key": "desk",
   "name": "Service desk",
-  "description": "Support tickets with reply and fix time targets on a live board; a ticket can become a job; a client help page and private link, replies by email or WhatsApp, and one-tap ratings (ADR-0058, ADR-0059).",
+  "description": "Support tickets with reply and fix time targets on a live board; a ticket can become a job; a client help page and private link, replies by email or WhatsApp, and one-tap ratings ; help articles the AI drafts from fixed tickets and a person publishes (ADR-0058 to ADR-0060).",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -11,11 +11,16 @@
     "App\\Modules\\Desk\\Providers\\DeskServiceProvider"
   ],
   "permissions": [
-    "desk.settings.manage"
+    "desk.settings.manage",
+    "desk.article.publish"
   ],
   "permission_details": {
     "desk.settings.manage": {
       "label": "Turn on the service desk",
+      "scope": "company"
+    },
+    "desk.article.publish": {
+      "label": "Check and publish help articles",
       "scope": "company"
     }
   },
@@ -28,13 +33,22 @@
     ],
     "company_admin": [
       "*"
+    ],
+    "supervisor": [
+      "desk.article.publish"
+    ],
+    "group_coordinator": [
+      "desk.article.publish"
     ]
   },
   "audit_events": {
     "desk.enabled": "Turned on the service desk",
     "desk.ticket.made_job": "Made a job from a ticket",
     "desk.ticket.replied": "Answered a client on a ticket",
-    "desk.ticket.rated": "A client rated a ticket"
+    "desk.ticket.rated": "A client rated a ticket",
+    "desk.article.drafted": "Drafted a help article from a ticket",
+    "desk.article.published": "Published a help article",
+    "desk.article.archived": "Took a help article down"
   },
   "actions": [
     {
@@ -56,6 +70,22 @@
       "key": "desk.reply",
       "label": "Answer the client on a ticket (by their email or WhatsApp)",
       "route": "api.v1.desk.tickets.reply"
+    },
+    {
+      "key": "desk.draft-article",
+      "label": "Draft a help article from a fixed ticket for a person to check",
+      "route": "api.v1.desk.tickets.article"
+    },
+    {
+      "key": "desk.find-article",
+      "label": "Find published help articles that may answer a ticket",
+      "route": "api.v1.desk.tickets.articles"
+    },
+    {
+      "key": "desk.publish-article",
+      "label": "Publish a checked help article",
+      "route": "api.v1.desk.articles.publish",
+      "permission": "desk.article.publish"
     }
   ],
   "publishes": [],

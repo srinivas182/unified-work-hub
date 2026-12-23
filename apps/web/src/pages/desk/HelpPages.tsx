@@ -1,7 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Headset, Send } from 'lucide-react';
+import {
+  ArrowLeft,
+  BookOpen,
+  CheckCircle2,
+  Headset,
+  Search,
+  Send,
+  ThumbsDown,
+  ThumbsUp,
+} from 'lucide-react';
+import { ArticleBody } from '../../components/ArticleBody';
+import type { ArticleHit } from '../../lib/articles';
 import { getJson } from '../../lib/jobs';
 import { ratingWords, type ClientTicket } from '../../lib/desk';
 import { sendJson } from '../../lib/quotes';
@@ -23,6 +34,196 @@ function problem(e: unknown): string {
   return (e as { detail?: string } | undefined)?.detail ?? 'That didn’t work. Try again.';
 }
 
+/** "Find an answer" on the help page (Sprint 25C): popular articles, search, and suggestions as the client types their problem. */
+function FindAnswer({
+  companyId,
+  popular,
+  typed,
+}: {
+  companyId: string;
+  popular: ArticleHit[];
+  typed: string;
+}) {
+  const [q, setQ] = useState('');
+  const term = (q.trim() || typed.trim()).slice(0, 120);
+  const [debounced, setDebounced] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(term), 300);
+    return () => clearTimeout(t);
+  }, [term]);
+  const found = useQuery({
+    queryKey: ['help-search', companyId, debounced],
+    enabled: debounced.length >= 3,
+    retry: false,
+    queryFn: async () =>
+      (
+        await getJson<{ data: { articles: ArticleHit[] } }>(
+          `help/${companyId}/articles?q=${encodeURIComponent(debounced)}`,
+        )
+      ).data.articles,
+  });
+  const searching = debounced.length >= 3;
+  const list = searching ? (found.data ?? []) : popular.slice(0, 6);
+  return (
+    <section className={card} aria-label="Find an answer">
+      <label className="relative flex items-center">
+        <span className="sr-only">Search for an answer</span>
+        <Search
+          aria-hidden
+          className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400"
+        />
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search for an answer, e.g. wifi, password, printer"
+          className={`${input} w-full pl-9`}
+        />
+      </label>
+      <p className="mt-3 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+        {searching
+          ? q.trim()
+            ? 'Answers that match'
+            : 'These may answer your problem'
+          : 'Popular answers'}
+      </p>
+      {searching && !found.isLoading && list.length === 0 ? (
+        <p className="mt-1 text-sm text-slate-600">
+          No answer for that yet. Tell us below and we’ll help.
+        </p>
+      ) : (
+        <ul className="mt-1 divide-y divide-slate-100">
+          {list.map((a) => (
+            <li key={a.id}>
+              <Link to={`/help/${companyId}/a/${a.id}`} className="flex items-start gap-2 py-2.5">
+                <BookOpen aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
+                <span>
+                  <span className="block font-medium text-slate-900">{a.title}</span>
+                  {a.summary ? (
+                    <span className="block text-sm text-slate-600">{a.summary}</span>
+                  ) : null}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** A help article on the public help page, with "Did this help?" (Sprint 25C). */
+export function HelpArticlePage() {
+  const { companyId = '', articleId = '' } = useParams();
+  const page = useQuery({
+    queryKey: ['help-article', companyId, articleId],
+    retry: false,
+    staleTime: Infinity,
+    queryFn: async () =>
+      (
+        await getJson<{
+          data: {
+            company: { name: string };
+            article: { title: string; summary: string | null; body: string; updated_at: string };
+          };
+        }>(`help/${companyId}/articles/${articleId}`)
+      ).data,
+  });
+  const [voted, setVoted] = useState<boolean | null>(null);
+  async function vote(helpful: boolean) {
+    setVoted(helpful);
+    try {
+      await sendJson('POST', `help/${companyId}/articles/${articleId}/vote`, { helpful });
+    } catch {
+      /* a lost vote doesn't matter to the client */
+    }
+  }
+  const back = (
+    <Link
+      to={`/help/${companyId}`}
+      className="inline-flex items-center gap-1 text-sm text-slate-600"
+    >
+      <ArrowLeft aria-hidden className="h-4 w-4" />{' '}
+      {page.data ? `${page.data.company.name} help` : 'Help'}
+    </Link>
+  );
+  if (page.isLoading)
+    return (
+      <Shell>
+        <p className="text-sm text-slate-500">Opening…</p>
+      </Shell>
+    );
+  if (!page.data)
+    return (
+      <Shell>
+        {back}
+        <section className={card}>
+          <h1 className="text-xl font-bold">This article isn’t available</h1>
+          <p className="text-sm text-slate-600">
+            It may have been taken down. You can still ask for help.
+          </p>
+        </section>
+      </Shell>
+    );
+  const a = page.data.article;
+  return (
+    <Shell>
+      {back}
+      <article className={`${card} flex flex-col gap-3 text-slate-700`}>
+        <h1 className="text-2xl font-bold text-slate-900">{a.title}</h1>
+        {a.summary ? <p className="text-slate-600">{a.summary}</p> : null}
+        <ArticleBody md={a.body} tone="public" />
+        <p className="text-xs text-slate-400">
+          Updated{' '}
+          {new Date(a.updated_at).toLocaleDateString('en-ZA', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+          })}
+        </p>
+      </article>
+      <section className={`${card} flex flex-col gap-3`} aria-label="Did this help?">
+        {voted === null ? (
+          <>
+            <p className="font-semibold">Did this fix it?</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void vote(true)}
+                className={`${button} bg-teal-700 text-white`}
+              >
+                <ThumbsUp aria-hidden className="h-4 w-4" /> Yes, sorted
+              </button>
+              <button
+                type="button"
+                onClick={() => void vote(false)}
+                className={`${button} border border-slate-300 bg-white`}
+              >
+                <ThumbsDown aria-hidden className="h-4 w-4" /> No, I still need help
+              </button>
+            </div>
+          </>
+        ) : voted ? (
+          <p role="status" className="flex items-center gap-2 font-semibold text-teal-800">
+            <CheckCircle2 aria-hidden className="h-5 w-5" /> Great, glad it’s sorted. Thanks for
+            telling us.
+          </p>
+        ) : (
+          <div role="status" className="flex flex-col gap-2">
+            <p className="font-semibold">Sorry it didn’t help. We’ll sort it out with you.</p>
+            <Link
+              to={`/help/${companyId}`}
+              className={`${button} self-start bg-teal-700 text-white`}
+            >
+              <Headset aria-hidden className="h-4 w-4" /> Ask for help
+            </Link>
+          </div>
+        )}
+      </section>
+    </Shell>
+  );
+}
+
 /** The public "get help" page for a company (Sprint 25B). */
 export function HelpPage() {
   const { companyId = '' } = useParams();
@@ -30,7 +231,11 @@ export function HelpPage() {
     queryKey: ['help', companyId],
     retry: false,
     queryFn: async () =>
-      (await getJson<{ data: { company: { name: string } } }>(`help/${companyId}`)).data,
+      (
+        await getJson<{ data: { company: { name: string }; articles?: ArticleHit[] } }>(
+          `help/${companyId}`,
+        )
+      ).data,
   });
   const [f, setF] = useState({
     name: '',
@@ -87,9 +292,14 @@ export function HelpPage() {
         </p>
         <h1 className="text-2xl font-bold">{page.data.company.name}</h1>
         <p className="text-sm text-slate-600">
-          Tell us what’s wrong. We’ll email you a private link to follow it.
+          {page.data.articles?.length
+            ? 'Look for an answer first. If it’s not there, tell us what’s wrong and we’ll email you a private link to follow it.'
+            : 'Tell us what’s wrong. We’ll email you a private link to follow it.'}
         </p>
       </header>
+      {page.data.articles && page.data.articles.length > 0 && !sent ? (
+        <FindAnswer companyId={companyId} popular={page.data.articles} typed={f.title} />
+      ) : null}
       {sent ? (
         <section className={card} role="status">
           <p className="flex items-center gap-2 text-lg font-semibold text-teal-800">

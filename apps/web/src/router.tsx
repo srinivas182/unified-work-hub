@@ -37,7 +37,13 @@ import { ProjectsPage } from './pages/projects/ProjectsPage';
 import { TimePage } from './pages/time/TimePage';
 import { RatesPage } from './pages/time/RatesPage';
 import { DeskPage } from './pages/desk/DeskPage';
-import { ClientTicketPage, ClientTicketsPage, HelpPage } from './pages/desk/HelpPages';
+import { ArticleEditor, ArticlesPage } from './pages/desk/ArticlesPage';
+import {
+  ClientTicketPage,
+  ClientTicketsPage,
+  HelpArticlePage,
+  HelpPage,
+} from './pages/desk/HelpPages';
 import { AskToBuy } from './pages/purchases/AskToBuy';
 import { RequestPage } from './pages/purchases/RequestPage';
 import { OrderPage } from './pages/purchases/OrderPage';
@@ -98,6 +104,7 @@ export const workspaceRoutes: RouteObject[] = [
   { path: '/i/:token', element: <PublicInvoicePage /> },
   { path: '/s/:token', element: <SupplierPortalPage /> },
   { path: '/help/:companyId', element: <HelpPage /> },
+  { path: '/help/:companyId/a/:articleId', element: <HelpArticlePage /> },
   { path: '/help/t/:token', element: <ClientTicketsPage /> },
   { path: '/help/t/:token/:jobId', element: <ClientTicketPage /> },
   { path: '/s/:token/orders/:orderId', element: <SupplierPortalOrderPage /> },
@@ -126,6 +133,8 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'time', element: <TimePage /> },
           { path: 'time/rates', element: <RatesPage /> },
           { path: 'desk', element: <DeskPage /> },
+          { path: 'desk/articles', element: <ArticlesPage /> },
+          { path: 'desk/articles/:articleId', element: <ArticleEditor /> },
           { path: 'calendar', element: <CalendarPage /> },
           { path: 'settings/calendar', element: <CalendarSettingsPage /> },
           { path: 'settings/templates', element: <TemplatesPage /> },
