@@ -14,6 +14,7 @@ use App\Modules\Purchasing\Models\PurchaseOrderLine;
 use App\Modules\Purchasing\Models\PurchaseRequest;
 use App\Modules\Purchasing\Models\Supplier;
 use App\Modules\Purchasing\Models\SupplierDocument;
+use App\Modules\Purchasing\Models\SupplierInvoice;
 use App\Modules\Purchasing\Models\SupplierLink;
 use App\Modules\Purchasing\Notifications\SupplierNews;
 use App\Support\Http\ProblemException;
@@ -39,6 +40,7 @@ final readonly class SupplierPortal
         private PurchaseRequests $requests,
         private AuditTrail $audit,
         private TenantContextManager $tenancy,
+        private SupplierInvoices $invoices,
     ) {}
 
     /**
@@ -170,6 +172,22 @@ final readonly class SupplierPortal
         return $this->withLink($token, fn (Supplier $s): array => $this->suppliers->addDocument($s->id, $file, $kind, $expiresOn, 'supplier', null));
     }
 
+    /** @return array<string, mixed> the order, with the invoice they sent */
+    public function invoice(string $token, string $orderId, UploadedFile $file): array
+    {
+        return $this->withLink($token, function (Supplier $s) use ($orderId, $file): array {
+            $o = $this->orderFor($s, $orderId);
+            $mime = (string) $file->getMimeType();
+            if (! isset(Photos::TYPES[$mime])) {
+                throw new ProblemException(422, 'validation', 'Some details need fixing', 'Send the invoice as a PDF or a photo.', ['errors' => ['file' => ['That kind of file can’t be sent.']]]);
+            }
+            $i = $this->invoices->take($o->company_id, 'portal', $file->getClientOriginalName(), $mime, (string) $file->get(), $s->email, $s->name, null, null, $o->id, $s->id, $o->company_id);
+            $this->audit->record('purchasing.invoice.from_portal', 'supplier_invoice', $i->id, $o->company_id, ['after' => ['order' => $o->number]]);
+
+            return $this->present($o);
+        });
+    }
+
     private function orderFor(Supplier $s, string $orderId): PurchaseOrder
     {
         $o = PurchaseOrder::query()->where('supplier_id', $s->id)->whereNotIn('status', [PurchaseOrder::DRAFT, PurchaseOrder::CANCELLED])->find($orderId);
@@ -193,6 +211,9 @@ final readonly class SupplierPortal
             'answer' => $o->supplier_answer, 'answered_at' => $o->supplier_answered_at?->toIso8601String(), 'promised_on' => $o->supplier_promised_on?->toDateString(),
             'answer_note' => $o->supplier_note, 'can_answer' => $o->status === PurchaseOrder::SENT,
             'messages' => $this->messages($o),
+            'invoices' => array_values(SupplierInvoice::query()->where('order_id', $o->id)->orderBy('created_at')->get()
+                ->map(fn (SupplierInvoice $i): array => ['reference' => $i->reference, 'status' => $i->status, 'invoice_number' => $i->invoice_number,
+                    'total_minor' => $i->total_minor, 'sent_at' => $i->created_at->toIso8601String(), 'rejected_reason' => $i->rejected_reason])->all()),
         ];
     }
 

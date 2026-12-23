@@ -171,4 +171,16 @@ final readonly class QuoteController
         return response($bytes, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.addcslashes($name, '"\\').'"',
             'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
     }
+
+    /**
+     * Answers the client's question on the quote; they get it by email with a link.
+     *
+     * @response 201 array{data: array<string, mixed>}
+     */
+    public function answer(Request $request, string $quote, QuoteSending $sending): JsonResponse
+    {
+        $data = $request->validate(['body' => ['required', 'string', 'max:4000']]);
+
+        return response()->json(['data' => $sending->answer($quote, (string) $data['body'])], 201);
+    }
 }

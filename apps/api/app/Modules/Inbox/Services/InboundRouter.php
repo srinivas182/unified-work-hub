@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Inbox\Services;
 
+use App\Modules\Inbox\Contracts\InboundEmail;
+use App\Modules\Inbox\Contracts\InboundMailHandler;
 use App\Modules\Inbox\Models\InboxRoute;
 use App\Modules\Inbox\Models\Mailbox;
 use App\Support\Http\ProblemException;
@@ -16,7 +18,14 @@ use App\Support\Tenancy\TenantContextManager;
  */
 final readonly class InboundRouter
 {
-    public function __construct(private TenantContextManager $tenancy, private InboundMail $inbound, private InboxContext $contexts) {}
+    /** @param iterable<mixed> $handlers modules' own addresses (InboundMailHandler::TAG) */
+    public function __construct(
+        private TenantContextManager $tenancy,
+        private InboundMail $inbound,
+        private InboxContext $contexts,
+        private MailParser $parser,
+        private iterable $handlers = [],
+    ) {}
 
     public function deliver(string $recipient, string $raw): void
     {
@@ -28,6 +37,17 @@ final readonly class InboundRouter
         $local = substr($recipient, 0, -strlen($domain));
         $token = str_contains($local, '.') ? substr($local, strrpos($local, '.') + 1) : '';
         $route = $token !== '' && preg_match('/^[a-z0-9]{12}$/', $token) === 1 ? InboxRoute::query()->find("fwd:{$token}") : null;
+        if ($route === null && $token !== '' && preg_match('/^[a-z0-9]{12}$/', $token) === 1) {
+            foreach ($this->handlers as $handler) {
+                if ($handler instanceof InboundMailHandler && $handler->handles($token)) {
+                    $e = $this->parser->parse($raw);
+                    $handler->receive($token, $recipient, new InboundEmail($e->messageId, $e->inReplyTo, $e->references, $e->fromEmail, $e->fromName, $e->subject,
+                        $e->text, $e->attachments, $e->automated));
+
+                    return;
+                }
+            }
+        }
         if ($route === null) {
             throw new ProblemException(404, 'unknown-address', 'Unknown address', 'Nobody receives email at this address.');
         }

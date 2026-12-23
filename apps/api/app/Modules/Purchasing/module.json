@@ -1,7 +1,7 @@
 {
   "key": "purchasing",
   "name": "Purchasing",
-  "description": "Asking to buy things from the phone with photos, approval with the group's rules, purchase orders, goods received, suppliers shared by the group and a free supplier portal (ADR-0050, ADR-0051).",
+  "description": "Asking to buy from the phone with photos, approvals, purchase orders, goods received, group suppliers with a free portal, and the supplier invoice inbox (ADR-0050 to ADR-0052).",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -15,6 +15,7 @@
     "purchasing.purchase.view",
     "purchasing.order.manage",
     "purchasing.goods.receive",
+    "purchasing.invoice.manage",
     "purchasing.supplier.manage",
     "purchasing.settings.manage"
   ],
@@ -43,6 +44,11 @@
     "purchasing.supplier.manage": {
       "label": "Add and change the group’s suppliers",
       "scope": "company"
+    },
+    "purchasing.invoice.manage": {
+      "label": "Check and confirm supplier invoices",
+      "scope": "company",
+      "sensitive": true
     }
   },
   "role_defaults": {
@@ -106,7 +112,13 @@
     "purchasing.supplier.link": "Made a supplier portal link",
     "purchasing.order.supplier_accepted": "A supplier accepted an order",
     "purchasing.order.supplier_declined": "A supplier declined an order",
-    "purchasing.order.message": "Wrote to a supplier about an order"
+    "purchasing.order.message": "Wrote to a supplier about an order",
+    "purchasing.invoice.uploaded": "Added a supplier invoice",
+    "purchasing.invoice.updated": "Changed a supplier invoice",
+    "purchasing.invoice.confirmed": "Confirmed a supplier invoice",
+    "purchasing.invoice.rejected": "Rejected a supplier invoice",
+    "purchasing.invoice.message": "Wrote to a supplier about an invoice",
+    "purchasing.invoice.from_portal": "A supplier sent an invoice in the portal"
   },
   "actions": [
     {
@@ -180,11 +192,36 @@
       "label": "Write to the supplier about an order",
       "route": "api.v1.purchasing.orders.messages",
       "permission": "purchasing.order.manage"
+    },
+    {
+      "key": "purchasing.invoices-to-check",
+      "label": "Show supplier invoices to check",
+      "route": "api.v1.purchasing.supplier-invoices.index",
+      "permission": "purchasing.invoice.manage"
+    },
+    {
+      "key": "purchasing.add-invoice",
+      "label": "Add a supplier invoice from a PDF or photo",
+      "route": "api.v1.purchasing.supplier-invoices.store",
+      "permission": "purchasing.invoice.manage"
+    },
+    {
+      "key": "purchasing.confirm-invoice",
+      "label": "Confirm a checked supplier invoice",
+      "route": "api.v1.purchasing.supplier-invoices.confirm",
+      "permission": "purchasing.invoice.manage"
+    },
+    {
+      "key": "purchasing.ask-supplier",
+      "label": "Ask the supplier about an invoice",
+      "route": "api.v1.purchasing.supplier-invoices.messages",
+      "permission": "purchasing.invoice.manage"
     }
   ],
   "publishes": [
     "App\\Modules\\Purchasing\\Events\\PurchaseOrderSent",
-    "App\\Modules\\Purchasing\\Events\\GoodsReceived"
+    "App\\Modules\\Purchasing\\Events\\GoodsReceived",
+    "App\\Modules\\Purchasing\\Events\\SupplierInvoiceConfirmed"
   ],
   "consumes": [
     "App\\Modules\\Approvals\\Events\\ApprovalDecided"

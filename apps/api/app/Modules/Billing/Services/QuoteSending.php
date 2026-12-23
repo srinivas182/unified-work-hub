@@ -10,6 +10,7 @@ use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Billing\Models\Quote;
 use App\Modules\Billing\Models\QuoteEvent;
 use App\Modules\Billing\Models\QuoteLink;
+use App\Modules\Billing\Models\QuoteMessage;
 use App\Modules\Billing\Notifications\QuoteNews;
 use App\Modules\Billing\Permissions;
 use App\Modules\Identity\Contracts\People;
@@ -138,6 +139,35 @@ final readonly class QuoteSending
         });
 
         return ['quote' => $this->quotes->present($quote->refresh()), 'url' => $url];
+    }
+
+    /**
+     * Answers the client on the quote: saved on the quote, and emailed with a fresh link to it.
+     *
+     * @return array<string, mixed>
+     */
+    public function answer(string $id, string $body): array
+    {
+        $quote = $this->quotes->find($id);
+        $this->access->assert(Permissions::MANAGE, $quote->company_id, 'You can’t answer on this company’s quotes.');
+        $to = $quote->bill_to['email'] ?? null;
+        if (! is_string($to) || $to === '') {
+            throw new ProblemException(422, 'no-email', 'No email for the client', 'Add the client’s email on the quote first.');
+        }
+        $me = $this->access->userId();
+        $name = $this->people->names([$me])[$me] ?? 'Someone';
+        QuoteMessage::query()->create(['company_id' => $quote->company_id, 'quote_id' => $quote->id, 'from' => 'staff', 'author_name' => $name, 'user_id' => $me,
+            'body' => mb_substr(trim($body), 0, 4000), 'created_at' => Carbon::now()]);
+        $token = Str::random(48);
+        QuoteLink::query()->create(['company_id' => $quote->company_id, 'quote_id' => $quote->id, 'token_hash' => hash('sha256', $token), 'channel' => 'email', 'recipient' => $to, 'created_by' => $me]);
+        $brand = $this->organisations->mailBrand($quote->company_id);
+        $company = $this->settings->for($quote->company_id)->legal_name ?? $brand->name;
+        $this->mail->mailer($quote->company_id)->to($to)->send(new DocumentEmail('quote', "About quote {$quote->number} from {$company}", $company, $quote->number,
+            (string) ($quote->bill_to['name'] ?? 'there'), ["{$name} answered your question about quote {$quote->number}:"], trim($body), 'Open the quote',
+            $this->url($quote->company_id, $token), $brand->toView()['color'], null, $this->mail->from($quote->company_id)));
+        $this->audit->record('billing.quote.answered', 'quote', $quote->id, $quote->company_id);
+
+        return $this->quotes->present($quote);
     }
 
     /** @return array{0: string, 1: string} file name and PDF bytes */

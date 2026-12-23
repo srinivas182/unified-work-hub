@@ -5,12 +5,22 @@ declare(strict_types=1);
 namespace App\Modules\Purchasing\Providers;
 
 use App\Modules\Approvals\Events\ApprovalDecided;
+use App\Modules\Inbox\Contracts\InboundMailHandler;
+use App\Modules\Purchasing\Contracts\InputVat;
+use App\Modules\Purchasing\Services\InputVatReport;
+use App\Modules\Purchasing\Services\InvoiceInbox;
 use App\Modules\Purchasing\Services\PurchaseRequests;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 final class PurchasingServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->bind(InputVat::class, InputVatReport::class);
+        $this->app->tag([InvoiceInbox::class], InboundMailHandler::TAG);
+    }
+
     public function boot(): void
     {
         Event::listen(ApprovalDecided::class, [PurchaseRequests::class, 'decided']);

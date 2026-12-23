@@ -7,6 +7,7 @@ namespace App\Modules\Inbox\Providers;
 use App\Modules\Clients\Contracts\ClientTimelineSource;
 use App\Modules\Inbox\Console\SyncMailboxes;
 use App\Modules\Inbox\Contracts\ClientMessages;
+use App\Modules\Inbox\Contracts\InboundMailHandler;
 use App\Modules\Inbox\Contracts\InboxFiles;
 use App\Modules\Inbox\Contracts\InboxOverview;
 use App\Modules\Inbox\Contracts\InboxRouting;
@@ -14,6 +15,7 @@ use App\Modules\Inbox\Contracts\WhatsAppActions;
 use App\Modules\Inbox\Listeners\FollowJobTransfer;
 use App\Modules\Inbox\Listeners\TellClientAboutJob;
 use App\Modules\Inbox\Services\ClientMessenger;
+use App\Modules\Inbox\Services\InboundRouter;
 use App\Modules\Inbox\Services\InboxClientTimeline;
 use App\Modules\Inbox\Services\InboxFileReader;
 use App\Modules\Inbox\Services\InboxIntegrationSource;
@@ -38,6 +40,7 @@ final class InboxServiceProvider extends ServiceProvider
         $this->app->bind(InboxRouting::class, RoutingBridge::class);
         $this->app->tag([InboxIntegrationSource::class], IntegrationSource::TAG);
         $this->app->tag([InboxClientTimeline::class], ClientTimelineSource::TAG);
+        $this->app->when(InboundRouter::class)->needs('$handlers')->giveTagged(InboundMailHandler::TAG);
     }
 
     public function boot(): void

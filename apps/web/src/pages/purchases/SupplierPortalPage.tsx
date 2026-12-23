@@ -561,6 +561,12 @@ export function SupplierPortalOrderPage() {
         </p>
       </section>
 
+      <PortalInvoice
+        token={token}
+        order={o}
+        onSent={(d) => queryClient.setQueryData(['supplier-portal', token, orderId], d)}
+      />
+
       <OrderThread
         messages={o.messages}
         canWrite
@@ -574,5 +580,97 @@ export function SupplierPortalOrderPage() {
         }}
       />
     </Shell>
+  );
+}
+
+/** Send your invoice for the order (PDF or photo), and see where it got to. */
+function PortalInvoice({
+  token,
+  order: o,
+  onSent,
+}: {
+  token: string;
+  order: PortalOrder;
+  onSent: (o: PortalOrder) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const words: Record<string, string> = {
+    reading: 'Received',
+    to_check: 'Being checked',
+    confirmed: 'Accepted',
+    rejected: 'Not accepted',
+  };
+  async function send(file: File) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const res = await sendForm<{ data: PortalOrder }>(
+        `supplier-links/${token}/orders/${o.id}/invoice`,
+        body,
+      );
+      onSent(res.data);
+    } catch (err) {
+      setError((err as { detail?: string }).detail ?? 'That didn’t send. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className={card} aria-label="Your invoice">
+      <h2 className="font-semibold">Your invoice</h2>
+      {(o.invoices ?? []).length ? (
+        <ul className="mt-2 divide-y divide-slate-200 text-sm">
+          {o.invoices!.map((i) => (
+            <li
+              key={i.reference}
+              className="flex flex-wrap items-center justify-between gap-2 py-2"
+            >
+              <span>
+                {i.invoice_number ?? 'Invoice'} · sent{' '}
+                {new Date(i.sent_at).toLocaleDateString('en-ZA', {
+                  day: 'numeric',
+                  month: 'short',
+                })}
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${i.status === 'confirmed' ? 'bg-emerald-100 text-emerald-800' : i.status === 'rejected' ? 'bg-red-100 text-red-800' : 'bg-slate-100 text-slate-700'}`}
+              >
+                {words[i.status] ?? i.status}
+              </span>
+              {i.rejected_reason ? (
+                <span className="w-full text-red-700">{i.rejected_reason}</span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-sm text-slate-600">
+          Send your invoice for {o.number} here. It goes straight to {o.company}.
+        </p>
+      )}
+      <label className={`${button} mt-3 cursor-pointer border border-slate-300 bg-white`}>
+        <Upload aria-hidden className="h-4 w-4" />{' '}
+        {busy ? 'Sending…' : 'Send an invoice (PDF or photo)'}
+        <input
+          type="file"
+          accept="application/pdf,image/*"
+          hidden
+          disabled={busy}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (f) void send(f);
+          }}
+        />
+      </label>
+      {error ? (
+        <p role="alert" className="mt-2 text-sm text-red-700">
+          {error}
+        </p>
+      ) : null}
+    </section>
   );
 }

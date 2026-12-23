@@ -12,6 +12,7 @@ export function OrderThread({
   error,
   ourSide,
   placeholder,
+  title = 'Messages',
 }: {
   messages: OrderMessage[];
   canWrite: boolean;
@@ -20,14 +21,15 @@ export function OrderThread({
   error?: string | undefined;
   ourSide: 'staff' | 'supplier';
   placeholder: string;
+  title?: string;
 }) {
   const [body, setBody] = useState('');
   return (
     <section
       className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm"
-      aria-label="Messages"
+      aria-label={title}
     >
-      <h2 className="font-semibold">Messages</h2>
+      <h2 className="font-semibold">{title}</h2>
       {messages.length === 0 ? <p className="text-sm text-text-muted">No messages yet.</p> : null}
       <ol className="flex flex-col gap-2">
         {messages.map((m, i) => {

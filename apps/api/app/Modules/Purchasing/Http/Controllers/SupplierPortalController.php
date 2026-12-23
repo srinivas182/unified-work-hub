@@ -85,4 +85,20 @@ final readonly class SupplierPortalController
 
         return response()->json(['data' => $this->portal->document($token, $file, (string) $data['kind'], isset($data['expires_on']) ? (string) $data['expires_on'] : null)], 201);
     }
+
+    /**
+     * The supplier sends their invoice for an order (PDF or photo).
+     *
+     * @response 201 array{data: array<string, mixed>}
+     */
+    public function invoice(Request $request, string $token, string $order): JsonResponse
+    {
+        $request->validate(['file' => ['required', 'file', 'max:10240']]);
+        $file = $request->file('file');
+        if (! $file instanceof UploadedFile) {
+            throw new ProblemException(422, 'validation', 'Some details need fixing', 'Add the invoice.', ['errors' => ['file' => ['Add the invoice.']]]);
+        }
+
+        return response()->json(['data' => $this->portal->invoice($token, $order, $file)], 201);
+    }
 }

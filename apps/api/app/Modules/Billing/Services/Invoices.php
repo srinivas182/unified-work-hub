@@ -17,6 +17,7 @@ use App\Modules\Billing\Models\ReminderDue;
 use App\Modules\Billing\Permissions;
 use App\Modules\Clients\Contracts\ClientDirectory;
 use App\Modules\Organisation\Contracts\Organisations;
+use App\Modules\Purchasing\Contracts\InputVat;
 use App\Support\Http\ProblemException;
 use App\Support\Money\Vat;
 use App\Support\Tenancy\TenantContextManager;
@@ -34,6 +35,7 @@ final readonly class Invoices
     public const FULL_TAX_INVOICE_FROM_MINOR = 500000;
 
     public function __construct(
+        private InputVat $inputVat,
         private BillingAccess $access,
         private BillingSettings $settings,
         private Numbering $numbering,
@@ -328,11 +330,15 @@ final readonly class Invoices
             return ['id' => $i->id, 'kind' => $i->kind, 'number' => $i->number, 'issued_on' => $i->issued_on->toDateString(), 'client' => $i->bill_to['name'] ?? null,
                 'client_vat_number' => $i->bill_to['vat_number'] ?? null, 'net_minor' => $sign * $i->subtotal_minor, 'vat_minor' => $sign * $i->vat_minor, 'total_minor' => $sign * $i->total_minor];
         })->all());
+        $input = $this->inputVat->forPeriod($companyId, $from, $to);
 
         return [
             'from' => $from, 'to' => $to, 'by_code' => array_values($byCode),
             'totals' => ['net_minor' => array_sum(array_column($documents, 'net_minor')), 'vat_minor' => array_sum(array_column($documents, 'vat_minor')), 'total_minor' => array_sum(array_column($documents, 'total_minor'))],
             'documents' => $documents,
+            // VAT paid on confirmed supplier invoices (Sprint 23C), and what's left to pay SARS.
+            'input' => $input,
+            'vat_to_pay_minor' => array_sum(array_column($documents, 'vat_minor')) - $input['totals']['vat_minor'],
         ];
     }
 

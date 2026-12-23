@@ -11,8 +11,18 @@ import {
   randInput,
   usePurchasingSettings,
   type PurchasingSettings,
+  useSupplierInvoices,
 } from '../../lib/purchasing';
+import { InvoiceAddresses } from '../purchases/InvoicesTab';
 import { FormMessage } from '../auth/AuthLayout';
+
+function InvoiceAddressList() {
+  const me = useMe();
+  const invoices = useSupplierInvoices(
+    companiesWhere(me.data, 'purchasing.invoice.manage').length > 0,
+  );
+  return <InvoiceAddresses addresses={invoices.data?.addresses ?? []} />;
+}
 
 /** Each company's purchasing settings (Sprint 23A): where goods go, order terms, numbering and the automatic approval limit. */
 export function PurchasingSettingsPage() {
@@ -64,6 +74,7 @@ export function PurchasingSettingsPage() {
       {settings.data && company ? (
         <SettingsForm key={company} companyId={company} settings={settings.data} />
       ) : null}
+      <InvoiceAddressList />
     </div>
   );
 }

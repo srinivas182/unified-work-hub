@@ -241,10 +241,22 @@ function VatView({ companyId }: { companyId: string }) {
       {vat.data ? (
         <>
           <section className="grid gap-3 sm:grid-cols-3">
-            <Tile label="Sales before VAT" value={vat.data.totals.net_minor} />
-            <Tile label="Output VAT" value={vat.data.totals.vat_minor} strong />
-            <Tile label="Sales with VAT" value={vat.data.totals.total_minor} />
+            <Tile label="Output VAT (on your sales)" value={vat.data.totals.vat_minor} />
+            <Tile
+              label="Input VAT (on supplier invoices)"
+              value={vat.data.input?.totals.vat_minor ?? 0}
+            />
+            <Tile
+              label={(vat.data.vat_to_pay_minor ?? 0) < 0 ? 'SARS owes you' : 'VAT to pay SARS'}
+              value={Math.abs(vat.data.vat_to_pay_minor ?? vat.data.totals.vat_minor)}
+              strong
+            />
           </section>
+          <p className="text-sm text-text-muted">
+            Sales {money(vat.data.totals.net_minor)} before VAT · purchases{' '}
+            {money(vat.data.input?.totals.net_minor ?? 0)} before VAT. Check with your accountant
+            before you file.
+          </p>
           <table className="w-full max-w-2xl text-sm">
             <caption className="mb-2 text-left font-semibold">By kind of supply</caption>
             <thead>
@@ -304,10 +316,45 @@ function VatView({ companyId }: { companyId: string }) {
               ))}
             </tbody>
           </table>
-          <p className="text-xs text-text-muted">
-            VAT you can claim back on supplier invoices joins this summary when supplier invoices
-            arrive (Sprint 23).
-          </p>
+          <table className="w-full text-sm">
+            <caption className="mb-2 text-left font-semibold">
+              Supplier invoices in the period
+            </caption>
+            <thead>
+              <tr className="border-b border-border text-left text-text-muted">
+                <th className="py-2 font-medium">Date</th>
+                <th className="py-2 font-medium">Supplier</th>
+                <th className="py-2 font-medium">Their number</th>
+                <th className="py-2 text-right font-medium">Before VAT</th>
+                <th className="py-2 text-right font-medium">VAT</th>
+                <th className="py-2 text-right font-medium">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(vat.data.input?.documents ?? []).length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-3 text-text-muted">
+                    No confirmed supplier invoices in this period.
+                  </td>
+                </tr>
+              ) : (
+                vat.data.input!.documents.map((d) => (
+                  <tr key={d.id} className="border-b border-border/60">
+                    <td className="py-2">{longDate(d.invoice_date)}</td>
+                    <td className="py-2">
+                      <Link to={`/purchases/invoices/${d.id}`} className="text-brand underline">
+                        {d.supplier ?? 'Supplier'}
+                      </Link>
+                    </td>
+                    <td className="py-2">{d.invoice_number}</td>
+                    <td className="py-2 text-right tabular-nums">{money(d.net_minor)}</td>
+                    <td className="py-2 text-right tabular-nums">{money(d.vat_minor)}</td>
+                    <td className="py-2 text-right tabular-nums">{money(d.total_minor)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </>
       ) : (
         <p className="text-sm text-text-muted">Adding it up…</p>

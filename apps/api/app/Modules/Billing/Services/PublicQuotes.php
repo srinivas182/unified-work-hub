@@ -9,6 +9,7 @@ use App\Modules\Billing\Models\Quote;
 use App\Modules\Billing\Models\QuoteEvent;
 use App\Modules\Billing\Models\QuoteLine;
 use App\Modules\Billing\Models\QuoteLink;
+use App\Modules\Billing\Models\QuoteMessage;
 use App\Modules\Inbox\Contracts\WhatsAppActions;
 use App\Modules\Inbox\Events\WhatsAppActionPressed;
 use App\Modules\Organisation\Contracts\Organisations;
@@ -184,6 +185,24 @@ final readonly class PublicQuotes
     }
 
     /** @return array<string, mixed> */
+    /**
+     * The client asks a question on the quote; the person who wrote it is told.
+     *
+     * @return array<string, mixed>
+     */
+    public function ask(string $token, string $name, string $body): array
+    {
+        return $this->withLink($token, function (QuoteLink $link, Quote $quote) use ($name, $body): array {
+            QuoteMessage::query()->create(['company_id' => $quote->company_id, 'quote_id' => $quote->id, 'from' => 'client', 'author_name' => mb_substr(trim($name), 0, 120),
+                'body' => mb_substr(trim($body), 0, 4000), 'created_at' => Carbon::now()]);
+            QuoteEvent::log($quote, 'question', [], null, mb_substr(trim($name), 0, 120));
+            $this->sending->tellCreator($quote, 'question');
+
+            return $this->present($quote);
+        });
+    }
+
+    /** @return array<string, mixed> what the client sees */
     private function present(Quote $q): array
     {
         $s = $this->settings->for($q->company_id);
@@ -191,6 +210,7 @@ final readonly class PublicQuotes
         $lines = QuoteLine::query()->where('quote_id', $q->id)->orderBy('position')->get();
 
         return [
+            'messages' => QuoteMessage::thread($q->id),
             'number' => $q->number, 'status' => $q->status, 'expired' => $q->isExpired(), 'title' => $q->title,
             'issued_on' => $q->issued_on->toDateString(), 'valid_until' => $q->valid_until?->toDateString(),
             'company' => ['name' => $s->legal_name ?? $brand->name, 'logo_url' => $brand->logoUrl, 'color' => $brand->toView()['color'], 'address' => $s->address,

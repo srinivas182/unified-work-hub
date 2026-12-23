@@ -88,6 +88,21 @@ export interface VatSummary {
     vat_minor: number;
     total_minor: number;
   }[];
+  /** VAT paid on confirmed supplier invoices (Sprint 23C). */
+  input?: {
+    totals: { net_minor: number; vat_minor: number; total_minor: number };
+    documents: {
+      id: string;
+      supplier: string | null;
+      supplier_vat_number: string | null;
+      invoice_number: string | null;
+      invoice_date: string;
+      net_minor: number;
+      vat_minor: number;
+      total_minor: number;
+    }[];
+  };
+  vat_to_pay_minor?: number;
 }
 
 export function useInvoices(companyId: string | undefined, q: string) {

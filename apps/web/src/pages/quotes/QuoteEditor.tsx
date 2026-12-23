@@ -15,6 +15,7 @@ import {
 import { Button, EmptyState } from '../../components/ui';
 import { getJson } from '../../lib/jobs';
 import { SendDialog } from './SendDialog';
+import { OrderThread } from '../purchases/OrderThread';
 import {
   ClientPicker,
   LineWriterBox,
@@ -593,6 +594,12 @@ function Editor({ initial }: { initial: Quote }) {
         </section>
       </article>
 
+      {(meta.messages?.length ?? 0) > 0 || meta.status === 'sent' ? (
+        <div className="mx-auto w-full max-w-[860px] print:hidden">
+          <QuoteQuestions quote={meta} onChange={setMeta} />
+        </div>
+      ) : null}
+
       {meta.events.length > 0 ? (
         <section
           aria-label="What happened"
@@ -610,6 +617,42 @@ function Editor({ initial }: { initial: Quote }) {
         </section>
       ) : null}
     </div>
+  );
+}
+
+/** The client's questions on the quote, answered here and sent to them by email (Sprint 23C). */
+function QuoteQuestions({ quote, onChange }: { quote: Quote; onChange: (q: Quote) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  return (
+    <OrderThread
+      title="Questions from the client"
+      messages={(quote.messages ?? []).map((m) => ({
+        ...m,
+        from: m.from === 'client' ? 'supplier' : 'staff',
+      }))}
+      canWrite={quote.can_manage && Boolean(quote.bill_to.email)}
+      busy={busy}
+      ourSide="staff"
+      error={error}
+      placeholder="Answer the client. They get it by email with a link to the quote."
+      onSend={async (body) => {
+        setBusy(true);
+        setError(undefined);
+        try {
+          const res = await sendJson<{ data: Quote }>('POST', `billing/quotes/${quote.id}/answer`, {
+            body,
+          });
+          onChange(res.data);
+          return true;
+        } catch (e) {
+          setError((e as { detail?: string }).detail ?? 'That didn’t send.');
+          return false;
+        } finally {
+          setBusy(false);
+        }
+      }}
+    />
   );
 }
 

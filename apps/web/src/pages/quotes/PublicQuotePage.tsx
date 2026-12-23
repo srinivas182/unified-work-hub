@@ -277,7 +277,99 @@ function Quote({
           onAnswered={onAnswered}
         />
       ) : null}
+      <Questions token={token} q={q} onChange={onAnswered} />
     </>
+  );
+}
+
+/** "Questions about this quote?": the client asks, the company answers by email (Sprint 23C). */
+function Questions({
+  token,
+  q,
+  onChange,
+}: {
+  token: string;
+  q: PublicQuote;
+  onChange: (q: PublicQuote) => void;
+}) {
+  const [name, setName] = useState(q.bill_to.name ?? '');
+  const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  async function ask(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(undefined);
+    try {
+      const res = await sendJson<{ data: PublicQuote }>('POST', `quote-links/${token}/questions`, {
+        name,
+        body,
+      });
+      onChange(res.data);
+      setBody('');
+    } catch (err) {
+      setError((err as { detail?: string }).detail ?? 'That didn’t send. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  const messages = q.messages ?? [];
+  return (
+    <section aria-label="Questions" className="rounded-xl bg-white p-4 shadow-sm sm:p-6">
+      <h2 className="font-semibold">Questions about this quote?</h2>
+      {messages.length ? (
+        <ol className="mt-3 flex flex-col gap-2">
+          {messages.map((m, i) => (
+            <li
+              key={i}
+              className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${m.from === 'client' ? 'self-end bg-slate-100' : 'self-start bg-emerald-50'}`}
+            >
+              <p className="text-xs text-slate-500">{m.author}</p>
+              <p className="whitespace-pre-wrap">{m.body}</p>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-1 text-sm text-slate-600">
+          Ask here and {q.company.name} answers by email.
+        </p>
+      )}
+      <form onSubmit={(e) => void ask(e)} className="mt-3 flex flex-col gap-2">
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Your name
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            maxLength={120}
+            className="min-h-11 rounded-md border border-slate-300 px-3 font-normal"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Your question
+          <textarea
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            required
+            rows={2}
+            maxLength={4000}
+            className="rounded-md border border-slate-300 px-3 py-2 font-normal"
+          />
+        </label>
+        {error ? (
+          <p role="alert" className="text-sm text-red-700">
+            {error}
+          </p>
+        ) : null}
+        <button
+          type="submit"
+          disabled={busy || !body.trim()}
+          className="inline-flex min-h-11 items-center justify-center self-start rounded-md bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+        >
+          {busy ? 'Sending…' : 'Ask'}
+        </button>
+      </form>
+    </section>
   );
 }
 
