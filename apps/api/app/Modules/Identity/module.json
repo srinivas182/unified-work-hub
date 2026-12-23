@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "identity",
   "name": "Identity and access",
   "description": "Sign-up, sign-in, two-step sign-in, sessions, devices, memberships and invitations (ADR-0013, ADR-0014).",
+  "summary": "Sign-in, two-step sign-in, sessions and invitations.",
+  "icon": "key-round",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -139,5 +142,13 @@
     "identity.role.updated": "Changed a role",
     "identity.role.deleted": "Deleted a role",
     "identity.policy.updated": "Changed sign-in rules"
-  }
+  },
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Names, email addresses, cell numbers and sign-in history",
+      "personal": true
+    }
+  ],
+  "uses": []
 }

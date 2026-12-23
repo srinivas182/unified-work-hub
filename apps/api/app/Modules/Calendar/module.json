@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "calendar",
   "name": "Calendar",
   "description": "Meetings and site visits linked to jobs, job deadlines, and two-way sync with Outlook and Google calendars (ADR-0025).",
+  "summary": "Meetings, site visits, deadlines and leave on one calendar, synced with Outlook and Google.",
+  "icon": "calendar-days",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -63,5 +66,19 @@
   "publishes": [
     "App\\Modules\\Calendar\\Events\\VisitScheduled"
   ],
-  "consumes": []
+  "consumes": [],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Meetings and who attends",
+      "personal": true
+    },
+    {
+      "what": "Calendar connection keys (encrypted)",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Jobs and their deadlines"
+  ]
 }

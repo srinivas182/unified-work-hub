@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "home",
   "name": "Home: dashboards, search and the morning summary",
   "description": "Dashboards for staff, supervisors, company owners and group owners; search across jobs, messages and documents; the morning summary on WhatsApp or email (ADR-0027).",
+  "summary": "Dashboards for staff, supervisors and owners, and search.",
+  "icon": "house",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -55,5 +58,17 @@
   },
   "audit_events": {},
   "publishes": [],
-  "consumes": []
+  "consumes": [],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Nothing of its own: it shows what other modules hold",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Jobs",
+    "Approvals",
+    "Inbox"
+  ]
 }

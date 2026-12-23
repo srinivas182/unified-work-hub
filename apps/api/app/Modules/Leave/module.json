@@ -1,9 +1,12 @@
 {
+  "manifest": 1,
   "key": "leave",
   "name": "Leave",
   "description": "Leave types with South African rules built in, balances, asking for leave on the phone or web, approval by the person's manager (one tap on WhatsApp), clash warnings, cover and hand-over, and who's away on the calendar (ADR-0063, ADR-0064).",
+  "summary": "Leave balances by South African law, asking, approving and who’s away.",
+  "icon": "palmtree",
   "version": "0.1.0",
-  "core": true,
+  "core": false,
   "roles": [
     "cell"
   ],
@@ -89,6 +92,44 @@
       "key": "leave.whos-away",
       "label": "Who's away this month",
       "route": "api.v1.leave.month"
+    }
+  ],
+  "depends_on": [
+    "staff"
+  ],
+  "stores": [
+    {
+      "what": "Leave dates, types and balances",
+      "personal": true
+    },
+    {
+      "what": "Sick notes (private)",
+      "personal": true
+    }
+  ],
+  "uses": [
+    "Staff records",
+    "Approvals",
+    "Calendars",
+    "Jobs (to hand over tasks)"
+  ],
+  "settings": [
+    {
+      "key": "whos_away",
+      "label": "Who sees who's away",
+      "type": "choice",
+      "default": "everyone",
+      "help": "Colleagues only see that someone is away, never which kind of leave.",
+      "options": [
+        {
+          "value": "everyone",
+          "label": "Everyone in the company"
+        },
+        {
+          "value": "managers",
+          "label": "Only managers and people who manage leave"
+        }
+      ]
     }
   ]
 }

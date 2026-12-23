@@ -22,7 +22,14 @@ final class ModuleRegistry
     /** @var array<string, array{label: string, scope: 'group'|'company', sensitive: bool, module: string}>|null */
     private ?array $details = null;
 
-    public function __construct(private readonly string $modulesPath) {}
+    /** @var list<string> */
+    private readonly array $paths;
+
+    /** Modules are discovered in `app/Modules`; tests can add a folder of sample modules. */
+    public function __construct(string $modulesPath, string ...$morePaths)
+    {
+        $this->paths = [$modulesPath, ...array_values($morePaths)];
+    }
 
     /**
      * All discovered modules, keyed by module key.
@@ -135,7 +142,10 @@ final class ModuleRegistry
     private function discover(): array
     {
         $modules = [];
-        $files = glob($this->modulesPath.'/*/module.json') ?: [];
+        $files = [];
+        foreach ($this->paths as $path) {
+            array_push($files, ...(glob($path.'/*/module.json') ?: []));
+        }
 
         foreach ($files as $file) {
             try {
@@ -157,7 +167,76 @@ final class ModuleRegistry
         }
 
         ksort($modules);
+        self::checkDependencies($modules);
 
         return $modules;
+    }
+
+    /**
+     * Every dependency must exist; a core module (always on) can't depend on
+     * one that can be switched off; and there are no cycles.
+     *
+     * @param  array<string, ModuleManifest>  $modules
+     */
+    private static function checkDependencies(array $modules): void
+    {
+        foreach ($modules as $m) {
+            foreach ($m->dependsOn as $key) {
+                if (! isset($modules[$key])) {
+                    throw new InvalidArgumentException("Module \"{$m->key}\" depends on \"{$key}\", which isn't installed.");
+                }
+                if ($m->core && ! $modules[$key]->core) {
+                    throw new InvalidArgumentException("Core module \"{$m->key}\" can't depend on \"{$key}\", which can be switched off.");
+                }
+            }
+        }
+        $visit = static function (string $key, array $path) use (&$visit, $modules): void {
+            if (in_array($key, $path, true)) {
+                throw new InvalidArgumentException('Modules depend on each other in a circle: '.implode(' → ', [...$path, $key]).'.');
+            }
+            foreach ($modules[$key]->dependsOn as $next) {
+                $visit($next, [...$path, $key]);
+            }
+        };
+        foreach (array_keys($modules) as $key) {
+            $visit($key, []);
+        }
+    }
+
+    /**
+     * Modules that need this one (directly or through others).
+     *
+     * @return list<string>
+     */
+    public function dependents(string $key): array
+    {
+        $out = [];
+        foreach ($this->all() as $m) {
+            if ($m->key !== $key && in_array($key, $this->requires($m->key), true)) {
+                $out[] = $m->key;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Everything this module needs, directly or through others.
+     *
+     * @return list<string>
+     */
+    public function requires(string $key): array
+    {
+        $out = [];
+        $queue = $this->get($key)->dependsOn ?? [];
+        while ($queue !== []) {
+            $next = array_shift($queue);
+            if (! in_array($next, $out, true)) {
+                $out[] = $next;
+                array_push($queue, ...($this->get($next)->dependsOn ?? []));
+            }
+        }
+
+        return $out;
     }
 }

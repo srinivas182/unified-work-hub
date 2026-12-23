@@ -1,9 +1,12 @@
 {
+  "manifest": 1,
   "key": "sales",
   "name": "Sales",
   "description": "Deals on a pipeline board: value per stage, stuck deals that glow, follow-ups written as sentences (ADR-0045).",
+  "summary": "Deals on a board with follow-ups written as sentences.",
+  "icon": "trending-up",
   "version": "0.1.0",
-  "core": true,
+  "core": false,
   "roles": [
     "cell"
   ],
@@ -120,5 +123,16 @@
   "publishes": [],
   "consumes": [
     "App\\Modules\\Billing\\Events\\QuoteAccepted"
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Deals and follow-ups",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Clients",
+    "Quotes"
   ]
 }

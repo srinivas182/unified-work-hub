@@ -1,9 +1,12 @@
 {
+  "manifest": 1,
   "key": "documents",
   "name": "Documents and e-signatures",
   "description": "Documents on jobs, templates with merge fields, and e-signature v1 with an audit trail and certificate (ADR-0025).",
+  "summary": "Documents on jobs, templates and e-signatures with a certificate.",
+  "icon": "file-signature",
   "version": "0.1.0",
-  "core": true,
+  "core": false,
   "roles": [
     "cell"
   ],
@@ -78,5 +81,16 @@
     "documents.document.voided": "Cancelled a document sent for signing"
   },
   "publishes": [],
-  "consumes": []
+  "consumes": [],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Documents and signatures",
+      "personal": true
+    }
+  ],
+  "uses": [
+    "Jobs",
+    "Clients"
+  ]
 }

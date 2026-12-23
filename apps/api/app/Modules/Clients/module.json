@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "clients",
   "name": "Clients",
   "description": "One client list shared by the companies of a group: names, contact details and which companies serve them (ADR-0031).",
+  "summary": "One client list shared by the companies in the group.",
+  "icon": "building-2",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -90,5 +93,13 @@
       "route": "api.v1.clients.contacts.store",
       "permission": "clients.client.manage"
     }
-  ]
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Client names and contact details",
+      "personal": true
+    }
+  ],
+  "uses": []
 }

@@ -100,6 +100,8 @@ export interface Me {
     companies: Record<string, string[]>;
     guest_company_ids: string[];
   };
+  /** Optional modules each company has switched off (ADR-0065). */
+  modules_off?: Record<string, string[]>;
   /** When two-step sign-in must be set up by, if the group requires it. */
   two_factor_due_at?: string | null;
 }

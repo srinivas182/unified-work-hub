@@ -1,12 +1,27 @@
 {
+  "manifest": 1,
   "key": "control-plane",
   "name": "Control plane",
   "description": "Cells, customer directory, web address routing for the edge, and the workspace finder (ADR-0013, ADR-0015, ADR-0016). Holds no customer business data.",
+  "summary": "Routes each workspace to where its data lives.",
+  "icon": "server",
   "version": "0.1.0",
   "core": true,
-  "roles": ["control-plane"],
-  "providers": ["App\\Modules\\ControlPlane\\Providers\\ControlPlaneServiceProvider"],
+  "roles": [
+    "control-plane"
+  ],
+  "providers": [
+    "App\\Modules\\ControlPlane\\Providers\\ControlPlaneServiceProvider"
+  ],
   "permissions": [],
   "publishes": [],
-  "consumes": []
+  "consumes": [],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Workspace addresses",
+      "personal": false
+    }
+  ],
+  "uses": []
 }

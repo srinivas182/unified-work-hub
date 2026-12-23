@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "routing",
   "name": "Routing",
   "description": "Sends each new request to the right company and person: rules by channel, known client and words; splits requests that need two companies; a triage queue with a time limit (ADR-0031).",
+  "summary": "Sends each new request to the right company and person.",
+  "icon": "shuffle",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -57,5 +60,16 @@
   "publishes": [],
   "consumes": [
     "App\\Modules\\Inbox\\Events\\MessageReceived"
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Routing rules",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Inbox messages",
+    "Clients"
   ]
 }

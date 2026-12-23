@@ -1,9 +1,12 @@
 {
+  "manifest": 1,
   "key": "billing",
   "name": "Quotes and invoices",
   "description": "Quotes and invoices with South African VAT: quotes clients accept online or on WhatsApp, tax invoices with gapless numbers, credit notes, online payments, who owes us and polite reminders (ADR-0046 to ADR-0049).",
+  "summary": "Quotes and VAT invoices clients accept and pay online or on WhatsApp.",
+  "icon": "receipt",
   "version": "0.1.0",
-  "core": true,
+  "core": false,
   "roles": [
     "cell"
   ],
@@ -188,5 +191,20 @@
   "consumes": [
     "App\\Modules\\Approvals\\Events\\ApprovalDecided",
     "App\\Modules\\Inbox\\Events\\WhatsAppActionPressed"
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Quotes, invoices and payments",
+      "personal": false
+    },
+    {
+      "what": "Client contact details on documents",
+      "personal": true
+    }
+  ],
+  "uses": [
+    "Clients",
+    "Jobs"
   ]
 }

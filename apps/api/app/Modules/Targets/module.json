@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "targets",
   "name": "Time targets and escalation",
   "description": "Time targets on jobs counted in working hours and South African public holidays, reminders, warnings and an escalation chain with an automatic summary (ADR-0026).",
+  "summary": "Time targets on jobs in working hours, with warnings and escalation.",
+  "icon": "timer",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -43,5 +46,15 @@
     "App\\Modules\\Work\\Events\\JobStatusChanged",
     "App\\Modules\\Work\\Events\\JobPriorityChanged",
     "App\\Modules\\Work\\Events\\JobTransferred"
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Time targets and when they were met",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Jobs"
   ]
 }

@@ -1,0 +1,27 @@
+{
+  "manifest": 1,
+  "key": "notice-board",
+  "name": "Notice board",
+  "description": "A sample optional module used to prove a new module installs with no change to the others (Sprint 26C, ADR-0065).",
+  "summary": "Pin notices for everyone in a company.",
+  "icon": "megaphone",
+  "version": "0.1.0",
+  "core": false,
+  "roles": ["cell"],
+  "providers": [],
+  "permissions": ["notice-board.notice.post"],
+  "permission_details": {
+    "notice-board.notice.post": { "label": "Pin notices for everyone", "scope": "company" }
+  },
+  "role_defaults": { "company_owner": ["*"] },
+  "depends_on": [],
+  "stores": [{ "what": "Notices and who pinned them", "personal": false }],
+  "uses": ["People"],
+  "settings": [
+    { "key": "days_shown", "label": "Days a notice stays up", "type": "number", "min": 1, "max": 90, "default": 14 },
+    { "key": "allow_comments", "label": "Let people comment", "type": "boolean", "default": true }
+  ],
+  "publishes": [],
+  "consumes": [],
+  "actions": []
+}

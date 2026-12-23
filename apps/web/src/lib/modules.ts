@@ -1,0 +1,122 @@
+import { useQuery } from '@tanstack/react-query';
+import {
+  Activity,
+  Box,
+  Briefcase,
+  Building,
+  Building2,
+  CalendarDays,
+  Clock,
+  FileSignature,
+  Headset,
+  House,
+  IdCard,
+  Inbox,
+  KeyRound,
+  Lightbulb,
+  type LucideIcon,
+  Megaphone,
+  MessageCircle,
+  Palmtree,
+  Plug,
+  Receipt,
+  ScrollText,
+  Server,
+  Shield,
+  ShoppingCart,
+  Shuffle,
+  Stamp,
+  Timer,
+  TrendingUp,
+  WandSparkles,
+  Workflow,
+} from 'lucide-react';
+import type { Me } from './api';
+import { getJson } from './jobs';
+
+/** One setting a module declares; Settings → Modules draws the form from these (ADR-0065). */
+export interface ModuleSetting {
+  key: string;
+  label: string;
+  type: 'boolean' | 'number' | 'text' | 'choice';
+  default: boolean | number | string | null;
+  help: string | null;
+  options: { value: string; label: string }[];
+  min: number | null;
+  max: number | null;
+}
+
+export interface CompanyModule {
+  key: string;
+  name: string;
+  summary: string;
+  icon: string;
+  core: boolean;
+  can_switch_off: boolean;
+  on: boolean;
+  needs: { key: string; name: string; on: boolean }[];
+  needed_by: string[];
+  can_do: { label: string; sensitive: boolean }[];
+  stores: { what: string; personal: boolean }[];
+  uses: string[];
+  settings: ModuleSetting[];
+  values: Record<string, boolean | number | string | null>;
+}
+
+export function useCompanyModules(companyId: string | undefined) {
+  return useQuery({
+    queryKey: ['company-modules', companyId],
+    enabled: Boolean(companyId),
+    queryFn: async () =>
+      (await getJson<{ data: CompanyModule[] }>(`companies/${companyId}/modules`)).data,
+  });
+}
+
+const icons: Record<string, LucideIcon> = {
+  activity: Activity,
+  box: Box,
+  briefcase: Briefcase,
+  building: Building,
+  'building-2': Building2,
+  'calendar-days': CalendarDays,
+  clock: Clock,
+  'file-signature': FileSignature,
+  headset: Headset,
+  house: House,
+  'id-card': IdCard,
+  inbox: Inbox,
+  'key-round': KeyRound,
+  lightbulb: Lightbulb,
+  megaphone: Megaphone,
+  'message-circle': MessageCircle,
+  palmtree: Palmtree,
+  plug: Plug,
+  receipt: Receipt,
+  'scroll-text': ScrollText,
+  server: Server,
+  shield: Shield,
+  'shopping-cart': ShoppingCart,
+  shuffle: Shuffle,
+  stamp: Stamp,
+  timer: Timer,
+  'trending-up': TrendingUp,
+  'wand-sparkles': WandSparkles,
+  workflow: Workflow,
+};
+
+export function moduleIcon(name: string): LucideIcon {
+  return icons[name] ?? Box;
+}
+
+/**
+ * Whether a module is on: in this company, or (without one) in at least one
+ * company the person works in. Unknown means on, so nothing hides by mistake.
+ */
+export function moduleOn(me: Me | undefined, key: string, companyId?: string): boolean {
+  const off = me?.modules_off;
+  if (!off) return true;
+  if (companyId) return !(off[companyId] ?? []).includes(key);
+  const companies = me?.workspace?.companies.map((c) => c.id) ?? Object.keys(off);
+  if (companies.length === 0) return true;
+  return companies.some((id) => !(off[id] ?? []).includes(key));
+}

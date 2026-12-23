@@ -1,5 +1,6 @@
 import {
   BadgeCheck,
+  Blocks,
   Briefcase,
   Building2,
   CalendarDays,
@@ -45,6 +46,8 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   permission?: string;
+  /** The optional module it belongs to; hidden when switched off everywhere (ADR-0065). */
+  module?: string;
   /** Words people might type in the quick bar to find it. */
   keywords?: string;
 }
@@ -79,6 +82,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         to: '/time',
+        module: 'time',
         label: 'Timesheet',
         icon: Clock3,
         permission: 'time.entry.log',
@@ -86,6 +90,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         to: '/desk',
+        module: 'desk',
         label: 'Service desk',
         icon: Headset,
         permission: 'work.job.view',
@@ -135,6 +140,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         to: '/sales',
+        module: 'sales',
         label: 'Sales',
         icon: TrendingUp,
         permission: 'sales.deal.view',
@@ -142,6 +148,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         to: '/quotes',
+        module: 'billing',
         label: 'Quotes',
         icon: FileText,
         permission: 'billing.quote.view',
@@ -149,6 +156,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         to: '/invoices',
+        module: 'billing',
         label: 'Invoices',
         icon: Receipt,
         permission: 'billing.quote.view',
@@ -156,6 +164,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         to: '/purchases',
+        module: 'purchasing',
         label: 'Purchases',
         icon: ShoppingCart,
         permission: 'purchasing.request.create',
@@ -163,12 +172,14 @@ export const navGroups: NavGroup[] = [
       },
       {
         to: '/leave',
+        module: 'leave',
         label: 'Leave',
         icon: Palmtree,
         keywords: 'leave holiday annual sick family parental maternity balance days off time off',
       },
       {
         to: '/staff',
+        module: 'staff',
         label: 'Staff',
         icon: IdCard,
         keywords: 'staff records onboarding new starter new hire leaving offboarding hr employee',
@@ -181,6 +192,13 @@ export const navGroups: NavGroup[] = [
         keywords: 'staff team invite',
       },
       { to: '/settings/companies', label: 'Companies', icon: Building2, keywords: 'branding logo' },
+      {
+        to: '/settings/modules',
+        label: 'Modules',
+        icon: Blocks,
+        permission: 'organisation.company.view',
+        keywords: 'modules features switch on off apps add-ons plug-ins leave staff desk sales',
+      },
     ],
   },
   {
@@ -224,6 +242,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         to: '/settings/leave',
+        module: 'leave',
         label: 'Leave set-up',
         icon: Palmtree,
         permission: 'leave.settings.manage',
@@ -238,6 +257,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         to: '/settings/templates',
+        module: 'documents',
         label: 'Document templates',
         icon: FileText,
         permission: 'documents.template.manage',
@@ -275,6 +295,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         to: '/settings/billing',
+        module: 'billing',
         label: 'Quote and invoice details',
         icon: FileText,
         permission: 'billing.settings.manage',
@@ -282,6 +303,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         to: '/settings/purchasing',
+        module: 'purchasing',
         label: 'Purchasing settings',
         icon: ShoppingCart,
         permission: 'purchasing.settings.manage',

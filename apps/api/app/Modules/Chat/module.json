@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "chat",
   "name": "Team chat",
   "description": "Direct and group messages between colleagues, private to the people in each chat (ADR-0024).",
+  "summary": "Private direct and group messages between colleagues.",
+  "icon": "message-circle",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -61,5 +64,15 @@
   "publishes": [
     "App\\Modules\\Chat\\Events\\ChatMessageSent"
   ],
-  "consumes": []
+  "consumes": [],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Messages between colleagues",
+      "personal": true
+    }
+  ],
+  "uses": [
+    "People"
+  ]
 }

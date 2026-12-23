@@ -1,9 +1,12 @@
 {
+  "manifest": 1,
   "key": "desk",
   "name": "Service desk",
   "description": "Support tickets with reply and fix time targets on a live board; a ticket can become a job; a client help page and private link, replies by email or WhatsApp, and one-tap ratings ; help articles the AI drafts from fixed tickets and a person publishes (ADR-0058 to ADR-0060).",
+  "summary": "Support tickets with time targets, a client help page and help articles.",
+  "icon": "headset",
   "version": "0.1.0",
-  "core": true,
+  "core": false,
   "roles": [
     "cell"
   ],
@@ -94,5 +97,25 @@
     "App\\Modules\\Inbox\\Events\\WhatsAppActionPressed",
     "App\\Modules\\Inbox\\Events\\MessageReceived",
     "App\\Modules\\Inbox\\Events\\ReplySent"
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Tickets and client messages",
+      "personal": true
+    },
+    {
+      "what": "Photos clients send",
+      "personal": true
+    },
+    {
+      "what": "Help articles",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Jobs",
+    "Inbox messages",
+    "Clients"
   ]
 }

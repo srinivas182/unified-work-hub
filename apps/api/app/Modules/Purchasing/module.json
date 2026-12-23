@@ -1,9 +1,12 @@
 {
+  "manifest": 1,
   "key": "purchasing",
   "name": "Purchasing",
   "description": "Asking to buy from the phone with photos, approvals, purchase orders, goods received, group suppliers with a free portal, and the supplier invoice inbox and suppliers connecting their own systems with approved keys and signed updates (ADR-0050 to ADR-0053, ADR-0057).",
+  "summary": "Ask to buy from the phone, approvals, orders, goods received and suppliers.",
+  "icon": "shopping-cart",
   "version": "0.1.0",
-  "core": true,
+  "core": false,
   "roles": [
     "cell"
   ],
@@ -254,5 +257,20 @@
   ],
   "consumes": [
     "App\\Modules\\Approvals\\Events\\ApprovalDecided"
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Purchase requests, orders and suppliers",
+      "personal": false
+    },
+    {
+      "what": "Photos of quotes and slips",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Approvals",
+    "Jobs"
   ]
 }

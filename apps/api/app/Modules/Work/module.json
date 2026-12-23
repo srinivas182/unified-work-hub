@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "work",
   "name": "Jobs and tasks",
   "description": "Every piece of work with an owner, a deadline and a status: jobs, comments, files, history and views (ADR-0022).",
+  "summary": "Every piece of work with an owner, a deadline and a status.",
+  "icon": "briefcase",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -226,5 +229,15 @@
       "route": "api.v1.jobs.baseline",
       "permission": "work.job.update"
     }
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Jobs, tasks, comments and files",
+      "personal": true
+    }
+  ],
+  "uses": [
+    "Clients"
   ]
 }

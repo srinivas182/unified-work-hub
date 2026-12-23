@@ -3262,6 +3262,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{company}/modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each module does and can see, and whether it's on for this company */
+        get: operations["v1.companies.modules.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company}/modules/{module}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch an optional module on or off for this company. Its data is kept either way */
+        put: operations["v1.companies.modules.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{company}/modules/{module}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save a module's settings for this company */
+        put: operations["v1.companies.modules.settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/passkey/options": {
         parameters: {
             query?: never;
@@ -15773,6 +15824,8 @@ export interface operations {
                                 companies: string;
                                 guest_company_ids: string[];
                             };
+                            /** @description Optional modules a company has switched off, so screens hide them (ADR-0065). */
+                            modules_off: string;
                             two_factor_due_at: null;
                         };
                     };
@@ -15981,6 +16034,133 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.companies.modules.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.companies.modules.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: string;
+                module: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    on: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            module: {
+                                key: string;
+                                name: string;
+                                summary: string;
+                                icon: string;
+                                core: boolean;
+                                can_switch_off: boolean;
+                                on: boolean;
+                                needs: unknown[];
+                                needed_by: unknown[];
+                                can_do: unknown[];
+                                stores: {
+                                    what: string;
+                                    personal: boolean;
+                                }[];
+                                uses: string[];
+                                settings: unknown[];
+                                values: string;
+                            };
+                            also_on: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.companies.modules.settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: string;
+                module: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    values: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            key: string;
+                            name: string;
+                            summary: string;
+                            icon: string;
+                            core: boolean;
+                            can_switch_off: boolean;
+                            on: boolean;
+                            needs: unknown[];
+                            needed_by: unknown[];
+                            can_do: unknown[];
+                            stores: {
+                                what: string;
+                                personal: boolean;
+                            }[];
+                            uses: string[];
+                            settings: unknown[];
+                            values: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.auth.passkey.options": {

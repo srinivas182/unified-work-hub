@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "platform",
   "name": "Platform",
   "description": "Cross-cutting platform services: health, versioning and diagnostics.",
+  "summary": "Health checks, versions and diagnostics.",
+  "icon": "activity",
   "version": "0.1.0",
   "core": true,
   "providers": [
@@ -15,5 +18,14 @@
   "roles": [
     "cell",
     "control-plane"
-  ]
+  ],
+  "depends_on": [],
+  "stores": [],
+  "uses": [],
+  "permission_details": {
+    "platform.health.view": {
+      "label": "See system health",
+      "scope": "group"
+    }
+  }
 }

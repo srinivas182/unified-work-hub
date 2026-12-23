@@ -21445,6 +21445,10 @@
                                                         "guest_company_ids"
                                                     ]
                                                 },
+                                                "modules_off": {
+                                                    "type": "string",
+                                                    "description": "Optional modules a company has switched off, so screens hide them (ADR-0065)."
+                                                },
                                                 "two_factor_due_at": {
                                                     "type": "null"
                                                 }
@@ -21454,6 +21458,7 @@
                                                 "workspace",
                                                 "memberships",
                                                 "permissions",
+                                                "modules_off",
                                                 "two_factor_due_at"
                                             ]
                                         }
@@ -21980,6 +21985,375 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/companies/{company}/modules": {
+            "get": {
+                "operationId": "v1.companies.modules.index",
+                "summary": "What each module does and can see, and whether it's on for this company",
+                "tags": [
+                    "Module"
+                ],
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/companies/{company}/modules/{module}": {
+            "put": {
+                "operationId": "v1.companies.modules.update",
+                "summary": "Switch an optional module on or off for this company. Its data is kept either way",
+                "tags": [
+                    "Module"
+                ],
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "module",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "on": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "on"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "module": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "key": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "summary": {
+                                                            "type": "string"
+                                                        },
+                                                        "icon": {
+                                                            "type": "string"
+                                                        },
+                                                        "core": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "can_switch_off": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "on": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "needs": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "needed_by": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "can_do": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "stores": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "what": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "personal": {
+                                                                        "type": "boolean"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "what",
+                                                                    "personal"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "uses": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "settings": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "values": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "key",
+                                                        "name",
+                                                        "summary",
+                                                        "icon",
+                                                        "core",
+                                                        "can_switch_off",
+                                                        "on",
+                                                        "needs",
+                                                        "needed_by",
+                                                        "can_do",
+                                                        "stores",
+                                                        "uses",
+                                                        "settings",
+                                                        "values"
+                                                    ]
+                                                },
+                                                "also_on": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "module",
+                                                "also_on"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/companies/{company}/modules/{module}/settings": {
+            "put": {
+                "operationId": "v1.companies.modules.settings",
+                "summary": "Save a module's settings for this company",
+                "tags": [
+                    "Module"
+                ],
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "module",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "values": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 50
+                                    }
+                                },
+                                "required": [
+                                    "values"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "key": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "summary": {
+                                                    "type": "string"
+                                                },
+                                                "icon": {
+                                                    "type": "string"
+                                                },
+                                                "core": {
+                                                    "type": "boolean"
+                                                },
+                                                "can_switch_off": {
+                                                    "type": "boolean"
+                                                },
+                                                "on": {
+                                                    "type": "boolean"
+                                                },
+                                                "needs": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "needed_by": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "can_do": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "stores": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "what": {
+                                                                "type": "string"
+                                                            },
+                                                            "personal": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "what",
+                                                            "personal"
+                                                        ]
+                                                    }
+                                                },
+                                                "uses": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "settings": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "values": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "key",
+                                                "name",
+                                                "summary",
+                                                "icon",
+                                                "core",
+                                                "can_switch_off",
+                                                "on",
+                                                "needs",
+                                                "needed_by",
+                                                "can_do",
+                                                "stores",
+                                                "uses",
+                                                "settings",
+                                                "values"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

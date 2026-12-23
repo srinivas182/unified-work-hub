@@ -1,8 +1,10 @@
-import { router, type Href } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
+import { useCallback, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { clientFor, session } from '@/lib/api';
 import { signOut } from '@/lib/auth';
+import { modulesOff } from '@/lib/modules';
 import { forgetPush } from '@/lib/push';
 import { resolveTheme } from '@/lib/theme';
 import { useMode } from '@/lib/useMode';
@@ -11,7 +13,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 
 const groups: {
   title: string;
-  items: { label: string; hint: string; icon: IconName; to: Href }[];
+  items: { label: string; hint: string; icon: IconName; to: Href; module?: string }[];
 }[] = [
   {
     title: 'Work',
@@ -22,24 +24,28 @@ const groups: {
         hint: 'Move a deal, log a visit by voice',
         icon: 'trending-up-outline',
         to: '/sales',
+        module: 'sales',
       },
       {
         label: 'Purchases',
         hint: 'Ask to buy something with a photo',
         icon: 'cart-outline',
         to: '/purchases',
+        module: 'purchasing',
       },
       {
         label: 'Timesheet',
         hint: 'Start a timer on a job, add time you forgot',
         icon: 'time-outline',
         to: '/time',
+        module: 'time',
       },
       {
         label: 'Leave',
         hint: 'What you have left, how many days some dates take',
         icon: 'sunny-outline',
         to: '/leave',
+        module: 'leave',
       },
     ],
   },
@@ -65,6 +71,15 @@ const groups: {
 /** Everything that isn't in the bottom bar, grouped, with icons (Sprint 20A). */
 export default function MoreScreen() {
   const theme = resolveTheme(undefined, useMode().mode);
+  const [off, setOff] = useState<string[]>([]);
+  useFocusEffect(
+    useCallback(() => {
+      void (async () => {
+        const host = await session.workspaceHost();
+        if (host) setOff(await modulesOff(clientFor(host)));
+      })();
+    }, []),
+  );
 
   async function onSignOut() {
     const host = await session.workspaceHost();
@@ -80,41 +95,46 @@ export default function MoreScreen() {
       style={{ backgroundColor: theme.colors.background }}
       contentContainerStyle={css.screen}
     >
-      {groups.map((g) => (
-        <View key={g.title} style={css.group}>
-          <Text style={[css.groupTitle, { color: theme.colors.textMuted }]}>
-            {g.title.toUpperCase()}
-          </Text>
-          <View
-            style={[
-              css.card,
-              { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-            ]}
-          >
-            {g.items.map((item, i) => (
-              <Pressable
-                key={item.label}
-                accessibilityRole="button"
-                accessibilityHint={item.hint}
-                onPress={() => router.push(item.to)}
-                style={[
-                  css.row,
-                  i > 0 ? { borderTopWidth: 1, borderTopColor: theme.colors.border } : null,
-                ]}
-              >
-                <View style={[css.icon, { backgroundColor: theme.colors.background }]}>
-                  <Ionicons name={item.icon} size={20} color={theme.colors.brand} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[css.label, { color: theme.colors.text }]}>{item.label}</Text>
-                  <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>{item.hint}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
-              </Pressable>
-            ))}
+      {groups
+        .map((group) => ({
+          ...group,
+          items: group.items.filter((i) => !i.module || !off.includes(i.module)),
+        }))
+        .map((g) => (
+          <View key={g.title} style={css.group}>
+            <Text style={[css.groupTitle, { color: theme.colors.textMuted }]}>
+              {g.title.toUpperCase()}
+            </Text>
+            <View
+              style={[
+                css.card,
+                { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+              ]}
+            >
+              {g.items.map((item, i) => (
+                <Pressable
+                  key={item.label}
+                  accessibilityRole="button"
+                  accessibilityHint={item.hint}
+                  onPress={() => router.push(item.to)}
+                  style={[
+                    css.row,
+                    i > 0 ? { borderTopWidth: 1, borderTopColor: theme.colors.border } : null,
+                  ]}
+                >
+                  <View style={[css.icon, { backgroundColor: theme.colors.background }]}>
+                    <Ionicons name={item.icon} size={20} color={theme.colors.brand} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[css.label, { color: theme.colors.text }]}>{item.label}</Text>
+                    <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>{item.hint}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+                </Pressable>
+              ))}
+            </View>
           </View>
-        </View>
-      ))}
+        ))}
       <Pressable
         accessibilityRole="button"
         onPress={() => void onSignOut()}

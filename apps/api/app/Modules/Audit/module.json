@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "audit",
   "name": "Audit log",
   "description": "Append-only record of who did what, and when (threat model T9).",
+  "summary": "A permanent record of who did what, and when.",
+  "icon": "scroll-text",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -45,5 +48,13 @@
   },
   "audit_events": {
     "audit.settings.updated": "Changed how long the audit log is kept"
-  }
+  },
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Who did what and when, with their IP address",
+      "personal": true
+    }
+  ],
+  "uses": []
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Support\Modules\EnsureModuleOn;
 use App\Support\Modules\ModuleManifest;
 use App\Support\Modules\ModuleRegistry;
 use Illuminate\Support\Facades\Route;
@@ -57,7 +58,14 @@ final class ModuleServiceProvider extends ServiceProvider
             }
 
             if (($routes = $module->routesFile()) !== null) {
+                $before = count(Route::getRoutes()->getRoutes());
                 Route::prefix(self::API_PREFIX)->middleware('api')->name('api.v1.')->group($routes);
+                if ($module->canSwitchOff()) {
+                    // A company that switched the module off can't use it (ADR-0065).
+                    foreach (array_slice(Route::getRoutes()->getRoutes(), $before) as $route) {
+                        $route->middleware(EnsureModuleOn::class.':'.$module->key);
+                    }
+                }
             }
 
             if (($internal = $module->internalRoutesFile()) !== null) {

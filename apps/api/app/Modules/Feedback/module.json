@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "feedback",
   "name": "Feedback",
   "description": "Everyone can suggest an idea or report an issue from any page; the group sees and votes on ideas; HQ triages them (ADR-0033).",
+  "summary": "Ideas and issues from any page, with votes.",
+  "icon": "lightbulb",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -28,5 +31,13 @@
     "feedback.item.answered": "Answered an idea or issue"
   },
   "publishes": [],
-  "consumes": []
+  "consumes": [],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Ideas, issues and votes",
+      "personal": false
+    }
+  ],
+  "uses": []
 }

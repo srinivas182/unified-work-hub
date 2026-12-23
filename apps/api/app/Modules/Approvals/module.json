@@ -1,7 +1,10 @@
 {
+  "manifest": 1,
   "key": "approvals",
   "name": "Approvals",
   "description": "Approval chains by amount, type or company; approve in the app, by email or from WhatsApp; reminders and escalation (ADR-0026).",
+  "summary": "Approval chains: approve in the app, by email or on WhatsApp, with reminders and escalation.",
+  "icon": "stamp",
   "version": "0.1.0",
   "core": true,
   "roles": [
@@ -78,5 +81,15 @@
   ],
   "consumes": [
     "App\\Modules\\Inbox\\Events\\WhatsAppActionPressed"
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Approval requests, decisions and comments",
+      "personal": true
+    }
+  ],
+  "uses": [
+    "Who manages whom (roles)"
   ]
 }
