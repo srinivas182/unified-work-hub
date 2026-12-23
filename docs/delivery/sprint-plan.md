@@ -573,7 +573,7 @@ Five full industry packs, packages and billing, website and feedback portal, bui
 **Deliverables**
 
 - [x] Property pack: tenant repairs by WhatsApp, leases, inspections ([ADR-0070](../adr/0070-property-pack.md))
-- [ ] Transport and logistics pack: dispatch, proof of delivery, fleet reminders (dispatch and proof done: [ADR-0071](../adr/0071-deliveries-dispatch-and-proof.md); tracking and fleet reminders in 28B-2)
+- [x] Transport and logistics pack: dispatch, proof of delivery, fleet reminders ([ADR-0071](../adr/0071-deliveries-dispatch-and-proof.md), [ADR-0072](../adr/0072-tracking-and-fleet-reminders.md))
 - [ ] IT services pack v2 from acceptance lessons
 
 **Done when:** All five packs ready and approved by founding businesses.

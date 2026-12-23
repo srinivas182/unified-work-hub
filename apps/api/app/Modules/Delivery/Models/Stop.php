@@ -40,6 +40,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $done_at
  * @property string|null $done_by
  * @property string|null $client_ref
+ * @property string|null $track_token_hash
+ * @property Carbon|null $tracking_sent_at
  * @property string $created_by
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -54,11 +56,11 @@ final class Stop extends Model
     protected $table = 'delivery_stops';
 
     protected $fillable = ['company_id', 'job_id', 'kind', 'address', 'place', 'contact_name', 'contact_phone', 'window_from', 'window_to', 'run_date', 'driver_id', 'sequence', 'status',
-        'code', 'photos', 'signature', 'signed_by', 'code_ok', 'note', 'failed_reason', 'lat', 'lng', 'arrived_at', 'done_at', 'done_by', 'client_ref', 'created_by'];
+        'code', 'photos', 'signature', 'signed_by', 'code_ok', 'note', 'failed_reason', 'lat', 'lng', 'arrived_at', 'done_at', 'done_by', 'client_ref', 'created_by', 'track_token_hash', 'tracking_sent_at'];
 
     protected function casts(): array
     {
         return ['window_from' => 'datetime', 'window_to' => 'datetime', 'run_date' => 'date', 'sequence' => 'integer', 'photos' => 'array', 'code_ok' => 'boolean',
-            'arrived_at' => 'datetime', 'done_at' => 'datetime'];
+            'arrived_at' => 'datetime', 'done_at' => 'datetime', 'tracking_sent_at' => 'datetime'];
     }
 }

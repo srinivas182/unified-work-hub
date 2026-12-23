@@ -4,7 +4,20 @@ declare(strict_types=1);
 
 namespace App\Modules\Delivery\Providers;
 
+use App\Modules\Delivery\Console\SendFleetRemindersCommand;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
-/** Deliveries (Sprint 28B): stops, the dispatch board and proof from the driver's phone. */
-final class DeliveryServiceProvider extends ServiceProvider {}
+/** Deliveries (Sprint 28B): stops, the dispatch board, proof, tracking and fleet reminders. */
+final class DeliveryServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->commands([SendFleetRemindersCommand::class]);
+        }
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('delivery:fleet-reminders')->dailyAt('07:20')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
+        });
+    }
+}

@@ -73,6 +73,7 @@
 | 0069 | [First steps and founding-business trials](0069-first-steps-and-founding-trials.md)                                                     | Accepted                         |
 | 0070 | [Property pack (units, leases, repairs, inspections)](0070-property-pack.md)                                                            | Accepted                         |
 | 0071 | [Deliveries: dispatch board and proof of delivery](0071-deliveries-dispatch-and-proof.md)                                               | Accepted                         |
+| 0072 | [Tracking links and fleet reminders](0072-tracking-and-fleet-reminders.md)                                                              | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

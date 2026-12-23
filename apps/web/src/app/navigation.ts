@@ -40,6 +40,7 @@ import {
   Wand2,
   Workflow,
   Truck,
+  CarFront,
 } from 'lucide-react';
 import { t } from '@uwh/i18n';
 
@@ -121,6 +122,14 @@ export const navGroups: NavGroup[] = [
         permission: 'delivery.stops.dispatch',
         module: 'delivery',
         keywords: 'drivers deliveries collections loads routes proof of delivery',
+      },
+      {
+        to: '/fleet',
+        label: 'Fleet',
+        icon: CarFront,
+        permission: 'delivery.stops.dispatch',
+        module: 'delivery',
+        keywords: 'vehicles licence disc service roadworthy prdp drivers licence',
       },
       {
         to: '/properties',
