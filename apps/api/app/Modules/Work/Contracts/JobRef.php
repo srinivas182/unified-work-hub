@@ -17,6 +17,8 @@ final readonly class JobRef
         public ?string $dueAt = null,
         public ?string $ownerId = null,
         public ?string $lastActivityAt = null,
+        /** The client the job is for (Sprint 24B: time on it is billable by default). */
+        public ?string $clientId = null,
     ) {}
 
     public function isOpen(): bool

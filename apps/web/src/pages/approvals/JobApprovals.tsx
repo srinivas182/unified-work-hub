@@ -76,11 +76,13 @@ export function JobApprovals({
                 defaultValue="quote"
                 className="min-h-11 rounded-md border border-border bg-surface px-3"
               >
-                {Object.entries(subjectLabel).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
+                {Object.entries(subjectLabel)
+                  .filter(([k]) => k !== 'timesheet')
+                  .map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
               </select>
             </div>
             <Field

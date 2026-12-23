@@ -9,6 +9,7 @@ import {
   Receipt,
   ShoppingCart,
   GanttChart,
+  Clock3,
   Home,
   Inbox,
   KeyRound,
@@ -72,6 +73,13 @@ export const navGroups: NavGroup[] = [
         icon: GanttChart,
         permission: 'work.job.view',
         keywords: 'project timeline gantt plan schedule depends critical path baseline milestone',
+      },
+      {
+        to: '/time',
+        label: 'Timesheet',
+        icon: Clock3,
+        permission: 'time.entry.log',
+        keywords: 'time timesheet hours timer clock billable week log',
       },
       {
         to: '/inbox',

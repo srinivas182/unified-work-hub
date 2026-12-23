@@ -33,6 +33,7 @@ import {
 import { QuickBar } from './QuickBar';
 import { CompanySwitcher } from './CompanySwitcher';
 import { ViewAsBanner } from './ViewAsBanner';
+import { RunningTimer } from '../pages/time/RunningTimer';
 import { useQuickBarShortcut } from './useQuickBar';
 
 function daysUntil(iso: string): number {
@@ -413,6 +414,7 @@ export function AppShell() {
         </div>
         <ViewAsBanner />
         <TwoFactorDue />
+        <RunningTimer />
         <Outlet />
       </main>
       <TabBar onMore={() => setMore(true)} />

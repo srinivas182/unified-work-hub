@@ -4674,6 +4674,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/time/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.time.week"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time/week/cell": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.time.cell"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time/week/billable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.time.billable"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time/week/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.time.submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.time.entries.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time/entries/{entry}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["v1.time.entries.destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["v1.time.entries.update"];
+        trace?: never;
+    };
+    "/time/timer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.time.timer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time/timer/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.time.timer.start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time/timer/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.time.timer.stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.time.team"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time/team/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.time.team.remind"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time/jobs/{job}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.time.job"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/time-targets/hours": {
         parameters: {
             query?: never;
@@ -5915,7 +6107,7 @@ export interface operations {
                     /** Format: uuid */
                     company_id: string;
                     /** @enum {string} */
-                    subject_type: "quote" | "purchase" | "expense" | "discount" | "leave" | "contract" | "other";
+                    subject_type: "quote" | "purchase" | "expense" | "discount" | "leave" | "contract" | "timesheet" | "other";
                     title: string;
                     details?: string | null;
                     amount?: number | null;
@@ -6141,7 +6333,7 @@ export interface operations {
         parameters: {
             query: {
                 company_id: string;
-                subject_type: "quote" | "purchase" | "expense" | "discount" | "leave" | "contract" | "other";
+                subject_type: "quote" | "purchase" | "expense" | "discount" | "leave" | "contract" | "timesheet" | "other";
                 amount?: number | null;
             };
             header?: never;
@@ -18371,6 +18563,758 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.time.week": {
+        parameters: {
+            query: {
+                company_id: string;
+                week?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            company_id: string;
+                            week_start: string;
+                            today: string;
+                            sheet: {
+                                status: string;
+                                submitted_at: string | null;
+                                decided_at: string | null;
+                                approval_request_id: string | null;
+                            };
+                            rows: {
+                                job: {
+                                    id: string;
+                                    reference: string;
+                                    title: string;
+                                    client: boolean;
+                                    open: boolean;
+                                } | null;
+                                billable: string;
+                                days: unknown[];
+                                total: number;
+                                notes: string;
+                                entries: string;
+                            }[];
+                            totals: unknown[];
+                            total: number;
+                            suggested: unknown[];
+                            running: {
+                                id: string;
+                                company_id: string;
+                                job: {
+                                    id: string;
+                                    reference: string;
+                                    title: string;
+                                    client: boolean;
+                                    open: boolean;
+                                } | null;
+                                started_at: string | null;
+                                elapsed_minutes: number;
+                                long: boolean;
+                                note: string;
+                                billable: string;
+                            } | null;
+                            locked: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.time.cell": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    date: string;
+                    /** Format: uuid */
+                    job_id?: string | null;
+                    minutes: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            company_id: string;
+                            week_start: string;
+                            today: string;
+                            sheet: {
+                                status: string;
+                                submitted_at: string | null;
+                                decided_at: string | null;
+                                approval_request_id: string | null;
+                            };
+                            rows: {
+                                job: {
+                                    id: string;
+                                    reference: string;
+                                    title: string;
+                                    client: boolean;
+                                    open: boolean;
+                                } | null;
+                                billable: string;
+                                days: unknown[];
+                                total: number;
+                                notes: string;
+                                entries: string;
+                            }[];
+                            totals: unknown[];
+                            total: number;
+                            suggested: unknown[];
+                            running: {
+                                id: string;
+                                company_id: string;
+                                job: {
+                                    id: string;
+                                    reference: string;
+                                    title: string;
+                                    client: boolean;
+                                    open: boolean;
+                                } | null;
+                                started_at: string | null;
+                                elapsed_minutes: number;
+                                long: boolean;
+                                note: string;
+                                billable: string;
+                            } | null;
+                            locked: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.time.billable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** Format: date */
+                    week: string;
+                    /** Format: uuid */
+                    job_id?: string | null;
+                    billable: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            company_id: string;
+                            week_start: string;
+                            today: string;
+                            sheet: {
+                                status: string;
+                                submitted_at: string | null;
+                                decided_at: string | null;
+                                approval_request_id: string | null;
+                            };
+                            rows: {
+                                job: {
+                                    id: string;
+                                    reference: string;
+                                    title: string;
+                                    client: boolean;
+                                    open: boolean;
+                                } | null;
+                                billable: string;
+                                days: unknown[];
+                                total: number;
+                                notes: string;
+                                entries: string;
+                            }[];
+                            totals: unknown[];
+                            total: number;
+                            suggested: unknown[];
+                            running: {
+                                id: string;
+                                company_id: string;
+                                job: {
+                                    id: string;
+                                    reference: string;
+                                    title: string;
+                                    client: boolean;
+                                    open: boolean;
+                                } | null;
+                                started_at: string | null;
+                                elapsed_minutes: number;
+                                long: boolean;
+                                note: string;
+                                billable: string;
+                            } | null;
+                            locked: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.time.submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** Format: date */
+                    week: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            company_id: string;
+                            week_start: string;
+                            today: string;
+                            sheet: {
+                                status: string;
+                                submitted_at: string | null;
+                                decided_at: string | null;
+                                approval_request_id: string | null;
+                            };
+                            rows: {
+                                job: {
+                                    id: string;
+                                    reference: string;
+                                    title: string;
+                                    client: boolean;
+                                    open: boolean;
+                                } | null;
+                                billable: string;
+                                days: unknown[];
+                                total: number;
+                                notes: string;
+                                entries: string;
+                            }[];
+                            totals: unknown[];
+                            total: number;
+                            suggested: unknown[];
+                            running: {
+                                id: string;
+                                company_id: string;
+                                job: {
+                                    id: string;
+                                    reference: string;
+                                    title: string;
+                                    client: boolean;
+                                    open: boolean;
+                                } | null;
+                                started_at: string | null;
+                                elapsed_minutes: number;
+                                long: boolean;
+                                note: string;
+                                billable: string;
+                            } | null;
+                            locked: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.time.entries.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    date: string;
+                    /** Format: uuid */
+                    job_id?: string | null;
+                    minutes: number;
+                    note?: string | null;
+                    billable?: boolean | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            job_id: string | null;
+                            worked_on: string;
+                            minutes: number;
+                            started_at: string | null;
+                            ended_at: string | null;
+                            running: boolean;
+                            billable: boolean;
+                            note: string | null;
+                            source: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.time.entries.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.time.entries.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    minutes?: number;
+                    note?: string | null;
+                    billable?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            job_id: string | null;
+                            worked_on: string;
+                            minutes: number;
+                            started_at: string | null;
+                            ended_at: string | null;
+                            running: boolean;
+                            billable: boolean;
+                            note: string | null;
+                            source: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.time.timer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            job: {
+                                id: string;
+                                reference: string;
+                                title: string;
+                                client: boolean;
+                                open: boolean;
+                            } | null;
+                            started_at: string | null;
+                            elapsed_minutes: number;
+                            long: boolean;
+                            note: string;
+                            billable: string;
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.time.timer.start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** Format: uuid */
+                    job_id?: string | null;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            running: {
+                                id: string;
+                                company_id: string;
+                                job: {
+                                    id: string | null;
+                                    reference: string;
+                                    title: string;
+                                    client: boolean;
+                                    open: boolean;
+                                } | null;
+                                started_at: string | null;
+                                elapsed_minutes: number;
+                                long: boolean;
+                                note: string | null;
+                                billable: boolean;
+                            } | null;
+                            stopped: {
+                                id: string;
+                                job_id: string | null;
+                                worked_on: string;
+                                minutes: number;
+                                started_at: string | null;
+                                ended_at: string | null;
+                                running: boolean;
+                                billable: boolean;
+                                note: string | null;
+                                source: string;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.time.timer.stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    ended_at?: string | null;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            job_id: string | null;
+                            worked_on: string;
+                            minutes: number;
+                            started_at: string | null;
+                            ended_at: string | null;
+                            running: boolean;
+                            billable: boolean;
+                            note: string | null;
+                            source: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.time.team": {
+        parameters: {
+            query: {
+                company_id: string;
+                week?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            company_id: string;
+                            week_start: string;
+                            today: string;
+                            people: {
+                                user: {
+                                    id: string;
+                                    name: string;
+                                };
+                                days: unknown[];
+                                total: number;
+                                /** @constant */
+                                billable: 0;
+                                status: string | "open";
+                                approval_request_id: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.time.team.remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** Format: date */
+                    week: string;
+                    user_ids: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            reminded: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.time.job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            job_id: string;
+                            total: string;
+                            billable: string;
+                            people: string;
+                            everyone: boolean;
+                            running_here: {
+                                id: string;
+                                company_id: string;
+                                job: {
+                                    id: string | null;
+                                    reference: string;
+                                    title: string;
+                                    client: boolean;
+                                    open: boolean;
+                                } | null;
+                                started_at: string | null;
+                                elapsed_minutes: number;
+                                long: boolean;
+                                note: string | null;
+                                billable: boolean;
+                            } | null;
+                            running_elsewhere: boolean;
+                        };
+                    };
+                };
             };
             401: components["responses"]["AuthenticationException"];
         };
