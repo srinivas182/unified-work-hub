@@ -30,6 +30,13 @@ export type OutboxItem =
     }
   | {
       id: string;
+      kind: 'inspection';
+      leaseId: string;
+      inspection: InspectionDraft;
+      at: string;
+    }
+  | {
+      id: string;
       kind: 'task';
       jobId: string;
       taskId: string;
@@ -51,6 +58,123 @@ export interface PhotoFile {
   uri: string;
   name: string;
   type: string;
+}
+
+/**
+ * An ingoing or outgoing inspection filled in on the phone (Sprint 28A): kept
+ * whole until it reaches the server, then sent once (the phone's id makes a
+ * resend count once). Photos are files on the phone, keyed per item.
+ */
+export interface InspectionDraft {
+  kind: 'ingoing' | 'outgoing';
+  unit: string;
+  rooms: {
+    name: string;
+    items: { name: string; condition: string | null; note: string | null; photos: PhotoFile[] }[];
+  }[];
+  sign: boolean;
+  tenantName: string | null;
+}
+
+function inspectionForm(id: string, d: InspectionDraft): FormData {
+  const form = new FormData();
+  form.append('client_ref', id);
+  form.append('kind', d.kind);
+  let n = 0;
+  const rooms = d.rooms.map((r) => ({
+    name: r.name,
+    items: r.items.map((i) => ({
+      name: i.name,
+      condition: i.condition,
+      note: i.note,
+      photos: i.photos.map((p) => {
+        const key = `p${n++}`;
+        form.append(`photos[${key}]`, p as unknown as Blob);
+        return `new:${key}`;
+      }),
+    })),
+  }));
+  form.append('rooms', JSON.stringify(rooms));
+  if (d.sign) form.append('sign', '1');
+  if (d.sign && d.tenantName) form.append('tenant_name', d.tenantName);
+  return form;
+}
+
+async function postInspection(api: ApiClient, leaseId: string, id: string, d: InspectionDraft) {
+  return api.POST(
+    `/property/leases/${leaseId}/inspections/offline` as never,
+    {
+      body: inspectionForm(id, d) as never,
+      bodySerializer: (b: unknown) => b as FormData,
+    } as never,
+  );
+}
+
+/** Saves an inspection: sent now with signal, otherwise kept (with its photos) and sent by `flush`. */
+export async function saveInspection(
+  api: ApiClient,
+  leaseId: string,
+  draft: InspectionDraft,
+): Promise<{ queued: boolean; error?: string }> {
+  const id = newId();
+  const sent = await reached(() => postInspection(api, leaseId, id, draft));
+  if (sent.ok) {
+    const response = sent.value as {
+      response?: { ok: boolean; status: number };
+      error?: { detail?: string; errors?: Record<string, string[]> };
+    };
+    if (response.response && !response.response.ok && response.response.status < 500) {
+      const e = response.error;
+      return {
+        queued: false,
+        error:
+          Object.values(e?.errors ?? {})[0]?.[0] ?? e?.detail ?? 'That wasn’t saved. Try again.',
+      };
+    }
+    if (!response.response || response.response.ok) return { queued: false };
+  }
+  await write(K.outbox, [
+    ...(await outbox()),
+    { id, kind: 'inspection', leaseId, inspection: draft, at: new Date().toISOString() },
+  ]);
+  return { queued: true };
+}
+
+/** What a new inspection starts with, saved so it opens with no signal (Sprint 28A). */
+export interface InspectionTemplate {
+  kind: 'ingoing' | 'outgoing';
+  unit: string | null;
+  lease: { id: string; tenant_name: string; tenant_phone: string | null };
+  compared_with: string | null;
+  rooms: {
+    name: string;
+    items: {
+      name: string;
+      was: { condition: string | null; note: string | null; photos: string[] } | null;
+    }[];
+  }[];
+}
+
+export async function inspectionTemplate(
+  api: ApiClient,
+  leaseId: string,
+  kind: 'ingoing' | 'outgoing',
+): Promise<{ template: InspectionTemplate | null; offline: boolean }> {
+  const key = `uwh.inspection.${leaseId}.${kind}`;
+  const r = await reached(() =>
+    api.GET(
+      `/property/leases/${leaseId}/inspection-template` as never,
+      {
+        params: { query: { kind } },
+      } as never,
+    ),
+  );
+  const data = r.ok ? (r.value as { data?: { data: InspectionTemplate } }).data : undefined;
+  if (data) {
+    await write(key, data.data);
+    return { template: data.data, offline: false };
+  }
+  return { template: await read<InspectionTemplate>(key), offline: !r.ok };
 }
 
 function siteLogForm(id: string, fields: SiteLogFields, photos: PhotoFile[]): FormData {
@@ -320,26 +444,28 @@ export async function flush(
     const result =
       item.kind === 'site_log'
         ? await reached(() => postSiteLog(api, item.jobId, item.id, item.fields, item.photos))
-        : item.kind === 'status'
-          ? await reached(() =>
-              api.PATCH('/jobs/{job}', {
-                params: { path: { job: item.jobId } },
-                body: { status: item.status } as never,
-              }),
-            )
-          : item.kind === 'task'
+        : item.kind === 'inspection'
+          ? await reached(() => postInspection(api, item.leaseId, item.id, item.inspection))
+          : item.kind === 'status'
             ? await reached(() =>
-                api.PATCH('/job-tasks/{task}', {
-                  params: { path: { task: item.taskId } },
-                  body: { done: item.done } as never,
+                api.PATCH('/jobs/{job}', {
+                  params: { path: { job: item.jobId } },
+                  body: { status: item.status } as never,
                 }),
               )
-            : await reached(() =>
-                api.POST('/jobs/{job}/comments', {
-                  params: { path: { job: item.jobId } },
-                  body: { body: item.body, internal: false, client_ref: item.id } as never,
-                }),
-              );
+            : item.kind === 'task'
+              ? await reached(() =>
+                  api.PATCH('/job-tasks/{task}', {
+                    params: { path: { task: item.taskId } },
+                    body: { done: item.done } as never,
+                  }),
+                )
+              : await reached(() =>
+                  api.POST('/jobs/{job}/comments', {
+                    params: { path: { job: item.jobId } },
+                    body: { body: item.body, internal: false, client_ref: item.id } as never,
+                  }),
+                );
     if (!result.ok) break;
     const response = (result.value as { response?: { ok: boolean; status: number } }).response;
     if (response && !response.ok && response.status >= 500) break; // server trouble: try again later
@@ -347,11 +473,13 @@ export async function flush(
       refused.push(
         item.kind === 'site_log'
           ? `The site log for ${item.fields.log_date} wasn’t saved.`
-          : item.kind === 'status'
-            ? `Status “${item.statusName}” wasn’t saved.`
-            : item.kind === 'task'
-              ? `Task “${item.title}” wasn’t saved.`
-              : 'A comment wasn’t saved.',
+          : item.kind === 'inspection'
+            ? `The ${item.inspection.kind} inspection of ${item.inspection.unit} wasn’t saved.`
+            : item.kind === 'status'
+              ? `Status “${item.statusName}” wasn’t saved.`
+              : item.kind === 'task'
+                ? `Task “${item.title}” wasn’t saved.`
+                : 'A comment wasn’t saved.',
       );
     else sent++;
   }
@@ -363,6 +491,8 @@ export async function flush(
 
 /** Forget everything saved for offline use (on sign-out): jobs and anything not yet sent. */
 export async function forgetOffline(): Promise<void> {
-  const keys = (await store.getAllKeys()).filter((k) => k.startsWith('uwh.job') || k === K.outbox);
+  const keys = (await store.getAllKeys()).filter(
+    (k) => k.startsWith('uwh.job') || k.startsWith('uwh.inspection.') || k === K.outbox,
+  );
   await Promise.all(keys.map((k) => store.removeItem(k)));
 }

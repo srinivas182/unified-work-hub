@@ -1,0 +1,9 @@
+# Competitor review: property management (Sprint 28A)
+
+| Product                | What they do                                                                                                                                      | Gap we close                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| WeConnectU + RedRabbit | Maintenance portal and ticketing (built because managers juggled tenant WhatsApp, email and calls); inspections create tickets; mobile ticketing. | After the ticket, quotes and updates still scatter across WhatsApp and email; we keep contractor, owner and tenant steps on the work order through private links. |
+| PayProp                | Maintenance hub at no extra cost; tenant portal tickets; payments from tickets; inspections through Property Inspect.                             | Tenant portal rather than WhatsApp; inspections through a partner.                                                                                                |
+| Imfuna Rent            | Ingoing/outgoing side by side, offline capture, tenants sign online, arbitration reports.                                                         | Separate from leases and repairs.                                                                                                                                 |
+
+Rules we followed: the Rental Housing Act's signed ingoing inspection and joint outgoing inspection compared to it; the ingoing report sent again before moving out (a common agency practice).

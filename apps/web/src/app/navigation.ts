@@ -2,6 +2,7 @@ import {
   BadgeCheck,
   Blocks,
   Briefcase,
+  Building,
   Building2,
   CalendarClock,
   CalendarDays,
@@ -111,6 +112,14 @@ export const navGroups: NavGroup[] = [
         icon: CalendarDays,
         permission: 'calendar.event.view',
         keywords: 'schedule visits meetings',
+      },
+      {
+        to: '/properties',
+        label: 'Properties',
+        icon: Building,
+        permission: 'property.inspections.do',
+        module: 'property',
+        keywords: 'units tenants leases owners inspections rentals',
       },
       {
         to: '/key-dates',
