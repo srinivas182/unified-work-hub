@@ -19,6 +19,7 @@ use App\Modules\Identity\Http\Controllers\SignInController;
 use App\Modules\Identity\Http\Controllers\SignUpController;
 use App\Modules\Identity\Http\Controllers\SocialSignInController;
 use App\Modules\Identity\Http\Controllers\TwoFactorController;
+use App\Modules\Identity\Http\Controllers\WebsiteBotController;
 use App\Modules\Identity\Services\SocialSignIn;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +29,10 @@ Route::middleware(['shared.host'])->group(function (): void {
     Route::post('sign-up/confirm', [SignUpController::class, 'confirm'])->middleware('throttle:sign-up-confirm')->name('sign-up.confirm');
     Route::get('sign-up/options', [SignUpController::class, 'options'])->middleware('throttle:60,1')->name('sign-up.options');
     Route::post('website/demo', [SignUpController::class, 'demo'])->middleware('throttle:demo')->name('website.demo');
+    // Sprint 30E: the website bot and demo booking.
+    Route::post('website/ask', [WebsiteBotController::class, 'ask'])->middleware('throttle:website-bot')->name('website.ask');
+    Route::get('website/demo-days', [WebsiteBotController::class, 'demoDays'])->name('website.demo-days');
+    Route::post('website/demo-request', [WebsiteBotController::class, 'bookDemo'])->middleware('throttle:demo')->name('website.demo-request');
     Route::post('sign-up/social/{provider}/start', [SignUpController::class, 'socialStart'])->whereIn('provider', SocialSignIn::PROVIDERS)->middleware('throttle:sign-up')->name('sign-up.social.start');
     Route::get('auth/social/sign-up/callback', [SignUpController::class, 'socialCallback'])->middleware('throttle:30,1')->name('sign-up.social.callback');
 });

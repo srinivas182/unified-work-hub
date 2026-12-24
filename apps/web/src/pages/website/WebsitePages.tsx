@@ -19,6 +19,7 @@ import { useSubmit } from '../../lib/forms';
 import { rand } from '../../lib/plan';
 import { waLink } from '../../lib/whatsapp';
 import { FormMessage } from '../auth/AuthLayout';
+import { WebsiteBot } from './WebsiteBot';
 
 interface WebsitePackage {
   key: string;
@@ -105,18 +106,7 @@ function Shell({ children }: { children: ReactNode }) {
         </nav>
       </header>
       <main>{children}</main>
-      {wa ? (
-        <a
-          href={waLink(wa.number, 'Hi, I’d like to know more about Unified Work Hub.')}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Chat with us on WhatsApp (${wa.hours})`}
-          title={wa.hours}
-          className="fixed bottom-5 right-5 z-20 grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-lg"
-        >
-          <MessageCircle aria-hidden className="h-7 w-7" />
-        </a>
-      ) : null}
+      <WebsiteBot whatsapp={wa} />
       <footer className="border-t border-border bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap gap-4 px-4 py-6 text-sm text-text-muted">
           <span>Made in South Africa by Gatsheni Holdings.</span>

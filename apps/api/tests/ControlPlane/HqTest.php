@@ -9,12 +9,17 @@ use App\Modules\ControlPlane\Models\DirectoryHost;
 use App\Modules\Hq\Models\HqAuditEvent;
 use App\Modules\Hq\Models\HqFeedback;
 use App\Modules\Hq\Models\HqStaff;
+use App\Modules\Hq\Models\PlatformSetting;
 use App\Modules\Hq\Models\Subscription;
+use App\Modules\Hq\Notifications\DemoRequested;
 use App\Support\Security\RequestSignature;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PragmaRX\Google2FA\Google2FA;
@@ -400,7 +405,7 @@ it('switches sign-up trials on only with a trial and an after-trial package, and
 it('starts a new workspace’s free trial with no card, then moves it to the after-trial package when it ends (Sprint 29B)', function (): void {
     hqSignIn(hqStaff('admin'))->assertOk();
     trialPackages();
-    $this->travelTo(Carbon\Carbon::parse('2027-01-04 08:00', 'Africa/Johannesburg'));
+    $this->travelTo(Carbon::parse('2027-01-04 08:00', 'Africa/Johannesburg'));
 
     // Off: nothing happens.
     event(new CustomerAdded($this->group));
@@ -419,10 +424,10 @@ it('starts a new workspace’s free trial with no card, then moves it to the aft
     expect(Subscription::query()->count())->toBe(1);
 
     // The last day is still the trial; the day after, it moves (data kept, Growth-only modules locked).
-    $this->travelTo(Carbon\Carbon::parse('2027-01-18 09:00', 'Africa/Johannesburg'));
+    $this->travelTo(Carbon::parse('2027-01-18 09:00', 'Africa/Johannesburg'));
     $this->artisan('hq:end-sign-up-trials')->assertSuccessful();
     expect($sub->refresh()->status)->toBe('trial');
-    $this->travelTo(Carbon\Carbon::parse('2027-01-19 00:20', 'Africa/Johannesburg'));
+    $this->travelTo(Carbon::parse('2027-01-19 00:20', 'Africa/Johannesburg'));
     $this->cellCalls = [];
     $this->artisan('hq:end-sign-up-trials')->expectsOutput('Moved 1 ended trials.')->assertSuccessful();
     expect($sub->refresh()->status)->toBe('active')->and($sub->package?->key)->toBe('starter');
@@ -497,4 +502,44 @@ it('rewards an accepted idea once, tells the workspace, and lets billing staff a
     hqSignIn(hqStaff('support'))->assertOk();
     hq('GET', "customers/{$this->group}/rewards")->assertOk();
     hq('POST', "customers/{$this->group}/rewards", ['amount' => 25000, 'note' => 'Nope'])->assertForbidden();
+});
+
+it('collects the website bot’s unanswered questions, turns them into answers for every cell, and lists demo bookings (Sprint 30E)', function (): void {
+    Notification::fake();
+    PlatformSetting::query()->create(['key' => 'our_whatsapp.demo_email', 'value' => 'sales@uwh.example']);
+    $fromCell = function (string $path, array $body) {
+        $json = json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+
+        return test()->call('PUT', "http://control.uwh.test/internal/v1/{$path}", [], [], [],
+            collect(RequestSignature::headers('za-1', $this->cellSecret, 'PUT', "/internal/v1/{$path}", $json))
+                ->mapWithKeys(fn ($v, $k) => ['HTTP_'.strtoupper(str_replace('-', '_', $k)) => $v])->all() + ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], $json);
+    };
+    $fromCell('website/questions', ['question' => 'Do you integrate with Sage Pastel?'])->assertOk();
+    $fromCell('website/questions', ['question' => 'do you integrate with sage pastel'])->assertOk();
+    $demo = (string) Str::uuid7();
+    $fromCell("website/demo-requests/{$demo}", ['name' => 'Thabo', 'email' => 'thabo@example.co.za', 'phone' => null, 'company' => 'Ekasi iT', 'day' => '2027-03-09', 'part' => 'morning', 'note' => null])->assertCreated();
+    $fromCell("website/demo-requests/{$demo}", ['name' => 'Thabo', 'email' => 'thabo@example.co.za', 'day' => '2027-03-09', 'part' => 'morning'])->assertOk(); // a retry
+    Notification::assertSentOnDemand(DemoRequested::class, fn (DemoRequested $n, array $c, AnonymousNotifiable $to): bool => $to->routes['mail'] === 'sales@uwh.example' && $n->company === 'Ekasi iT');
+
+    hqSignIn(hqStaff())->assertOk();
+    $state = hq('GET', 'website/bot')->assertOk()->json('data');
+    expect($state['answers'])->toHaveCount(8)
+        ->and($state['questions'])->toHaveCount(1)->and($state['questions'][0])->toMatchArray(['question' => 'Do you integrate with Sage Pastel?', 'times' => 2]);
+
+    $this->cellCalls = [];
+    hq('POST', 'website/answers', ['question' => 'Do you work with Sage Pastel?', 'answer' => 'Not yet: invoices export to CSV for Pastel today.', 'from_question' => $state['questions'][0]['id']])->assertCreated()
+        ->assertJsonCount(0, 'data.questions')->assertJsonCount(9, 'data.answers');
+    $push = collect($this->cellCalls)->first(fn (Request $r): bool => str_ends_with($r->url(), '/platform/settings'));
+    expect(collect(json_decode((string) $push['settings']['website.answers'], true))->pluck('question'))->toContain('Do you work with Sage Pastel?');
+
+    expect(hq('GET', 'website/demos')->assertOk()->json('data.0'))->toMatchArray(['name' => 'Thabo', 'company' => 'Ekasi iT', 'day' => '2027-03-09', 'status' => 'new']);
+    hq('PUT', "website/demos/{$demo}", ['status' => 'booked'])->assertOk()->assertJsonPath('data.status', 'booked');
+
+    hqSignIn(hqStaff('finance'))->assertOk();
+    hq('POST', 'website/answers', ['question' => 'Nope nope', 'answer' => 'Nope nope'])->assertForbidden();
+
+    // POPIA: bookings go 90 days after the day.
+    Carbon::setTestNow(Carbon::parse('2027-06-10 03:00', 'Africa/Johannesburg'));
+    $this->artisan('hq:purge-website')->expectsOutput('Deleted 1 demo bookings and 0 old questions.');
+    Carbon::setTestNow();
 });

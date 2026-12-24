@@ -131,6 +131,7 @@ final class PlatformKeys
                     ['key' => 'sales', 'label' => 'Sales number', 'kind' => 'text', 'optional' => true, 'pattern' => '^\\+\\d{10,15}$', 'pattern_hint' => 'Like +27821234567.'],
                     ['key' => 'support', 'label' => 'Support number', 'kind' => 'text', 'optional' => true, 'pattern' => '^\\+\\d{10,15}$', 'pattern_hint' => 'Like +27821234567.'],
                     ['key' => 'hours', 'label' => 'When we answer', 'kind' => 'text', 'default' => 'Weekdays 8:00 to 17:00'],
+                    ['key' => 'demo_email', 'label' => 'Email for demo bookings', 'kind' => 'text', 'optional' => true, 'pattern' => '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$', 'pattern_hint' => 'Like sales@example.co.za.', 'help' => 'Told when someone books a demo on the website (Sprint 30E).'],
                 ],
             ],
             'rewards' => [

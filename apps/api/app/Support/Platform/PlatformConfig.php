@@ -43,6 +43,8 @@ final readonly class PlatformConfig
         'website.packages' => ['uwh.website.packages'],
         // Sprint 30C: what's new, published in HQ (JSON).
         'changelog' => ['uwh.changelog'],
+        // Sprint 30E: the website bot's answers (JSON).
+        'website.answers' => ['uwh.website.answers'],
         // Sprint 30B: our own WhatsApp for sales and support.
         'our_whatsapp.sales' => ['uwh.website.whatsapp_sales'],
         'our_whatsapp.support' => ['uwh.website.whatsapp_support'],

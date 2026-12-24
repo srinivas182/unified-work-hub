@@ -2,6 +2,7 @@ import { createElement, useState, type FormEvent, type ReactNode } from 'react';
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router';
 import {
   Blocks,
+  Bot,
   Building2,
   Gift,
   KeyRound,
@@ -151,6 +152,7 @@ const nav: { to: string; label: string; icon: LucideIcon; ability?: string }[] =
   { to: '/registry', label: 'Modules and templates', icon: Blocks },
   { to: '/feedback', label: 'Ideas and issues', icon: Lightbulb },
   { to: '/whats-new', label: 'What’s new', icon: Gift },
+  { to: '/website-bot', label: 'Website bot', icon: Bot },
   { to: '/platform', label: 'Platform keys', icon: KeyRound, ability: 'platform.manage' },
   { to: '/sign-ups', label: 'Sign-ups', icon: UserPlus, ability: 'platform.manage' },
   { to: '/audit', label: 'HQ audit log', icon: ScrollText, ability: 'audit.view' },

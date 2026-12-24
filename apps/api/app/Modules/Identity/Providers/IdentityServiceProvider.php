@@ -71,6 +71,7 @@ final class IdentityServiceProvider extends ServiceProvider
 
         RateLimiter::for('sign-up', fn (Request $r): Limit => Limit::perHour(5)->by('sign-up:'.$r->ip()));
         RateLimiter::for('demo', fn (Request $r): Limit => Limit::perHour(5)->by('demo:'.$r->ip()));
+        RateLimiter::for('website-bot', fn (Request $r): Limit => Limit::perHour(40)->by('website-bot:'.$r->ip()));
         RateLimiter::for('sign-up-confirm', fn (Request $r): Limit => Limit::perMinutes(10, 10)->by('confirm:'.$r->ip()));
         RateLimiter::for('invitation-open', fn (Request $r): Limit => Limit::perMinute(30)->by('invite-open:'.$r->ip()));
         RateLimiter::for('bulk-invitations', fn (Request $r): Limit => Limit::perHour(10)->by('bulk-invites:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
