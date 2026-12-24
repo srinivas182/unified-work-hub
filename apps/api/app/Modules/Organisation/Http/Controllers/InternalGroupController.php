@@ -19,12 +19,14 @@ final readonly class InternalGroupController
     public function status(Request $request, string $group): JsonResponse
     {
         $data = $request->validate([
-            'status' => ['required', 'in:'.Group::STATUS_ACTIVE.','.Group::STATUS_SUSPENDED],
+            'status' => ['required', 'in:'.Group::STATUS_ACTIVE.','.Group::STATUS_SUSPENDED.','.Group::STATUS_QUARANTINED],
             'reason' => ['nullable', 'string', 'max:500'],
+            // Sprint 31C: what the owners are told, in HQ's words.
+            'message' => ['nullable', 'string', 'max:2000'],
         ]);
         $reason = isset($data['reason']) && is_string($data['reason']) ? $data['reason'] : null;
 
-        if (! $this->status->set($group, (string) $data['status'], $reason)) {
+        if (! $this->status->set($group, (string) $data['status'], $reason, isset($data['message']) ? (string) $data['message'] : null)) {
             throw new ProblemException(404, 'not-found', 'Not found', 'This group isn’t hosted in this cell.');
         }
 

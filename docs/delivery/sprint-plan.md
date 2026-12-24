@@ -624,7 +624,7 @@ Five full industry packs, packages and billing, website and feedback portal, bui
 - [ ] Independent penetration test by an outside firm, before launch (brief: the internal report)
 - [x] Disaster-recovery drill, single-group restore and public status page ([runbook](../operations/disaster-recovery.md), [ADR-0083](../adr/0083-recovery-drill-group-restore-and-status-page.md))
 - [ ] Load test to launch targets on staging (script fixed and smoke-tested in Sprint 31B; the 200-person run needs staging)
-- [ ] Quarantine tool for any group
+- [x] Quarantine tool for any group ([ADR-0084](../adr/0084-workspace-quarantine.md), [runbook](../operations/quarantine.md))
 - [ ] POPIA review
 
 **Done when:** Security test findings fixed; load and recovery tests passed. Milestone M5.

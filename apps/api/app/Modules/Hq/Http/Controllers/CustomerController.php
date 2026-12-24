@@ -10,6 +10,7 @@ use App\Modules\Hq\Http\Presenters\HqPresenter;
 use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Services\CustomerAccount;
 use App\Modules\Hq\Services\HqAccess;
+use App\Modules\Hq\Services\Quarantines;
 use App\Support\Http\ProblemException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,6 +54,9 @@ final readonly class CustomerController
     public function pause(Request $request, string $group): JsonResponse
     {
         HqAccess::authorize(self::staff(), HqAccess::CUSTOMERS_PAUSE);
+        if (app(Quarantines::class)->openFor($group) !== null) {
+            throw new ProblemException(409, 'quarantined', 'Quarantine in hand', 'This workspace has a quarantine asked for or in place. Use Quarantines to approve, withdraw or lift it.');
+        }
         $request->validate(['reason' => ['required', 'string', 'min:3', 'max:500']]);
         $this->accounts->pause($this->find($group)->groupId, $request->string('reason')->value());
 
@@ -63,6 +67,9 @@ final readonly class CustomerController
     public function resume(string $group): JsonResponse
     {
         HqAccess::authorize(self::staff(), HqAccess::CUSTOMERS_PAUSE);
+        if (app(Quarantines::class)->openFor($group) !== null) {
+            throw new ProblemException(409, 'quarantined', 'Quarantine in hand', 'This workspace has a quarantine asked for or in place. Use Quarantines to approve, withdraw or lift it.');
+        }
         $this->accounts->resume($this->find($group)->groupId);
 
         return response()->json(['data' => $this->presenter->customerDetail($this->find($group))]);

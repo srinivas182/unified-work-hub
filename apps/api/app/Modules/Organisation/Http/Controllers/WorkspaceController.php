@@ -35,6 +35,8 @@ final class WorkspaceController
             'slug' => $group->slug,
             // Paused by HQ: the sign-in page explains instead of showing the form.
             'suspended' => (bool) $request->attributes->get('uwh.workspace_suspended', false),
+            // Quarantined by HQ (Sprint 31C): the app shows a read-only bar.
+            'read_only' => (bool) $request->attributes->get('uwh.workspace_read_only', false),
             'company' => $company === null ? null : $presenter->branding($company),
         ]]);
     }

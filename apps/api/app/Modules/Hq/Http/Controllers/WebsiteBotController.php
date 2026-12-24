@@ -14,7 +14,6 @@ use App\Modules\Hq\Services\HqAccess;
 use App\Modules\Hq\Services\HqAudit;
 use App\Modules\Hq\Services\PlatformSettings;
 use App\Support\Http\ProblemException;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -104,15 +103,10 @@ final readonly class WebsiteBotController
         $data = $request->validate(['question' => ['required', 'string', 'max:500']]);
         $text = trim((string) $data['question']);
         $fingerprint = hash('sha256', (string) preg_replace('/\s+/', ' ', mb_strtolower(trim($text, " ?!.\t\n"))));
-        $existing = HqWebsiteQuestion::query()->where('fingerprint', $fingerprint)->first();
-        if ($existing !== null) {
-            $existing->forceFill(['times' => $existing->times + 1, 'last_asked_at' => now(), 'status' => $existing->status === 'answered' ? 'open' : $existing->status])->save();
-        } else {
-            try {
-                HqWebsiteQuestion::create(['fingerprint' => $fingerprint, 'question' => $text, 'last_asked_at' => now()]);
-            } catch (UniqueConstraintViolationException) {
-                HqWebsiteQuestion::query()->where('fingerprint', $fingerprint)->increment('times');
-            }
+        // createOrFirst uses a savepoint, so two cells asking at once can't break the request.
+        $row = HqWebsiteQuestion::query()->createOrFirst(['fingerprint' => $fingerprint], ['question' => $text, 'last_asked_at' => now()]);
+        if (! $row->wasRecentlyCreated) {
+            $row->forceFill(['times' => $row->times + 1, 'last_asked_at' => now(), 'status' => $row->status === 'answered' ? 'open' : $row->status])->save();
         }
 
         return response()->json(['status' => 'received']);

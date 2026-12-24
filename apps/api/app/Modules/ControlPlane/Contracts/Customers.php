@@ -40,7 +40,7 @@ interface Customers
      *
      * @throws ProblemException when the cell can't be reached
      */
-    public function setStatus(string $groupId, string $status, ?string $reason): void;
+    public function setStatus(string $groupId, string $status, ?string $reason, ?string $message = null): void;
 
     /**
      * Sets feature switches in the customer's cell: true, false, or null for the default.

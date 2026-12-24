@@ -85,10 +85,10 @@ final readonly class CustomerDirectory implements Customers
             ->map(fn ($n): int => (int) $n)->all();
     }
 
-    public function setStatus(string $groupId, string $status, ?string $reason): void
+    public function setStatus(string $groupId, string $status, ?string $reason, ?string $message = null): void
     {
         $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);
-        $this->cells->put($group->cell ?? throw new \LogicException('Group without a cell.'), "groups/{$groupId}/status", ['status' => $status, 'reason' => $reason]);
+        $this->cells->put($group->cell ?? throw new \LogicException('Group without a cell.'), "groups/{$groupId}/status", ['status' => $status, 'reason' => $reason, 'message' => $message]);
         // The cell reports back through the directory; record it now so HQ sees it at once.
         $group->forceFill(['status' => $status])->save();
     }

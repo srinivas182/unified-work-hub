@@ -54368,6 +54368,10 @@
                                                     "type": "boolean",
                                                     "description": "Paused by HQ: the sign-in page explains instead of showing the form."
                                                 },
+                                                "read_only": {
+                                                    "type": "boolean",
+                                                    "description": "Quarantined by HQ (Sprint 31C): the app shows a read-only bar."
+                                                },
                                                 "company": {
                                                     "type": [
                                                         "object",
@@ -54409,6 +54413,7 @@
                                                 "name",
                                                 "slug",
                                                 "suspended",
+                                                "read_only",
                                                 "company"
                                             ]
                                         }

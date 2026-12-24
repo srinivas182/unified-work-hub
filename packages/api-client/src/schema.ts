@@ -31806,6 +31806,8 @@ export interface operations {
                             slug: string;
                             /** @description Paused by HQ: the sign-in page explains instead of showing the form. */
                             suspended: boolean;
+                            /** @description Quarantined by HQ (Sprint 31C): the app shows a read-only bar. */
+                            read_only: boolean;
                             company: {
                                 id: string;
                                 name: string;
