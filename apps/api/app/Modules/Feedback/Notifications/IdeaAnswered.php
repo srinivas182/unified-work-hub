@@ -15,7 +15,15 @@ final class IdeaAnswered extends Notification implements PushMessage, ShouldQueu
 {
     use Queueable;
 
-    public function __construct(public string $title, public string $status, public ?string $reply, public string $url) {}
+    /** @param  int|null  $reward  cents before VAT that come off the workspace's next invoice (Sprint 30D) */
+    public function __construct(public string $title, public string $status, public ?string $reply, public string $url, public ?int $reward = null) {}
+
+    public function rewardLine(): ?string
+    {
+        return $this->reward !== null && $this->reward > 0
+            ? 'Thank you: R'.number_format($this->reward / 100, $this->reward % 100 === 0 ? 0 : 2, '.', ' ').' comes off your workspace’s next invoice.'
+            : null;
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -40,12 +48,17 @@ final class IdeaAnswered extends Notification implements PushMessage, ShouldQueu
         if ($this->reply !== null && $this->reply !== '') {
             $mail->line($this->reply);
         }
+        if (($line = $this->rewardLine()) !== null) {
+            $mail->line($line);
+        }
 
         return $mail->action('See the idea board', $this->url);
     }
 
     public function toPush(object $notifiable): array
     {
-        return ['title' => 'Ideas', 'body' => $this->sentence(), 'data' => ['type' => 'idea', 'url' => '/ideas']];
+        $line = $this->rewardLine();
+
+        return ['title' => 'Ideas', 'body' => $this->sentence().($line !== null ? '. '.$line : ''), 'data' => ['type' => 'idea', 'url' => '/ideas']];
     }
 }

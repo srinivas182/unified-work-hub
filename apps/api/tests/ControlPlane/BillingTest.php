@@ -6,11 +6,13 @@ use App\Modules\ControlPlane\Models\Cell;
 use App\Modules\ControlPlane\Models\DirectoryGroup;
 use App\Modules\ControlPlane\Models\DirectoryHost;
 use App\Modules\Hq\Models\BillingAccount;
+use App\Modules\Hq\Models\HqFeedback;
 use App\Modules\Hq\Models\HqInvoice;
 use App\Modules\Hq\Models\Package;
 use App\Modules\Hq\Models\PlatformSetting;
 use App\Modules\Hq\Models\Subscription;
 use App\Modules\Hq\Notifications\BillingNotice;
+use App\Modules\Hq\Services\Billing\Rewards;
 use App\Modules\Hq\Services\CustomerAccount;
 use App\Support\Security\RequestSignature;
 use Illuminate\Http\Client\Request;
@@ -122,7 +124,7 @@ it('subscribes by card in one go: pays, keeps the card, applies the package and 
     // Confirming again changes nothing; the summary shows the next charge and the invoice.
     billingCall('POST', '/confirm', ['reference' => $invoice->id])->assertJsonPath('data.status', 'paid');
     $s = billingCall('GET', '')->json('data');
-    expect($s['next_charge'])->toBe(['on' => '2027-03-10', 'subtotal' => 99500, 'vat' => 14925, 'total' => 114425])
+    expect($s['next_charge'])->toBe(['on' => '2027-03-10', 'rewards_off' => 0, 'subtotal' => 99500, 'vat' => 14925, 'total' => 114425])
         ->and($s['method'])->toBe(['kind' => 'card', 'label' => 'Test card •••• 4242, expires 12/30'])
         ->and($s['invoices'][0])->toMatchArray(['number' => 'UWH-2027-000001', 'status' => 'paid', 'total' => 114425]);
     expect(base64_decode((string) billingCall('GET', "/invoices/{$invoice->id}/pdf")->assertOk()->json('data.pdf')))->toStartWith('%PDF');
@@ -285,4 +287,56 @@ it('sells WhatsApp credit with VAT on the invoice and adds it in the cell, split
     BillingAccount::query()->find($this->group)->forceFill(['card_token' => 'test-card-decline'])->save();
     billingCall('POST', '/topup', ['split' => [$a => 20000], 'automatic' => true, 'return_url' => $back])->assertOk()->assertJsonPath('data.failed', true);
     expect(HqInvoice::query()->where('kind', 'credit')->latest('seq')->first()->status)->toBe('void');
+});
+
+it('takes rewards off the next renewal on their own, settles a fully covered one without the card, and gives them back if unpaid (Sprint 30D)', function (): void {
+    subscribeByCard($this->details); // Starter for 5: R995 a month before VAT
+    $rewards = app(Rewards::class);
+    $idea = HqFeedback::create(['id' => (string) Str::uuid7(), 'group_id' => $this->group, 'cell' => 'za-1', 'kind' => 'idea', 'title' => 'Voice notes on jobs', 'votes' => 3, 'status' => 'planned']);
+    $bug = HqFeedback::create(['id' => (string) Str::uuid7(), 'group_id' => $this->group, 'cell' => 'za-1', 'kind' => 'issue', 'title' => 'Board slow on phones', 'votes' => 1, 'status' => 'new']);
+    expect($rewards->earn($idea))->toBe(10000)
+        ->and($rewards->earn($idea->fresh()))->toBeNull() // once per idea
+        ->and($rewards->earn($bug))->toBeNull(); // a new issue isn't confirmed yet
+    $bug->forceFill(['status' => 'working'])->save();
+    expect($rewards->earn($bug))->toBe(5000)->and($rewards->balance($this->group))->toBe(15000);
+    expect(billingCall('GET', '')->json('data.next_charge'))->toMatchArray(['rewards_off' => 15000, 'subtotal' => 84500])
+        ->and(billingCall('GET', '')->json('data.rewards'))->toMatchArray(['balance' => 15000, 'idea' => 10000, 'bug' => 5000]);
+
+    Carbon::setTestNow(Carbon::parse('2027-03-10 06:05', 'Africa/Johannesburg'));
+    $this->artisan('hq:billing')->expectsOutput('Charged 1, retried 0, ended 0.');
+    $renewal = HqInvoice::query()->where('kind', 'renewal')->sole();
+    expect($renewal->status)->toBe('paid')->and($renewal->subtotal_minor)->toBe(84500)
+        ->and(collect($renewal->lines)->last())->toMatchArray(['amount_minor' => -15000, 'description' => 'Rewards: thank you for your ideas and bug reports'])
+        ->and($rewards->balance($this->group))->toBe(0);
+
+    // Goodwill bigger than the bill: the April invoice is covered in full, no card charged, rest carried over.
+    $rewards->goodwill($this->group, 120000, 'Found a security bug', (string) Str::uuid7());
+    BillingAccount::query()->find($this->group)->forceFill(['card_token' => 'test-card-decline'])->save();
+    Carbon::setTestNow(Carbon::parse('2027-04-10 06:05', 'Africa/Johannesburg'));
+    $this->artisan('hq:billing')->expectsOutput('Charged 1, retried 0, ended 0.');
+    $april = HqInvoice::query()->where('kind', 'renewal')->latest('seq')->first();
+    expect($april?->status)->toBe('paid')->and($april?->total_minor)->toBe(0)->and($april?->provider_ref)->toBe('rewards')
+        ->and($rewards->balance($this->group))->toBe(120000 - 99500)
+        ->and(Subscription::query()->sole()->status)->toBe('active');
+
+    // May fails and runs past the grace days: the rewards it used come back.
+    foreach (['2027-05-10', '2027-05-11', '2027-05-13', '2027-05-15', '2027-05-24'] as $day) {
+        Carbon::setTestNow(Carbon::parse("{$day} 06:05", 'Africa/Johannesburg'));
+        $this->artisan('hq:billing');
+    }
+    expect(HqInvoice::query()->where('kind', 'renewal')->latest('seq')->first()?->status)->toBe('void')
+        ->and($rewards->balance($this->group))->toBe(120000 - 99500);
+});
+
+it('caps rewards per workspace a month and gives none to an idea merged into another', function (): void {
+    PlatformSetting::query()->create(['key' => 'rewards.monthly_cap', 'value' => '2']);
+    $rewards = app(Rewards::class);
+    $make = fn (string $title, ?string $into = null) => HqFeedback::create(['id' => (string) Str::uuid7(), 'group_id' => $this->group, 'cell' => 'za-1', 'kind' => 'idea', 'title' => $title, 'votes' => 1, 'status' => 'planned', 'merged_into' => $into]);
+    $kept = $make('Voice notes');
+    expect($rewards->earn($make('Voice memo on a job', $kept->id)))->toBeNull()
+        ->and($rewards->earn($kept))->toBe(10000)
+        ->and($rewards->earn($make('Dark mode')))->toBe(10000)
+        ->and($rewards->earn($make('Print job cards')))->toBeNull();
+    Carbon::setTestNow(Carbon::parse('2027-03-01 09:00', 'Africa/Johannesburg'));
+    expect($rewards->earn($make('Offline photos')))->toBe(10000);
 });

@@ -6,7 +6,9 @@ namespace App\Modules\Hq\Http\Controllers;
 
 use App\Modules\ControlPlane\Contracts\Customers;
 use App\Modules\Hq\Models\HqFeedback;
+use App\Modules\Hq\Models\HqReward;
 use App\Modules\Hq\Models\HqStaff;
+use App\Modules\Hq\Services\Billing\Rewards;
 use App\Modules\Hq\Services\HqAccess;
 use App\Modules\Hq\Services\HqAudit;
 use App\Support\Http\ProblemException;
@@ -21,7 +23,7 @@ final readonly class FeedbackInboxController
 {
     private const STATUSES = ['new', 'planned', 'working', 'done', 'declined'];
 
-    public function __construct(private Customers $customers, private HqAudit $audit) {}
+    public function __construct(private Customers $customers, private HqAudit $audit, private Rewards $rewards) {}
 
     /** A cell sends (or updates) an idea or issue. Only the cell hosting the group may. */
     public function receive(Request $request, string $item): JsonResponse
@@ -71,6 +73,7 @@ final readonly class FeedbackInboxController
             $names[(string) $groupId] = $this->customers->find((string) $groupId)?->name;
         }
 
+        $rewarded = HqReward::query()->whereIn('feedback_id', $items->pluck('id'))->whereIn('kind', ['idea', 'bug'])->pluck('amount_minor', 'feedback_id')->map(fn (mixed $v): int => (int) $v)->all();
         $merged = HqFeedback::query()->whereIn('merged_into', $items->pluck('id'))->selectRaw('merged_into, count(*) as n, sum(votes) as v')->groupBy('merged_into')->get()->keyBy('merged_into');
 
         return response()->json(['data' => $items->map(fn (HqFeedback $f): array => $f->only(['id', 'kind', 'title', 'details', 'page', 'votes', 'status', 'reply', 'merged_into']) + [
@@ -78,6 +81,7 @@ final readonly class FeedbackInboxController
             'updated_at' => $f->updated_at?->toIso8601String(),
             // Asked for by other workspaces too, and how many votes in all (Sprint 30C).
             'merged' => (int) ($merged[$f->id]->n ?? 0),
+            'reward' => $rewarded[$f->id] ?? null,
             'total_votes' => $f->votes + (int) ($merged[$f->id]->v ?? 0),
             // Likely the same as these: merge them so every voter hears the outcome.
             'alike' => $items->filter(fn (HqFeedback $o): bool => $o->id !== $f->id && $o->kind === $f->kind && $o->merged_into === null && $f->merged_into === null
@@ -92,12 +96,14 @@ final readonly class FeedbackInboxController
         $data = $request->validate(['status' => ['required', Rule::in(self::STATUSES)], 'reply' => ['nullable', 'string', 'max:2000']]);
         $feedback = HqFeedback::query()->findOrFail($item);
         $feedback->forceFill(['status' => $data['status'], 'reply' => $data['reply'] ?? $feedback->reply])->save();
+        // Sprint 30D: an accepted idea or confirmed bug earns its workspace a reward, once.
+        $reward = $this->rewards->earn($feedback);
         // The same answer goes to every workspace that asked for it (Sprint 30C).
         foreach ([$feedback, ...HqFeedback::query()->where('merged_into', $feedback->id)->get()->all()] as $f) {
             if ($f->id !== $feedback->id) {
                 $f->forceFill(['status' => $feedback->status, 'reply' => $feedback->reply])->save();
             }
-            $this->customers->pushFeedback($f->group_id, $f->id, $feedback->status, $feedback->reply);
+            $this->customers->pushFeedback($f->group_id, $f->id, $feedback->status, $feedback->reply, $f->id === $feedback->id ? $reward : null);
         }
         $this->audit->record('hq.feedback.answered', 'feedback', $feedback->id, ['after' => ['status' => $feedback->status]]);
 

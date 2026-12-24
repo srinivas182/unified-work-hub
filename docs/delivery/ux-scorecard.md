@@ -89,6 +89,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 30A        | One sentence and one button to a working hub; email only to keep it; rand prices from HQ                                                                                      | 10 / 10 | Pointing www at the shared address at launch                                                                                                         |
 | 30B        | One tap to WhatsApp us from the website or the app, already saying which workspace; answered from our own inbox and desk                                                      | 10 / 10 | WhatsApp tips after Meta template approval                                                                                                           |
 | 30C        | Ideas like yours show while typing and you vote instead; voters hear when it moves; HQ merges across workspaces; What's new with a dot                                        | 10 / 10 | Rewards in 30D; AI match for rewordings later                                                                                                        |
+| 30D        | Ideas and bugs earn money off the package, shown on the idea and the package page, taken off the next invoice on its own                                                      | 10 / 10 | First payment not reduced (card check)                                                                                                               |
 
 ## Final rating after 20G
 

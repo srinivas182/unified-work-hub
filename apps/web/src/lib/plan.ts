@@ -24,7 +24,7 @@ export interface PlanSummary {
   seats: number | null;
   trial_ends_on: string | null;
   monthly: Amounts | null;
-  next_charge: (Amounts & { on: string }) | null;
+  next_charge: (Amounts & { on: string; rewards_off?: number }) | null;
   pending: { package: string; seats: number; on: string } | null;
   cancel_at_period_end: boolean;
   ends_on: string | null;
@@ -56,6 +56,20 @@ export interface PlanSummary {
   methods: ('card' | 'debit_order')[];
   vat_registered: boolean;
   test_mode: boolean;
+  /** Sprint 30D: credit for accepted ideas and confirmed bugs, in cents before VAT. */
+  rewards?: Rewards;
+}
+
+export interface Rewards {
+  balance: number;
+  idea: number;
+  bug: number;
+  lines: {
+    kind: 'idea' | 'bug' | 'goodwill' | 'applied' | 'returned';
+    amount: number;
+    note: string | null;
+    date: string;
+  }[];
 }
 
 export interface PlanQuote {

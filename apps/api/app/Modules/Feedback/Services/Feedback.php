@@ -103,19 +103,21 @@ final readonly class Feedback
     }
 
     /** A group admin (or HQ, through the control plane) sets the status and replies. */
-    public function answer(FeedbackItem $item, string $status, ?string $reply, bool $fromHq = false): FeedbackItem
+    public function answer(FeedbackItem $item, string $status, ?string $reply, bool $fromHq = false, ?int $reward = null): FeedbackItem
     {
         if (! $fromHq && ! $this->access->allowsGroupWide(self::MANAGE)) {
             throw new ProblemException(403, 'forbidden', 'Not allowed', 'Only group admins can answer ideas and issues.');
         }
         $changed = $item->status !== $status;
-        $item->forceFill(['status' => $status, 'reply' => $reply !== null ? trim(strip_tags($reply)) : $item->reply])->save();
+        $rewarded = $fromHq && $reward !== null && $reward > 0 && $item->reward_minor === null;
+        $item->forceFill(['status' => $status, 'reply' => $reply !== null ? trim(strip_tags($reply)) : $item->reply]
+            + ($rewarded ? ['reward_minor' => $reward] : []))->save();
         $this->audit->record('feedback.item.answered', 'feedback', $item->id, null, ['after' => ['status' => $status, 'by' => $fromHq ? 'hq' : 'group']]);
-        if ($changed && $status !== 'new') {
+        if (($changed && $status !== 'new') || $rewarded) {
             // Everyone who asked or voted hears how it ended (Sprint 30C).
             $people = array_values(array_unique([$item->created_by, ...FeedbackVote::query()->where('item_id', $item->id)->pluck('user_id')->map(strval(...))->all()]));
             $host = $this->organisations->currentGroup()->primaryHost ?? '';
-            $this->people->notify($people, new IdeaAnswered($item->title, $status, $item->reply, 'https://'.$host.'/ideas'));
+            $this->people->notify($people, new IdeaAnswered($item->title, $status, $item->reply, 'https://'.$host.'/ideas', $rewarded ? $reward : null));
         }
 
         return $item;

@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property string|null $reply
  * @property int $votes
+ * @property int|null $reward_minor what HQ gave the workspace for it (Sprint 30D)
  * @property Carbon|null $sent_to_hq_at
  * @property Carbon|null $created_at
  */
@@ -36,10 +37,10 @@ final class FeedbackItem extends Model
 
     protected $attributes = ['status' => 'new', 'votes' => 0];
 
-    protected $fillable = ['kind', 'title', 'details', 'page', 'created_by', 'status', 'reply', 'votes', 'sent_to_hq_at'];
+    protected $fillable = ['kind', 'title', 'details', 'page', 'created_by', 'status', 'reply', 'votes', 'sent_to_hq_at', 'reward_minor'];
 
     protected function casts(): array
     {
-        return ['votes' => 'integer', 'sent_to_hq_at' => 'datetime'];
+        return ['votes' => 'integer', 'sent_to_hq_at' => 'datetime', 'reward_minor' => 'integer'];
     }
 }

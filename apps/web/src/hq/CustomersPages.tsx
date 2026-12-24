@@ -314,6 +314,8 @@ export function CustomerPage() {
         </ul>
       </Card>
 
+      <CustomerRewards groupId={groupId} canGive={canBill} />
+
       {canPause ? (
         <Card title="Access">
           {c.status === 'suspended' ? (
@@ -344,5 +346,90 @@ export function CustomerPage() {
         </Card>
       ) : null}
     </div>
+  );
+}
+
+interface RewardsStatement {
+  balance: number;
+  idea: number;
+  bug: number;
+  lines: { kind: string; amount: number; note: string | null; date: string }[];
+}
+
+/** Rewards (Sprint 30D): earned for accepted ideas and confirmed bugs, or given by us as thanks. */
+function CustomerRewards({ groupId, canGive }: { groupId: string; canGive: boolean }) {
+  const queryClient = useQueryClient();
+  const form = useSubmit();
+  const rewards = useQuery({
+    queryKey: ['hq-rewards', groupId],
+    queryFn: () => hq<{ data: RewardsStatement }>('GET', `customers/${groupId}/rewards`),
+  });
+  const r = rewards.data?.data;
+
+  async function give(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const target = event.currentTarget;
+    const done = await form.run(() =>
+      hq<{ data: RewardsStatement }>('POST', `customers/${groupId}/rewards`, {
+        amount: Math.round(Number(field(data, 'amount')) * 100),
+        note: field(data, 'note'),
+      }),
+    );
+    if (done) {
+      queryClient.setQueryData(['hq-rewards', groupId], done);
+      target.reset();
+    }
+  }
+
+  return (
+    <Card
+      title={r ? `Rewards · ${money(r.balance, 'ZAR')} to come off the next invoice` : 'Rewards'}
+    >
+      <ul className="flex flex-col divide-y divide-border text-sm">
+        {(r?.lines ?? []).map((l, i) => (
+          <li key={`${l.date}-${i}`} className="flex items-center gap-3 py-2">
+            <span className="w-24 shrink-0 text-text-muted">{l.date}</span>
+            <span className="min-w-0 flex-1 truncate">{l.note ?? l.kind}</span>
+            <span className={l.amount > 0 ? 'font-semibold text-success' : 'text-text-muted'}>
+              {l.amount > 0 ? '+' : '−'}
+              {money(Math.abs(l.amount), 'ZAR')}
+            </span>
+          </li>
+        ))}
+        {r && r.lines.length === 0 ? (
+          <li className="py-2 text-text-muted">
+            None yet. Accepting an idea gives {money(r.idea, 'ZAR')}; confirming a bug gives{' '}
+            {money(r.bug, 'ZAR')}.
+          </li>
+        ) : null}
+      </ul>
+      {canGive ? (
+        <form onSubmit={(e) => void give(e)} className="mt-3 flex flex-wrap items-end gap-2">
+          <Field
+            label="Thank-you credit (rand)"
+            error={form.fieldErrors.amount}
+            name="amount"
+            type="number"
+            min="1"
+            step="1"
+            required
+          />
+          <Field
+            label="Why"
+            error={form.fieldErrors.note}
+            name="note"
+            required
+            minLength={3}
+            maxLength={200}
+            placeholder="For example: found a security bug"
+          />
+          <Button type="submit" loading={form.busy}>
+            Give credit
+          </Button>
+          <FormMessage message={form.message} />
+        </form>
+      ) : null}
+    </Card>
   );
 }

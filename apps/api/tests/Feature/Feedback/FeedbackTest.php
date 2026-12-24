@@ -102,3 +102,18 @@ it('shows what’s new from HQ, and nothing from another workspace’s board in 
     actAs($other, $other->owner);
     expect(api('GET', 'feedback/similar?kind=idea&q=export+invoices+excel')->json('data'))->toBe([]);
 });
+
+it('shows the reward HQ gave and thanks the people who asked, once (Sprint 30D)', function (): void {
+    Notification::fake();
+    actAs($this->ws, $this->tech);
+    $idea = api('POST', 'feedback', ['kind' => 'idea', 'title' => 'Voice notes on jobs'])->json('data');
+    $path = "/internal/v1/groups/{$this->ws->group->id}/feedback/{$idea['id']}";
+    fromControlPlane('PUT', $path, ['status' => 'planned', 'reply' => null, 'reward' => 10000])->assertOk();
+    fromControlPlane('PUT', $path, ['status' => 'planned', 'reply' => null, 'reward' => 10000])->assertOk();
+    fromControlPlane('PUT', $path, ['status' => 'planned', 'reward' => -5])->assertStatus(422);
+
+    expect(api('GET', 'feedback')->json('data.0.reward'))->toBe(10000);
+    Notification::assertSentToTimes($this->tech, IdeaAnswered::class, 1);
+    Notification::assertSentTo($this->tech, IdeaAnswered::class, fn (IdeaAnswered $n): bool => $n->rewardLine() === 'Thank you: R100 comes off your workspace’s next invoice.'
+        && str_contains((string) $n->toPush($this->tech)['body'], 'R100'));
+});

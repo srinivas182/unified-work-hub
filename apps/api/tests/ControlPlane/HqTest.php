@@ -474,3 +474,27 @@ it('merges the same idea from two workspaces so one answer reaches both, and pub
     hq('POST', 'changelog', ['title' => 'Nope', 'body' => 'x', 'published_on' => '2026-12-24'])->assertForbidden();
     hq('PUT', "feedback/{$second}/merge", ['into' => null])->assertForbidden();
 });
+
+it('rewards an accepted idea once, tells the workspace, and lets billing staff add thank-you credit (Sprint 30D)', function (): void {
+    $item = (string) Str::uuid7();
+    HqFeedback::create(['id' => $item, 'group_id' => $this->group, 'cell' => 'za-1', 'kind' => 'idea', 'title' => 'Voice notes on jobs', 'votes' => 4, 'status' => 'new']);
+    hqSignIn(hqStaff())->assertOk();
+
+    hq('PUT', "feedback/{$item}", ['status' => 'planned', 'reply' => 'Next month.'])->assertOk();
+    $push = collect($this->cellCalls)->last(fn (Request $r): bool => str_contains($r->url(), "/feedback/{$item}"));
+    expect($push['reward'])->toBe(10000);
+    hq('PUT', "feedback/{$item}", ['status' => 'done'])->assertOk();
+    $push = collect($this->cellCalls)->last(fn (Request $r): bool => str_contains($r->url(), "/feedback/{$item}"));
+    expect($push['reward'])->toBeNull()
+        ->and(collect(hq('GET', 'feedback')->assertOk()->json('data'))->pluck('reward', 'id')->all())->toBe([$item => 10000]);
+
+    hq('POST', "customers/{$this->group}/rewards", ['amount' => 25000, 'note' => 'Reported a security issue'])->assertCreated()
+        ->assertJsonPath('data.balance', 35000)->assertJsonPath('data.lines.0.kind', 'goodwill');
+    hq('GET', "customers/{$this->group}/rewards")->assertOk()->assertJsonPath('data.lines.1.note', 'Idea: Voice notes on jobs');
+    hq('POST', "customers/{$this->group}/rewards", ['amount' => 50, 'note' => 'Too small'])->assertStatus(422);
+    hq('GET', 'customers/'.Str::uuid7().'/rewards')->assertNotFound();
+
+    hqSignIn(hqStaff('support'))->assertOk();
+    hq('GET', "customers/{$this->group}/rewards")->assertOk();
+    hq('POST', "customers/{$this->group}/rewards", ['amount' => 25000, 'note' => 'Nope'])->assertForbidden();
+});

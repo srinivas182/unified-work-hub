@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '../components/ui';
-import { hq } from './client';
+import { hq, money } from './client';
 import { useHqCan } from './hooks';
 
 interface HqFeedback {
@@ -20,6 +20,8 @@ interface HqFeedback {
   merged: number;
   total_votes: number;
   alike: string[];
+  /** Sprint 30D: the reward its workspace got, in cents before VAT. */
+  reward: number | null;
 }
 
 const statuses = {
@@ -66,7 +68,8 @@ export function FeedbackInboxPage() {
       </div>
       <p className="text-sm text-text-muted">
         When the same idea comes from more than one workspace, merge it: one answer then reaches
-        everyone who asked or voted.
+        everyone who asked or voted. Moving an idea to Planned, or an issue to Being worked on,
+        gives its workspace a reward once (amounts in Platform keys → Rewards).
       </p>
       <Card>
         <ul className="flex flex-col divide-y divide-border">
@@ -78,6 +81,11 @@ export function FeedbackInboxPage() {
                   <span className="font-semibold">
                     {f.kind === 'idea' ? `▲ ${f.total_votes} · ` : ''}
                     {f.title}
+                    {f.reward ? (
+                      <span className="ml-2 rounded-full bg-amber-100 px-2 text-xs font-normal text-amber-800">
+                        {money(f.reward, 'ZAR')} reward given
+                      </span>
+                    ) : null}
                     {f.merged > 0 ? (
                       <span className="ml-2 rounded-full bg-violet-100 px-2 text-xs font-normal text-violet-800">
                         {f.merged + 1} workspaces

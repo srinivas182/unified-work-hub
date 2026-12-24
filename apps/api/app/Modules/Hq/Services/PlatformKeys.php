@@ -133,6 +133,20 @@ final class PlatformKeys
                     ['key' => 'hours', 'label' => 'When we answer', 'kind' => 'text', 'default' => 'Weekdays 8:00 to 17:00'],
                 ],
             ],
+            'rewards' => [
+                'name' => 'Rewards',
+                'used_for' => 'Credit customers earn for accepted ideas and confirmed bugs, taken off their next invoice (Sprint 30D)',
+                'console_url' => 'https://www.sars.gov.za/types-of-tax/value-added-tax/',
+                'steps' => [
+                    'An idea earns when you move it to Planned or later; an issue earns when you move it to Being worked on or Done. Once per item.',
+                    'Amounts are rand before VAT. The cap stops one workspace earning more than this many rewards a month.',
+                ],
+                'fields' => [
+                    ['key' => 'idea', 'label' => 'Accepted idea (rand)', 'kind' => 'text', 'default' => '100', 'pattern' => '^\\d+(\\.\\d{1,2})?$', 'pattern_hint' => 'Rand, like 100.'],
+                    ['key' => 'bug', 'label' => 'Confirmed bug (rand)', 'kind' => 'text', 'default' => '50', 'pattern' => '^\\d+(\\.\\d{1,2})?$', 'pattern_hint' => 'Rand, like 50.'],
+                    ['key' => 'monthly_cap', 'label' => 'Most rewards per workspace a month', 'kind' => 'text', 'default' => '5', 'pattern' => '^\\d{1,3}$', 'pattern_hint' => 'A whole number, like 5.'],
+                ],
+            ],
             'whatsapp_prices' => [
                 'name' => 'WhatsApp prices',
                 'used_for' => 'What one delivered WhatsApp message costs from a customer’s credit, before VAT',
