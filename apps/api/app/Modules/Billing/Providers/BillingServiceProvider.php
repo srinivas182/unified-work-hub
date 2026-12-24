@@ -8,11 +8,13 @@ use App\Modules\Approvals\Events\ApprovalDecided;
 use App\Modules\Billing\Console\SendPaymentRemindersCommand;
 use App\Modules\Billing\Contracts\BusinessDirectory;
 use App\Modules\Billing\Contracts\InvoiceDrafts;
+use App\Modules\Billing\Contracts\SalesDocuments;
 use App\Modules\Billing\Services\BillingClientTimeline;
 use App\Modules\Billing\Services\BusinessLookup;
 use App\Modules\Billing\Services\InvoiceDraftsService;
 use App\Modules\Billing\Services\PublicQuotes;
 use App\Modules\Billing\Services\QuoteSending;
+use App\Modules\Billing\Services\SalesDocumentsService;
 use App\Modules\Clients\Contracts\ClientTimelineSource;
 use App\Modules\Inbox\Events\WhatsAppActionPressed;
 use Illuminate\Console\Scheduling\Schedule;
@@ -26,6 +28,7 @@ final class BillingServiceProvider extends ServiceProvider
         $this->app->tag([BillingClientTimeline::class], ClientTimelineSource::TAG);
         $this->app->bind(BusinessDirectory::class, BusinessLookup::class);
         $this->app->bind(InvoiceDrafts::class, InvoiceDraftsService::class);
+        $this->app->bind(SalesDocuments::class, SalesDocumentsService::class);
     }
 
     public function boot(): void

@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Billing\Contracts;
+
+/**
+ * Issued invoices, credit notes and payments, for the books (Sprint 32C).
+ * Amounts on credit notes are negative. Call inside the workspace.
+ */
+interface SalesDocuments
+{
+    /**
+     * One issued invoice or credit note with its lines; null if it isn't issued (or isn't there).
+     *
+     * @return array{id: string, company_id: string, kind: string, number: string, issued_on: string, client_id: string|null, client: string|null, net_minor: int, vat_minor: int, total_minor: int, lines: list<array{item_id: string|null, description: string, net_minor: int, vat_minor: int}>}|null
+     */
+    public function document(string $invoiceId): ?array;
+
+    /**
+     * Ids of invoices and credit notes issued on or after a date, oldest first.
+     *
+     * @return list<string>
+     */
+    public function issuedSince(string $companyId, string $from): array;
+
+    /**
+     * Payments received on or after a date.
+     *
+     * @return list<array{id: string, invoice_id: string, invoice_number: string|null, client_id: string|null, amount_minor: int, method: string, received_on: string}>
+     */
+    public function paymentsSince(string $companyId, string $from): array;
+
+    /**
+     * The company's saved items, for choosing where each item's income lands.
+     *
+     * @return list<array{id: string, name: string}>
+     */
+    public function items(string $companyId): array;
+}

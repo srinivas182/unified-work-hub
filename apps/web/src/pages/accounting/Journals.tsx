@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bot, Plus, Search, Undo2, X } from 'lucide-react';
+import { Bot, ExternalLink, Plus, Search, Undo2, X } from 'lucide-react';
+import { Link } from 'react-router';
 import { Button, Card } from '../../components/ui';
 import {
   kindLabels,
   longDate,
+  sourceLink,
   type EntryDetail,
   type EntryKind,
   type EntrySummary,
@@ -98,7 +100,7 @@ export function Journals({ companyId, canPost }: { companyId: string; canPost: b
                 className="cursor-pointer hover:bg-background"
                 onClick={() => setOpen(e.id)}
               >
-                <td className="py-2 font-mono">
+                <td className="whitespace-nowrap py-2 pr-3 font-mono">
                   <button
                     type="button"
                     className="underline-offset-2 hover:underline"
@@ -107,7 +109,7 @@ export function Journals({ companyId, canPost }: { companyId: string; canPost: b
                     {e.number}
                   </button>
                 </td>
-                <td>{longDate(e.date)}</td>
+                <td className="whitespace-nowrap pr-3">{longDate(e.date)}</td>
                 <td className={e.reversed ? 'text-text-muted line-through' : ''}>{e.memo}</td>
                 <td>
                   <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 text-xs text-slate-700">
@@ -302,6 +304,15 @@ function JournalPanel({
                   <Undo2 aria-hidden className="h-4 w-4" /> Reverse…
                 </Button>
               )
+            ) : null}
+            {sourceLink(e.source_type, e.source_id) ? (
+              <Link
+                to={sourceLink(e.source_type, e.source_id)!}
+                className="inline-flex items-center gap-1 self-start text-sm font-semibold underline"
+              >
+                Open the {kindLabels[e.kind].toLowerCase()}{' '}
+                <ExternalLink aria-hidden className="h-3.5 w-3.5" />
+              </Link>
             ) : null}
             {e.by_platform ? (
               <p className="text-xs text-text-muted">

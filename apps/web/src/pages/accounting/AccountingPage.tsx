@@ -7,10 +7,12 @@ import { ChartOfAccounts } from './ChartOfAccounts';
 import { Journals } from './Journals';
 import { Months } from './Months';
 import { OpeningBalances } from './OpeningBalances';
+import { PostingIssues } from './PostingIssues';
+import { WhereThingsLand } from './WhereThingsLand';
 import { TrialBalanceView } from './TrialBalanceView';
 import { SetUpBooks } from './SetUpBooks';
 
-type Tab = 'journals' | 'trial' | 'accounts' | 'opening' | 'months';
+type Tab = 'journals' | 'trial' | 'accounts' | 'land' | 'opening' | 'months';
 
 /**
  * Accounting (Sprint 32): each company's books. Before set-up it's one
@@ -24,12 +26,14 @@ export function AccountingPage() {
   const company = companyId ?? companies[0]?.id;
   const view = useBooks(company);
   const [tab, setTab] = useState<Tab>('journals');
+  const [posted, setPosted] = useState<number | null>(null);
   const books = view.data?.books;
   const canPost = company ? can(me.data, 'accounting.journals.post', company) : false;
   const tabs: { key: Tab; label: string }[] = [
     { key: 'journals', label: 'Journals' },
     { key: 'trial', label: 'Trial balance' },
     { key: 'accounts', label: 'Chart of accounts' },
+    { key: 'land', label: 'Where things land' },
     { key: 'opening', label: 'Opening balances' },
     { key: 'months', label: 'Months' },
   ];
@@ -70,10 +74,13 @@ export function AccountingPage() {
       ) : null}
       {view.isLoading ? <p className="text-sm text-text-muted">Opening the books…</p> : null}
 
-      {view.data && !books && company ? <SetUpBooks companyId={company} view={view.data} /> : null}
+      {view.data && !books && company ? (
+        <SetUpBooks companyId={company} view={view.data} onDone={setPosted} />
+      ) : null}
 
       {books && company && view.data ? (
         <>
+          <PostingIssues companyId={company} canManage={view.data.can_manage} posted={posted} />
           <div
             role="tablist"
             aria-label="Show"
@@ -98,6 +105,8 @@ export function AccountingPage() {
             <TrialBalanceView companyId={company} />
           ) : tab === 'accounts' ? (
             <ChartOfAccounts companyId={company} canManage={view.data.can_manage} />
+          ) : tab === 'land' ? (
+            <WhereThingsLand companyId={company} canManage={view.data.can_manage} />
           ) : tab === 'opening' ? (
             <OpeningBalances companyId={company} books={books} canPost={canPost} />
           ) : (

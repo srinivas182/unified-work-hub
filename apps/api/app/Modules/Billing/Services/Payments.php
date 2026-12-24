@@ -6,6 +6,7 @@ namespace App\Modules\Billing\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Billing\Events\PaymentReceived;
+use App\Modules\Billing\Events\PaymentRemoved;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAttempt;
@@ -81,6 +82,8 @@ final readonly class Payments
         }
         $this->audit->record('billing.payment.removed', 'invoice', $payment->invoice_id, $payment->company_id, ['before' => ['amount_minor' => $payment->amount_minor, 'method' => $payment->method]]);
         $payment->delete();
+        $group = (string) $this->tenancy->current()?->groupId;
+        DB::afterCommit(fn () => PaymentRemoved::dispatch($group, $payment->company_id, $payment->invoice_id, $payment->id, $payment->amount_minor));
         $invoice = Invoice::query()->find($payment->invoice_id);
         if ($invoice instanceof Invoice) {
             $this->reminders->schedule($invoice);

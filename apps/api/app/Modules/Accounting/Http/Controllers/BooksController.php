@@ -8,6 +8,7 @@ use App\Modules\Accounting\Charts\ChartTemplates;
 use App\Modules\Accounting\Models\Book;
 use App\Modules\Accounting\Permissions;
 use App\Modules\Accounting\Services\AccountingAccess;
+use App\Modules\Accounting\Services\AutoPosting;
 use App\Modules\Accounting\Services\Books;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ use Illuminate\Http\Request;
 /** Setting up a company's books, its financial year and closing months (Sprint 32A). */
 final readonly class BooksController
 {
-    public function __construct(private Books $books, private AccountingAccess $access) {}
+    public function __construct(private Books $books, private AccountingAccess $access, private AutoPosting $posting) {}
 
     /**
      * The company's books (null before set-up), the industries to start from, and the year's months.
@@ -46,8 +47,9 @@ final readonly class BooksController
         ]);
         $this->access->assert(Permissions::MANAGE, (string) $data['company_id'], 'Only people who manage the books can set them up.');
         $book = $this->books->setUp((string) $data['company_id'], (string) $data['industry'], (int) $data['year_end_month'], (string) $data['starts_on'], $this->access->userId());
+        $caught = $this->posting->catchUp($book->company_id); // invoices, payments and supplier invoices since the start date
 
-        return response()->json(['data' => self::present($book)], 201);
+        return response()->json(['data' => [...self::present($book), 'posted' => $caught['posted'], 'issues' => $caught['issues']]], 201);
     }
 
     public function close(Request $request): JsonResponse

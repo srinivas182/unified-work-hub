@@ -89,6 +89,7 @@
 | 0085 | [POPIA rights people can use themselves, and a security-compromise log](0085-popia-self-service-rights-and-breach-log.md)               | Accepted                         |
 | 0086 | [Books per company, a chart of accounts by industry, and closed months](0086-accounting-books-and-chart-of-accounts.md)                 | Accepted                         |
 | 0087 | [A general ledger that is only ever added to](0087-general-ledger.md)                                                                   | Accepted                         |
+| 0088 | [Invoices, payments and supplier invoices post to the books by themselves](0088-automatic-posting.md)                                   | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 
