@@ -67,5 +67,12 @@ interface Customers
 
     /** Sends HQ's answer to an idea or issue back to the customer's cell. */
     /** @param  int|null  $rewardMinor  a reward the workspace earned for it, in cents before VAT (Sprint 30D) */
+    /**
+     * Tell a workspace's owners about a security compromise (Sprint 31D, POPIA s21(2)).
+     *
+     * @param  array{what_happened: string, data_kinds: string, found_on: string, what_to_do: string|null}  $notice
+     */
+    public function pushSecurityNotice(string $groupId, string $noticeId, array $notice): void;
+
     public function pushFeedback(string $groupId, string $itemId, string $status, ?string $reply, ?int $rewardMinor = null): void;
 }

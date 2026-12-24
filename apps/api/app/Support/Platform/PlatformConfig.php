@@ -47,6 +47,12 @@ final readonly class PlatformConfig
         'website.answers' => ['uwh.website.answers'],
         // Sprint 31B: the status page.
         'website.status' => ['uwh.website.status'],
+        // Sprint 31D: our Information Officer, for the website's privacy page.
+        'privacy.officer_name' => ['uwh.privacy.officer_name'],
+        'privacy.officer_email' => ['uwh.privacy.officer_email'],
+        'privacy.deputy_name' => ['uwh.privacy.deputy_name'],
+        'privacy.registration' => ['uwh.privacy.registration'],
+        'privacy.address' => ['uwh.privacy.address'],
         // Sprint 30B: our own WhatsApp for sales and support.
         'our_whatsapp.sales' => ['uwh.website.whatsapp_sales'],
         'our_whatsapp.support' => ['uwh.website.whatsapp_support'],

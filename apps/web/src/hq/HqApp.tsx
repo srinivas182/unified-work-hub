@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   type LucideIcon,
   UserPlus,
+  Siren,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Field } from '../components/ui';
@@ -157,6 +158,7 @@ const nav: { to: string; label: string; icon: LucideIcon; ability?: string }[] =
   { to: '/website-bot', label: 'Website bot', icon: Bot },
   { to: '/status', label: 'Status page', icon: Activity },
   { to: '/quarantines', label: 'Quarantines', icon: ShieldAlert },
+  { to: '/security-compromises', label: 'Security compromises', icon: Siren },
   { to: '/platform', label: 'Platform keys', icon: KeyRound, ability: 'platform.manage' },
   { to: '/sign-ups', label: 'Sign-ups', icon: UserPlus, ability: 'platform.manage' },
   { to: '/audit', label: 'HQ audit log', icon: ScrollText, ability: 'audit.view' },

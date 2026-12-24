@@ -4289,6 +4289,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/privacy/copies/{privacyRequest}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a copy (signed link, ten minutes) */
+        get: operations["v1.privacy.file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your requests and what a copy covers */
+        get: operations["v1.me.privacy.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/privacy/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a copy of your data now */
+        post: operations["v1.me.privacy.export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/privacy/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for your data to be deleted. The workspace's owners decide */
+        post: operations["v1.me.privacy.delete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/privacy-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Deletion requests in this workspace */
+        get: operations["v1.privacy-requests.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/privacy-requests/{privacyRequest}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.privacy-requests.approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/privacy-requests/{privacyRequest}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.privacy-requests.decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/property/photo": {
         parameters: {
             query?: never;
@@ -7894,6 +8011,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/website/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who our Information Officer is, for the privacy page (Sprint 31D) */
+        get: operations["v1.website.privacy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/website/status": {
         parameters: {
             query?: never;
@@ -8445,6 +8579,22 @@ export interface components {
             /** @enum {string} */
             client?: "web" | "mobile";
             device_name?: string | null;
+        };
+        /**
+         * DataDeletionInput
+         * @description Asking for your data to be deleted, with an optional note (Sprint 31D).
+         */
+        DataDeletionInput: {
+            note?: string | null;
+            /** @enum {unknown} */
+            confirm?: "yes" | "on" | "1" | 1 | "true" | true;
+        };
+        /**
+         * DeclineDataRequestInput
+         * @description Declining a deletion needs a reason the person will read (Sprint 31D).
+         */
+        DeclineDataRequestInput: {
+            reason: string;
         };
         /** ForgotPasswordInput */
         ForgotPasswordInput: {
@@ -20515,6 +20665,270 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "v1.privacy.file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                privacyRequest: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.privacy.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            requests: {
+                                [key: string]: unknown;
+                            }[];
+                            covers: string[];
+                            export_days: number;
+                            answer_days: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.me.privacy.export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            kind: string;
+                            status: string;
+                            note: string | null;
+                            answer: string | null;
+                            kept: string[];
+                            download_url: string | null;
+                            expires_at: string | null;
+                            due_on: string | null;
+                            decided_at: string | null;
+                            created_at: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.privacy.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DataDeletionInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            kind: string;
+                            status: string;
+                            note: string | null;
+                            answer: string | null;
+                            kept: string[];
+                            download_url: string | null;
+                            expires_at: string | null;
+                            due_on: string | null;
+                            decided_at: string | null;
+                            created_at: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.privacy-requests.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.privacy-requests.approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                privacyRequest: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            kind: string;
+                            status: string;
+                            note: string | null;
+                            answer: string | null;
+                            kept: string[];
+                            download_url: string | null;
+                            expires_at: string | null;
+                            due_on: string | null;
+                            decided_at: string | null;
+                            created_at: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.privacy-requests.decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                privacyRequest: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeclineDataRequestInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            kind: string;
+                            status: string;
+                            note: string | null;
+                            answer: string | null;
+                            kept: string[];
+                            download_url: string | null;
+                            expires_at: string | null;
+                            due_on: string | null;
+                            decided_at: string | null;
+                            created_at: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "v1.property.photo": {
         parameters: {
             query?: never;
@@ -30627,6 +31041,45 @@ export interface operations {
                             day: string;
                             label: string;
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    "v1.website.privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            officer: string | null;
+                            email: string | null;
+                            deputy: string | null;
+                            registration: string | null;
+                            address: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };

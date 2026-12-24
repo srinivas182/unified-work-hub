@@ -1,6 +1,6 @@
 # POPIA requirements
 
-> Status: **Proposed** (Sprint 1). This is an engineering requirements list, not legal advice. It must be reviewed by a qualified privacy/legal adviser before launch (Sprint 31).
+> Status: **Self-reviewed** (Sprint 31D; see [review findings](#sprint-31d-popia-review)). This is an engineering requirements list, not legal advice. The independent review by a qualified privacy lawyer is still to come and must happen before launch.
 
 The Protection of Personal Information Act (POPIA) governs how personal information is processed in South Africa.
 
@@ -15,20 +15,20 @@ Each customer signs a data processing agreement defining these roles.
 
 ## Requirements mapped to product features
 
-| POPIA condition                  | What the platform must do                                                                                                      | Sprint        |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------- |
-| Accountability                   | Information officer role and register in HQ; per-group privacy settings; records of processing                                 | 6, 31         |
-| Processing limitation            | Collect only fields needed; consent captured for marketing messages and WhatsApp opt-in                                        | 9, 29         |
-| Purpose specification            | Purpose recorded for each data category; retention periods configurable per company                                            | 5, 44         |
-| Further processing limitation    | No customer data used for AI model training; AI prompts minimised                                                              | 15 (ADR-0011) |
-| Information quality              | Data subjects (guests, staff) can view and correct their profile                                                               | 5             |
-| Openness                         | In-app privacy notice; guest-facing notice on portal and WhatsApp first contact                                                | 9, 30         |
-| Security safeguards              | See [threat model](threat-model.md): encryption, RLS, MFA, audit, backups                                                      | All           |
-| Data subject participation       | Export a person's data; deletion/anonymisation on request, respecting legal retention (e.g. tax records)                       | 31, 44        |
-| Special personal information     | Health data (healthcare practices pack) stored with extra controls and explicit purpose                                        | 44            |
-| Direct marketing                 | WhatsApp/SMS marketing only with opt-in; opt-out honoured immediately                                                          | 9, 29         |
-| Cross-border transfers           | South African customer data stored in South African cells; sub-processors outside SA listed and covered by adequate safeguards | 6, 31         |
-| Security compromise notification | Incident process supports notifying the Information Regulator and affected parties                                             | 31            |
+| POPIA condition                  | What the platform must do                                                                                                                                | Sprint        |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Accountability                   | Information Officer set in HQ and shown on `/privacy`; [record of processing](record-of-processing.md); [PAIA manual](../legal/paia-manual.md) (draft)   | 6, 31D        |
+| Processing limitation            | Collect only fields needed; consent captured for marketing messages and WhatsApp opt-in                                                                  | 9, 29         |
+| Purpose specification            | Purpose recorded for each data category; retention periods configurable per company                                                                      | 5, 44         |
+| Further processing limitation    | No customer data used for AI model training; AI prompts minimised                                                                                        | 15 (ADR-0011) |
+| Information quality              | Data subjects (guests, staff) can view and correct their profile                                                                                         | 5             |
+| Openness                         | In-app privacy notice; guest-facing notice on portal and WhatsApp first contact                                                                          | 9, 30         |
+| Security safeguards              | See [threat model](threat-model.md): encryption, RLS, MFA, audit, backups                                                                                | All           |
+| Data subject participation       | Self-service copy of a person's data; deletion on request decided by owners, naming what the law keeps (ADR-0085). Client-facing request page: Sprint 44 | 31D, 44       |
+| Special personal information     | Health data (healthcare practices pack) stored with extra controls and explicit purpose                                                                  | 44            |
+| Direct marketing                 | WhatsApp/SMS marketing only with opt-in; opt-out honoured immediately                                                                                    | 9, 29         |
+| Cross-border transfers           | South African customer data stored in South African cells; sub-processors outside SA listed and covered by adequate safeguards                           | 6, 31         |
+| Security compromise notification | HQ log: tell affected customers at once, Regulator via eServices, close only when done ([runbook](../operations/security-compromise.md))                 | 31D           |
 
 ## Sign-in and identity (Sprint 3)
 
@@ -96,13 +96,15 @@ Answers never reveal whether an email address or cell number has an account: sig
 
 ## Retention defaults (configurable)
 
-| Data                          | Default                                                |
-| ----------------------------- | ------------------------------------------------------ |
-| Audit events                  | 7 years                                                |
-| Financial and payroll records | 5 years minimum (per tax law; confirm with accountant) |
-| Messages and jobs             | Life of subscription + 90 days, then deleted           |
-| Deleted users' personal data  | Anonymised within 30 days unless legally retained      |
-| Backups                       | 35 days rolling                                        |
+| Data                          | Default                                                                                                                     |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Audit events                  | 1 year (each group can choose 90 days to 7 years); `audit:prune` daily                                                      |
+| Financial and payroll records | 5 years minimum (per tax law; confirm with accountant)                                                                      |
+| Staff and leave records       | 3 years after the last entry (BCEA s31)                                                                                     |
+| Messages and jobs             | Life of subscription + 90 days, then deleted (automatic deletion after cancellation not built yet; see Sprint 31D findings) |
+| Deleted users' personal data  | Erased or blanked when the owners approve, within 30 days of asking, unless legally retained                                |
+| "Download my data" copies     | 7 days; `identity:purge-privacy-exports` daily                                                                              |
+| Backups                       | 35 days rolling (bucket lifecycle)                                                                                          |
 
 ## Sprint 21A: Integrations
 
@@ -238,6 +240,19 @@ Answers never reveal whether an email address or cell number has an account: sig
 
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
+
+## Sprint 31D: POPIA review
+
+Self-review against the eight conditions, with fixes. The independent review by a privacy lawyer is still to come.
+
+- **Rights people use themselves.** Anyone can download a copy of what their workspace holds about them, at once (s23). They can ask for it to be deleted (s24). The owners answer within 30 days, and a decline needs a reason the person reads, with the Regulator named. Approved deletions erase chats, idea notes and sign-in details, and blank the account if no other workspace has it. Records the law keeps are named to the person.
+- **Breaches.** HQ keeps a security-compromise log: affected customers are told at once (s21(2)); the Regulator is told on eServices when the data is ours; nothing closes until both are done. [Runbook](../operations/security-compromise.md).
+- **Accountability.** The Information Officer is set in HQ and shown on the website's `/privacy` page. [Record of processing](record-of-processing.md) and [PAIA manual](../legal/paia-manual.md) drafted.
+- **Retention checked:**
+  - **Fixed:** the audit default here said 7 years; the code keeps 1 year (groups choose 90 days to 7 years). The table now matches the code. Staff and leave records (3 years) and download copies (7 days) were added.
+  - **Matches:** backups (35 days); website questions (purged daily).
+  - **Open:** deleting a group's data automatically 90 days after it cancels isn't built yet. Until it is, a cancelled group's data stays until it's deleted by hand. This is a known gap, listed on the plan, and must close before launch.
+- **Minimum data.** The copy holds only the person's own rows. The breach email to owners carries what happened and what may be affected, but never the affected people's details.
 
 ## Sprint 31C: Quarantine
 

@@ -114,6 +114,7 @@ function Shell({ children }: { children: ReactNode }) {
           <Link to="/sign-up">Start free</Link>
           <Link to="/find-workspace">Sign in</Link>
           <Link to="/status">Status</Link>
+          <Link to="/privacy">Privacy</Link>
           <span>POPIA: your data stays yours; never used to train AI.</span>
         </div>
       </footer>

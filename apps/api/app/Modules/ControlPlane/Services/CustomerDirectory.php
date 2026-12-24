@@ -120,6 +120,12 @@ final readonly class CustomerDirectory implements Customers
         $this->cells->put($group->cell ?? throw new \LogicException('Group without a cell.'), "groups/{$groupId}/feedback/{$itemId}", ['status' => $status, 'reply' => $reply, 'reward' => $rewardMinor]);
     }
 
+    public function pushSecurityNotice(string $groupId, string $noticeId, array $notice): void
+    {
+        $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);
+        $this->cells->put($group->cell ?? throw new \LogicException('Group without a cell.'), "groups/{$groupId}/security-notices/{$noticeId}", $notice);
+    }
+
     private static function summary(DirectoryGroup $g): CustomerSummary
     {
         return new CustomerSummary(

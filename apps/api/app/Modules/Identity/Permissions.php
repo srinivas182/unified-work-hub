@@ -21,4 +21,7 @@ final class Permissions
     public const ROLE_MANAGE = 'identity.role.manage';
 
     public const POLICY_UPDATE = 'identity.policy.update';
+
+    /** Answer people's requests to delete their data (Sprint 31D). */
+    public const PRIVACY_MANAGE = 'identity.privacy.manage';
 }

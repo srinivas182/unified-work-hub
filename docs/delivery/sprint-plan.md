@@ -625,7 +625,9 @@ Five full industry packs, packages and billing, website and feedback portal, bui
 - [x] Disaster-recovery drill, single-group restore and public status page ([runbook](../operations/disaster-recovery.md), [ADR-0083](../adr/0083-recovery-drill-group-restore-and-status-page.md))
 - [ ] Load test to launch targets on staging (script fixed and smoke-tested in Sprint 31B; the 200-person run needs staging)
 - [x] Quarantine tool for any group ([ADR-0084](../adr/0084-workspace-quarantine.md), [runbook](../operations/quarantine.md))
-- [ ] POPIA review
+- [x] POPIA self-review and fixes: download my data, deletion requests, security-compromise log, Information Officer on `/privacy`, record of processing, PAIA manual draft ([ADR-0085](../adr/0085-popia-self-service-rights-and-breach-log.md), [findings](../security/popia.md#sprint-31d-popia-review))
+- [ ] Independent POPIA review by a privacy lawyer, before launch (brief: the findings, record of processing and PAIA manual)
+- [ ] Delete a group's data automatically 90 days after it cancels (found in the POPIA retention check)
 
 **Done when:** Security test findings fixed; load and recovery tests passed. Milestone M5.
 

@@ -6,6 +6,7 @@ import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import { readThemeChoice, setThemeChoice, type ThemeChoice } from '../../lib/theme-mode';
 import { FormMessage } from '../auth/AuthLayout';
+import { YourDataCard } from './privacy/YourDataCard';
 
 interface Prefs {
   theme: ThemeChoice;
@@ -95,6 +96,7 @@ export function PreferencesPage() {
         </div>
       </Card>
       <FormMessage message={form.message} />
+      <YourDataCard />
     </div>
   );
 }

@@ -27,7 +27,7 @@ const NO_RLS = [
 ];
 
 /** RLS tables not forced: a SECURITY DEFINER function (with a fixed search_path) runs as the owner. */
-const NOT_FORCED = ['audit_events' => 'audit_prune()', 'audit_settings' => 'audit_prune()', 'chat_rooms' => 'chat_leave()'];
+const NOT_FORCED = ['audit_events' => 'audit_prune()', 'audit_settings' => 'audit_prune()', 'chat_rooms' => 'chat_leave()', 'memberships' => 'identity_other_memberships()'];
 
 /** @return list<object{relname: string, rls: bool, forced: bool, policies: int}> */
 function groupTables(): array

@@ -134,6 +134,9 @@ final readonly class PlatformSettings
                 'our_whatsapp' => $v('support') !== '' || $v('sales') !== ''
                     ? ['ok' => true, 'message' => 'Shown on the website and in the help menu.']
                     : ['ok' => false, 'message' => 'Add at least one number.'],
+                'privacy' => $v('officer_name') !== '' && $v('officer_email') !== ''
+                    ? ['ok' => true, 'message' => $v('registration') !== '' ? 'Shown on the website’s privacy page.' : 'Shown on the website. Add the registration number once the Regulator gives it.']
+                    : ['ok' => false, 'message' => 'Add the Information Officer and their email first.'],
                 'whatsapp_prices' => ['ok' => true, 'message' => 'South African marketing message: R'.$v('za_marketing').'; service reply after the free 1,000: R'.$v('za_service').'.'],
                 'expo' => $v('access_token') !== ''
                     ? ['ok' => true, 'message' => 'Set. Expo checks it with the first notification.']

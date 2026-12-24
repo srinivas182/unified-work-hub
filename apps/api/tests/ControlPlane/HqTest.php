@@ -12,6 +12,7 @@ use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Models\PlatformSetting;
 use App\Modules\Hq\Models\Subscription;
 use App\Modules\Hq\Notifications\DemoRequested;
+use App\Modules\Hq\Services\PlatformSettings;
 use App\Support\Security\RequestSignature;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\Request;
@@ -603,4 +604,40 @@ it('quarantines a workspace only when a second person approves, keeps the eviden
     hqSignIn(hqStaff('finance'))->assertOk();
     hq('GET', 'quarantines')->assertOk();
     hq('POST', 'quarantines', $body)->assertForbidden();
+});
+
+it('logs a security compromise, tells the affected customers, and only closes with the Regulator step done (Sprint 31D)', function (): void {
+    hqSignIn(hqStaff('support'))->assertOk();
+    $body = ['title' => 'Backup bucket briefly public', 'found_at' => now()->subHours(3)->toIso8601String(),
+        'what_happened' => 'A storage setting made one night’s backup readable from the internet for two hours.',
+        'data_kinds' => 'Names, email addresses and cell numbers of staff', 'group_ids' => [$this->group], 'ours' => false, 'people_estimate' => 40,
+        'what_to_do' => 'Warn your staff about phishing emails that use their names.'];
+    hq('POST', 'security-compromises', [...$body, 'group_ids' => ['00000000-0000-7000-8000-000000000000']])->assertStatus(422);
+    $id = hq('POST', 'security-compromises', $body)->assertCreated()->assertJsonPath('data.0.status', 'open')->json('data.0.id');
+
+    hq('POST', "security-compromises/{$id}/close", ['note' => 'Fixed the bucket setting and rotated keys.'])->assertStatus(409)
+        ->assertJsonPath('title', 'Tell the customers first');
+    hq('POST', "security-compromises/{$id}/tell-customers")->assertOk()->assertJsonPath('data.0.customers_told', 1);
+    $call = collect($this->cellCalls)->last(fn (Request $r): bool => str_contains($r->url(), "/groups/{$this->group}/security-notices/{$id}"));
+    expect($call['data_kinds'])->toBe($body['data_kinds'])->and($call['what_to_do'])->toBe($body['what_to_do']);
+
+    hq('POST', "security-compromises/{$id}/close", ['note' => 'Fixed the bucket setting and rotated keys.'])->assertStatus(409)->assertJsonPath('title', 'Regulator step missing');
+    hq('POST', "security-compromises/{$id}/regulator", [])->assertStatus(422);
+    hq('POST', "security-compromises/{$id}/regulator", ['not_needed' => 'The data is the customer’s; they report it as responsible party. We gave them the details.'])->assertOk();
+    hq('POST', "security-compromises/{$id}/contain")->assertOk()->assertJsonPath('data.0.status', 'contained');
+    hq('POST', "security-compromises/{$id}/close", ['note' => 'Fixed the bucket setting and rotated keys.'])->assertOk()->assertJsonPath('data.0.status', 'closed');
+    expect(HqAuditEvent::query()->where('action', 'like', 'hq.security_compromise.%')->count())->toBe(5);
+
+    hqSignIn(hqStaff('finance'))->assertOk();
+    hq('GET', 'security-compromises')->assertOk()->assertJsonPath('data.0.title', 'Backup bucket briefly public');
+    hq('POST', 'security-compromises', $body)->assertForbidden();
+});
+
+it('publishes our Information Officer for the website’s privacy page (Sprint 31D)', function (): void {
+    hqSignIn(hqStaff('admin'))->assertOk();
+    hq('PUT', 'platform/privacy', ['values' => ['officer_email' => 'not an email']])->assertUnprocessable();
+    hq('PUT', 'platform/privacy', ['values' => ['officer_name' => 'Muzi Gatsheni', 'officer_email' => 'privacy@example.co.za', 'registration' => 'IR-2027-001']])->assertOk();
+    $feed = app(PlatformSettings::class)->feed();
+    expect($feed['privacy.officer_name'])->toBe('Muzi Gatsheni')->and($feed['privacy.officer_email'])->toBe('privacy@example.co.za');
+    hq('POST', 'platform/privacy/test')->assertOk()->assertJsonPath('data.ok', true);
 });

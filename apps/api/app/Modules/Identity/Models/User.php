@@ -29,6 +29,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon|null $two_factor_confirmed_at
  * @property int|null $two_factor_last_step
  * @property string $locale
+ * @property Carbon|null $created_at
  */
 #[UseFactory(UserFactory::class)]
 final class User extends Authenticatable
