@@ -1,0 +1,7 @@
+# Competitor review: setting up the books (Sprint 32A)
+
+| Product           | What they do                                                                                      | Gap we close                                                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| QuickBooks Online | Builds the starting chart from the industry picked at sign-up; default accounts can't be deleted. | Our six industry charts are South African (VAT input and output, PAYE/UIF/SDL, retentions, tenant deposits), and every account says in one line what goes there. |
+| Xero              | Standard chart, import your own; two lock dates (one only advisers can move).                     | One lock date in plain words ("closed up to 31 October"); reopening needs an owner and a reason the accountant sees.                                             |
+| Sage Accounting   | Standard South African chart; CSV import; year-end lock.                                          | Accounts grouped the way owners think (what you own, what you owe, income, costs), and the platform's own accounts are marked and protected.                     |

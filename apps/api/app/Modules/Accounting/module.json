@@ -1,0 +1,102 @@
+{
+  "manifest": 1,
+  "key": "accounting",
+  "name": "Accounting",
+  "description": "Each company's books inside the platform: a chart of accounts for your industry, months you close so nothing changes after the accountant has looked, a general ledger that invoices, payments and supplier invoices post to by themselves, and books ready for the group (ADR-0086).",
+  "summary": "The books: chart of accounts, ledger and closed months, kept for you.",
+  "icon": "landmark",
+  "version": "0.1.0",
+  "core": false,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Accounting\\Providers\\AccountingServiceProvider"
+  ],
+  "permissions": [
+    "accounting.books.view",
+    "accounting.books.manage",
+    "accounting.periods.reopen",
+    "accounting.journals.post"
+  ],
+  "permission_details": {
+    "accounting.books.view": {
+      "label": "See the books and reports",
+      "scope": "company"
+    },
+    "accounting.books.manage": {
+      "label": "Set up the books, change accounts and close months",
+      "scope": "company",
+      "sensitive": true
+    },
+    "accounting.periods.reopen": {
+      "label": "Reopen closed months",
+      "scope": "company",
+      "sensitive": true
+    },
+    "accounting.journals.post": {
+      "label": "Post journals",
+      "scope": "company",
+      "sensitive": true
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_finance": [
+      "*"
+    ],
+    "group_executive": [
+      "accounting.books.view"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "accounting.books.view"
+    ],
+    "finance": [
+      "accounting.books.view",
+      "accounting.books.manage",
+      "accounting.journals.post"
+    ]
+  },
+  "audit_events": {
+    "accounting.books.set_up": "Set up the books",
+    "accounting.account.created": "Added an account",
+    "accounting.account.changed": "Changed an account",
+    "accounting.account.archived": "Archived an account",
+    "accounting.account.restored": "Restored an account",
+    "accounting.period.closed": "Closed months in the books",
+    "accounting.period.reopened": "Reopened closed months"
+  },
+  "publishes": [],
+  "consumes": [],
+  "actions": [
+    {
+      "key": "accounting.chart",
+      "label": "Show the chart of accounts",
+      "route": "api.v1.accounting.accounts.index",
+      "permission": "accounting.books.view"
+    },
+    {
+      "key": "accounting.close-month",
+      "label": "Close last month in the books",
+      "route": "api.v1.accounting.books.close",
+      "permission": "accounting.books.manage"
+    }
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Accounts and amounts in the books",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Quotes and invoices",
+    "Purchasing"
+  ],
+  "settings": []
+}

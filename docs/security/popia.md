@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 32A: Books and chart of accounts
+
+The books hold accounts and amounts, not people. Who set up the books, changed an account or closed or reopened a month is in the audit log; the reason for reopening is kept there because the accountant needs it.
+
 ## Sprint 31D: POPIA review
 
 Self-review against the eight conditions, with fixes. The independent review by a privacy lawyer is still to come.

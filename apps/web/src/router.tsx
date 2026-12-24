@@ -45,6 +45,10 @@ const RatesPage = lazyPage(() => import('./pages/time/RatesPage'), 'RatesPage');
 const DeskPage = lazyPage(() => import('./pages/desk/DeskPage'), 'DeskPage');
 const StaffPage = lazyPage(() => import('./pages/staff/StaffPage'), 'StaffPage');
 const LeavePage = lazyPage(() => import('./pages/leave/LeavePage'), 'LeavePage');
+const AccountingPage = lazyPage(
+  () => import('./pages/accounting/AccountingPage'),
+  'AccountingPage',
+);
 const LeaveSettingsPage = lazyPage(
   () => import('./pages/settings/LeaveSettingsPage'),
   'LeaveSettingsPage',
@@ -239,6 +243,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'desk', element: <DeskPage /> },
           { path: 'staff', element: <StaffPage /> },
           { path: 'leave', element: <LeavePage /> },
+          { path: 'accounting', element: <AccountingPage /> },
           { path: 'staff/:recordId', element: <StaffRecordPage /> },
           { path: 'desk/articles', element: <ArticlesPage /> },
           { path: 'desk/articles/:articleId', element: <ArticleEditor /> },
