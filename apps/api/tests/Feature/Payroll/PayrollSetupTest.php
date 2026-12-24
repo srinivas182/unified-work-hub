@@ -67,7 +67,7 @@ it('puts staff on the payroll with checked numbers, keeps them encrypted and sho
     $e = api('POST', 'payroll/employees', [...$pay, 'tax_number' => $this->taxNumber, 'id_number' => $this->idNumber, 'bank' => 'fnb', 'bank_account' => '6200 0004 417', 'bank_account_type' => 'cheque'])
         ->assertCreated()->json('data');
     expect($e)->toMatchArray(['employee_number' => 'E001', 'name' => 'Lerato Mokoena', 'id_last4' => '4088', 'date_of_birth' => '1988-04-12', 'has_tax_number' => true,
-        'bank_name' => 'FNB', 'bank_last4' => '4417', 'bank_branch' => '250655', 'missing' => []])
+        'bank_name' => 'FNB', 'bank_last4' => '4417', 'bank_branch' => '250655', 'missing' => ['home address']])
         ->and(json_encode($e))->not->toContain($this->idNumber)->not->toContain($this->taxNumber)->not->toContain('62000004417');
     $raw = $this->ws->within(fn () => DB::table('pay_employees')->first());
     expect((string) $raw->id_number)->not->toContain('880412')->and((string) $raw->bank_account)->not->toContain('6200');
@@ -81,7 +81,7 @@ it('puts staff on the payroll with checked numbers, keeps them encrypted and sho
 
     $sipho = api('POST', 'payroll/employees', ['company_id' => $this->ekasi, 'staff_record_id' => $this->sipho, 'basis' => 'hourly', 'frequency' => 'weekly', 'hourly_rate_minor' => 6500,
         'hours_per_week' => 40, 'medical_members' => 0, 'date_of_birth' => '1999-07-15'])->assertCreated()->json('data');
-    expect($sipho)->toMatchArray(['employee_number' => 'E002', 'basis' => 'hourly', 'missing' => ['tax number', 'bank account']]);
+    expect($sipho)->toMatchArray(['employee_number' => 'E002', 'basis' => 'hourly', 'missing' => ['tax number', 'bank account', 'home address']]);
 });
 
 it('sets someone’s regular earnings and deductions as amounts or a percentage of basic', function (): void {

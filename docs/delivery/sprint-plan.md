@@ -776,7 +776,7 @@ Build accounting and payroll into the platform, with optional sync to Sage, Xero
 
 **Deliverables**
 
-- [ ] Monthly and annual SARS submission files (monthly EMP201 done in 38A; annual EMP501 and IRP5 in 38B)
+- [x] Monthly and annual SARS submission files
 - [ ] Leave and timesheets feed payroll
 - [ ] Payroll approvals
 - [ ] Sync with Sage Payroll and SimplePay
@@ -784,7 +784,7 @@ Build accounting and payroll into the platform, with optional sync to Sage, Xero
 **Sub-sprints** (each with a leader review and a rating; see the definition of done)
 
 - [x] 38A: EMP201 each month and bank payment files ([ADR-0105](../adr/0105-emp201-and-bank-payments.md))
-- [ ] 38B: EMP501 reconciliation and IRP5 tax certificates
+- [x] 38B: EMP501 reconciliation and IRP5 tax certificates ([ADR-0106](../adr/0106-emp501-and-tax-certificates.md))
 - [ ] 38C: Timesheets and leave feed pay runs; payroll approvals
 - [ ] 38D: Sync with Sage Payroll and SimplePay
 

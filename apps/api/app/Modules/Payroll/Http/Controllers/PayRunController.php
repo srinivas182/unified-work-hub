@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Payroll\Http\Controllers;
 
+use App\Modules\Payroll\Models\Employee;
 use App\Modules\Payroll\Services\BankFile;
 use App\Modules\Payroll\Services\Emp201;
 use App\Modules\Payroll\Services\PayRuns;
 use App\Modules\Payroll\Services\Payslips;
+use App\Modules\Payroll\Services\TaxCertificatePdf;
+use App\Modules\Payroll\Services\TaxCertificates;
+use App\Support\Http\ProblemException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -16,7 +20,8 @@ use Illuminate\Validation\Rule;
 /** Pay runs and payslips (Sprint 37C, ADR-0104). */
 final readonly class PayRunController
 {
-    public function __construct(private PayRuns $runs, private Payslips $payslips, private BankFile $bank, private Emp201 $emp201) {}
+    public function __construct(private PayRuns $runs, private Payslips $payslips, private BankFile $bank, private Emp201 $emp201, private TaxCertificates $certificates,
+        private TaxCertificatePdf $certificatePdf) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -116,5 +121,36 @@ final readonly class PayRunController
         $this->emp201->markSubmitted((string) $data['company_id'], $period, (string) $data['prn']);
 
         return response()->json(['data' => collect($this->emp201->months((string) $data['company_id']))->firstWhere('period', $period)]);
+    }
+
+    public function emp501(Request $request): JsonResponse
+    {
+        $data = $request->validate(['company_id' => ['required', 'uuid'], 'year' => ['required', 'integer', 'between:2020,2100'], 'kind' => ['required', Rule::in(['interim', 'annual'])]]);
+
+        return response()->json(['data' => $this->certificates->reconciliation((string) $data['company_id'], (int) $data['year'], (string) $data['kind'])]);
+    }
+
+    public function emp501File(Request $request): Response
+    {
+        $data = $request->validate(['company_id' => ['required', 'uuid'], 'year' => ['required', 'integer', 'between:2020,2100'], 'kind' => ['required', Rule::in(['interim', 'annual'])],
+            'test' => ['sometimes', 'boolean']]);
+        [$csv, $name] = $this->certificates->file((string) $data['company_id'], (int) $data['year'], (string) $data['kind'], (bool) ($data['test'] ?? false));
+
+        return response($csv, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="'.$name.'"', 'Cache-Control' => 'private, no-store']);
+    }
+
+    public function myCertificates(): JsonResponse
+    {
+        return response()->json(['data' => $this->certificates->mine()]);
+    }
+
+    public function certificatePdf(string $employee, int $year): Response
+    {
+        $e = Employee::query()->find($employee) ?? throw new ProblemException(404, 'not-found', 'Not found', 'That tax certificate isn’t here.');
+        $c = $this->certificates->forEmployee($e, $year) ?? throw new ProblemException(404, 'not-found', 'Not found', 'There’s no pay in that tax year.');
+        $name = 'Tax certificate '.$year.' '.$c['employee_number'].'.pdf';
+
+        return response($this->certificatePdf->render($c, $year), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.$name.'"',
+            'Cache-Control' => 'private, no-store']);
     }
 }

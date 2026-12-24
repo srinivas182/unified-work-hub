@@ -29,6 +29,11 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::get('payroll/runs/{run}/bank-file.csv', [PayRunController::class, 'bankFile'])->whereUuid('run')->middleware('throttle:20,1')->name('payroll.runs.bank-file');
     Route::get('payroll/emp201', [PayRunController::class, 'emp201'])->name('payroll.emp201.index');
     Route::put('payroll/emp201/{period}', [PayRunController::class, 'emp201Submitted'])->name('payroll.emp201.submitted');
+    Route::get('payroll/emp501', [PayRunController::class, 'emp501'])->name('payroll.emp501.index');
+    Route::get('payroll/emp501/file', [PayRunController::class, 'emp501File'])->middleware('throttle:20,1')->name('payroll.emp501.file');
+    Route::get('payroll/my-tax-certificates', [PayRunController::class, 'myCertificates'])->name('payroll.certificates.mine');
+    Route::get('payroll/tax-certificates/{employee}/{year}', [PayRunController::class, 'certificatePdf'])->whereUuid('employee')->whereNumber('year')->middleware('throttle:60,1')
+        ->name('payroll.certificates.pdf');
     Route::get('payroll/my-payslips', [PayRunController::class, 'mine'])->name('payroll.payslips.mine');
     Route::get('payroll/payslips/{line}', [PayRunController::class, 'payslip'])->whereUuid('line')->name('payroll.payslips.show');
     Route::get('payroll/payslips/{line}/pdf', [PayRunController::class, 'pdf'])->whereUuid('line')->middleware('throttle:60,1')->name('payroll.payslips.pdf');

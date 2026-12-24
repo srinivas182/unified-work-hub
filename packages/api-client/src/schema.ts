@@ -5353,6 +5353,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payroll/emp501": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.payroll.emp501.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/emp501/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.payroll.emp501.file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/my-tax-certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.payroll.certificates.mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/tax-certificates/{employee}/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.payroll.certificates.pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/payroll/my-payslips": {
         parameters: {
             query?: never;
@@ -25511,6 +25575,163 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.payroll.emp501.index": {
+        parameters: {
+            query: {
+                company_id: string;
+                year: number;
+                kind: "interim" | "annual";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            year: number;
+                            kind: string;
+                            period: string;
+                            from: string;
+                            to: string;
+                            label: string;
+                            due: string;
+                            employer_problems: unknown[];
+                            certificates: unknown[];
+                            totals: {
+                                /** @constant */
+                                paye_minor: 0;
+                                /** @constant */
+                                uif_minor: 0;
+                                /** @constant */
+                                sdl_minor: 0;
+                                total_minor: number;
+                            };
+                            declared: {
+                                months: number;
+                                total_minor: number;
+                                difference_minor: number;
+                            };
+                            ready: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.payroll.emp501.file": {
+        parameters: {
+            query: {
+                company_id: string;
+                year: number;
+                kind: "interim" | "annual";
+                test?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv; charset=UTF-8": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.payroll.certificates.mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            employee_id: string;
+                            company: string;
+                            year: number;
+                            label: string;
+                            complete: boolean;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.certificates.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee: string;
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.payroll.payslips.mine": {
         parameters: {
             query?: never;
@@ -25586,10 +25807,13 @@ export interface operations {
                     "application/json": {
                         data: {
                             pay_day: number;
-                            paye_reference: string | null;
-                            uif_reference: string | null;
-                            sdl_reference: string | null;
-                            sdl: string;
+                            contact_phone: string | null;
+                            contact_email: string | null;
+                            sic7: string | null;
+                            street: string | null;
+                            suburb: string | null;
+                            city: string | null;
+                            postal_code: string | null;
                         };
                     };
                 };
@@ -25613,6 +25837,15 @@ export interface operations {
                     sdl_reference?: string | null;
                     /** @enum {string} */
                     sdl: "auto" | "yes" | "no";
+                    contact_name?: string | null;
+                    contact_phone?: string | null;
+                    /** Format: email */
+                    contact_email?: string | null;
+                    sic7?: string | null;
+                    street?: string | null;
+                    suburb?: string | null;
+                    city?: string | null;
+                    postal_code?: string | null;
                 };
             };
         };
@@ -25625,10 +25858,13 @@ export interface operations {
                     "application/json": {
                         data: {
                             pay_day: number;
-                            paye_reference: string | null;
-                            uif_reference: string | null;
-                            sdl_reference: string | null;
-                            sdl: string;
+                            contact_phone: string | null;
+                            contact_email: string | null;
+                            sic7: string | null;
+                            street: string | null;
+                            suburb: string | null;
+                            city: string | null;
+                            postal_code: string | null;
                         };
                     };
                 };
@@ -25807,6 +26043,10 @@ export interface operations {
                             bank_account_type: string | null;
                             status: string;
                             missing: unknown[];
+                            has_home_address: boolean;
+                            home_suburb: string | null;
+                            home_city: string | null;
+                            home_postal_code: string | null;
                             items: unknown[];
                         };
                     };
@@ -25855,6 +26095,10 @@ export interface operations {
                             bank_account_type: string | null;
                             status: string;
                             missing: unknown[];
+                            has_home_address: boolean;
+                            home_suburb: string | null;
+                            home_city: string | null;
+                            home_postal_code: string | null;
                             items: unknown[];
                         };
                     };
@@ -25902,6 +26146,10 @@ export interface operations {
                             bank_account_type: string | null;
                             status: string;
                             missing: unknown[];
+                            has_home_address: boolean;
+                            home_suburb: string | null;
+                            home_city: string | null;
+                            home_postal_code: string | null;
                             items: unknown[];
                         };
                     };
@@ -26000,6 +26248,10 @@ export interface operations {
                             bank_account_type: string | null;
                             status: string;
                             missing: unknown[];
+                            has_home_address: boolean;
+                            home_suburb: string | null;
+                            home_city: string | null;
+                            home_postal_code: string | null;
                             items: unknown[];
                         };
                     };

@@ -18,6 +18,8 @@ use Illuminate\Validation\Rule;
 /** Payroll set-up: settings, earnings and deductions, and people's pay (Sprint 37A, ADR-0102). */
 final readonly class PayrollController
 {
+    private const SARS_FIELDS = ['contact_name', 'contact_phone', 'contact_email', 'sic7', 'street', 'suburb', 'city', 'postal_code'];
+
     public function __construct(private PayrollSetup $setup, private PayItems $items, private Employees $employees, private PayrollAccess $access, private PayPreview $preview) {}
 
     public function settings(Request $request): JsonResponse
@@ -25,18 +27,33 @@ final readonly class PayrollController
         $company = $this->company($request);
         $s = $this->setup->settings($company);
 
-        return response()->json(['data' => $s->only(['pay_day', 'paye_reference', 'uif_reference', 'sdl_reference', 'sdl'])]);
+        return response()->json(['data' => $s->only(['pay_day', 'paye_reference', 'uif_reference', 'sdl_reference', 'sdl', ...self::SARS_FIELDS])]);
     }
 
     public function updateSettings(Request $request): JsonResponse
     {
         $company = $this->company($request);
         $data = $request->validate(['pay_day' => ['required', 'integer', 'between:1,31'], 'paye_reference' => ['nullable', 'string', 'max:10'],
-            'uif_reference' => ['nullable', 'string', 'max:10'], 'sdl_reference' => ['nullable', 'string', 'max:10'], 'sdl' => ['required', Rule::in(['auto', 'yes', 'no'])]]);
+            'uif_reference' => ['nullable', 'string', 'max:10'], 'sdl_reference' => ['nullable', 'string', 'max:10'], 'sdl' => ['required', Rule::in(['auto', 'yes', 'no'])],
+            'contact_name' => ['nullable', 'string', 'max:100'], 'contact_phone' => ['nullable', 'regex:/^[0-9 +]{9,15}$/'], 'contact_email' => ['nullable', 'email', 'max:70'],
+            'sic7' => ['nullable', 'regex:/^\d{5}$/'], 'street' => ['nullable', 'string', 'max:26', 'not_regex:/[,|]/'], 'suburb' => ['nullable', 'string', 'max:33', 'not_regex:/[,|]/'],
+            'city' => ['nullable', 'string', 'max:21', 'not_regex:/[,|]/'], 'postal_code' => ['nullable', 'regex:/^(?!0000)\d{4}$/']],
+            ['contact_phone.regex' => 'Give a phone number of 9 to 15 digits.', 'sic7.regex' => 'A SIC7 code is 5 digits. Your accountant or SARS registration letter has it.',
+                'postal_code.regex' => 'A postal code is 4 digits.', '*.not_regex' => 'SARS doesn’t accept commas here.']);
+        $now = $this->setup->settings($company);
         $s = $this->setup->update($company, ['pay_day' => (int) $data['pay_day'], 'paye_reference' => self::upper($data['paye_reference'] ?? null),
-            'uif_reference' => self::upper($data['uif_reference'] ?? null), 'sdl_reference' => self::upper($data['sdl_reference'] ?? null), 'sdl' => (string) $data['sdl']]);
+            'uif_reference' => self::upper($data['uif_reference'] ?? null), 'sdl_reference' => self::upper($data['sdl_reference'] ?? null), 'sdl' => (string) $data['sdl'],
+            'contact_name' => array_key_exists('contact_name', $data) ? self::trimmed($data['contact_name']) : $now->contact_name,
+            'contact_phone' => array_key_exists('contact_phone', $data) ? self::trimmed($data['contact_phone']) : $now->contact_phone,
+            'contact_email' => array_key_exists('contact_email', $data) ? self::trimmed($data['contact_email']) : $now->contact_email,
+            'sic7' => array_key_exists('sic7', $data) ? self::trimmed($data['sic7']) : $now->sic7,
+            'street' => array_key_exists('street', $data) ? self::trimmed($data['street']) : $now->street,
+            'suburb' => array_key_exists('suburb', $data) ? self::trimmed($data['suburb']) : $now->suburb,
+            'city' => array_key_exists('city', $data) ? self::trimmed($data['city']) : $now->city,
+            'postal_code' => array_key_exists('postal_code', $data) ? self::trimmed($data['postal_code']) : $now->postal_code,
+        ]);
 
-        return response()->json(['data' => $s->only(['pay_day', 'paye_reference', 'uif_reference', 'sdl_reference', 'sdl'])]);
+        return response()->json(['data' => $s->only(['pay_day', 'paye_reference', 'uif_reference', 'sdl_reference', 'sdl', ...self::SARS_FIELDS])]);
     }
 
     public function items(Request $request): JsonResponse
@@ -126,6 +143,8 @@ final readonly class PayrollController
             'hours_per_week' => ['required', 'integer', 'between:1,80'], 'medical_members' => ['required', 'integer', 'between:0,20'],
             'tax_number' => ['nullable', 'string', 'max:20'], 'id_number' => ['nullable', 'string', 'max:20'], 'date_of_birth' => ['nullable', 'date_format:Y-m-d', 'before:today'],
             'bank' => ['nullable', Rule::in(array_keys(Employees::BANKS))], 'bank_account' => ['nullable', 'string', 'max:24'], 'bank_branch' => ['nullable', 'regex:/^\d{6}$/'],
+            'home_street' => ['nullable', 'string', 'max:26', 'not_regex:/[,|]/'], 'home_suburb' => ['nullable', 'string', 'max:33', 'not_regex:/[,|]/'],
+            'home_city' => ['nullable', 'string', 'max:21', 'not_regex:/[,|]/'], 'home_postal_code' => ['nullable', 'regex:/^(?!0000)\d{4}$/'],
             'bank_account_type' => ['nullable', Rule::in(['cheque', 'savings', 'transmission'])],
         ]);
     }
@@ -154,5 +173,10 @@ final readonly class PayrollController
     private static function upper(mixed $value): ?string
     {
         return is_string($value) && trim($value) !== '' ? strtoupper(trim($value)) : null;
+    }
+
+    private static function trimmed(mixed $v): ?string
+    {
+        return $v === null ? null : trim((string) $v);
     }
 }

@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 38B: EMP501 and tax certificates
+
+SARS requires each employee’s home address on their IRP5, so payroll now asks for it; the street is encrypted, and only payroll managers see it. The e@syFile file (which carries ID, tax and bank numbers as SARS requires) and each tax certificate are sent `no-store`; downloading the file is recorded in the audit log. People see only their own certificates.
+
 ## Sprint 38A: EMP201 and bank payments
 
 The bank payments file is the only place full account numbers leave the platform. It is limited to people who manage payroll, only for final runs, never cached, and every download is recorded in the audit log. The screen tells people to keep the file safe and delete it once imported. The EMP201 record keeps amounts and SARS’s payment reference only, no personal data.

@@ -170,6 +170,11 @@ final readonly class Employees
             'bank_account_type' => isset($data['bank_account_type']) ? (string) $data['bank_account_type'] : $current?->bank_account_type,
             'date_of_birth' => isset($data['date_of_birth']) ? (string) $data['date_of_birth'] : $current?->date_of_birth?->toDateString(),
         ];
+        foreach (['home_street', 'home_suburb', 'home_city', 'home_postal_code'] as $f) {
+            if (array_key_exists($f, $data)) {
+                $out[$f] = $data[$f] === null ? null : trim((string) $data[$f]);
+            }
+        }
         if ($basis === 'salary' && $out['salary_minor'] <= 0) {
             $fail('Give the monthly salary.');
         }
@@ -214,7 +219,9 @@ final readonly class Employees
             'has_tax_number' => $e->tax_number !== null, 'id_last4' => $e->id_last4, 'date_of_birth' => $e->date_of_birth?->toDateString(), 'medical_members' => $e->medical_members,
             'bank' => $e->bank, 'bank_name' => $e->bank !== null ? (self::BANKS[$e->bank] ?? $e->bank) : null, 'bank_last4' => $e->bank_last4, 'bank_branch' => $e->bank_branch,
             'bank_account_type' => $e->bank_account_type, 'status' => $e->status,
-            'missing' => array_values(array_filter([$e->tax_number === null ? 'tax number' : null, $e->bank_account === null ? 'bank account' : null])),
+            'missing' => array_values(array_filter([$e->tax_number === null ? 'tax number' : null, $e->bank_account === null ? 'bank account' : null,
+                $e->home_street === null || $e->home_postal_code === null ? 'home address' : null])),
+            'has_home_address' => $e->home_street !== null, 'home_suburb' => $e->home_suburb, 'home_city' => $e->home_city, 'home_postal_code' => $e->home_postal_code,
         ];
     }
 }

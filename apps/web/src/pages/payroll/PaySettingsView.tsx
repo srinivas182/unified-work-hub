@@ -81,6 +81,35 @@ function SettingsForm({ companyId, initial }: { companyId: string; initial: PayS
           </label>
         ))}
       </fieldset>
+      <fieldset className="mt-4 grid gap-3 sm:grid-cols-2">
+        <legend className="mb-1 text-sm font-semibold">
+          For the EMP501{' '}
+          <span className="font-normal text-text-muted">(SARS asks for these once a year)</span>
+        </legend>
+        {(
+          [
+            ['contact_name', 'Contact person (first name and surname)', 100, 'text'],
+            ['contact_phone', 'Contact phone', 15, 'tel'],
+            ['contact_email', 'Contact email', 70, 'email'],
+            ['sic7', 'SIC7 code (5 digits, on your SARS registration)', 5, 'text'],
+            ['street', 'Business street address', 26, 'text'],
+            ['suburb', 'Suburb', 33, 'text'],
+            ['city', 'City or town', 21, 'text'],
+            ['postal_code', 'Postal code', 4, 'text'],
+          ] as const
+        ).map(([k, label, max, type]) => (
+          <label key={k} className="flex flex-col gap-1 text-sm">
+            <span className="text-xs text-text-muted">{label}</span>
+            <input
+              type={type}
+              value={s[k] ?? ''}
+              maxLength={max}
+              onChange={(e) => setS({ ...s, [k]: e.target.value || null })}
+              className={field}
+            />
+          </label>
+        ))}
+      </fieldset>
       <fieldset className="mt-4 text-sm">
         <legend className="mb-1 font-semibold">Skills development levy (SDL)</legend>
         {(

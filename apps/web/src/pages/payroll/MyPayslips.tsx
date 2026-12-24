@@ -2,7 +2,13 @@ import { useState } from 'react';
 import { ChevronRight, Download, FileText, ReceiptText } from 'lucide-react';
 import { longDate } from '../../lib/accounting';
 import { downloadFrom } from '../../lib/download';
-import { payslipFileName, useMyPayslips, usePayslip, type MyPayslip } from '../../lib/payroll';
+import {
+  payslipFileName,
+  useMyCertificates,
+  useMyPayslips,
+  usePayslip,
+  type MyPayslip,
+} from '../../lib/payroll';
 import { money } from '../../lib/quotes';
 import { PayslipBreakdown } from './PayslipBreakdown';
 
@@ -37,6 +43,7 @@ export function MyPayslips() {
           </p>
         </section>
       ) : null}
+      <TaxCertificates />
       {latest ? (
         <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
           <nav aria-label="Payslips" className="rounded-lg border border-border bg-surface">
@@ -97,6 +104,51 @@ function SlipDetail({ id }: { id: string }) {
         </button>
       </div>
       <PayslipBreakdown s={s.payslip} payDate={s.pay_date} />
+    </section>
+  );
+}
+
+/** Tax certificates (IRP5) for each tax year, to file a tax return (Sprint 38B). */
+function TaxCertificates() {
+  const certs = useMyCertificates();
+  const list = certs.data ?? [];
+  if (list.length === 0) return null;
+  return (
+    <section
+      aria-label="Tax certificates"
+      className="rounded-lg border border-border bg-surface p-3"
+    >
+      <h2 className="text-sm font-semibold">Tax certificates (IRP5)</h2>
+      <ul className="mt-1 flex flex-col">
+        {list.map((c) => (
+          <li
+            key={`${c.employee_id}-${c.year}`}
+            className="flex flex-wrap items-center gap-2 py-1.5 text-sm"
+          >
+            <span className="flex-1">
+              {c.label}
+              <span className="block text-xs text-text-muted">
+                {c.company}
+                {c.complete
+                  ? ' · ready for your tax return'
+                  : ' · final once the tax year ends in February'}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                void downloadFrom(
+                  `payroll/tax-certificates/${c.employee_id}/${c.year}`,
+                  `Tax certificate ${c.year}.pdf`,
+                )
+              }
+              className="flex min-h-9 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-background"
+            >
+              <Download aria-hidden className="h-4 w-4" /> PDF
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

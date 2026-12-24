@@ -49,7 +49,8 @@
     "payroll.run.removed": "Removed a draft pay run",
     "payroll.run.finalised": "Finalised a pay run",
     "payroll.emp201.submitted": "Recorded an EMP201 as submitted",
-    "payroll.bank_file.downloaded": "Downloaded a bank payments file"
+    "payroll.bank_file.downloaded": "Downloaded a bank payments file",
+    "payroll.emp501.file": "Downloaded the EMP501 tax certificate file"
   },
   "publishes": [
     "App\\Modules\\Payroll\\Events\\PayRunFinalised"
