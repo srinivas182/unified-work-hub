@@ -25261,7 +25261,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": 201;
+                    "application/json": {
+                        workspace_url: string;
+                        handoff_code: string;
+                    };
                 };
             };
             422: components["responses"]["ValidationException"];

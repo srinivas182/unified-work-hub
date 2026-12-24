@@ -39933,8 +39933,19 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "integer",
-                                    "const": 201
+                                    "type": "object",
+                                    "properties": {
+                                        "workspace_url": {
+                                            "type": "string"
+                                        },
+                                        "handoff_code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "workspace_url",
+                                        "handoff_code"
+                                    ]
                                 }
                             }
                         }

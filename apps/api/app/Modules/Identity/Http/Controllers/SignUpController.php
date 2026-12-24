@@ -132,7 +132,9 @@ final class SignUpController
      *
      * @unauthenticated
      *
-     * @response 201 array{workspace_url: string, handoff_code: string}
+     * @status 201
+     *
+     * @response array{workspace_url: string, handoff_code: string}
      */
     public function demo(Request $request, SignUpService $signUps): JsonResponse
     {
