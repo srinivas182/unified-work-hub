@@ -796,3 +796,39 @@ export interface BudgetCompare {
   costs: { budget: number; actual: number };
   profit: { budget: number; actual: number };
 }
+
+/* Group consolidation (Sprint 35C, ADR-0098). */
+
+export interface ConsRow {
+  key: string;
+  code: string;
+  name: string;
+  amounts: Record<string, number>;
+  eliminated_minor: number;
+  group_minor: number;
+  between: boolean;
+}
+export interface ConsSection {
+  key: string;
+  label: string;
+  rows: ConsRow[];
+  totals: Record<string, number>;
+  eliminated_minor: number;
+  group_minor: number;
+}
+export interface ConsolidatedReport {
+  companies: { company_id: string; name: string }[];
+  missing: string[];
+  sections: ConsSection[];
+  difference_minor: number;
+  from?: string;
+  to?: string;
+  as_at?: string;
+  profit?: Record<string, number>;
+  profit_eliminated_minor?: number;
+  group_profit_minor?: number;
+  assets_minor?: number;
+  liabilities_minor?: number;
+  equity_minor?: number;
+  balanced?: boolean;
+}

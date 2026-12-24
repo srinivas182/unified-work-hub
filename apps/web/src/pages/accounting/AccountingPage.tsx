@@ -6,7 +6,7 @@ import { can, companiesWhere } from '../../lib/permissions';
 import { AgeingView } from './AgeingView';
 import { Bank } from './Bank';
 import { ChartOfAccounts } from './ChartOfAccounts';
-import { GroupBooksView } from './GroupBooksView';
+import { ConsolidatedView } from './ConsolidatedView';
 import { Journals } from './Journals';
 import { Months } from './Months';
 import { OpeningBalances } from './OpeningBalances';
@@ -175,7 +175,7 @@ export function AccountingPage() {
           ) : tab === 'opening' ? (
             <OpeningBalances companyId={company} books={books} canPost={canPost} />
           ) : tab === 'group' ? (
-            <GroupBooksView
+            <ConsolidatedView
               onOpen={(id) => {
                 setCompanyId(id);
                 setTab('journals');
