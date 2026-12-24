@@ -216,6 +216,14 @@ export const navGroups: NavGroup[] = [
           'accounting books ledger chart of accounts journal trial balance month end close accountant',
       },
       {
+        to: '/payroll',
+        module: 'payroll',
+        label: 'Payroll',
+        icon: Wallet,
+        permission: 'payroll.pay.manage',
+        keywords: 'payroll salary wages pay paye uif sdl payslip tax employees irp5 emp201',
+      },
+      {
         to: '/leave',
         module: 'leave',
         label: 'Leave',

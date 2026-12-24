@@ -111,7 +111,7 @@ final class CompanyModules implements ModuleSwitches
             $using = array_values(array_filter($this->modules->dependents($moduleKey), fn (string $k): bool => $this->isOn($k, $companyId)));
             if ($using !== []) {
                 $names = implode(' and ', array_map(fn (string $k): string => $this->manifest($k)->name, $using));
-                throw new ProblemException(409, 'module-needed', "{$names} needs {$m->name}", "Switch off {$names} first, then {$m->name}.");
+                throw new ProblemException(409, 'module-needed', "{$names} ".(count($using) > 1 ? 'need' : 'needs')." {$m->name}", "Switch off {$names} first, then {$m->name}.");
             }
         }
         if ($this->isOn($moduleKey, $companyId) !== $on) {

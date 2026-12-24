@@ -5209,6 +5209,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payroll/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.payroll.settings.show"];
+        put: operations["v1.payroll.settings.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.payroll.items.index"];
+        put?: never;
+        post: operations["v1.payroll.items.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/items/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.payroll.items.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.payroll.employees.index"];
+        put?: never;
+        post: operations["v1.payroll.employees.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/employees/{employee}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.payroll.employees.show"];
+        put: operations["v1.payroll.employees.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/employees/{employee}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.payroll.employees.items"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/people": {
         parameters: {
             query?: never;
@@ -24589,6 +24685,406 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "v1.payroll.settings.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            pay_day: number;
+                            paye_reference: string | null;
+                            uif_reference: string | null;
+                            sdl_reference: string | null;
+                            sdl: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.settings.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    pay_day: number;
+                    paye_reference?: string | null;
+                    uif_reference?: string | null;
+                    sdl_reference?: string | null;
+                    /** @enum {string} */
+                    sdl: "auto" | "yes" | "no";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            pay_day: number;
+                            paye_reference: string | null;
+                            uif_reference: string | null;
+                            sdl_reference: string | null;
+                            sdl: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.payroll.items.index": {
+        parameters: {
+            query?: {
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.items.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            key: string;
+                            kind: string;
+                            name: string;
+                            sars_code: string | null;
+                            taxable_bp: number;
+                            uif: boolean;
+                            reduces_tax: boolean;
+                            calc: string;
+                            system: boolean;
+                            archived: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.items.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @default false */
+                    archived?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            key: string;
+                            kind: string;
+                            name: string;
+                            sars_code: string | null;
+                            taxable_bp: number;
+                            uif: boolean;
+                            reduces_tax: boolean;
+                            calc: string;
+                            system: boolean;
+                            archived: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.employees.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            employees: unknown[];
+                            not_on_payroll: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.employees.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    staff_record_id: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            staff_record_id: string;
+                            employee_number: string;
+                            name: string;
+                            job_title: string;
+                            basis: string;
+                            frequency: string;
+                            salary_minor: number | null;
+                            hourly_rate_minor: number | null;
+                            hours_per_week: number;
+                            has_tax_number: boolean;
+                            id_last4: string | null;
+                            date_of_birth: string | null;
+                            medical_members: number;
+                            bank: string | null;
+                            bank_name: string | null;
+                            bank_last4: string | null;
+                            bank_branch: string | null;
+                            bank_account_type: string | null;
+                            status: string;
+                            missing: unknown[];
+                            items: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.payroll.employees.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            staff_record_id: string;
+                            employee_number: string;
+                            name: string;
+                            job_title: string;
+                            basis: string;
+                            frequency: string;
+                            salary_minor: number | null;
+                            hourly_rate_minor: number | null;
+                            hours_per_week: number;
+                            has_tax_number: boolean;
+                            id_last4: string | null;
+                            date_of_birth: string | null;
+                            medical_members: number;
+                            bank: string | null;
+                            bank_name: string | null;
+                            bank_last4: string | null;
+                            bank_branch: string | null;
+                            bank_account_type: string | null;
+                            status: string;
+                            missing: unknown[];
+                            items: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.employees.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            staff_record_id: string;
+                            employee_number: string;
+                            name: string;
+                            job_title: string;
+                            basis: string;
+                            frequency: string;
+                            salary_minor: number | null;
+                            hourly_rate_minor: number | null;
+                            hours_per_week: number;
+                            has_tax_number: boolean;
+                            id_last4: string | null;
+                            date_of_birth: string | null;
+                            medical_members: number;
+                            bank: string | null;
+                            bank_name: string | null;
+                            bank_last4: string | null;
+                            bank_branch: string | null;
+                            bank_account_type: string | null;
+                            status: string;
+                            missing: unknown[];
+                            items: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.employees.items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    items: {
+                        /** Format: uuid */
+                        item_id: string;
+                        amount_minor?: number | null;
+                        percent_bp?: number | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            staff_record_id: string;
+                            employee_number: string;
+                            name: string;
+                            job_title: string;
+                            basis: string;
+                            frequency: string;
+                            salary_minor: number | null;
+                            hourly_rate_minor: number | null;
+                            hours_per_week: number;
+                            has_tax_number: boolean;
+                            id_last4: string | null;
+                            date_of_birth: string | null;
+                            medical_members: number;
+                            bank: string | null;
+                            bank_name: string | null;
+                            bank_last4: string | null;
+                            bank_branch: string | null;
+                            bank_account_type: string | null;
+                            status: string;
+                            missing: unknown[];
+                            items: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.people.index": {
