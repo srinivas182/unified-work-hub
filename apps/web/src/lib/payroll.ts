@@ -196,3 +196,130 @@ export function nextPayDay(day: number, today = new Date()): string {
   }
   return start.toISOString().slice(0, 10);
 }
+
+/* Pay runs and payslips (Sprint 37C, ADR-0104). */
+
+export type PayFrequency = 'monthly' | 'fortnightly' | 'weekly';
+
+export interface PayRunSummary {
+  id: string;
+  company_id: string;
+  frequency: PayFrequency;
+  label: string;
+  period_start: string;
+  period_end: string;
+  pay_date: string;
+  status: 'draft' | 'finalised';
+  number: number | null;
+  gross_minor: number;
+  paye_minor: number;
+  uif_minor: number;
+  sdl_minor: number;
+  deductions_minor: number;
+  employer_minor: number;
+  net_minor: number;
+  cost_minor: number;
+  finalised_at: string | null;
+  people: number;
+}
+
+export interface PayRunInputs {
+  hours?: number;
+  overtime_hours?: number;
+  double_hours?: number;
+  extras?: { item_id: string; amount_minor: number }[];
+}
+
+export interface PayRunLine {
+  id: string;
+  employee_id: string;
+  employee_number: string;
+  name: string;
+  inputs: PayRunInputs;
+  payslip: Payslip;
+  gross_minor: number;
+  net_minor: number;
+  previous_net_minor: number | null;
+}
+
+export interface PayRunIssue {
+  line_id: string;
+  name: string;
+  blocking: boolean;
+  message: string;
+}
+
+export interface PayRun extends PayRunSummary {
+  lines: PayRunLine[];
+  issues: PayRunIssue[];
+}
+
+export interface MyPayslip {
+  id: string;
+  company: string;
+  label: string;
+  pay_date: string;
+  gross_minor: number;
+  net_minor: number;
+  paye_minor: number;
+}
+
+export const frequencyLabels: Record<PayFrequency, string> = {
+  monthly: 'Monthly',
+  fortnightly: 'Every two weeks',
+  weekly: 'Weekly',
+};
+
+export function usePayRuns(companyId: string) {
+  return useQuery({
+    queryKey: ['pay-runs', companyId],
+    queryFn: async () =>
+      (await getJson<{ data: PayRunSummary[] }>(`payroll/runs?company_id=${companyId}`)).data,
+  });
+}
+
+export function usePayRun(id: string | null) {
+  return useQuery({
+    queryKey: ['pay-run', id],
+    queryFn: async () => (await getJson<{ data: PayRun }>(`payroll/runs/${id}`)).data,
+    enabled: Boolean(id),
+  });
+}
+
+export function useMyPayslips() {
+  return useQuery({
+    queryKey: ['my-payslips'],
+    queryFn: async () => (await getJson<{ data: MyPayslip[] }>('payroll/my-payslips')).data,
+  });
+}
+
+export function usePayslip(id: string | null) {
+  return useQuery({
+    queryKey: ['payslip', id],
+    queryFn: async () =>
+      (
+        await getJson<{
+          data: { id: string; name: string; label: string; pay_date: string; payslip: Payslip };
+        }>(`payroll/payslips/${id}`)
+      ).data,
+    enabled: Boolean(id),
+  });
+}
+
+/** Who to sort out before paying: the blocking ones first. */
+export function sortIssues(issues: PayRunIssue[]): PayRunIssue[] {
+  return [...issues].sort((a, b) => Number(b.blocking) - Number(a.blocking));
+}
+
+/** The file name a downloaded payslip gets: safe characters only. */
+export function payslipFileName(label: string, name: string): string {
+  return `Payslip ${label} ${name}.pdf`.replace(/[^\p{L}\p{N} ._-]/gu, '');
+}
+
+/** When the EMP201 for a pay date is due: the 7th of the next month, or the working day before. */
+export function emp201Due(payDate: string): string {
+  const d = new Date(`${payDate}T00:00:00`);
+  const due = new Date(d.getFullYear(), d.getMonth() + 1, 7);
+  while (due.getDay() === 0 || due.getDay() === 6 || isHoliday(due)) due.setDate(due.getDate() - 1);
+  return `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
+}

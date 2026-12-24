@@ -4,19 +4,21 @@ import { useMe } from '../../lib/api';
 import { companiesWhere } from '../../lib/permissions';
 import { PayItemsView } from './PayItemsView';
 import { PayPeople } from './PayPeople';
+import { PayRuns } from './PayRuns';
 import { PaySettingsView } from './PaySettingsView';
 
-type Tab = 'people' | 'items' | 'settings';
+type Tab = 'runs' | 'people' | 'items' | 'settings';
 
-/** Payroll (Sprint 37): people's pay, earnings and deductions, and settings. */
+/** Payroll (Sprint 37): pay runs, people's pay, earnings and deductions, and settings. */
 export function PayrollPage() {
   const me = useMe();
   const ids = companiesWhere(me.data, 'payroll.pay.manage');
   const companies = (me.data?.workspace?.companies ?? []).filter((c) => ids.includes(c.id));
   const [companyId, setCompanyId] = useState<string>();
   const company = companyId ?? companies[0]?.id;
-  const [tab, setTab] = useState<Tab>('people');
+  const [tab, setTab] = useState<Tab>('runs');
   const tabs: { key: Tab; label: string }[] = [
+    { key: 'runs', label: 'Pay runs' },
     { key: 'people', label: 'People' },
     { key: 'items', label: 'Earnings and deductions' },
     { key: 'settings', label: 'Settings' },
@@ -73,7 +75,9 @@ export function PayrollPage() {
               </button>
             ))}
           </div>
-          {tab === 'people' ? (
+          {tab === 'runs' ? (
+            <PayRuns key={company} companyId={company} />
+          ) : tab === 'people' ? (
             <PayPeople companyId={company} />
           ) : tab === 'items' ? (
             <PayItemsView companyId={company} />

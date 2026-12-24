@@ -27732,6 +27732,7 @@
                                 "credit_note",
                                 "payment",
                                 "supplier_invoice",
+                                "payroll",
                                 "reversal",
                                 null
                             ]
@@ -35548,6 +35549,1581 @@
                     }
                 },
                 "security": []
+            }
+        },
+        "/payroll/runs": {
+            "get": {
+                "operationId": "v1.payroll.runs.index",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.payroll.runs.store",
+                "tags": [
+                    "PayRun"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "frequency": {
+                                        "type": "string",
+                                        "enum": [
+                                            "monthly",
+                                            "fortnightly",
+                                            "weekly"
+                                        ]
+                                    },
+                                    "pay_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "frequency",
+                                    "pay_date"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "frequency": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "period_start": {
+                                                    "type": "string"
+                                                },
+                                                "period_end": {
+                                                    "type": "string"
+                                                },
+                                                "pay_date": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "number": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "paye_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "uif_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "sdl_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "deductions_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "employer_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "cost_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "finalised_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "people": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer"
+                                                        },
+                                                        {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    ]
+                                                },
+                                                "lines": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "issues": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "Take-home is up more than a quarter on last time. Check it\u2019s meant to be.",
+                                                                            "Take-home is down more than a quarter on last time. Check it\u2019s meant to be."
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "Deductions are more than the pay."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No bank account: pay them another way, or add it under People."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No tax number yet: SARS needs it on their IRP5."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "frequency",
+                                                "label",
+                                                "period_start",
+                                                "period_end",
+                                                "pay_date",
+                                                "status",
+                                                "number",
+                                                "gross_minor",
+                                                "paye_minor",
+                                                "uif_minor",
+                                                "sdl_minor",
+                                                "deductions_minor",
+                                                "employer_minor",
+                                                "net_minor",
+                                                "cost_minor",
+                                                "finalised_at",
+                                                "people",
+                                                "lines",
+                                                "issues"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/runs/{run}": {
+            "get": {
+                "operationId": "v1.payroll.runs.show",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "run",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "frequency": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "period_start": {
+                                                    "type": "string"
+                                                },
+                                                "period_end": {
+                                                    "type": "string"
+                                                },
+                                                "pay_date": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "number": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "paye_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "uif_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "sdl_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "deductions_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "employer_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "cost_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "finalised_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "people": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer"
+                                                        },
+                                                        {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    ]
+                                                },
+                                                "lines": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "issues": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "Take-home is up more than a quarter on last time. Check it\u2019s meant to be.",
+                                                                            "Take-home is down more than a quarter on last time. Check it\u2019s meant to be."
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "Deductions are more than the pay."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No bank account: pay them another way, or add it under People."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No tax number yet: SARS needs it on their IRP5."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "frequency",
+                                                "label",
+                                                "period_start",
+                                                "period_end",
+                                                "pay_date",
+                                                "status",
+                                                "number",
+                                                "gross_minor",
+                                                "paye_minor",
+                                                "uif_minor",
+                                                "sdl_minor",
+                                                "deductions_minor",
+                                                "employer_minor",
+                                                "net_minor",
+                                                "cost_minor",
+                                                "finalised_at",
+                                                "people",
+                                                "lines",
+                                                "issues"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.payroll.runs.destroy",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "run",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/runs/{run}/refresh": {
+            "post": {
+                "operationId": "v1.payroll.runs.refresh",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "run",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "frequency": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "period_start": {
+                                                    "type": "string"
+                                                },
+                                                "period_end": {
+                                                    "type": "string"
+                                                },
+                                                "pay_date": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "number": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "paye_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "uif_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "sdl_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "deductions_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "employer_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "cost_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "finalised_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "people": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer"
+                                                        },
+                                                        {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    ]
+                                                },
+                                                "lines": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "issues": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "Take-home is up more than a quarter on last time. Check it\u2019s meant to be.",
+                                                                            "Take-home is down more than a quarter on last time. Check it\u2019s meant to be."
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "Deductions are more than the pay."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No bank account: pay them another way, or add it under People."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No tax number yet: SARS needs it on their IRP5."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "frequency",
+                                                "label",
+                                                "period_start",
+                                                "period_end",
+                                                "pay_date",
+                                                "status",
+                                                "number",
+                                                "gross_minor",
+                                                "paye_minor",
+                                                "uif_minor",
+                                                "sdl_minor",
+                                                "deductions_minor",
+                                                "employer_minor",
+                                                "net_minor",
+                                                "cost_minor",
+                                                "finalised_at",
+                                                "people",
+                                                "lines",
+                                                "issues"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/runs/{run}/finalise": {
+            "post": {
+                "operationId": "v1.payroll.runs.finalise",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "run",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "frequency": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "period_start": {
+                                                    "type": "string"
+                                                },
+                                                "period_end": {
+                                                    "type": "string"
+                                                },
+                                                "pay_date": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "number": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "paye_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "uif_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "sdl_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "deductions_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "employer_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "cost_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "finalised_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "people": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer"
+                                                        },
+                                                        {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    ]
+                                                },
+                                                "lines": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "issues": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "Take-home is up more than a quarter on last time. Check it\u2019s meant to be.",
+                                                                            "Take-home is down more than a quarter on last time. Check it\u2019s meant to be."
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "Deductions are more than the pay."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No bank account: pay them another way, or add it under People."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No tax number yet: SARS needs it on their IRP5."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "frequency",
+                                                "label",
+                                                "period_start",
+                                                "period_end",
+                                                "pay_date",
+                                                "status",
+                                                "number",
+                                                "gross_minor",
+                                                "paye_minor",
+                                                "uif_minor",
+                                                "sdl_minor",
+                                                "deductions_minor",
+                                                "employer_minor",
+                                                "net_minor",
+                                                "cost_minor",
+                                                "finalised_at",
+                                                "people",
+                                                "lines",
+                                                "issues"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/payslips/{line}": {
+            "put": {
+                "operationId": "v1.payroll.payslips.update",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "line",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "hours": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 400
+                                    },
+                                    "overtime_hours": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 200
+                                    },
+                                    "double_hours": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 200
+                                    },
+                                    "extras": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "item_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "amount_minor": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 100000000000
+                                                }
+                                            },
+                                            "required": [
+                                                "item_id",
+                                                "amount_minor"
+                                            ]
+                                        },
+                                        "maxItems": 20
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "frequency": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "period_start": {
+                                                    "type": "string"
+                                                },
+                                                "period_end": {
+                                                    "type": "string"
+                                                },
+                                                "pay_date": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "number": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "paye_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "uif_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "sdl_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "deductions_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "employer_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "cost_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "finalised_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "people": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer"
+                                                        },
+                                                        {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    ]
+                                                },
+                                                "lines": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "issues": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "Take-home is up more than a quarter on last time. Check it\u2019s meant to be.",
+                                                                            "Take-home is down more than a quarter on last time. Check it\u2019s meant to be."
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "Deductions are more than the pay."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No bank account: pay them another way, or add it under People."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No tax number yet: SARS needs it on their IRP5."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "frequency",
+                                                "label",
+                                                "period_start",
+                                                "period_end",
+                                                "pay_date",
+                                                "status",
+                                                "number",
+                                                "gross_minor",
+                                                "paye_minor",
+                                                "uif_minor",
+                                                "sdl_minor",
+                                                "deductions_minor",
+                                                "employer_minor",
+                                                "net_minor",
+                                                "cost_minor",
+                                                "finalised_at",
+                                                "people",
+                                                "lines",
+                                                "issues"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "v1.payroll.payslips.show",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "line",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "pay_date": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "payslip": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "name",
+                                                "label",
+                                                "pay_date",
+                                                "status",
+                                                "payslip"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/my-payslips": {
+            "get": {
+                "operationId": "v1.payroll.payslips.mine",
+                "tags": [
+                    "PayRun"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/payslips/{line}/pdf": {
+            "get": {
+                "operationId": "v1.payroll.payslips.pdf",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "line",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "private, no-store"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
             }
         },
         "/payroll/settings": {

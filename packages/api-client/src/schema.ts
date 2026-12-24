@@ -5209,6 +5209,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payroll/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.payroll.runs.index"];
+        put?: never;
+        post: operations["v1.payroll.runs.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/runs/{run}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.payroll.runs.show"];
+        put?: never;
+        post?: never;
+        delete: operations["v1.payroll.runs.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/runs/{run}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.payroll.runs.refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/runs/{run}/finalise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.payroll.runs.finalise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/payslips/{line}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.payroll.payslips.show"];
+        put: operations["v1.payroll.payslips.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/my-payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.payroll.payslips.mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/payslips/{line}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.payroll.payslips.pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/payroll/settings": {
         parameters: {
             query?: never;
@@ -21648,7 +21760,7 @@ export interface operations {
         parameters: {
             query: {
                 company_id: string;
-                kind?: "manual" | "opening" | "invoice" | "credit_note" | "payment" | "supplier_invoice" | "reversal" | null;
+                kind?: "manual" | "opening" | "invoice" | "credit_note" | "payment" | "supplier_invoice" | "payroll" | "reversal" | null;
                 from?: string | null;
                 to?: string | null;
                 q?: string | null;
@@ -24690,6 +24802,527 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.payroll.runs.index": {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.payroll.runs.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** @enum {string} */
+                    frequency: "monthly" | "fortnightly" | "weekly";
+                    /** Format: date */
+                    pay_date: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            frequency: string;
+                            label: string;
+                            period_start: string;
+                            period_end: string;
+                            pay_date: string;
+                            status: string;
+                            number: number | null;
+                            gross_minor: number;
+                            paye_minor: number;
+                            uif_minor: number;
+                            sdl_minor: number;
+                            deductions_minor: number;
+                            employer_minor: number;
+                            net_minor: number;
+                            cost_minor: number;
+                            finalised_at: string | null;
+                            people: number;
+                            lines: unknown[];
+                            issues: ({
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @enum {string} */
+                                message: "Take-home is up more than a quarter on last time. Check it’s meant to be." | "Take-home is down more than a quarter on last time. Check it’s meant to be.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "Deductions are more than the pay.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No bank account: pay them another way, or add it under People.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No tax number yet: SARS needs it on their IRP5.";
+                            })[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.payroll.runs.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            frequency: string;
+                            label: string;
+                            period_start: string;
+                            period_end: string;
+                            pay_date: string;
+                            status: string;
+                            number: number | null;
+                            gross_minor: number;
+                            paye_minor: number;
+                            uif_minor: number;
+                            sdl_minor: number;
+                            deductions_minor: number;
+                            employer_minor: number;
+                            net_minor: number;
+                            cost_minor: number;
+                            finalised_at: string | null;
+                            people: number;
+                            lines: unknown[];
+                            issues: ({
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @enum {string} */
+                                message: "Take-home is up more than a quarter on last time. Check it’s meant to be." | "Take-home is down more than a quarter on last time. Check it’s meant to be.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "Deductions are more than the pay.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No bank account: pay them another way, or add it under People.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No tax number yet: SARS needs it on their IRP5.";
+                            })[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.runs.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.runs.refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            frequency: string;
+                            label: string;
+                            period_start: string;
+                            period_end: string;
+                            pay_date: string;
+                            status: string;
+                            number: number | null;
+                            gross_minor: number;
+                            paye_minor: number;
+                            uif_minor: number;
+                            sdl_minor: number;
+                            deductions_minor: number;
+                            employer_minor: number;
+                            net_minor: number;
+                            cost_minor: number;
+                            finalised_at: string | null;
+                            people: number;
+                            lines: unknown[];
+                            issues: ({
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @enum {string} */
+                                message: "Take-home is up more than a quarter on last time. Check it’s meant to be." | "Take-home is down more than a quarter on last time. Check it’s meant to be.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "Deductions are more than the pay.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No bank account: pay them another way, or add it under People.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No tax number yet: SARS needs it on their IRP5.";
+                            })[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.runs.finalise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            frequency: string;
+                            label: string;
+                            period_start: string;
+                            period_end: string;
+                            pay_date: string;
+                            status: string;
+                            number: number | null;
+                            gross_minor: number;
+                            paye_minor: number;
+                            uif_minor: number;
+                            sdl_minor: number;
+                            deductions_minor: number;
+                            employer_minor: number;
+                            net_minor: number;
+                            cost_minor: number;
+                            finalised_at: string | null;
+                            people: number;
+                            lines: unknown[];
+                            issues: ({
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @enum {string} */
+                                message: "Take-home is up more than a quarter on last time. Check it’s meant to be." | "Take-home is down more than a quarter on last time. Check it’s meant to be.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "Deductions are more than the pay.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No bank account: pay them another way, or add it under People.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No tax number yet: SARS needs it on their IRP5.";
+                            })[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.payslips.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            label: string;
+                            pay_date: string;
+                            status: string;
+                            payslip: Record<string, never>;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.payslips.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    hours?: number | null;
+                    overtime_hours?: number | null;
+                    double_hours?: number | null;
+                    extras?: {
+                        /** Format: uuid */
+                        item_id: string;
+                        amount_minor: number;
+                    }[] | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            frequency: string;
+                            label: string;
+                            period_start: string;
+                            period_end: string;
+                            pay_date: string;
+                            status: string;
+                            number: number | null;
+                            gross_minor: number;
+                            paye_minor: number;
+                            uif_minor: number;
+                            sdl_minor: number;
+                            deductions_minor: number;
+                            employer_minor: number;
+                            net_minor: number;
+                            cost_minor: number;
+                            finalised_at: string | null;
+                            people: number;
+                            lines: unknown[];
+                            issues: ({
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @enum {string} */
+                                message: "Take-home is up more than a quarter on last time. Check it’s meant to be." | "Take-home is down more than a quarter on last time. Check it’s meant to be.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "Deductions are more than the pay.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No bank account: pay them another way, or add it under People.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No tax number yet: SARS needs it on their IRP5.";
+                            })[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.payroll.payslips.mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.payslips.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {

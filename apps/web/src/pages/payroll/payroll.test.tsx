@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { at, json, mockApi, renderRoutes } from '../../test/render';
-import type { PayEmployee, PayItem } from '../../lib/payroll';
+import type { PayEmployee, PayItem, PayRun } from '../../lib/payroll';
+import { MyPayslips } from './MyPayslips';
 import { PayrollPage } from './PayrollPage';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -130,6 +131,7 @@ describe('Payroll', () => {
         json({ data: { ...lerato, id: 'e3', name: 'Thandi Nkosi' } }, 201),
     });
     renderRoutes([at('/payroll', <PayrollPage />)], '/payroll');
+    await userEvent.click(await screen.findByRole('tab', { name: 'People' }));
     expect(await screen.findByText('R 25 000.00 a month')).toBeInTheDocument();
     expect(screen.getByText('R 65.00 an hour')).toBeInTheDocument();
     expect(screen.getByText(/tax number, bank account/)).toBeInTheDocument();
@@ -164,6 +166,7 @@ describe('Payroll', () => {
       'POST /payroll/employees/e1/preview': () => json({ data: slip }),
     });
     renderRoutes([at('/payroll', <PayrollPage />)], '/payroll');
+    await userEvent.click(await screen.findByRole('tab', { name: 'People' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Lerato Mokoena' }));
     expect(
       await screen.findByText('On file (ends 4088). Type a new one to change it.'),
@@ -192,6 +195,8 @@ describe('Payroll', () => {
       'GET /payroll/items': () => json({ data: items }),
     });
     renderRoutes([at('/payroll', <PayrollPage />)], '/payroll');
+    expect(await screen.findByText('Add people’s pay first')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'People' }));
     expect(await screen.findByText('Nobody is on the payroll yet')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Earnings and deductions' }));
     expect(await screen.findByText('80% taxed')).toBeInTheDocument();
@@ -209,6 +214,7 @@ describe('Payroll', () => {
       'POST /payroll/employees/e1/preview': () => json({ data: slip }),
     });
     renderRoutes([at('/payroll', <PayrollPage />)], '/payroll');
+    await userEvent.click(await screen.findByRole('tab', { name: 'People' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Lerato Mokoena' }));
     expect(await screen.findByText('R 21 441.88')).toBeInTheDocument();
     expect(screen.getByText('R 3 381.00')).toBeInTheDocument();
@@ -222,5 +228,129 @@ describe('Payroll', () => {
         extras: [{ item_id: 'i4', amount_minor: 1000000 }],
       });
     });
+  });
+
+  it('starts a pay run, flags what to check, updates a payslip and finalises', async () => {
+    const line = (id: string, name: string, extra = {}) => ({
+      id,
+      employee_id: id === 'l1' ? 'e1' : 'e2',
+      employee_number: id === 'l1' ? 'E001' : 'E002',
+      name,
+      inputs: {},
+      payslip: slip,
+      gross_minor: 2500000,
+      net_minor: 2144188,
+      previous_net_minor: null,
+      ...extra,
+    });
+    const run: PayRun = {
+      id: 'r1',
+      company_id: 'c1',
+      frequency: 'monthly',
+      label: 'January 2027',
+      period_start: '2027-01-01',
+      period_end: '2027-01-31',
+      pay_date: '2027-01-25',
+      status: 'draft',
+      number: null,
+      gross_minor: 5000000,
+      paye_minor: 676200,
+      uif_minor: 70848,
+      sdl_minor: 0,
+      deductions_minor: 0,
+      employer_minor: 0,
+      net_minor: 4288376,
+      cost_minor: 5035424,
+      finalised_at: null,
+      people: 2,
+      lines: [
+        line('l1', 'Lerato Mokoena', { previous_net_minor: 2000000 }),
+        line('l2', 'Sipho Dlamini'),
+      ],
+      issues: [
+        {
+          line_id: 'l2',
+          name: 'Sipho Dlamini',
+          blocking: false,
+          message: 'No bank account: pay them another way, or add it under People.',
+        },
+      ],
+    };
+    let bodies: unknown[] = [];
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /payroll/runs': () => json({ data: [] }),
+      'GET /payroll/settings': () => json({ data: settings }),
+      'GET /payroll/items': () => json({ data: items }),
+      'GET /payroll/employees': () =>
+        json({ data: { employees: [lerato, { ...sipho, basis: 'salary' }], not_on_payroll: [] } }),
+      'POST /payroll/runs': () => json({ data: run }, 201),
+      'GET /payroll/runs/r1': () => json({ data: run }),
+      'PUT /payroll/payslips/l2': async (r) => {
+        bodies = [...bodies, await r.json()];
+        return json({ data: { ...run, net_minor: 4300000 } });
+      },
+      'POST /payroll/runs/r1/finalise': () =>
+        json({ data: { ...run, status: 'finalised', number: 1, issues: [] } }),
+    });
+    renderRoutes([at('/payroll', <PayrollPage />)], '/payroll');
+    expect(await screen.findByText('Run your first payroll')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Work out pay for 2 people' }));
+    expect(await screen.findByRole('heading', { name: /January 2027/ })).toBeInTheDocument();
+    expect(screen.getByText('R 42 883.76')).toBeInTheDocument();
+    expect(screen.getByText(/due by 5 February 2027/)).toBeInTheDocument();
+    expect(screen.getByText(/\+R 1 441.88 on last time/)).toBeInTheDocument();
+    const check = screen.getByRole('region', { name: 'Check before paying' });
+    await userEvent.click(within(check).getByRole('button', { name: 'Sipho Dlamini' }));
+    await userEvent.type(screen.getByLabelText('Overtime hours (1.5×)'), '4');
+    await userEvent.click(screen.getByRole('button', { name: 'Update payslip' }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ overtime_hours: 4, extras: [] });
+    await userEvent.click(screen.getByRole('button', { name: 'Finalise' }));
+    expect(screen.getByText(/The message has no amounts/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Yes, finalise and pay/ }));
+    expect(await screen.findByText(/Posted to the books/)).toBeInTheDocument();
+    expect(seen.some((r) => r.url.endsWith('/payroll/runs/r1/finalise'))).toBe(true);
+  });
+});
+
+describe('My payslips', () => {
+  it('lists my payslips newest first and shows the breakdown', async () => {
+    mockApi({
+      'GET /payroll/my-payslips': () =>
+        json({
+          data: [
+            {
+              id: 'l1',
+              company: 'Ekasi iT Solutions',
+              label: 'January 2027',
+              pay_date: '2027-01-25',
+              gross_minor: 2500000,
+              net_minor: 2144188,
+              paye_minor: 338100,
+            },
+          ],
+        }),
+      'GET /payroll/payslips/l1': () =>
+        json({
+          data: {
+            id: 'l1',
+            name: 'Lerato Mokoena',
+            label: 'January 2027',
+            pay_date: '2027-01-25',
+            payslip: slip,
+          },
+        }),
+    });
+    renderRoutes([at('/my-payslips', <MyPayslips />)], '/my-payslips');
+    expect(await screen.findByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
+    expect(screen.getByText('PAYE (income tax)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save as PDF' })).toBeInTheDocument();
+  });
+
+  it('says when there are none yet', async () => {
+    mockApi({ 'GET /payroll/my-payslips': () => json({ data: [] }) });
+    renderRoutes([at('/my-payslips', <MyPayslips />)], '/my-payslips');
+    expect(await screen.findByText('No payslips yet')).toBeInTheDocument();
   });
 });

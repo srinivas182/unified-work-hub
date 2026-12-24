@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextPayDay, toMinor } from './payroll';
+import { emp201Due, nextPayDay, payslipFileName, sortIssues, toMinor } from './payroll';
 
 describe('payroll helpers', () => {
   it('moves pay day before weekends and public holidays', () => {
@@ -13,5 +13,17 @@ describe('payroll helpers', () => {
     expect(toMinor('25 000')).toBe(2500000);
     expect(toMinor('3500,50')).toBe(350050);
     expect(toMinor('abc')).toBeNull();
+  });
+  it('knows when the EMP201 is due: the 7th, or the working day before', () => {
+    expect(emp201Due('2027-01-25')).toBe('2027-02-05'); // 7 Feb 2027 is a Sunday
+    expect(emp201Due('2027-02-25')).toBe('2027-03-05'); // 7 Mar is a Sunday too
+    expect(emp201Due('2027-03-25')).toBe('2027-04-07');
+  });
+  it('puts blocking issues first and keeps file names safe', () => {
+    const i = (blocking: boolean) => ({ line_id: 'x', name: 'A', blocking, message: 'm' });
+    expect(sortIssues([i(false), i(true)])[0]!.blocking).toBe(true);
+    expect(payslipFileName('January 2027', 'Thabo "T" O’Neil/Nkosi')).toBe(
+      'Payslip January 2027 Thabo T ONeilNkosi.pdf',
+    );
   });
 });

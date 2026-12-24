@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 37C: Pay runs and payslips
+
+Each person sees only their own payslips, and only once a run is final. Anyone else gets “not found”, so nobody learns whether a payslip exists. Payslip PDFs show ID and bank numbers only by their last four digits and are never cached. “Your payslip is ready” emails and pushes carry no amounts. A person’s data export now includes their payslip totals. Payslips are kept for five years with the other pay records (Tax Administration Act, section 29).
+
 ## Sprint 37B: PAYE, UIF and SDL
 
 The pay calculator uses the pay details already held (pay, age from the date of birth, medical scheme members); it stores nothing new.

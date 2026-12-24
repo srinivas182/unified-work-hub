@@ -61,6 +61,13 @@ const groups: {
         to: '/key-dates',
       },
       {
+        label: 'My payslips',
+        hint: 'Your pay and tax, and the PDF for a loan or a lease',
+        icon: 'receipt-outline',
+        to: '/payslips',
+        module: 'payroll',
+      },
+      {
         label: 'Leave',
         hint: 'What you have left, how many days some dates take',
         icon: 'sunny-outline',

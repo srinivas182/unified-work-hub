@@ -105,6 +105,7 @@
 | 0101 | [Moving over, and side by side during migration](0101-moving-over-side-by-side.md)                                                      | Accepted                         |
 | 0102 | [Payroll foundations](0102-payroll-foundations.md)                                                                                      | Accepted                         |
 | 0103 | [PAYE, UIF and SDL](0103-paye-uif-sdl.md)                                                                                               | Accepted                         |
+| 0104 | [Pay runs and payslips](0104-pay-runs-and-payslips.md)                                                                                  | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 
