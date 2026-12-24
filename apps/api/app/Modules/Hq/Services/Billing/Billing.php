@@ -221,6 +221,51 @@ final readonly class Billing
         return $provider->checkout($method, $reference, $method === 'card' ? 100 : 0, $account->email, $returnUrl);
     }
 
+    /**
+     * Buys WhatsApp credit (Sprint 29D): charged to the saved card or debit
+     * order at once, or on the provider's page the first time. VAT is added on
+     * the invoice; the credit is before VAT. Automatic top-ups never redirect.
+     *
+     * @param  array<string, int>  $split  wallet (company id or "group") => cents
+     * @return array{url?: string, done?: bool, message?: string, failed?: bool}
+     */
+    public function topUp(string $groupId, array $split, bool $automatic, string $returnUrl): array
+    {
+        $account = BillingAccount::query()->find($groupId);
+        $total = array_sum($split);
+        if ($total < 1) {
+            throw new ProblemException(422, 'validation', 'Some details need fixing', 'Choose an amount.', ['errors' => ['split' => ['Choose an amount.']]]);
+        }
+        if ($account === null) {
+            throw new ProblemException(409, 'no-account', 'Add your billing details first', 'Choose a package or add a card under Your package first; then top up here.');
+        }
+        $method = $account->method !== 'none' ? $account->method : 'card';
+        $provider = $this->payments->for($method) ?? throw new ProblemException(422, 'method-unavailable', 'Not available yet', 'Paying this way isn’t switched on yet.');
+        $today = $this->today();
+        $invoice = $this->invoice($groupId, 'credit', $today, $today, [['description' => 'WhatsApp credit', 'quantity' => 1, 'unit_minor' => $total, 'amount_minor' => $total]], $total, null);
+        $invoice->forceFill(['method' => $method, 'credit' => $split])->save();
+        $token = $this->token($account, $method);
+        if ($token !== null) {
+            $result = $provider->charge($method, $token, $invoice->id, $invoice->total_minor, $account->email);
+            if ($result->status === PaymentResult::PAID) {
+                $this->settle($invoice, $result);
+
+                return ['done' => true, 'message' => 'Added '.Prices::money($total).' of WhatsApp credit. The invoice is on its way to '.$account->email.'.'];
+            }
+            if ($automatic) {
+                $invoice->forceFill(['status' => 'void', 'failure' => $result->failure])->save();
+
+                return ['failed' => true, 'message' => $result->failure ?? 'The card was declined.'];
+            }
+        } elseif ($automatic) {
+            $invoice->forceFill(['status' => 'void'])->save();
+
+            return ['failed' => true, 'message' => 'There’s no saved card or debit order.'];
+        }
+
+        return ['url' => $provider->checkout($method, $invoice->id, $invoice->total_minor, $account->email, $returnUrl)];
+    }
+
     public function cancel(string $groupId, bool $cancel): void
     {
         $sub = Subscription::query()->where('group_id', $groupId)->first();
@@ -342,6 +387,10 @@ final readonly class Billing
                 }
                 Subscription::query()->where('group_id', $locked->group_id)->firstOrFail()->forceFill($fields)->save();
             }
+            $credit = $locked->credit;
+            if ($credit !== null) {
+                DB::afterCommit(fn () => $this->customers->pushCredit($locked->group_id, $locked->id, $credit));
+            }
             $this->audit->record('hq.billing.paid', 'customer', $locked->group_id, ['after' => ['invoice' => $locked->number, 'total' => $locked->total_minor]]);
             $invoice->setRawAttributes($locked->getAttributes(), true);
 
@@ -429,9 +478,9 @@ final readonly class Billing
 
     /**
      * @param  list<array{description: string, quantity: int, unit_minor: int, amount_minor: int}>  $lines
-     * @param  array{package_id: string, seats: int, new_period: bool}  $change
+     * @param  array{package_id: string, seats: int, new_period: bool}|null  $change
      */
-    private function invoice(string $groupId, string $kind, Carbon $start, Carbon $end, array $lines, int $subtotal, array $change): HqInvoice
+    private function invoice(string $groupId, string $kind, Carbon $start, Carbon $end, array $lines, int $subtotal, ?array $change): HqInvoice
     {
         $vat = $this->vatOn($subtotal);
         $invoice = HqInvoice::create([

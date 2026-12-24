@@ -49,8 +49,8 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('platform', [PlatformController::class, 'index'])->name('platform.index');
         Route::get('sign-ups', [SignUpSettingsController::class, 'show'])->name('sign-ups.show');
         Route::put('sign-ups', [SignUpSettingsController::class, 'update'])->middleware('throttle:20,1')->name('sign-ups.update');
-        Route::put('platform/{group}', [PlatformController::class, 'update'])->whereIn('group', ['microsoft', 'google', 'meta', 'ai', 'transcribe', 'paystack', 'billing', 'expo'])->middleware('throttle:20,1')->name('platform.update');
-        Route::post('platform/{group}/test', [PlatformController::class, 'test'])->whereIn('group', ['microsoft', 'google', 'meta', 'ai', 'transcribe', 'paystack', 'billing', 'expo'])->middleware('throttle:20,1')->name('platform.test');
+        Route::put('platform/{group}', [PlatformController::class, 'update'])->whereIn('group', ['microsoft', 'google', 'meta', 'ai', 'transcribe', 'paystack', 'billing', 'whatsapp_prices', 'expo'])->middleware('throttle:20,1')->name('platform.update');
+        Route::post('platform/{group}/test', [PlatformController::class, 'test'])->whereIn('group', ['microsoft', 'google', 'meta', 'ai', 'transcribe', 'paystack', 'billing', 'whatsapp_prices', 'expo'])->middleware('throttle:20,1')->name('platform.test');
         Route::put('feedback/{item}', [FeedbackInboxController::class, 'answer'])->whereUuid('item')->name('feedback.answer');
     });
 });

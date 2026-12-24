@@ -105,6 +105,7 @@ const PurchasingSettingsPage = lazyPage(
   'PurchasingSettingsPage',
 );
 const PlanPage = lazyPage(() => import('./pages/settings/PlanPage'), 'PlanPage');
+const CreditsPage = lazyPage(() => import('./pages/settings/CreditsPage'), 'CreditsPage');
 const BillingSettingsPage = lazyPage(
   () => import('./pages/settings/BillingSettingsPage'),
   'BillingSettingsPage',
@@ -272,6 +273,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'settings/integrations', element: <IntegrationsPage /> },
           { path: 'settings/billing', element: <BillingSettingsPage /> },
           { path: 'settings/plan', element: <PlanPage /> },
+          { path: 'settings/credits', element: <CreditsPage /> },
           { path: 'settings/purchasing', element: <PurchasingSettingsPage /> },
           { path: 'approvals', element: <ApprovalsPage /> },
           { path: 'approvals/:id', element: <ApprovalDetailPage /> },

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Organisation\Services;
 
+use App\Modules\Organisation\Contracts\CreditTopUps;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Http\ControlPlaneClient;
 use App\Support\Http\ProblemException;
@@ -16,7 +17,7 @@ use Illuminate\Http\Client\Response;
  * money side lives at HQ; the cell asks on the owner's behalf with a signed
  * call and sends the owner back to their own workspace afterwards.
  */
-final readonly class Subscription
+final readonly class Subscription implements CreditTopUps
 {
     public function __construct(private ControlPlaneClient $controlPlane, private Organisations $organisations) {}
 
@@ -32,11 +33,16 @@ final readonly class Subscription
      */
     public function send(string $action, array $body): array
     {
-        if (in_array($action, ['checkout', 'payment-method'], true)) {
-            $body['return_url'] = $this->returnUrl();
+        if (in_array($action, ['checkout', 'payment-method', 'topup'], true)) {
+            $body['return_url'] = $this->returnUrl($action === 'topup' ? '/settings/credits' : '/settings/plan');
         }
 
         return $this->data(fn (): Response => $this->controlPlane->post($this->path().'/'.$action, $body));
+    }
+
+    public function topUp(array $split, bool $automatic): array
+    {
+        return $this->send('topup', ['split' => $split, 'automatic' => $automatic]);
     }
 
     public function pdf(string $invoiceId): string
@@ -52,12 +58,12 @@ final readonly class Subscription
         return 'billing/groups/'.($this->organisations->currentGroup()->id ?? throw new \LogicException('No workspace.'));
     }
 
-    private function returnUrl(): string
+    private function returnUrl(string $path): string
     {
         $host = $this->organisations->currentGroup()->primaryHost ?? '';
         $port = config('uwh.web.port');
 
-        return (string) config('uwh.web.scheme', 'https').'://'.$host.(is_numeric($port) ? ':'.$port : '').'/settings/plan';
+        return (string) config('uwh.web.scheme', 'https').'://'.$host.(is_numeric($port) ? ':'.$port : '').$path;
     }
 
     /**

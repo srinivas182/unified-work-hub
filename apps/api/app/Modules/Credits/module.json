@@ -1,0 +1,60 @@
+{
+  "manifest": 1,
+  "key": "credits",
+  "name": "WhatsApp credit",
+  "description": "A WhatsApp credit wallet in rand for each company: the cost shown before sending, charges as Meta bills them (per delivered message by category, with the 1,000 free service replies a month per number), low-balance alerts, automatic top-up, moving credit between companies and a monthly statement (ADR-0077).",
+  "summary": "WhatsApp credit in rand for each company, with the cost shown before you send.",
+  "icon": "wallet",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Credits\\Providers\\CreditsServiceProvider"
+  ],
+  "permissions": [
+    "credits.wallet.view",
+    "credits.wallet.manage"
+  ],
+  "permission_details": {
+    "credits.wallet.view": {
+      "label": "See WhatsApp credit and statements",
+      "scope": "company"
+    },
+    "credits.wallet.manage": {
+      "label": "Top up and move WhatsApp credit",
+      "scope": "group",
+      "sensitive": true
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "company_owner": [
+      "credits.wallet.view"
+    ],
+    "company_admin": [
+      "credits.wallet.view"
+    ],
+    "finance": [
+      "credits.wallet.view"
+    ]
+  },
+  "audit_events": {
+    "credits.wallet.topped_up": "Topped up WhatsApp credit",
+    "credits.wallet.moved": "Moved WhatsApp credit between companies",
+    "credits.wallet.settings": "Changed WhatsApp credit alerts or automatic top-up"
+  },
+  "publishes": [],
+  "consumes": [],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "WhatsApp credit balances and a record of each charge (message id, category, country code)",
+      "personal": false
+    }
+  ],
+  "uses": []
+}

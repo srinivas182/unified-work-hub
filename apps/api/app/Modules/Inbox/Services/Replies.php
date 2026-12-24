@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Inbox\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Credits\Contracts\WhatsAppCredits;
 use App\Modules\Inbox\Events\ReplySent;
 use App\Modules\Inbox\Jobs\SendReply;
 use App\Modules\Inbox\Models\Conversation;
@@ -31,6 +32,7 @@ final readonly class Replies
         private Conversations $conversations,
         private AuditTrail $audit,
         private AuthFactory $auth,
+        private WhatsAppCredits $credits,
     ) {}
 
     /**
@@ -166,6 +168,10 @@ final readonly class Replies
     /** @param array{name: string, language: string, parameters: list<string>}|null $template */
     private function queueWhatsApp(Conversation $conversation, Mailbox $mailbox, string $kind, string $body, ?array $template, ?string $status): Message
     {
+        if ($template !== null) {
+            // Say so now, not after a failed send: a template needs credit (Sprint 29D).
+            $this->credits->assertCanSendTemplate($conversation->company_id, (string) $conversation->contact_phone);
+        }
         $userId = $this->access->userIdOrNull();
         $message = DB::transaction(function () use ($conversation, $mailbox, $kind, $body, $status, $userId): Message {
             $message = Message::create([

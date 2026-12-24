@@ -239,6 +239,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 29D: WhatsApp credit
+
+- The record of each charge keeps Meta's message id, the category, whether the number is South African or not, and the business number used. It never keeps the customer's phone number or the message.
+- Wallets and charges are company-scoped with RLS: a company admin sees only their company; group owners see all.
+- Top-ups are confirmed by HQ with a signed call; amounts come from HQ, never from the browser.
+
 ## Sprint 29C: Subscriptions
 
 - We never see or store card or bank account numbers. The customer types them on the provider's page, and we keep only the provider's token (encrypted) and a label such as "Visa •••• 4081".

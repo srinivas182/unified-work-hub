@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inbox\MailProviders;
 
+use App\Modules\Credits\Contracts\WhatsAppCredits;
 use App\Modules\Inbox\Models\Mailbox;
 use App\Support\Http\ProblemException;
 use Illuminate\Http\Client\ConnectionException;
@@ -19,6 +20,8 @@ use Illuminate\Support\Facades\Http;
  */
 final class WhatsAppCloud
 {
+    public function __construct(private readonly WhatsAppCredits $credits) {}
+
     public function configured(): bool
     {
         return (string) config('uwh.inbox.whatsapp.app_secret') !== '';
@@ -92,6 +95,8 @@ final class WhatsAppCloud
      */
     public function sendTemplate(Mailbox $mailbox, string $to, string $name, string $language, array $parameters, array $quickReplies = []): string
     {
+        // A template costs credit; replies inside the 24-hour window are never stopped (Sprint 29D).
+        $this->credits->assertCanSendTemplate($mailbox->company_id, $to);
         $template = ['name' => $name, 'language' => ['code' => $language]];
         $components = [];
         if ($parameters !== []) {

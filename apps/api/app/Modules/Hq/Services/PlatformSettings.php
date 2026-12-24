@@ -128,6 +128,7 @@ final readonly class PlatformSettings
                 'billing' => $v('seller_name') !== ''
                     ? ['ok' => true, 'message' => $v('mode') === 'live' ? 'Live: card payments are real.' : 'Test: no money moves until you type live.']
                     : ['ok' => false, 'message' => 'Add the company name first.'],
+                'whatsapp_prices' => ['ok' => true, 'message' => 'South African marketing message: R'.$v('za_marketing').'; service reply after the free 1,000: R'.$v('za_service').'.'],
                 'expo' => $v('access_token') !== ''
                     ? ['ok' => true, 'message' => 'Set. Expo checks it with the first notification.']
                     : ['ok' => false, 'message' => 'Add the access token first.'],
