@@ -47,7 +47,7 @@ it('shows everything a company can connect, grouped, with the steps to get each 
     actAs($this->ws, $this->admin);
     $page = api('GET', 'integrations')->assertOk()->json('data');
 
-    expect(array_column($page['categories'], 'key'))->toBe(['email_in', 'email_out', 'whatsapp', 'payments', 'calendar', 'accounting']);
+    expect(array_column($page['categories'], 'key'))->toBe(['email_in', 'email_out', 'whatsapp', 'payments', 'banking', 'calendar', 'accounting']);
     $entries = collect($page['entries'])->keyBy('key');
     expect($entries->keys()->all())->toContain('paystack', 'payfast', 'ozow', 'yoco', 'peach', 'smtp', 'postmark', 'mailgun', 'imap', 'microsoft_mail', 'whatsapp', 'xero')
         ->and($entries['paystack']['connect'])->toBe('keys')

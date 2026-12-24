@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounting\Providers;
 
+use App\Modules\Accounting\Console\SyncBankFeedsCommand;
 use App\Modules\Accounting\Listeners\PostToLedger;
 use App\Modules\Billing\Events\InvoiceIssued;
 use App\Modules\Billing\Events\PaymentReceived;
 use App\Modules\Billing\Events\PaymentRemoved;
 use App\Modules\Purchasing\Events\SupplierInvoiceConfirmed;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
-/** Accounting: the books inside the platform (Sprint 32, ADR-0086 to ADR-0089). */
+/** Accounting: the books inside the platform (Sprint 32, ADR-0086 to ADR-0089; banking Sprint 33, ADR-0090 to ADR-0092). */
 final class AccountingServiceProvider extends ServiceProvider
 {
     public function boot(): void
@@ -21,5 +23,12 @@ final class AccountingServiceProvider extends ServiceProvider
         Event::listen(PaymentReceived::class, [PostToLedger::class, 'paymentReceived']);
         Event::listen(PaymentRemoved::class, [PostToLedger::class, 'paymentRemoved']);
         Event::listen(SupplierInvoiceConfirmed::class, [PostToLedger::class, 'supplierInvoiceConfirmed']);
+        if ($this->app->runningInConsole()) {
+            $this->commands([SyncBankFeedsCommand::class]);
+        }
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            // Sprint 33C: bank feeds fetch new transactions every six hours; nobody runs this by hand.
+            $schedule->command('accounting:sync-bank-feeds')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
+        });
     }
 }

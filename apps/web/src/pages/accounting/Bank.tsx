@@ -16,7 +16,9 @@ import {
 import { useSubmit } from '../../lib/forms';
 import { money, sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { FeedBar } from './FeedBar';
 import { MatchPanel } from './MatchPanel';
+import { Reconcile } from './Reconcile';
 import { BankRules } from './BankRules';
 import { StatementImport } from './StatementImport';
 
@@ -31,7 +33,15 @@ const filters: { key: BankLineStatus | 'all'; label: string }[] = [
  * Bank (Sprint 33A): each bank account, its statement lines, and bringing in
  * statements. Matching the lines to the books comes in 33B.
  */
-export function Bank({ companyId, canManage }: { companyId: string; canManage: boolean }) {
+export function Bank({
+  companyId,
+  canManage,
+  canReopen = false,
+}: {
+  companyId: string;
+  canManage: boolean;
+  canReopen?: boolean;
+}) {
   const accounts = useBankAccounts(companyId);
   const [selected, setSelected] = useState<string>();
   const [adding, setAdding] = useState(false);
@@ -91,7 +101,7 @@ export function Bank({ companyId, canManage }: { companyId: string; canManage: b
       {rules ? (
         <BankRules companyId={companyId} canManage={canManage} onClose={() => setRules(false)} />
       ) : null}
-      {current ? <BankLines account={current} canManage={canManage} /> : null}
+      {current ? <BankLines account={current} canManage={canManage} canReopen={canReopen} /> : null}
     </div>
   );
 }
@@ -166,7 +176,16 @@ function BankMark({ bank }: { bank: BankKey }) {
   );
 }
 
-function BankLines({ account, canManage }: { account: BankAccountView; canManage: boolean }) {
+function BankLines({
+  account,
+  canManage,
+  canReopen,
+}: {
+  account: BankAccountView;
+  canManage: boolean;
+  canReopen: boolean;
+}) {
+  const [view, setView] = useState<'lines' | 'reconcile'>('lines');
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<BankLineStatus | 'all'>('new');
   const [search, setSearch] = useState('');
@@ -252,173 +271,214 @@ function BankLines({ account, canManage }: { account: BankAccountView; canManage
           ) : null}
         </div>
       ) : null}
-      <FormMessage message={form.message} />
-      {sureDone !== null ? (
-        <p
-          role="status"
-          className="mb-3 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
-        >
-          {sureDone} line{sureDone === 1 ? '' : 's'} matched. Anything that could be two things is
-          left for you.
-        </p>
-      ) : null}
-      {canManage && filter === 'new' && (lines.data?.meta.sure ?? 0) > 0 ? (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand/30 bg-brand/5 px-4 py-3">
-          <p className="text-sm">
-            <span className="font-semibold">{lines.data?.meta.sure} lines</span> can only be one
-            thing: the document number is in the line, a rule fits, or the amount is already in the
-            books.
-          </p>
-          <Button onClick={() => void matchSure()} loading={form.busy}>
-            <CheckCheck aria-hidden className="h-4 w-4" /> Match the {lines.data?.meta.sure} sure
-            ones
-          </Button>
-        </div>
-      ) : null}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div role="tablist" aria-label="Show lines" className="flex flex-wrap gap-1">
-          {filters.map((f) => (
-            <button
-              key={f.key}
-              role="tab"
-              type="button"
-              aria-selected={filter === f.key}
-              onClick={() => setFilter(f.key)}
-              className={`min-h-9 rounded-full border px-3 text-sm ${filter === f.key ? 'border-brand bg-brand text-white' : 'border-border hover:bg-background'}`}
-            >
-              {f.label}
-              {counts[f.key] !== undefined ? (
-                <span className="ml-1 opacity-75">{counts[f.key]}</span>
-              ) : null}
-            </button>
-          ))}
-        </div>
-        <label className="flex min-h-9 items-center gap-2 rounded-md border border-border px-2 text-sm">
-          <Search aria-hidden className="h-4 w-4 text-text-muted" />
-          <span className="sr-only">Search lines</span>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search descriptions"
-            className="w-48 bg-transparent outline-none"
-          />
-        </label>
+      <FeedBar account={account} canManage={canManage} />
+      <div
+        role="tablist"
+        aria-label="View"
+        className="mb-3 flex gap-4 border-b border-border text-sm"
+      >
+        {(
+          [
+            ['lines', 'Lines'],
+            ['reconcile', 'Reconcile a month'],
+          ] as const
+        ).map(([k, label]) => (
+          <button
+            key={k}
+            role="tab"
+            type="button"
+            aria-selected={view === k}
+            onClick={() => setView(k)}
+            className={`-mb-px border-b-2 pb-2 ${view === k ? 'border-brand font-semibold text-text' : 'border-transparent text-text-muted hover:text-text'}`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
-
-      {lines.data && lines.data.data.length === 0 ? (
-        <p className="py-6 text-center text-sm text-text-muted">
-          {s && s.new + s.matched + s.ignored === 0
-            ? 'No statement yet. Download one from your online banking (OFX is best, CSV works too) and bring it in.'
-            : filter === 'new'
-              ? 'Nothing left to match here.'
-              : 'No lines here.'}
-        </p>
+      {view === 'reconcile' ? (
+        <Reconcile
+          account={account}
+          canManage={canManage}
+          canReopen={canReopen}
+          onShowToMatch={() => {
+            setView('lines');
+            setFilter('new');
+          }}
+        />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-text-muted">
-              <tr>
-                <th className="py-2">Date</th>
-                <th>Description</th>
-                <th className="whitespace-nowrap pl-3 text-right">Money in</th>
-                <th className="whitespace-nowrap pl-3 text-right">Money out</th>
-                <th className="pl-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {(lines.data?.data ?? []).map((l) => (
-                <Fragment key={l.id}>
-                  <tr className={l.status === 'ignored' ? 'text-text-muted' : ''}>
-                    <td className="whitespace-nowrap py-2 pr-3">{longDate(l.date)}</td>
-                    <td>
-                      <span className={l.status === 'ignored' ? 'line-through' : ''}>
-                        {l.description}
-                      </span>
-                      {l.reference ? (
-                        <span className="ml-2 text-xs text-text-muted">{l.reference}</span>
-                      ) : null}
-                      {l.note ? (
-                        <span className="block text-xs text-text-muted">Left out: {l.note}</span>
-                      ) : null}
-                      {l.status === 'matched' ? (
-                        <span className="ml-2 whitespace-nowrap rounded-full bg-emerald-100 px-2 text-xs text-emerald-900">
-                          Matched{l.match_type ? ` · ${matchLabels[l.match_type]}` : ''}
-                        </span>
-                      ) : null}
-                      {l.status === 'new' && l.best ? (
-                        <span
-                          className={`mt-1 flex items-center gap-1 text-xs ${l.best.sure ? 'text-emerald-800' : 'text-text-muted'}`}
-                        >
-                          {l.best.sure ? (
-                            <CheckCheck aria-hidden className="h-3.5 w-3.5" />
-                          ) : (
-                            <Sparkles aria-hidden className="h-3.5 w-3.5" />
-                          )}
-                          <span className="font-semibold">{l.best.sure ? 'Sure:' : 'Maybe:'}</span>{' '}
-                          {l.best.label}
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="whitespace-nowrap pl-3 text-right tabular-nums text-emerald-800">
-                      {l.amount_minor > 0 ? money(l.amount_minor) : ''}
-                    </td>
-                    <td className="whitespace-nowrap pl-3 text-right tabular-nums">
-                      {l.amount_minor < 0 ? money(-l.amount_minor) : ''}
-                    </td>
-                    <td className="whitespace-nowrap pl-3 text-right">
-                      {canManage && l.status === 'new' ? (
-                        <span className="inline-flex items-center gap-2">
-                          {l.best ? (
-                            <button
-                              type="button"
-                              onClick={() => void matchBest(l)}
-                              aria-label={`Match: ${l.best.label}`}
-                              disabled={form.busy}
-                              className={`min-h-8 rounded-md px-3 text-sm font-semibold disabled:opacity-50 ${l.best.sure ? 'bg-brand text-brand-contrast hover:opacity-90' : 'border border-border hover:bg-background'}`}
-                            >
-                              Match
-                            </button>
-                          ) : null}
-                          <button
-                            type="button"
-                            className="text-xs underline"
-                            onClick={() => setOpen(l)}
-                          >
-                            {l.best ? 'Something else' : 'Find a match'}
-                          </button>
-                        </span>
-                      ) : canManage && l.status === 'matched' ? (
-                        <button
-                          type="button"
-                          className="text-xs text-text-muted underline hover:text-text"
-                          onClick={() => void act(`accounting/bank-lines/${l.id}/unmatch`)}
-                        >
-                          Undo match
-                        </button>
-                      ) : canManage && l.status === 'ignored' ? (
-                        <button
-                          type="button"
-                          className="text-xs underline"
-                          onClick={() => void act(`accounting/bank-lines/${l.id}/restore`)}
-                        >
-                          Put back
-                        </button>
-                      ) : null}
-                    </td>
-                  </tr>
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
-          {lines.data && lines.data.meta.total > lines.data.data.length ? (
-            <p className="pt-2 text-xs text-text-muted">
-              Showing the newest {lines.data.data.length} of {lines.data.meta.total}. Search to find
-              older ones.
+        <>
+          <FormMessage message={form.message} />
+          {sureDone !== null ? (
+            <p
+              role="status"
+              className="mb-3 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
+            >
+              {sureDone} line{sureDone === 1 ? '' : 's'} matched. Anything that could be two things
+              is left for you.
             </p>
           ) : null}
-        </div>
-      )}
+          {canManage && filter === 'new' && (lines.data?.meta.sure ?? 0) > 0 ? (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand/30 bg-brand/5 px-4 py-3">
+              <p className="text-sm">
+                <span className="font-semibold">{lines.data?.meta.sure} lines</span> can only be one
+                thing: the document number is in the line, a rule fits, or the amount is already in
+                the books.
+              </p>
+              <Button onClick={() => void matchSure()} loading={form.busy}>
+                <CheckCheck aria-hidden className="h-4 w-4" /> Match the {lines.data?.meta.sure}{' '}
+                sure ones
+              </Button>
+            </div>
+          ) : null}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div role="tablist" aria-label="Show lines" className="flex flex-wrap gap-1">
+              {filters.map((f) => (
+                <button
+                  key={f.key}
+                  role="tab"
+                  type="button"
+                  aria-selected={filter === f.key}
+                  onClick={() => setFilter(f.key)}
+                  className={`min-h-9 rounded-full border px-3 text-sm ${filter === f.key ? 'border-brand bg-brand text-white' : 'border-border hover:bg-background'}`}
+                >
+                  {f.label}
+                  {counts[f.key] !== undefined ? (
+                    <span className="ml-1 opacity-75">{counts[f.key]}</span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+            <label className="flex min-h-9 items-center gap-2 rounded-md border border-border px-2 text-sm">
+              <Search aria-hidden className="h-4 w-4 text-text-muted" />
+              <span className="sr-only">Search lines</span>
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search descriptions"
+                className="w-48 bg-transparent outline-none"
+              />
+            </label>
+          </div>
 
+          {lines.data && lines.data.data.length === 0 ? (
+            <p className="py-6 text-center text-sm text-text-muted">
+              {s && s.new + s.matched + s.ignored === 0
+                ? 'No statement yet. Download one from your online banking (OFX is best, CSV works too) and bring it in.'
+                : filter === 'new'
+                  ? 'Nothing left to match here.'
+                  : 'No lines here.'}
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="text-left text-xs text-text-muted">
+                  <tr>
+                    <th className="py-2">Date</th>
+                    <th>Description</th>
+                    <th className="whitespace-nowrap pl-3 text-right">Money in</th>
+                    <th className="whitespace-nowrap pl-3 text-right">Money out</th>
+                    <th className="pl-3" />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {(lines.data?.data ?? []).map((l) => (
+                    <Fragment key={l.id}>
+                      <tr className={l.status === 'ignored' ? 'text-text-muted' : ''}>
+                        <td className="whitespace-nowrap py-2 pr-3">{longDate(l.date)}</td>
+                        <td>
+                          <span className={l.status === 'ignored' ? 'line-through' : ''}>
+                            {l.description}
+                          </span>
+                          {l.reference ? (
+                            <span className="ml-2 text-xs text-text-muted">{l.reference}</span>
+                          ) : null}
+                          {l.note ? (
+                            <span className="block text-xs text-text-muted">
+                              Left out: {l.note}
+                            </span>
+                          ) : null}
+                          {l.status === 'matched' ? (
+                            <span className="ml-2 whitespace-nowrap rounded-full bg-emerald-100 px-2 text-xs text-emerald-900">
+                              Matched{l.match_type ? ` · ${matchLabels[l.match_type]}` : ''}
+                            </span>
+                          ) : null}
+                          {l.status === 'new' && l.best ? (
+                            <span
+                              className={`mt-1 flex items-center gap-1 text-xs ${l.best.sure ? 'text-emerald-800' : 'text-text-muted'}`}
+                            >
+                              {l.best.sure ? (
+                                <CheckCheck aria-hidden className="h-3.5 w-3.5" />
+                              ) : (
+                                <Sparkles aria-hidden className="h-3.5 w-3.5" />
+                              )}
+                              <span className="font-semibold">
+                                {l.best.sure ? 'Sure:' : 'Maybe:'}
+                              </span>{' '}
+                              {l.best.label}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="whitespace-nowrap pl-3 text-right tabular-nums text-emerald-800">
+                          {l.amount_minor > 0 ? money(l.amount_minor) : ''}
+                        </td>
+                        <td className="whitespace-nowrap pl-3 text-right tabular-nums">
+                          {l.amount_minor < 0 ? money(-l.amount_minor) : ''}
+                        </td>
+                        <td className="whitespace-nowrap pl-3 text-right">
+                          {canManage && l.status === 'new' ? (
+                            <span className="inline-flex items-center gap-2">
+                              {l.best ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void matchBest(l)}
+                                  aria-label={`Match: ${l.best.label}`}
+                                  disabled={form.busy}
+                                  className={`min-h-8 rounded-md px-3 text-sm font-semibold disabled:opacity-50 ${l.best.sure ? 'bg-brand text-brand-contrast hover:opacity-90' : 'border border-border hover:bg-background'}`}
+                                >
+                                  Match
+                                </button>
+                              ) : null}
+                              <button
+                                type="button"
+                                className="text-xs underline"
+                                onClick={() => setOpen(l)}
+                              >
+                                {l.best ? 'Something else' : 'Find a match'}
+                              </button>
+                            </span>
+                          ) : canManage && l.status === 'matched' ? (
+                            <button
+                              type="button"
+                              className="text-xs text-text-muted underline hover:text-text"
+                              onClick={() => void act(`accounting/bank-lines/${l.id}/unmatch`)}
+                            >
+                              Undo match
+                            </button>
+                          ) : canManage && l.status === 'ignored' ? (
+                            <button
+                              type="button"
+                              className="text-xs underline"
+                              onClick={() => void act(`accounting/bank-lines/${l.id}/restore`)}
+                            >
+                              Put back
+                            </button>
+                          ) : null}
+                        </td>
+                      </tr>
+                    </Fragment>
+                  ))}
+                </tbody>
+              </table>
+              {lines.data && lines.data.meta.total > lines.data.data.length ? (
+                <p className="pt-2 text-xs text-text-muted">
+                  Showing the newest {lines.data.data.length} of {lines.data.meta.total}. Search to
+                  find older ones.
+                </p>
+              ) : null}
+            </div>
+          )}
+        </>
+      )}
       {open ? (
         <MatchPanel
           account={account}
