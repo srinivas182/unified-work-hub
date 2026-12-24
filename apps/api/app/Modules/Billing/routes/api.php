@@ -7,6 +7,7 @@ use App\Modules\Billing\Http\Controllers\InvoiceController;
 use App\Modules\Billing\Http\Controllers\PublicInvoiceController;
 use App\Modules\Billing\Http\Controllers\PublicQuoteController;
 use App\Modules\Billing\Http\Controllers\QuoteController;
+use App\Modules\Billing\Http\Controllers\StatementController;
 use Illuminate\Support\Facades\Route;
 
 // The client's quote page: the personal link is the key (Sprint 22B).
@@ -49,6 +50,12 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::post('billing/quotes/{quote}/invoice', [InvoiceController::class, 'fromQuote'])->whereUuid('quote')->name('billing.quotes.invoice');
     Route::get('billing/invoices', [InvoiceController::class, 'index'])->name('billing.invoices.index');
     Route::post('billing/invoices', [InvoiceController::class, 'store'])->middleware('throttle:60,1')->name('billing.invoices.store');
+    Route::get('billing/statements/schedule', [StatementController::class, 'schedule'])->name('billing.statements.schedule');
+    Route::put('billing/statements/schedule', [StatementController::class, 'setSchedule'])->name('billing.statements.schedule.update');
+    Route::post('billing/statements/send-all', [StatementController::class, 'sendAll'])->middleware('throttle:invitations')->name('billing.statements.send-all');
+    Route::get('billing/statements/{client}', [StatementController::class, 'show'])->whereUuid('client')->name('billing.statements.show');
+    Route::get('billing/statements/{client}/pdf', [StatementController::class, 'pdf'])->whereUuid('client')->name('billing.statements.pdf');
+    Route::post('billing/statements/{client}/send', [StatementController::class, 'send'])->whereUuid('client')->middleware('throttle:invitations')->name('billing.statements.send');
     Route::get('billing/receivables', [InvoiceController::class, 'receivables'])->name('billing.receivables');
     Route::post('billing/invoices/{invoice}/send', [InvoiceController::class, 'send'])->whereUuid('invoice')->middleware('throttle:invitations')->name('billing.invoices.send');
     Route::post('billing/invoices/{invoice}/payments', [InvoiceController::class, 'recordPayment'])->whereUuid('invoice')->name('billing.invoices.payments.store');

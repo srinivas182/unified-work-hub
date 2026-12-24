@@ -14,6 +14,7 @@ import { getJson } from '../../lib/jobs';
 import { apiOrigin } from '../../lib/api';
 import { money } from '../../lib/quotes';
 import { ContactPanel } from './ContactPanel';
+import { StatementsBar } from './StatementsBar';
 
 const tone: Record<Bucket, string> = {
   current: 'text-text',
@@ -50,7 +51,15 @@ async function downloadCsv(side: Side, companyId: string, asAt: string, basis: '
  * Customers or suppliers (Sprint 34A): who owes what (or what we owe), how
  * late, and a check that it agrees with Debtors or Creditors in the books.
  */
-export function AgeingView({ companyId, side }: { companyId: string; side: Side }) {
+export function AgeingView({
+  companyId,
+  side,
+  canManage = false,
+}: {
+  companyId: string;
+  side: Side;
+  canManage?: boolean;
+}) {
   const [asAt, setAsAt] = useState(() => new Date().toISOString().slice(0, 10));
   const [basis, setBasis] = useState<'due' | 'invoice'>('due');
   const [open, setOpen] = useState<AgeingRow | null>(null);
@@ -113,6 +122,10 @@ export function AgeingView({ companyId, side }: { companyId: string; side: Side 
           <Download aria-hidden className="h-4 w-4" /> Download for Excel
         </button>
       </div>
+
+      {side === 'debtors' ? (
+        <StatementsBar companyId={companyId} asAt={asAt} canManage={canManage} />
+      ) : null}
 
       {r ? (
         <>
@@ -230,6 +243,7 @@ export function AgeingView({ companyId, side }: { companyId: string; side: Side 
           side={side}
           row={open}
           asAt={asAt}
+          canManage={canManage}
           onClose={() => setOpen(null)}
         />
       ) : null}

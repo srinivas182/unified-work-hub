@@ -126,7 +126,7 @@ export function AccountingPage() {
               canReopen={view.data.can_reopen}
             />
           ) : tab === 'debtors' || tab === 'creditors' ? (
-            <AgeingView key={tab} companyId={company} side={tab} />
+            <AgeingView key={tab} companyId={company} side={tab} canManage={view.data.can_manage} />
           ) : tab === 'vat' ? (
             <VatView
               companyId={company}

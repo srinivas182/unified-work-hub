@@ -82,7 +82,10 @@
     "billing.payment.recorded": "Recorded a payment",
     "billing.payment.removed": "Removed a payment recorded by mistake",
     "billing.invoice.reminded": "Sent a payment reminder",
-    "billing.quote.answered": "Answered a client’s question on a quote"
+    "billing.quote.answered": "Answered a client’s question on a quote",
+    "billing.statement.sent": "Sent a client statement",
+    "billing.statements.sent": "Sent statements to clients who owe",
+    "billing.statements.scheduled": "Changed when statements go out"
   },
   "actions": [
     {

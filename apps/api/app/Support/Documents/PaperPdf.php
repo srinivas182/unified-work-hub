@@ -82,6 +82,12 @@ final class PaperPdf
             .($v['extra'] !== null && $v['notes'] !== null ? '<h4 style="margin-top:12px">Notes</h4>'.$nl($v['notes']) : '')
             .'</body></html>';
 
+        return self::html($html);
+    }
+
+    /** Any document HTML to a PDF, with the same safe settings: nothing remote, no scripts, no PHP. */
+    public static function html(string $html): string
+    {
         $options = new Options;
         $options->setIsRemoteEnabled(false);
         $options->setIsPhpEnabled(false);

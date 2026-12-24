@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Providers;
 
 use App\Modules\Approvals\Events\ApprovalDecided;
+use App\Modules\Billing\Console\SendMonthlyStatementsCommand;
 use App\Modules\Billing\Console\SendPaymentRemindersCommand;
 use App\Modules\Billing\Contracts\BusinessDirectory;
 use App\Modules\Billing\Contracts\InvoiceDrafts;
@@ -34,10 +35,12 @@ final class BillingServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([SendPaymentRemindersCommand::class]);
+            $this->commands([SendPaymentRemindersCommand::class, SendMonthlyStatementsCommand::class]);
         }
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('billing:reminders')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
+            // Sprint 34C: monthly statements on each company's chosen day, in the morning.
+            $schedule->command('billing:send-statements')->dailyAt('07:40')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
         });
         Event::listen(ApprovalDecided::class, [QuoteSending::class, 'decided']);
         Event::listen(WhatsAppActionPressed::class, [PublicQuotes::class, 'fromWhatsApp']);
