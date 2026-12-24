@@ -55,6 +55,8 @@ final class MeController
             'user' => AccountPresenter::user($user),
             // A demo hub from the website, not kept yet (Sprint 30A).
             'demo' => SignUpService::isDemo($user->email),
+            // Our support on WhatsApp, for the help menu (Sprint 30B).
+            'help' => ['whatsapp' => SignUpController::whatsapp('support')],
             'workspace' => $group === null ? null : [
                 'name' => $group->name,
                 'host' => $group->primaryHost,

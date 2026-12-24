@@ -87,6 +87,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 29C        | Price for today and each month before paying, VAT shown; card or debit order on one page; fair part-month changes; failed payment fixed in one tap                            | 10 / 10 | Live debit orders after the provider choice; timed run with the live Paystack key                                                                    |
 | 29D        | Balance per company in rand; cost before every send; replies never stop; top-up on the same invoice and card; alerts and automatic top-up                                     | 10 / 10 | Live after our Meta credit line; broadcasts arrive with the marketing tools                                                                          |
 | 30A        | One sentence and one button to a working hub; email only to keep it; rand prices from HQ                                                                                      | 10 / 10 | Pointing www at the shared address at launch                                                                                                         |
+| 30B        | One tap to WhatsApp us from the website or the app, already saying which workspace; answered from our own inbox and desk                                                      | 10 / 10 | WhatsApp tips after Meta template approval                                                                                                           |
 
 ## Final rating after 20G
 

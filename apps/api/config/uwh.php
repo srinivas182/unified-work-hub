@@ -459,6 +459,9 @@ return [
     // The public website (Sprint 30A): prices come from HQ with the platform keys.
     'website' => [
         'packages' => '[]',
+        'whatsapp_sales' => env('UWH_WHATSAPP_SALES', ''),
+        'whatsapp_support' => env('UWH_WHATSAPP_SUPPORT', ''),
+        'support_hours' => 'Weekdays 8:00 to 17:00',
     ],
 
     'sign_up' => [

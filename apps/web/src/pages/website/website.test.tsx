@@ -8,6 +8,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const options = {
   trial: { on: true, days: 14 },
+  whatsapp: { number: '+27825550199', hours: 'Weekdays 8:00 to 17:00' },
   ways: ['email'],
   packages: [
     {

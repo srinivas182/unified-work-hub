@@ -41,6 +41,10 @@ final readonly class PlatformConfig
         'signup.trial_days' => ['uwh.sign_up.trial_days'],
         // Sprint 30A: the packages on sale, for the website's prices (JSON, built by HQ).
         'website.packages' => ['uwh.website.packages'],
+        // Sprint 30B: our own WhatsApp for sales and support.
+        'our_whatsapp.sales' => ['uwh.website.whatsapp_sales'],
+        'our_whatsapp.support' => ['uwh.website.whatsapp_support'],
+        'our_whatsapp.hours' => ['uwh.website.support_hours'],
         // Sprint 29D: what a WhatsApp message costs from credit (rand, before VAT).
         'whatsapp_prices.za_marketing' => ['uwh.credits.prices.za.marketing'],
         'whatsapp_prices.za_utility' => ['uwh.credits.prices.za.utility'],
