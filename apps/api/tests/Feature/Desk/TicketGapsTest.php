@@ -76,6 +76,9 @@ it('lets clients attach photos on the help page and when they answer, images onl
     // Only photos, and only a photo is needed to answer.
     $this->post("http://{$this->ws->host()}/api/v1/client-links/{$token}/tickets/{$job}/reply", ['photos' => [UploadedFile::fake()->create('x.exe', 10, 'application/octet-stream')]],
         ['Origin' => $this->origin, 'Accept' => 'application/json'])->assertStatus(422);
+    // Sprint 31A: a script dressed as a picture is turned away before it reaches the service.
+    $this->post("http://{$this->ws->host()}/api/v1/client-links/{$token}/tickets/{$job}/reply", ['photos' => [UploadedFile::fake()->createWithContent('cat.svg', '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>')]],
+        ['Origin' => $this->origin, 'Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('photos.0');
     $this->post("http://{$this->ws->host()}/api/v1/client-links/{$token}/tickets/{$job}/reply", ['photos' => [UploadedFile::fake()->image('back.png')]],
         ['Origin' => $this->origin, 'Accept' => 'application/json'])->assertOk();
 

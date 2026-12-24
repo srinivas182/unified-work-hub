@@ -62,7 +62,7 @@ final readonly class SupplierApiController
     public function invoice(Request $request, string $order): JsonResponse
     {
         return $this->connections->withKey($request->bearerToken(), function (Supplier $s, SupplierConnection $c) use ($request, $order): JsonResponse {
-            $request->validate(['file' => ['required', 'file', 'max:10240']]);
+            $request->validate(['file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp,heic', 'max:10240']]);
             $file = $request->file('file');
 
             return response()->json(['data' => $this->portal->invoiceAs($s, $c->company_id, $order, is_array($file) ? $file[0] : $file, 'api')], 201);

@@ -239,6 +239,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 31A: Penetration test
+
+- Automated checks prove on every change that one customer, or one company, can't read another's records, and that every tenant table has row-level security.
+- The session cookie is sent only over HTTPS in production.
+- Report: [pen-test-2026-12.md](pen-test-2026-12.md).
+
 ## Sprint 30E: Website bot
 
 - Email addresses and phone numbers are taken out of questions before they reach the AI provider or HQ; the AI sees only our published facts and the redacted question, and nothing is used for training.

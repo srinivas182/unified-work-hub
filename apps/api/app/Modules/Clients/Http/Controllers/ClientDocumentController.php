@@ -66,7 +66,7 @@ final readonly class ClientDocumentController
 
     public function upload(Request $request, string $token, string $document): JsonResponse
     {
-        $request->validate(['file' => ['required', 'file', 'max:10240']]);
+        $request->validate(['file' => ['required', 'file', 'mimes:jpg,jpeg,png,heic,webp,pdf', 'max:10240']]);
         $file = $request->file('file');
         abort_unless($file instanceof UploadedFile, 422);
 
