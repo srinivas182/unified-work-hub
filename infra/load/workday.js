@@ -1,11 +1,17 @@
 // Load test for staging (Sprint 26D, ADR-0066): people signing in and opening
 // the screens of a working day. Run with k6 against staging only:
-//   k6 run -e BASE=https://<workspace>.staging.<domain> -e EMAIL=... -e PASSWORD=... infra/load/workday.js
+//   k6 run -e BASE=https://<workspace>.staging.<domain> -e PREFIX=loadtest-<tag>- -e PEOPLE=200 -e PASSWORD=... infra/load/workday.js
+// (accounts from `php artisan uwh:load-test-workspace`), or -e EMAIL=... for one account.
 // The thresholds are the release gate: p95 under 500 ms, under 1% errors.
+// Sprint 31B: the first real run found the CSRF path wrong (it 404'd) and one shared
+// account tripping the per-account sign-in limit; each virtual person now has its own
+// account and signs in once, as people do, then works through the day.
 import http from 'k6/http';
 import { check, group, sleep } from 'k6';
 
 export const options = {
+  // People stay signed in through the day: keep each virtual person's cookies between iterations.
+  noCookiesReset: true,
   scenarios: {
     workday: {
       executor: 'ramping-vus',
@@ -36,18 +42,28 @@ const screens = [
   '/api/v1/search?q=EKA',
 ];
 
+let signedIn = false;
+
+function account() {
+  if (!__ENV.PREFIX) return __ENV.EMAIL;
+  const people = Number(__ENV.PEOPLE || 200);
+  return `${__ENV.PREFIX}${1 + ((__VU - 1) % people)}@example.invalid`;
+}
+
 export default function () {
   const jar = http.cookieJar();
-  group('sign in', () => {
-    http.get(`${BASE}/api/v1/sanctum/csrf-cookie`, { headers });
-    const xsrf = decodeURIComponent((jar.cookiesForURL(BASE)['XSRF-TOKEN'] || [''])[0]);
-    const r = http.post(
-      `${BASE}/api/v1/auth/sign-in`,
-      JSON.stringify({ identifier: __ENV.EMAIL, password: __ENV.PASSWORD }),
-      { headers: { ...headers, 'X-XSRF-TOKEN': xsrf } },
-    );
-    check(r, { 'signed in': (res) => res.status === 200 });
-  });
+  if (!signedIn) {
+    group('sign in', () => {
+      http.get(`${BASE}/sanctum/csrf-cookie`, { headers });
+      const xsrf = decodeURIComponent((jar.cookiesForURL(BASE)['XSRF-TOKEN'] || [''])[0]);
+      const r = http.post(
+        `${BASE}/api/v1/auth/sign-in`,
+        JSON.stringify({ identifier: account(), password: __ENV.PASSWORD }),
+        { headers: { ...headers, 'X-XSRF-TOKEN': xsrf } },
+      );
+      signedIn = check(r, { 'signed in': (res) => res.status === 200 });
+    });
+  }
   for (let i = 0; i < 5; i++) {
     group('open a screen', () => {
       const r = http.get(`${BASE}${screens[Math.floor(Math.random() * screens.length)]}`, {

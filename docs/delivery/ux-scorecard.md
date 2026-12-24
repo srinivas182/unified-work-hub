@@ -92,6 +92,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 30D        | Ideas and bugs earn money off the package, shown on the idea and the package page, taken off the next invoice on its own                                                      | 10 / 10 | First payment not reduced (card check)                                                                                                               |
 | 30E        | Website bot answers only from our words, says when it doesn't know, hands over to WhatsApp, books a demo in the chat                                                          | 10 / 10 | Exact time slots need a calendar connection                                                                                                          |
 | 31A        | No customer or company can see another's work, proven on every change; 3 findings fixed; nothing for users to do                                                              | 10 / 10 | Independent outside pen test before launch                                                                                                           |
+| 31B        | One customer back in one command after a preview; backups proven to restore on every change; status page in plain words that outlives an outage                               | 10 / 10 | 200-person staging run and production-size drill timings                                                                                             |
 
 ## Final rating after 20G
 

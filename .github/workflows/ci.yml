@@ -95,6 +95,17 @@ jobs:
       - name: Tests
         if: steps.detect.outputs.present == 'true'
         run: vendor/bin/pest --ci
+      - name: Disaster-recovery drill (backup role, restore, compare)
+        if: steps.detect.outputs.present == 'true'
+        working-directory: .
+        run: |
+          # Sprint 31B: the nightly backup must be able to read forced-RLS tables and restore to an identical copy.
+          docker run --rm --network host -e PGPASSWORD=ci-owner-password postgres:17-alpine \
+            psql -h localhost -U uwh_owner -d uwh_test -c "CREATE DATABASE uwh_restore"
+          docker run --rm --network host -v "$PWD/infra/dr:/dr:ro" \
+            -e SOURCE_URL="postgresql://uwh_backup:ci-app-password-backup@localhost/uwh_test" \
+            -e RESTORE_URL="postgresql://uwh_owner:ci-owner-password@localhost/uwh_restore" \
+            postgres:17-alpine sh /dr/drill.sh
       - name: OpenAPI spec is up to date
         if: steps.detect.outputs.present == 'true'
         working-directory: .

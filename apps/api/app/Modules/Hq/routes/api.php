@@ -6,6 +6,7 @@ use App\Modules\Hq\Http\Controllers\ChangelogController;
 use App\Modules\Hq\Http\Controllers\CustomerController;
 use App\Modules\Hq\Http\Controllers\FeedbackInboxController;
 use App\Modules\Hq\Http\Controllers\HqAuthController;
+use App\Modules\Hq\Http\Controllers\IncidentController;
 use App\Modules\Hq\Http\Controllers\OverviewController;
 use App\Modules\Hq\Http\Controllers\PackageController;
 use App\Modules\Hq\Http\Controllers\PaystackWebhookController;
@@ -60,6 +61,9 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::put('feedback/{item}/merge', [FeedbackInboxController::class, 'merge'])->whereUuid('item')->name('feedback.merge');
         Route::get('changelog', [ChangelogController::class, 'index'])->name('changelog.index');
         Route::get('website/bot', [WebsiteBotController::class, 'index'])->name('website.index');
+        Route::get('status', [IncidentController::class, 'index'])->name('status.index');
+        Route::post('status/incidents', [IncidentController::class, 'store'])->name('status.incidents.store');
+        Route::put('status/incidents/{incident}', [IncidentController::class, 'update'])->whereUuid('incident')->name('status.incidents.update');
         Route::post('website/answers', [WebsiteBotController::class, 'store'])->name('website.answers.store');
         Route::put('website/answers/{answer}', [WebsiteBotController::class, 'update'])->whereUuid('answer')->name('website.answers.update');
         Route::delete('website/answers/{answer}', [WebsiteBotController::class, 'destroy'])->whereUuid('answer')->name('website.answers.destroy');

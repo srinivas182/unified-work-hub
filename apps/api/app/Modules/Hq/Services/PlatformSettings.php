@@ -162,6 +162,8 @@ final readonly class PlatformSettings
         $feed['changelog'] = (string) json_encode(HqChangelog::recent(20));
         // What the website bot may say (Sprint 30E).
         $feed['website.answers'] = (string) json_encode(HqWebsiteAnswer::feed());
+        // The status page, for the website's /status (Sprint 31B); the static copy lives on separate storage.
+        $feed['website.status'] = (string) json_encode(app(StatusPage::class)->snapshot());
 
         return $feed;
     }

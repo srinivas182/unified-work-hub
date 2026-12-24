@@ -84,6 +84,7 @@
 | 0080 | [Rewards for accepted ideas and confirmed bugs](0080-rewards-for-ideas-and-bugs.md)                                                     | Accepted                         |
 | 0081 | [Website bot that only says what we wrote](0081-website-bot.md)                                                                         | Accepted                         |
 | 0082 | [Security checks that run on every change](0082-security-guards-in-ci.md)                                                               | Accepted                         |
+| 0083 | [Recovery drill in CI, one-group restore, and a status page](0083-recovery-drill-group-restore-and-status-page.md)                      | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

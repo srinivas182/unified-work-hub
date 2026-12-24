@@ -32,6 +32,7 @@ Route::middleware(['shared.host'])->group(function (): void {
     // Sprint 30E: the website bot and demo booking.
     Route::post('website/ask', [WebsiteBotController::class, 'ask'])->middleware('throttle:website-bot')->name('website.ask');
     Route::get('website/demo-days', [WebsiteBotController::class, 'demoDays'])->name('website.demo-days');
+    Route::get('website/status', [WebsiteBotController::class, 'status'])->middleware('throttle:60,1')->name('website.status');
     Route::post('website/demo-request', [WebsiteBotController::class, 'bookDemo'])->middleware('throttle:demo')->name('website.demo-request');
     Route::post('sign-up/social/{provider}/start', [SignUpController::class, 'socialStart'])->whereIn('provider', SocialSignIn::PROVIDERS)->middleware('throttle:sign-up')->name('sign-up.social.start');
     Route::get('auth/social/sign-up/callback', [SignUpController::class, 'socialCallback'])->middleware('throttle:30,1')->name('sign-up.social.callback');

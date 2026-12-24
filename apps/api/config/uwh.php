@@ -456,6 +456,12 @@ return [
         'min_topup_minor' => 10000,
     ],
 
+    // Sprint 31B: the public status page. A disk on separate storage (another provider or region)
+    // gets status.json and index.html each minute, so the page stays up when we're down.
+    'status' => [
+        'disk' => env('UWH_STATUS_DISK', ''),
+    ],
+
     // What's new, published in HQ and sent to cells with the keys (Sprint 30C): JSON.
     'changelog' => '[]',
 
@@ -464,6 +470,8 @@ return [
         'packages' => '[]',
         // Sprint 30E: what the website bot may say, written in HQ (JSON list of {id, question, answer}).
         'answers' => '[]',
+        // Sprint 31B: the status page snapshot from HQ (JSON).
+        'status' => '{}',
         'whatsapp_sales' => env('UWH_WHATSAPP_SALES', ''),
         'whatsapp_support' => env('UWH_WHATSAPP_SUPPORT', ''),
         'support_hours' => 'Weekdays 8:00 to 17:00',

@@ -36,6 +36,18 @@ final readonly class WebsiteBotController
     }
 
     /**
+     * The status page, as HQ last published it (Sprint 31B). The copy on separate storage is the one to trust when we're down.
+     *
+     * @response array{data: array{state?: string, regions?: list<array{name: string, state: string}>, incidents?: list<array<string, mixed>>, updated_at?: string}}
+     */
+    public function status(): JsonResponse
+    {
+        $status = json_decode((string) config('uwh.website.status', '{}'), true);
+
+        return response()->json(['data' => is_array($status) ? $status : []]);
+    }
+
+    /**
      * The next working days we take demos on, mornings and afternoons.
      *
      * @response array{data: list<array{day: string, label: string}>}

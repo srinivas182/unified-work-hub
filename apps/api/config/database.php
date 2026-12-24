@@ -120,6 +120,18 @@ return [
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 
+        // A backup restored whole into a separate database, read by `uwh:restore-group --from=restored`
+        // to put one group back (Sprint 31B). Unused unless RESTORE_DATABASE_URL is set.
+        'restored' => [
+            'driver' => 'pgsql',
+            'url' => env('RESTORE_DATABASE_URL'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),
