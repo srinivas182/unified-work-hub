@@ -3017,6 +3017,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing/invoices/{invoice}/e-invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the invoice is ready as a structured e-invoice (EN 16931 / Peppol BIS Billing 3.0), and what's missing (Sprint 32D) */
+        get: operations["v1.billing.invoices.e-invoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/invoices/{invoice}/e-invoice.xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the invoice as a UBL e-invoice (Sprint 32D) */
+        get: operations["v1.billing.invoices.e-invoice.xml"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/billing/invoices/{invoice}/credit": {
         parameters: {
             query?: never;
@@ -3928,6 +3962,23 @@ export interface paths {
             cookie?: never;
         };
         get: operations["v1.accounting.trial-balance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounting/group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every company's books side by side, and the loans between them checked (Sprint 32D) */
+        get: operations["v1.accounting.group"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8995,6 +9046,7 @@ export interface components {
                 phone?: string | null;
                 address?: string | null;
                 vat_number?: string | null;
+                reference?: string | null;
             };
             title?: string | null;
             /** Format: date */
@@ -9097,6 +9149,7 @@ export interface components {
                 phone?: string | null;
                 address?: string | null;
                 vat_number?: string | null;
+                reference?: string | null;
             };
             title?: string | null;
             /** Format: date */
@@ -17731,6 +17784,62 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "v1.billing.invoices.e-invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            ready: boolean;
+                            standard: string;
+                            missing: {
+                                field: string;
+                                fix: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.billing.invoices.e-invoice.xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    "X-Content-Type-Options"?: "nosniff";
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/xml; charset=UTF-8": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "v1.billing.invoices.credit": {
         parameters: {
             query?: never;
@@ -20281,6 +20390,41 @@ export interface operations {
                             debit_minor: number;
                             credit_minor: number;
                             balanced: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.accounting.group": {
+        parameters: {
+            query?: {
+                as_at?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            as_at: string;
+                            companies: {
+                                [key: string]: unknown;
+                            }[];
+                            between: {
+                                owed_to: number;
+                                owed_by: number;
+                                difference: number;
+                            };
                         };
                     };
                 };

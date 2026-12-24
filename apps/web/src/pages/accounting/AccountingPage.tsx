@@ -4,6 +4,7 @@ import { useMe } from '../../lib/api';
 import { useBooks } from '../../lib/accounting';
 import { can, companiesWhere } from '../../lib/permissions';
 import { ChartOfAccounts } from './ChartOfAccounts';
+import { GroupBooksView } from './GroupBooksView';
 import { Journals } from './Journals';
 import { Months } from './Months';
 import { OpeningBalances } from './OpeningBalances';
@@ -12,7 +13,7 @@ import { WhereThingsLand } from './WhereThingsLand';
 import { TrialBalanceView } from './TrialBalanceView';
 import { SetUpBooks } from './SetUpBooks';
 
-type Tab = 'journals' | 'trial' | 'accounts' | 'land' | 'opening' | 'months';
+type Tab = 'journals' | 'trial' | 'accounts' | 'land' | 'opening' | 'months' | 'group';
 
 /**
  * Accounting (Sprint 32): each company's books. Before set-up it's one
@@ -36,6 +37,7 @@ export function AccountingPage() {
     { key: 'land', label: 'Where things land' },
     { key: 'opening', label: 'Opening balances' },
     { key: 'months', label: 'Months' },
+    ...(companies.length > 1 ? [{ key: 'group' as Tab, label: 'Group' }] : []),
   ];
 
   return (
@@ -109,6 +111,13 @@ export function AccountingPage() {
             <WhereThingsLand companyId={company} canManage={view.data.can_manage} />
           ) : tab === 'opening' ? (
             <OpeningBalances companyId={company} books={books} canPost={canPost} />
+          ) : tab === 'group' ? (
+            <GroupBooksView
+              onOpen={(id) => {
+                setCompanyId(id);
+                setTab('journals');
+              }}
+            />
           ) : (
             <Months companyId={company} view={view.data} />
           )}

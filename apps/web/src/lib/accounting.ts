@@ -270,3 +270,26 @@ export function sourceLink(type: string | null, id: string | null): string | nul
   if (type === 'supplier_invoice') return `/purchases/invoices/${id}`;
   return null;
 }
+
+export interface GroupCompany {
+  company_id: string;
+  name: string;
+  books: boolean;
+  year_from?: string;
+  balanced?: boolean;
+  lock_date?: string | null;
+  assets_minor?: number;
+  liabilities_minor?: number;
+  equity_minor?: number;
+  income_minor?: number;
+  costs_minor?: number;
+  profit_minor?: number;
+  owed_by_group_minor?: number;
+  owes_group_minor?: number;
+}
+
+export interface GroupBooks {
+  as_at: string;
+  companies: GroupCompany[];
+  between: { owed_to: number; owed_by: number; difference: number };
+}
