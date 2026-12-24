@@ -71,10 +71,17 @@
     "accounting.period.closed": "Closed months in the books",
     "accounting.period.reopened": "Reopened closed months",
     "accounting.journal.posted": "Posted a journal",
-    "accounting.journal.reversed": "Reversed a journal"
+    "accounting.journal.reversed": "Reversed a journal",
+    "accounting.mapping.changed": "Changed where something lands in the books",
+    "accounting.posting.caught_up": "Posted what was missing to the books"
   },
   "publishes": [],
-  "consumes": [],
+  "consumes": [
+    "App\\Modules\\Billing\\Events\\InvoiceIssued",
+    "App\\Modules\\Billing\\Events\\PaymentReceived",
+    "App\\Modules\\Billing\\Events\\PaymentRemoved",
+    "App\\Modules\\Purchasing\\Events\\SupplierInvoiceConfirmed"
+  ],
   "actions": [
     {
       "key": "accounting.chart",
@@ -105,6 +112,12 @@
       "label": "Show what went through an account",
       "route": "api.v1.accounting.accounts.ledger",
       "permission": "accounting.books.view"
+    },
+    {
+      "key": "accounting.catch-up",
+      "label": "Post what’s missing to the books",
+      "route": "api.v1.accounting.catch-up",
+      "permission": "accounting.books.manage"
     }
   ],
   "depends_on": [],

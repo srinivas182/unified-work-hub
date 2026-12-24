@@ -6,6 +6,7 @@ use App\Modules\Accounting\Http\Controllers\AccountController;
 use App\Modules\Accounting\Http\Controllers\BooksController;
 use App\Modules\Accounting\Http\Controllers\JournalController;
 use App\Modules\Accounting\Http\Controllers\LedgerController;
+use App\Modules\Accounting\Http\Controllers\PostingController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void {
@@ -28,4 +29,8 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::get('accounting/opening-balances', [JournalController::class, 'openingShow'])->name('accounting.opening.show');
     Route::put('accounting/opening-balances', [JournalController::class, 'opening'])->name('accounting.opening.update');
     Route::get('accounting/trial-balance', [LedgerController::class, 'trialBalance'])->name('accounting.trial-balance');
+    Route::get('accounting/mappings', [PostingController::class, 'mappings'])->name('accounting.mappings.index');
+    Route::put('accounting/mappings', [PostingController::class, 'map'])->name('accounting.mappings.update');
+    Route::get('accounting/posting-issues', [PostingController::class, 'issues'])->name('accounting.posting-issues.index');
+    Route::post('accounting/catch-up', [PostingController::class, 'catchUp'])->middleware('throttle:10,1')->name('accounting.catch-up');
 });

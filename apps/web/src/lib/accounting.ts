@@ -229,3 +229,44 @@ export function useTrialBalance(companyId: string | undefined, asAt: string) {
     enabled: Boolean(companyId),
   });
 }
+
+export interface MappingRow {
+  ref: string;
+  name: string;
+  account_id: string | null;
+}
+
+export interface Mappings {
+  items: MappingRow[];
+  suppliers: MappingRow[];
+  methods: MappingRow[];
+  defaults: { item: string; supplier: string; payment_method: string };
+}
+
+export interface PostingIssue {
+  id: string;
+  source_type: 'invoice' | 'payment' | 'supplier_invoice';
+  source_id: string;
+  label: string;
+  problem: string;
+  tries: number;
+  since: string;
+}
+
+export function usePostingIssues(companyId: string | undefined) {
+  return useQuery({
+    queryKey: ['accounting-issues', companyId],
+    queryFn: async () =>
+      (await getJson<{ data: PostingIssue[] }>(`accounting/posting-issues?company_id=${companyId}`))
+        .data,
+    enabled: Boolean(companyId),
+  });
+}
+
+/** Where a document the platform posted came from, for a link back. */
+export function sourceLink(type: string | null, id: string | null): string | null {
+  if (!type || !id) return null;
+  if (type === 'invoice') return `/invoices/${id}`;
+  if (type === 'supplier_invoice') return `/purchases/invoices/${id}`;
+  return null;
+}

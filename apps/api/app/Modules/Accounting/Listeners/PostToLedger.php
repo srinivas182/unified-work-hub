@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Accounting\Listeners;
+
+use App\Modules\Accounting\Services\AutoPosting;
+use App\Modules\Billing\Contracts\SalesDocuments;
+use App\Modules\Billing\Events\InvoiceIssued;
+use App\Modules\Billing\Events\PaymentReceived;
+use App\Modules\Billing\Events\PaymentRemoved;
+use App\Modules\Purchasing\Contracts\PurchaseDocuments;
+use App\Modules\Purchasing\Events\SupplierInvoiceConfirmed;
+use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
+
+/** Posts what happens elsewhere to the books, once the work it comes from is saved (Sprint 32C). */
+final readonly class PostToLedger implements ShouldHandleEventsAfterCommit
+{
+    public function __construct(private AutoPosting $posting, private SalesDocuments $sales, private PurchaseDocuments $purchases) {}
+
+    public function invoiceIssued(InvoiceIssued $e): void
+    {
+        $this->posting->invoice($e->companyId, $e->invoiceId);
+    }
+
+    public function paymentReceived(PaymentReceived $e): void
+    {
+        $doc = $this->sales->document($e->invoiceId);
+        $this->posting->payment($e->companyId, $e->paymentId, $e->amountMinor, $e->method, $e->receivedOn, $doc['number'] ?? null, $doc['client_id'] ?? null);
+    }
+
+    public function paymentRemoved(PaymentRemoved $e): void
+    {
+        $this->posting->paymentRemoved($e->companyId, $e->paymentId);
+    }
+
+    public function supplierInvoiceConfirmed(SupplierInvoiceConfirmed $e): void
+    {
+        $doc = $this->purchases->document($e->invoiceId) ?? [
+            'id' => $e->invoiceId, 'supplier_id' => $e->supplierId, 'supplier' => null, 'invoice_number' => null,
+            'invoice_date' => $e->invoiceDate, 'net_minor' => $e->subtotalMinor, 'vat_minor' => $e->vatMinor, 'total_minor' => $e->totalMinor,
+        ];
+        $this->posting->supplierInvoice($e->companyId, $e->invoiceId, $doc);
+    }
+}

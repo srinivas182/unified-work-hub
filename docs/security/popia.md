@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 32C: Automatic posting
+
+Posting copies amounts, dates, document numbers and the client or supplier name already on the document into the entry description. No contact details are copied. Supplier and client ids stay ids.
+
 ## Sprint 32B: General ledger
 
 Ledger lines can name a client or supplier by ID for statements later, never their personal details. Journals posted and reversed by hand are audited with the reason.

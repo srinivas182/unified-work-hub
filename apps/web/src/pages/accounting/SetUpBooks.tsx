@@ -30,7 +30,15 @@ function firstOfMonth(): string {
 }
 
 /** One step to start the books: pick the industry, the year end and the start date (Sprint 32A). */
-export function SetUpBooks({ companyId, view }: { companyId: string; view: BooksView }) {
+export function SetUpBooks({
+  companyId,
+  view,
+  onDone,
+}: {
+  companyId: string;
+  view: BooksView;
+  onDone?: (posted: number) => void;
+}) {
   const queryClient = useQueryClient();
   const form = useSubmit();
   const [industry, setIndustry] = useState('services');
@@ -39,7 +47,7 @@ export function SetUpBooks({ companyId, view }: { companyId: string; view: Books
 
   async function start() {
     const r = await form.run(() =>
-      sendJson('POST', 'accounting/books', {
+      sendJson<{ data: { posted: number } }>('POST', 'accounting/books', {
         company_id: companyId,
         industry,
         year_end_month: yearEnd,
@@ -47,6 +55,7 @@ export function SetUpBooks({ companyId, view }: { companyId: string; view: Books
       }),
     );
     if (r) {
+      onDone?.(r.data.posted ?? 0);
       await queryClient.invalidateQueries({ queryKey: ['accounting-books', companyId] });
       await queryClient.invalidateQueries({ queryKey: ['accounting-accounts', companyId] });
     }

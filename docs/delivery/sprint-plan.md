@@ -653,7 +653,7 @@ Build accounting and payroll into the platform, with optional sync to Sage, Xero
 
 - [x] 32A: Books per company from an industry chart of accounts; months you close and owners reopen with a reason ([ADR-0086](../adr/0086-accounting-books-and-chart-of-accounts.md))
 - [x] 32B: Journals and the general ledger: balanced, unchangeable entries, reversals, opening balances, trial balance ([ADR-0087](../adr/0087-general-ledger.md))
-- [ ] 32C: Invoices, credit notes, payments and supplier invoices post to the ledger by themselves; where each item and supplier lands
+- [x] 32C: Invoices, credit notes, payments and supplier invoices post to the ledger by themselves; where each item and supplier lands ([ADR-0088](../adr/0088-automatic-posting.md))
 - [ ] 32D: Invoices in the Peppol / EN 16931 structure; the group's books side by side, ready for consolidation
 
 **Done when:** Invoices and purchases post to the ledger automatically.

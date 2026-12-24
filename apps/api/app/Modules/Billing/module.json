@@ -186,7 +186,8 @@
     "App\\Modules\\Billing\\Events\\QuoteAccepted",
     "App\\Modules\\Billing\\Events\\InvoiceIssued",
     "App\\Modules\\Billing\\Events\\PaymentReceived",
-    "App\\Modules\\Billing\\Events\\InvoiceDeleted"
+    "App\\Modules\\Billing\\Events\\InvoiceDeleted",
+    "App\\Modules\\Billing\\Events\\PaymentRemoved"
   ],
   "consumes": [
     "App\\Modules\\Approvals\\Events\\ApprovalDecided",

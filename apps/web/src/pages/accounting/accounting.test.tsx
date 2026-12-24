@@ -274,4 +274,101 @@ describe('Accounting', () => {
     expect(screen.getByText('What you own')).toBeInTheDocument();
     expect(screen.getByText('Income')).toBeInTheDocument();
   });
+
+  it('shows what couldn’t post with the reason, and tries again in one press', async () => {
+    let fixed = false;
+    const calls = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /accounting/books': () => json({ data: books }),
+      'GET /accounting/journals': () => json({ data: [], meta: { next: null } }),
+      'GET /accounting/posting-issues': () =>
+        json({
+          data: fixed
+            ? []
+            : [
+                {
+                  id: 'i1',
+                  source_type: 'invoice',
+                  source_id: 'inv1',
+                  label: 'Invoice EKA-INV0001',
+                  problem: 'The books need their “vat_output” account.',
+                  tries: 1,
+                  since: '',
+                },
+              ],
+        }),
+      'POST /accounting/catch-up': () => {
+        fixed = true;
+        return json({ data: { posted: 1, issues: 0 } });
+      },
+    });
+    renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
+    expect(await screen.findByText('1 thing couldn’t post to the books')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Invoice EKA-INV0001' })).toHaveAttribute(
+      'href',
+      '/invoices/inv1',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() =>
+      expect(screen.queryByText('1 thing couldn’t post to the books')).toBeNull(),
+    );
+    expect(calls.some((r) => r.url.endsWith('/accounting/catch-up'))).toBe(true);
+  });
+
+  it('chooses once where a supplier’s invoices land, from accounts that fit', async () => {
+    const calls = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /accounting/books': () => json({ data: books }),
+      'GET /accounting/journals': () => json({ data: [], meta: { next: null } }),
+      'GET /accounting/accounts': () =>
+        json({
+          data: [
+            account({ system: true, system_key: 'bank' }),
+            account({ id: 'a2', code: '1520', name: 'Computer equipment', subtype: 'fixed_asset' }),
+            account({ id: 'a3', code: '4000', name: 'Sales', type: 'income', subtype: 'sales' }),
+          ],
+        }),
+      'GET /accounting/mappings': () =>
+        json({
+          data: {
+            items: [],
+            suppliers: [{ ref: 's1', name: 'Rectron', account_id: null }],
+            methods: [{ ref: 'eft', name: 'EFT', account_id: null }],
+            defaults: {
+              item: '4000 Sales',
+              supplier: '5000 Cost of sales',
+              payment_method: '1000 Bank',
+            },
+          },
+        }),
+      'PUT /accounting/mappings': () =>
+        json({
+          data: {
+            items: [],
+            suppliers: [{ ref: 's1', name: 'Rectron', account_id: 'a2' }],
+            methods: [{ ref: 'eft', name: 'EFT', account_id: null }],
+            defaults: {
+              item: '4000 Sales',
+              supplier: '5000 Cost of sales',
+              payment_method: '1000 Bank',
+            },
+          },
+        }),
+    });
+    renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Where things land' }));
+    const rectron = await screen.findByRole('combobox', { name: 'Where Rectron lands' });
+    expect(
+      within(rectron).getByRole('option', { name: 'Default: 5000 Cost of sales' }),
+    ).toBeInTheDocument();
+    expect(within(rectron).queryByRole('option', { name: '4000 Sales' })).toBeNull();
+    await userEvent.selectOptions(rectron, 'a2');
+    const put = calls.find((r) => r.method === 'PUT');
+    await waitFor(() => expect(put).toBeDefined());
+    expect(await put?.clone().json()).toMatchObject({
+      kind: 'supplier',
+      ref: 's1',
+      account_id: 'a2',
+    });
+  });
 });
