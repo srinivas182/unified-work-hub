@@ -8688,6 +8688,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounting/vat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.accounting.vat.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounting/vat/category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.accounting.vat.category"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounting/vat/{to}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.accounting.vat.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounting/vat/{to}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.accounting.vat.submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounting/vat/{to}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.accounting.vat.undo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/website/ask": {
         parameters: {
             query?: never;
@@ -20329,6 +20409,11 @@ export interface operations {
                         debit_minor?: number;
                         credit_minor?: number;
                         description?: string | null;
+                        /**
+                         * @description Sprint 34B: a VAT adjustment counts on the VAT201 when its line carries the VAT code.
+                         * @enum {string|null}
+                         */
+                        vat_code?: "input" | "output" | null;
                     }[];
                 };
             };
@@ -33730,6 +33815,351 @@ export interface operations {
                     "application/json": {
                         data: {
                             recovery_codes: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.accounting.vat.index": {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            category: string | null;
+                            categories: {
+                                [key: string]: string;
+                            };
+                            periods: {
+                                [key: string]: unknown;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.accounting.vat.category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** @enum {string} */
+                    category: "A" | "B" | "C";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            category: string | null;
+                            categories: {
+                                /** @constant */
+                                A: "Every two months, ending January, March, May, July, September and November";
+                                /** @constant */
+                                B: "Every two months, ending February, April, June, August, October and December";
+                                /** @constant */
+                                C: "Every month";
+                            };
+                            periods: {
+                                from: string;
+                                to: string;
+                                label: string;
+                                submitted: boolean;
+                                due: string;
+                                payable_minor: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.accounting.vat.show": {
+        parameters: {
+            query: {
+                company_id: string;
+                format?: "json" | "csv" | null;
+            };
+            header?: never;
+            path: {
+                to: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.accounting.vat.submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                to: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    reference?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            from: string;
+                            to: string;
+                            label: string;
+                            fields: {
+                                /** @constant */
+                                f1: 0;
+                                /** @constant */
+                                f1a: 0;
+                                /** @constant */
+                                f2: 0;
+                                /** @constant */
+                                f2a: 0;
+                                /** @constant */
+                                f3: 0;
+                                f4: number;
+                                /** @constant */
+                                f4a: 0;
+                                f13: number;
+                                /** @constant */
+                                f14: 0;
+                                /** @constant */
+                                f14a: 0;
+                                /** @constant */
+                                f15: 0;
+                                /** @constant */
+                                f15a: 0;
+                                /** @constant */
+                                f19: 0;
+                                f20: number;
+                            };
+                            checks: [
+                                {
+                                    ok: boolean;
+                                    text: string | "Field 4 is 15/115 of field 1, give or take rounding on each invoice.";
+                                },
+                                {
+                                    ok: boolean;
+                                    text: string | "The VAT on invoices and credit notes agrees with VAT output in the books.";
+                                }
+                            ];
+                            documents: {
+                                output: ({
+                                    type: string;
+                                    number: string;
+                                    date: string;
+                                    name: string;
+                                    gross_minor: number | unknown[];
+                                    vat_minor: string;
+                                    zero_minor: string;
+                                    exempt_minor: string;
+                                    link: string;
+                                } | {
+                                    /** @constant */
+                                    type: "bank";
+                                    number: string;
+                                    date: string;
+                                    name: string;
+                                    gross_minor: number;
+                                    vat_minor: number;
+                                    /** @constant */
+                                    zero_minor: 0;
+                                    /** @constant */
+                                    exempt_minor: 0;
+                                    link: null;
+                                })[];
+                                input: {
+                                    type: string | "";
+                                    number: string | "";
+                                    date: string | "";
+                                    name: string | "";
+                                    vat_minor: number;
+                                    capital: boolean;
+                                }[];
+                            };
+                            submitted: {
+                                at: string;
+                                by: string;
+                                reference: string | null;
+                                fields: {
+                                    [key: string]: number;
+                                };
+                            } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.accounting.vat.undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                to: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            from: string;
+                            to: string;
+                            label: string;
+                            fields: {
+                                /** @constant */
+                                f1: 0;
+                                /** @constant */
+                                f1a: 0;
+                                /** @constant */
+                                f2: 0;
+                                /** @constant */
+                                f2a: 0;
+                                /** @constant */
+                                f3: 0;
+                                f4: number;
+                                /** @constant */
+                                f4a: 0;
+                                f13: number;
+                                /** @constant */
+                                f14: 0;
+                                /** @constant */
+                                f14a: 0;
+                                /** @constant */
+                                f15: 0;
+                                /** @constant */
+                                f15a: 0;
+                                /** @constant */
+                                f19: 0;
+                                f20: number;
+                            };
+                            checks: [
+                                {
+                                    ok: boolean;
+                                    text: string | "Field 4 is 15/115 of field 1, give or take rounding on each invoice.";
+                                },
+                                {
+                                    ok: boolean;
+                                    text: string | "The VAT on invoices and credit notes agrees with VAT output in the books.";
+                                }
+                            ];
+                            documents: {
+                                output: ({
+                                    type: string;
+                                    number: string;
+                                    date: string;
+                                    name: string;
+                                    gross_minor: number | unknown[];
+                                    vat_minor: string;
+                                    zero_minor: string;
+                                    exempt_minor: string;
+                                    link: string;
+                                } | {
+                                    /** @constant */
+                                    type: "bank";
+                                    number: string;
+                                    date: string;
+                                    name: string;
+                                    gross_minor: number;
+                                    vat_minor: number;
+                                    /** @constant */
+                                    zero_minor: 0;
+                                    /** @constant */
+                                    exempt_minor: 0;
+                                    link: null;
+                                })[];
+                                input: {
+                                    type: string | "";
+                                    number: string | "";
+                                    date: string | "";
+                                    name: string | "";
+                                    vat_minor: number;
+                                    capital: boolean;
+                                }[];
+                            };
+                            submitted: {
+                                at: string;
+                                by: string;
+                                reference: string | null;
+                                fields: {
+                                    [key: string]: number;
+                                };
+                            } | null;
                         };
                     };
                 };

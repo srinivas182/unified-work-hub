@@ -26026,6 +26026,18 @@
                                                         "null"
                                                     ],
                                                     "maxLength": 300
+                                                },
+                                                "vat_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Sprint 34B: a VAT adjustment counts on the VAT201 when its line carries the VAT code.",
+                                                    "enum": [
+                                                        "input",
+                                                        "output",
+                                                        null
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -57447,6 +57459,1149 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/accounting/vat": {
+            "get": {
+                "operationId": "v1.accounting.vat.index",
+                "tags": [
+                    "Vat"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "category": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "categories": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "periods": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "additionalProperties": {}
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "category",
+                                                "categories",
+                                                "periods"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/accounting/vat/category": {
+            "put": {
+                "operationId": "v1.accounting.vat.category",
+                "tags": [
+                    "Vat"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "category": {
+                                        "type": "string",
+                                        "enum": [
+                                            "A",
+                                            "B",
+                                            "C"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "category"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "category": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "categories": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "A": {
+                                                            "type": "string",
+                                                            "const": "Every two months, ending January, March, May, July, September and November"
+                                                        },
+                                                        "B": {
+                                                            "type": "string",
+                                                            "const": "Every two months, ending February, April, June, August, October and December"
+                                                        },
+                                                        "C": {
+                                                            "type": "string",
+                                                            "const": "Every month"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "A",
+                                                        "B",
+                                                        "C"
+                                                    ]
+                                                },
+                                                "periods": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "from": {
+                                                                "type": "string"
+                                                            },
+                                                            "to": {
+                                                                "type": "string"
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "submitted": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "due": {
+                                                                "type": "string"
+                                                            },
+                                                            "payable_minor": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "from",
+                                                            "to",
+                                                            "label",
+                                                            "submitted",
+                                                            "due",
+                                                            "payable_minor"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "category",
+                                                "categories",
+                                                "periods"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/accounting/vat/{to}": {
+            "get": {
+                "operationId": "v1.accounting.vat.show",
+                "tags": [
+                    "Vat"
+                ],
+                "parameters": [
+                    {
+                        "name": "to",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "format",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "json",
+                                "csv",
+                                null
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/accounting/vat/{to}/submit": {
+            "post": {
+                "operationId": "v1.accounting.vat.submit",
+                "tags": [
+                    "Vat"
+                ],
+                "parameters": [
+                    {
+                        "name": "to",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "reference": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 60
+                                    }
+                                },
+                                "required": [
+                                    "company_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "from": {
+                                                    "type": "string"
+                                                },
+                                                "to": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "fields": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "f1": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f1a": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f2": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f2a": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f3": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f4": {
+                                                            "type": "integer"
+                                                        },
+                                                        "f4a": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f13": {
+                                                            "type": "integer"
+                                                        },
+                                                        "f14": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f14a": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f15": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f15a": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f19": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f20": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "f1",
+                                                        "f1a",
+                                                        "f2",
+                                                        "f2a",
+                                                        "f3",
+                                                        "f4",
+                                                        "f4a",
+                                                        "f13",
+                                                        "f14",
+                                                        "f14a",
+                                                        "f15",
+                                                        "f15a",
+                                                        "f19",
+                                                        "f20"
+                                                    ]
+                                                },
+                                                "checks": {
+                                                    "type": "array",
+                                                    "prefixItems": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "ok": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "text": {
+                                                                    "anyOf": [
+                                                                        {
+                                                                            "type": "string"
+                                                                        },
+                                                                        {
+                                                                            "type": "string",
+                                                                            "enum": [
+                                                                                "Field 4 is 15/115 of field 1, give or take rounding on each invoice."
+                                                                            ]
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "ok",
+                                                                "text"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "ok": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "text": {
+                                                                    "anyOf": [
+                                                                        {
+                                                                            "type": "string"
+                                                                        },
+                                                                        {
+                                                                            "type": "string",
+                                                                            "enum": [
+                                                                                "The VAT on invoices and credit notes agrees with VAT output in the books."
+                                                                            ]
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "ok",
+                                                                "text"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "minItems": 2,
+                                                    "maxItems": 2
+                                                },
+                                                "documents": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "output": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "type": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "number": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "date": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "name": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "gross_minor": {
+                                                                                "type": [
+                                                                                    "number",
+                                                                                    "array"
+                                                                                ]
+                                                                            },
+                                                                            "vat_minor": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "zero_minor": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "exempt_minor": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "link": {
+                                                                                "type": "string"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "type",
+                                                                            "number",
+                                                                            "date",
+                                                                            "name",
+                                                                            "gross_minor",
+                                                                            "vat_minor",
+                                                                            "zero_minor",
+                                                                            "exempt_minor",
+                                                                            "link"
+                                                                        ]
+                                                                    },
+                                                                    {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "type": {
+                                                                                "type": "string",
+                                                                                "const": "bank"
+                                                                            },
+                                                                            "number": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "date": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "name": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "gross_minor": {
+                                                                                "type": "integer"
+                                                                            },
+                                                                            "vat_minor": {
+                                                                                "type": "integer"
+                                                                            },
+                                                                            "zero_minor": {
+                                                                                "type": "integer",
+                                                                                "const": 0
+                                                                            },
+                                                                            "exempt_minor": {
+                                                                                "type": "integer",
+                                                                                "const": 0
+                                                                            },
+                                                                            "link": {
+                                                                                "type": "null"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "type",
+                                                                            "number",
+                                                                            "date",
+                                                                            "name",
+                                                                            "gross_minor",
+                                                                            "vat_minor",
+                                                                            "zero_minor",
+                                                                            "exempt_minor",
+                                                                            "link"
+                                                                        ]
+                                                                    }
+                                                                ]
+                                                            }
+                                                        },
+                                                        "input": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "type": {
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "type": "string"
+                                                                            },
+                                                                            {
+                                                                                "type": "string",
+                                                                                "enum": [
+                                                                                    ""
+                                                                                ]
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    "number": {
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "type": "string"
+                                                                            },
+                                                                            {
+                                                                                "type": "string",
+                                                                                "enum": [
+                                                                                    ""
+                                                                                ]
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    "date": {
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "type": "string"
+                                                                            },
+                                                                            {
+                                                                                "type": "string",
+                                                                                "enum": [
+                                                                                    ""
+                                                                                ]
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    "name": {
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "type": "string"
+                                                                            },
+                                                                            {
+                                                                                "type": "string",
+                                                                                "enum": [
+                                                                                    ""
+                                                                                ]
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    "vat_minor": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "capital": {
+                                                                        "type": "boolean"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "type",
+                                                                    "number",
+                                                                    "date",
+                                                                    "name",
+                                                                    "vat_minor",
+                                                                    "capital"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "output",
+                                                        "input"
+                                                    ]
+                                                },
+                                                "submitted": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "at": {
+                                                            "type": "string"
+                                                        },
+                                                        "by": {
+                                                            "type": "string"
+                                                        },
+                                                        "reference": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "fields": {
+                                                            "type": "object",
+                                                            "additionalProperties": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "at",
+                                                        "by",
+                                                        "reference",
+                                                        "fields"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "from",
+                                                "to",
+                                                "label",
+                                                "fields",
+                                                "checks",
+                                                "documents",
+                                                "submitted"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/accounting/vat/{to}/undo": {
+            "post": {
+                "operationId": "v1.accounting.vat.undo",
+                "tags": [
+                    "Vat"
+                ],
+                "parameters": [
+                    {
+                        "name": "to",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "reason": {
+                                        "type": "string",
+                                        "minLength": 5,
+                                        "maxLength": 200
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "reason"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "from": {
+                                                    "type": "string"
+                                                },
+                                                "to": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "fields": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "f1": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f1a": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f2": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f2a": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f3": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f4": {
+                                                            "type": "integer"
+                                                        },
+                                                        "f4a": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f13": {
+                                                            "type": "integer"
+                                                        },
+                                                        "f14": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f14a": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f15": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f15a": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f19": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "f20": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "f1",
+                                                        "f1a",
+                                                        "f2",
+                                                        "f2a",
+                                                        "f3",
+                                                        "f4",
+                                                        "f4a",
+                                                        "f13",
+                                                        "f14",
+                                                        "f14a",
+                                                        "f15",
+                                                        "f15a",
+                                                        "f19",
+                                                        "f20"
+                                                    ]
+                                                },
+                                                "checks": {
+                                                    "type": "array",
+                                                    "prefixItems": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "ok": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "text": {
+                                                                    "anyOf": [
+                                                                        {
+                                                                            "type": "string"
+                                                                        },
+                                                                        {
+                                                                            "type": "string",
+                                                                            "enum": [
+                                                                                "Field 4 is 15/115 of field 1, give or take rounding on each invoice."
+                                                                            ]
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "ok",
+                                                                "text"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "ok": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "text": {
+                                                                    "anyOf": [
+                                                                        {
+                                                                            "type": "string"
+                                                                        },
+                                                                        {
+                                                                            "type": "string",
+                                                                            "enum": [
+                                                                                "The VAT on invoices and credit notes agrees with VAT output in the books."
+                                                                            ]
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "ok",
+                                                                "text"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "minItems": 2,
+                                                    "maxItems": 2
+                                                },
+                                                "documents": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "output": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "type": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "number": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "date": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "name": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "gross_minor": {
+                                                                                "type": [
+                                                                                    "number",
+                                                                                    "array"
+                                                                                ]
+                                                                            },
+                                                                            "vat_minor": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "zero_minor": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "exempt_minor": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "link": {
+                                                                                "type": "string"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "type",
+                                                                            "number",
+                                                                            "date",
+                                                                            "name",
+                                                                            "gross_minor",
+                                                                            "vat_minor",
+                                                                            "zero_minor",
+                                                                            "exempt_minor",
+                                                                            "link"
+                                                                        ]
+                                                                    },
+                                                                    {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "type": {
+                                                                                "type": "string",
+                                                                                "const": "bank"
+                                                                            },
+                                                                            "number": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "date": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "name": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "gross_minor": {
+                                                                                "type": "integer"
+                                                                            },
+                                                                            "vat_minor": {
+                                                                                "type": "integer"
+                                                                            },
+                                                                            "zero_minor": {
+                                                                                "type": "integer",
+                                                                                "const": 0
+                                                                            },
+                                                                            "exempt_minor": {
+                                                                                "type": "integer",
+                                                                                "const": 0
+                                                                            },
+                                                                            "link": {
+                                                                                "type": "null"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "type",
+                                                                            "number",
+                                                                            "date",
+                                                                            "name",
+                                                                            "gross_minor",
+                                                                            "vat_minor",
+                                                                            "zero_minor",
+                                                                            "exempt_minor",
+                                                                            "link"
+                                                                        ]
+                                                                    }
+                                                                ]
+                                                            }
+                                                        },
+                                                        "input": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "type": {
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "type": "string"
+                                                                            },
+                                                                            {
+                                                                                "type": "string",
+                                                                                "enum": [
+                                                                                    ""
+                                                                                ]
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    "number": {
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "type": "string"
+                                                                            },
+                                                                            {
+                                                                                "type": "string",
+                                                                                "enum": [
+                                                                                    ""
+                                                                                ]
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    "date": {
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "type": "string"
+                                                                            },
+                                                                            {
+                                                                                "type": "string",
+                                                                                "enum": [
+                                                                                    ""
+                                                                                ]
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    "name": {
+                                                                        "anyOf": [
+                                                                            {
+                                                                                "type": "string"
+                                                                            },
+                                                                            {
+                                                                                "type": "string",
+                                                                                "enum": [
+                                                                                    ""
+                                                                                ]
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    "vat_minor": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "capital": {
+                                                                        "type": "boolean"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "type",
+                                                                    "number",
+                                                                    "date",
+                                                                    "name",
+                                                                    "vat_minor",
+                                                                    "capital"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "output",
+                                                        "input"
+                                                    ]
+                                                },
+                                                "submitted": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "at": {
+                                                            "type": "string"
+                                                        },
+                                                        "by": {
+                                                            "type": "string"
+                                                        },
+                                                        "reference": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "fields": {
+                                                            "type": "object",
+                                                            "additionalProperties": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "at",
+                                                        "by",
+                                                        "reference",
+                                                        "fields"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "from",
+                                                "to",
+                                                "label",
+                                                "fields",
+                                                "checks",
+                                                "documents",
+                                                "submitted"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }

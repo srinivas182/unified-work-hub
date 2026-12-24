@@ -634,3 +634,80 @@ export interface ContactAccount {
     entry_id: string;
   }[];
 }
+
+/* VAT201 (Sprint 34B, ADR-0094). */
+
+export type VatFieldKey =
+  | 'f1'
+  | 'f1a'
+  | 'f2'
+  | 'f2a'
+  | 'f3'
+  | 'f4'
+  | 'f4a'
+  | 'f13'
+  | 'f14'
+  | 'f14a'
+  | 'f15'
+  | 'f15a'
+  | 'f19'
+  | 'f20';
+
+export interface VatPeriod {
+  from: string;
+  to: string;
+  label: string;
+  submitted: boolean;
+  due: string;
+  payable_minor: number | null;
+}
+
+export interface VatOverview {
+  category: 'A' | 'B' | 'C' | null;
+  categories: Record<'A' | 'B' | 'C', string>;
+  periods: VatPeriod[];
+}
+
+export interface VatReturnView {
+  from: string;
+  to: string;
+  label: string;
+  fields: Record<VatFieldKey, number>;
+  checks: { ok: boolean; text: string }[];
+  documents: {
+    output: {
+      type: string;
+      number: string;
+      date: string;
+      name: string | null;
+      gross_minor: number;
+      vat_minor: number;
+      zero_minor: number;
+      exempt_minor: number;
+      link: string | null;
+    }[];
+    input: {
+      type: string;
+      number: string;
+      date: string;
+      name: string;
+      vat_minor: number;
+      capital: boolean;
+    }[];
+  };
+  submitted: {
+    at: string;
+    by: string;
+    reference: string | null;
+    fields: Record<VatFieldKey, number>;
+  } | null;
+}
+
+export function useVat(companyId: string | undefined) {
+  return useQuery({
+    queryKey: ['vat', companyId],
+    queryFn: async () =>
+      (await getJson<{ data: VatOverview }>(`accounting/vat?company_id=${companyId}`)).data,
+    enabled: Boolean(companyId),
+  });
+}

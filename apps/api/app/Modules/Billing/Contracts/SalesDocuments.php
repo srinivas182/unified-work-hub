@@ -61,4 +61,12 @@ interface SalesDocuments
      * @return list<array{id: string, number: string, kind: string, client_id: string|null, client: string|null, issued_on: string, due_on: string, total_minor: int, owed_minor: int}>
      */
     public function receivablesAsAt(string $companyId, string $asAt): array;
+
+    /**
+     * Issued invoices and credit notes in a period, with their amounts by VAT code, for the VAT201 (Sprint 34B).
+     * Credit notes are negative. "none" (not registered) counts with exempt.
+     *
+     * @return list<array{id: string, number: string, kind: string, issued_on: string, client: string|null, standard_net_minor: int, standard_vat_minor: int, zero_net_minor: int, exempt_net_minor: int}>
+     */
+    public function vatSupplies(string $companyId, string $from, string $to): array;
 }

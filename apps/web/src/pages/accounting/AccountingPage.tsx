@@ -13,12 +13,14 @@ import { OpeningBalances } from './OpeningBalances';
 import { PostingIssues } from './PostingIssues';
 import { WhereThingsLand } from './WhereThingsLand';
 import { TrialBalanceView } from './TrialBalanceView';
+import { VatView } from './VatView';
 import { SetUpBooks } from './SetUpBooks';
 
 type Tab =
   | 'bank'
   | 'debtors'
   | 'creditors'
+  | 'vat'
   | 'journals'
   | 'trial'
   | 'accounts'
@@ -46,11 +48,12 @@ export function AccountingPage() {
     { key: 'bank', label: 'Bank' },
     { key: 'debtors', label: 'Customers' },
     { key: 'creditors', label: 'Suppliers' },
+    { key: 'vat', label: 'VAT' },
     { key: 'journals', label: 'Journals' },
     { key: 'trial', label: 'Trial balance' },
     { key: 'accounts', label: 'Chart of accounts' },
-    { key: 'land', label: 'Where things land' },
-    { key: 'opening', label: 'Opening balances' },
+    { key: 'land', label: 'Where it lands' },
+    { key: 'opening', label: 'Opening' },
     { key: 'months', label: 'Months' },
     ...(companies.length > 1 ? [{ key: 'group' as Tab, label: 'Group' }] : []),
   ];
@@ -124,6 +127,13 @@ export function AccountingPage() {
             />
           ) : tab === 'debtors' || tab === 'creditors' ? (
             <AgeingView key={tab} companyId={company} side={tab} />
+          ) : tab === 'vat' ? (
+            <VatView
+              companyId={company}
+              canManage={view.data.can_manage}
+              canPost={canPost}
+              canReopen={view.data.can_reopen}
+            />
           ) : tab === 'journals' ? (
             <Journals companyId={company} canPost={canPost} />
           ) : tab === 'trial' ? (

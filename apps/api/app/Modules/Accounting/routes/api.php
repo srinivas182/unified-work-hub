@@ -11,6 +11,7 @@ use App\Modules\Accounting\Http\Controllers\BooksController;
 use App\Modules\Accounting\Http\Controllers\JournalController;
 use App\Modules\Accounting\Http\Controllers\LedgerController;
 use App\Modules\Accounting\Http\Controllers\PostingController;
+use App\Modules\Accounting\Http\Controllers\VatController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void {
@@ -66,5 +67,10 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::post('accounting/bank-feed/complete', [BankReconcileController::class, 'complete'])->middleware('throttle:10,1')->name('accounting.bank-feed.complete');
     Route::get('accounting/ageing/{side}', [AgeingController::class, 'report'])->whereIn('side', ['debtors', 'creditors'])->name('accounting.ageing');
     Route::get('accounting/ageing/{side}/{contact}', [AgeingController::class, 'account'])->whereIn('side', ['debtors', 'creditors'])->whereUuid('contact')->name('accounting.ageing.account');
+    Route::get('accounting/vat', [VatController::class, 'index'])->name('accounting.vat.index');
+    Route::put('accounting/vat/category', [VatController::class, 'category'])->name('accounting.vat.category');
+    Route::get('accounting/vat/{to}', [VatController::class, 'show'])->where('to', '[0-9]{4}-[0-9]{2}-[0-9]{2}')->name('accounting.vat.show');
+    Route::post('accounting/vat/{to}/submit', [VatController::class, 'submit'])->where('to', '[0-9]{4}-[0-9]{2}-[0-9]{2}')->name('accounting.vat.submit');
+    Route::post('accounting/vat/{to}/undo', [VatController::class, 'undo'])->where('to', '[0-9]{4}-[0-9]{2}-[0-9]{2}')->name('accounting.vat.undo');
     Route::post('accounting/catch-up', [PostingController::class, 'catchUp'])->middleware('throttle:10,1')->name('accounting.catch-up');
 });

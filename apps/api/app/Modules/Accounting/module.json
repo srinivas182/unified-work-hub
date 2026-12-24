@@ -86,7 +86,9 @@
     "accounting.bank_month.signed_off": "Signed off a bank month",
     "accounting.bank_month.reopened": "Took back a signed-off bank month",
     "accounting.bank_feed.connected": "Connected a bank feed",
-    "accounting.bank_feed.disconnected": "Disconnected a bank feed"
+    "accounting.bank_feed.disconnected": "Disconnected a bank feed",
+    "accounting.vat_return.submitted": "Marked a VAT return as submitted",
+    "accounting.vat_return.reopened": "Took back a submitted VAT return"
   },
   "publishes": [],
   "consumes": [
