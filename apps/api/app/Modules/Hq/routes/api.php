@@ -13,6 +13,7 @@ use App\Modules\Hq\Http\Controllers\PlatformController;
 use App\Modules\Hq\Http\Controllers\RegistryController;
 use App\Modules\Hq\Http\Controllers\RewardsController;
 use App\Modules\Hq\Http\Controllers\SignUpSettingsController;
+use App\Modules\Hq\Http\Controllers\WebsiteBotController;
 use Illuminate\Support\Facades\Route;
 
 // HQ console on the control plane (ADR-0021).
@@ -58,6 +59,13 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::put('feedback/{item}', [FeedbackInboxController::class, 'answer'])->whereUuid('item')->name('feedback.answer');
         Route::put('feedback/{item}/merge', [FeedbackInboxController::class, 'merge'])->whereUuid('item')->name('feedback.merge');
         Route::get('changelog', [ChangelogController::class, 'index'])->name('changelog.index');
+        Route::get('website/bot', [WebsiteBotController::class, 'index'])->name('website.index');
+        Route::post('website/answers', [WebsiteBotController::class, 'store'])->name('website.answers.store');
+        Route::put('website/answers/{answer}', [WebsiteBotController::class, 'update'])->whereUuid('answer')->name('website.answers.update');
+        Route::delete('website/answers/{answer}', [WebsiteBotController::class, 'destroy'])->whereUuid('answer')->name('website.answers.destroy');
+        Route::put('website/questions/{question}/ignore', [WebsiteBotController::class, 'ignore'])->whereUuid('question')->name('website.questions.ignore');
+        Route::get('website/demos', [WebsiteBotController::class, 'demos'])->name('website.demos');
+        Route::put('website/demos/{demo}', [WebsiteBotController::class, 'demo'])->whereUuid('demo')->name('website.demos.update');
         Route::post('changelog', [ChangelogController::class, 'store'])->middleware('throttle:20,1')->name('changelog.store');
         Route::delete('changelog/{entry}', [ChangelogController::class, 'destroy'])->whereUuid('entry')->name('changelog.destroy');
     });

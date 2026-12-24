@@ -6,11 +6,15 @@ use App\Modules\Hq\Http\Controllers\CellBillingController;
 use App\Modules\Hq\Http\Controllers\FeedbackInboxController;
 use App\Modules\Hq\Http\Controllers\PlatformController;
 use App\Modules\Hq\Http\Controllers\TemplateFeedController;
+use App\Modules\Hq\Http\Controllers\WebsiteBotController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('templates/industry-packs', [TemplateFeedController::class, 'industryPacks'])->name('hq.templates.industry-packs');
 Route::put('feedback/{item}', [FeedbackInboxController::class, 'receive'])->whereUuid('item')->name('hq.feedback.receive');
 Route::get('platform/settings', [PlatformController::class, 'feed'])->name('hq.platform.feed');
+// Sprint 30E: the website bot's unanswered questions and demo bookings.
+Route::put('website/questions', [WebsiteBotController::class, 'receiveQuestion'])->name('hq.website.questions');
+Route::put('website/demo-requests/{demo}', [WebsiteBotController::class, 'receiveDemo'])->whereUuid('demo')->name('hq.website.demo');
 
 // A workspace's billing, for its own cell (Sprint 29C).
 Route::prefix('billing/groups/{group}')->whereUuid('group')->name('hq.billing.')->group(function (): void {

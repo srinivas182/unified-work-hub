@@ -462,6 +462,8 @@ return [
     // The public website (Sprint 30A): prices come from HQ with the platform keys.
     'website' => [
         'packages' => '[]',
+        // Sprint 30E: what the website bot may say, written in HQ (JSON list of {id, question, answer}).
+        'answers' => '[]',
         'whatsapp_sales' => env('UWH_WHATSAPP_SALES', ''),
         'whatsapp_support' => env('UWH_WHATSAPP_SUPPORT', ''),
         'support_hours' => 'Weekdays 8:00 to 17:00',

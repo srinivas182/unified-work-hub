@@ -7,6 +7,7 @@ namespace App\Modules\Hq\Services;
 use App\Modules\ControlPlane\Contracts\Cells;
 use App\Modules\Hq\Models\HqChangelog;
 use App\Modules\Hq\Models\HqStaff;
+use App\Modules\Hq\Models\HqWebsiteAnswer;
 use App\Modules\Hq\Models\Package;
 use App\Modules\Hq\Models\PlatformSetting;
 use App\Support\Http\ProblemException;
@@ -159,6 +160,8 @@ final readonly class PlatformSettings
 
         // What's new, for every workspace (Sprint 30C).
         $feed['changelog'] = (string) json_encode(HqChangelog::recent(20));
+        // What the website bot may say (Sprint 30E).
+        $feed['website.answers'] = (string) json_encode(HqWebsiteAnswer::feed());
 
         return $feed;
     }

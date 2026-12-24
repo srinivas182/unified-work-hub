@@ -239,6 +239,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 30E: Website bot
+
+- Email addresses and phone numbers are taken out of questions before they reach the AI provider or HQ; the AI sees only our published facts and the redacted question, and nothing is used for training.
+- Demo bookings hold a name, an email or cell number, a business name and a day; they're used only to arrange the demo and deleted 90 days after the day. Questions nobody repeats are deleted after a year.
+- The bot never looks up accounts or workspaces, so it can't reveal whether one exists.
+
 ## Sprint 30D: Rewards
 
 - Rewards belong to the workspace, not a person: HQ's ledger holds the workspace id, the amount, and the idea's title. No names.

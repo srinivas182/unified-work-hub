@@ -13,7 +13,7 @@ final class Similar
 {
     public const THRESHOLD = 0.5;
 
-    private const SKIP = ['a', 'an', 'the', 'to', 'for', 'of', 'and', 'or', 'in', 'on', 'with', 'my', 'our', 'be', 'can', 'please', 'it', 'is', 'we', 'i', 'want', 'would', 'like', 'able', 'add', 'option', 'way', 'when', 'from', 'by', 'at', 'should'];
+    private const SKIP = ['a', 'an', 'the', 'to', 'for', 'of', 'and', 'or', 'in', 'on', 'with', 'my', 'our', 'be', 'can', 'please', 'it', 'is', 'we', 'i', 'want', 'would', 'like', 'able', 'add', 'option', 'way', 'when', 'from', 'by', 'at', 'should', 'do', 'does', 'you', 'your', 'there', 'are', 'this', 'that', 'how', 'what', 'which', 'any', 'available', 'have', 'has', 'get', 'me', 'us', 'need'];
 
     /** @return list<string> */
     public static function words(string $text): array
@@ -24,7 +24,11 @@ final class Similar
             if (mb_strlen($w) < 2 || in_array($w, self::SKIP, true)) {
                 continue;
             }
-            $w = (string) preg_replace('/(ing|ed|es|s)$/u', '', $w);
+            if (mb_strlen($w) > 4) {
+                $w = (string) preg_replace('/(ing|ed|es|s)$/u', '', $w);
+            } elseif (mb_strlen($w) > 3) {
+                $w = (string) preg_replace('/s$/u', '', $w);
+            }
             if ($w !== '') {
                 $out[$w] = true;
             }
