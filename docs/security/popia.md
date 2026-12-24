@@ -239,6 +239,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 31C: Quarantine
+
+- A quarantine never deletes or exports anything: it stops changes and sending while HQ checks. The owners are told why, in plain words, when it starts and ends.
+- Two HQ people are needed to start one; who asked, who approved, the evidence and the lifting note are kept in HQ and in the workspace's audit log.
+- Messages from the customer's own customers keep arriving, so nothing is lost while it's in place.
+
 ## Sprint 31B: Recovery and status
 
 - Backups are read by a read-only role and encrypted to a key only HQ holds; every restore goes into a new database first, never over live data.

@@ -38,6 +38,7 @@ import { ModuleGate } from './ModuleGate';
 import { CompanySwitcher } from './CompanySwitcher';
 import { ViewAsBanner } from './ViewAsBanner';
 import { DemoBar, TrialBar } from '../components/GettingStarted';
+import { ReadOnlyBar } from '../components/ReadOnlyBar';
 import { waLink } from '../lib/whatsapp';
 import { RunningTimer } from '../pages/time/RunningTimer';
 import { useQuickBarShortcut } from './useQuickBar';
@@ -440,6 +441,7 @@ export function AppShell() {
         </div>
         <ViewAsBanner />
         <TwoFactorDue />
+        <ReadOnlyBar />
         <DemoBar />
         <TrialBar />
         <RunningTimer />

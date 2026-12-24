@@ -46,13 +46,34 @@ final readonly class ResolveTenantFromHost
                 'Access to this workspace is paused. The workspace owner can contact support to restore it.');
         }
 
+        // A quarantined workspace (HQ, Sprint 31C) is read-only: people can sign in, look and
+        // download, and messages keep arriving, but nothing can be changed or sent.
+        if ($target->readOnly && ! in_array($request->getMethod(), ['GET', 'HEAD', 'OPTIONS'], true) && ! self::allowedWhileReadOnly($request)) {
+            throw new ProblemException(423, 'workspace-read-only', 'This workspace is read-only for now',
+                'Our team is checking something on this workspace, so nothing can be changed or sent for the moment. You can still see and download your work. The owner has an email with the details.');
+        }
+
         $this->tenancy->set(new TenantContext($groupId));
         $request->attributes->set('uwh.workspace_suspended', $target->suspended);
+        $request->attributes->set('uwh.workspace_read_only', $target->readOnly);
         $request->attributes->set('uwh.group_id', $groupId);
         // Set when the address is a company's own; null for the group's address.
         $request->attributes->set('uwh.company_id', $target->companyId);
 
         return $next($request);
+    }
+
+    /** Signing in and out, live updates, and incoming webhooks still work while read-only. */
+    private static function allowedWhileReadOnly(Request $request): bool
+    {
+        $path = ltrim($request->path(), '/');
+        foreach (['api/v1/auth/', 'api/v1/broadcasting/auth', 'api/v1/whatsapp/webhook', 'api/v1/billing/webhooks/', 'sanctum/'] as $prefix) {
+            if (str_starts_with($path, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function assertSignedByEdge(Request $request, string $groupId, string $host): void

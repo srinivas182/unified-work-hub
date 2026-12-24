@@ -193,3 +193,58 @@ describe('HQ console', () => {
     expect(body).toEqual({ trial: true, trial_package: 'growth', after_trial_package: 'starter' });
   });
 });
+
+describe('quarantines (Sprint 31C)', () => {
+  const asked = {
+    id: 'q1',
+    group_id: 'g1',
+    workspace: 'Gatsheni Holdings',
+    status: 'requested',
+    reason: 'Many failed sign-ins overnight.',
+    evidence: 'Audit log 02:10–02:40; ticket SUP-118.',
+    message: 'We saw unusual sign-ins and are checking them.',
+    release_note: null,
+    requested_by: 'Nomsa',
+    requested_by_id: 's1',
+    approved_by: null,
+    released_by: null,
+    requested_at: '2027-03-01T08:00:00Z',
+    approved_at: null,
+    released_at: null,
+  };
+
+  it('lets someone else approve, but not the person who asked', async () => {
+    let approved = false;
+    mockApi({
+      'GET /hq/me': () => json({ data: owner, two_factor_setup_required: false }),
+      'GET /hq/quarantines': () => json({ data: [asked] }),
+      'GET /hq/customers': () =>
+        json({ data: [customer], meta: { current_page: 1, last_page: 1, total: 1 } }),
+      'POST /hq/quarantines/q1/approve': () => {
+        approved = true;
+        return json({ data: [{ ...asked, status: 'active', approved_by: 'Thabo' }] });
+      },
+    });
+    renderRoutes(hqRoutes, '/quarantines');
+    expect(await screen.findByText('Someone else has to approve.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Approve/ })).toBeNull();
+    expect(approved).toBe(false);
+  });
+
+  it('shows an approve button to a second person and makes it read-only', async () => {
+    mockApi({
+      'GET /hq/me': () =>
+        json({ data: { ...support, id: 's2', name: 'Thabo' }, two_factor_setup_required: false }),
+      'GET /hq/quarantines': () => json({ data: [asked] }),
+      'GET /hq/customers': () =>
+        json({ data: [customer], meta: { current_page: 1, last_page: 1, total: 1 } }),
+      'POST /hq/quarantines/q1/approve': () =>
+        json({ data: [{ ...asked, status: 'active', approved_by: 'Thabo' }] }),
+    });
+    const user = userEvent.setup();
+    renderRoutes(hqRoutes, '/quarantines');
+    await user.click(await screen.findByRole('button', { name: 'Approve: make it read-only' }));
+    expect(await screen.findByText('In place')).toBeInTheDocument();
+    expect(screen.getByText(/approved by Thabo/)).toBeInTheDocument();
+  });
+});

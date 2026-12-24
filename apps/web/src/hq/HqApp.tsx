@@ -11,6 +11,7 @@ import {
   Lightbulb,
   Package,
   ScrollText,
+  ShieldAlert,
   type LucideIcon,
   UserPlus,
 } from 'lucide-react';
@@ -155,6 +156,7 @@ const nav: { to: string; label: string; icon: LucideIcon; ability?: string }[] =
   { to: '/whats-new', label: 'What’s new', icon: Gift },
   { to: '/website-bot', label: 'Website bot', icon: Bot },
   { to: '/status', label: 'Status page', icon: Activity },
+  { to: '/quarantines', label: 'Quarantines', icon: ShieldAlert },
   { to: '/platform', label: 'Platform keys', icon: KeyRound, ability: 'platform.manage' },
   { to: '/sign-ups', label: 'Sign-ups', icon: UserPlus, ability: 'platform.manage' },
   { to: '/audit', label: 'HQ audit log', icon: ScrollText, ability: 'audit.view' },

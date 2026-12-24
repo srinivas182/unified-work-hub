@@ -46,8 +46,8 @@ final readonly class Rewards
             return null;
         }
         try {
-            HqReward::create(['group_id' => $item->group_id, 'kind' => $kind, 'amount_minor' => $amount, 'feedback_id' => $item->id,
-                'note' => mb_substr(($kind === 'idea' ? 'Idea: ' : 'Bug: ').$item->title, 0, 200)]);
+            DB::transaction(fn () => HqReward::create(['group_id' => $item->group_id, 'kind' => $kind, 'amount_minor' => $amount, 'feedback_id' => $item->id,
+                'note' => mb_substr(($kind === 'idea' ? 'Idea: ' : 'Bug: ').$item->title, 0, 200)])); // savepoint: a clash leaves the caller's transaction usable
         } catch (UniqueConstraintViolationException) {
             return null; // given by a request at the same moment
         }

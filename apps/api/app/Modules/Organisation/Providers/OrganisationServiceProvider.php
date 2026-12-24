@@ -9,7 +9,9 @@ use App\Modules\Organisation\Contracts\CreditTopUps;
 use App\Modules\Organisation\Contracts\Entitlements;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Organisation\Contracts\WorkspacePause;
+use App\Modules\Organisation\Contracts\WorkspaceState;
 use App\Modules\Organisation\Events\GroupCreated;
+use App\Modules\Organisation\Jobs\HoldWhileQuarantined;
 use App\Modules\Organisation\Listeners\QueueDirectorySync;
 use App\Modules\Organisation\Services\CompanyModules;
 use App\Modules\Organisation\Services\DomainTenantResolver;
@@ -20,6 +22,7 @@ use App\Modules\Organisation\Services\Subscription;
 use App\Modules\Organisation\Services\WordingForModules;
 use App\Support\Modules\ModuleSwitches;
 use App\Support\Tenancy\TenantResolver;
+use Illuminate\Bus\Dispatcher;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -36,6 +39,7 @@ final class OrganisationServiceProvider extends ServiceProvider
         $this->app->bind(Entitlements::class, PackageEntitlements::class);
         $this->app->bind(CreditTopUps::class, Subscription::class);
         $this->app->bind(WorkspacePause::class, GroupStatusService::class);
+        $this->app->bind(WorkspaceState::class, GroupStatusService::class);
         // Per request (rows are remembered), so a switch never leaks between requests or jobs.
         $this->app->scoped(CompanyModules::class);
         $this->app->scoped(ModuleSwitches::class, fn ($app): CompanyModules => $app->make(CompanyModules::class));
@@ -44,6 +48,9 @@ final class OrganisationServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Sprint 31C: background work for a quarantined workspace waits (every job passes this pipe).
+        $this->app->make(Dispatcher::class)->pipeThrough([HoldWhileQuarantined::class]);
+
         Event::listen(GroupCreated::class, QueueDirectorySync::class);
 
         RateLimiter::for('uploads', fn (Request $r): Limit => Limit::perHour(30)->by('uploads:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));

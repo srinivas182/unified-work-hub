@@ -575,3 +575,32 @@ it('checks every cell each minute, shows incidents in plain words, and publishes
     hq('GET', 'status')->assertOk();
     hq('POST', 'status/incidents', ['title' => 'Nope nope', 'impact' => 'minor', 'cells' => [], 'message' => 'nope nope'])->assertForbidden();
 });
+
+it('quarantines a workspace only when a second person approves, keeps the evidence, and lifts it with a note (Sprint 31C)', function (): void {
+    $asker = hqStaff('support');
+    $approver = hqStaff('admin');
+    hqSignIn($asker)->assertOk();
+    $body = ['group_id' => $this->group, 'reason' => 'Many failed sign-ins from three countries overnight.', 'evidence' => 'Audit log 02:10–02:40; 340 failed sign-ins; ticket SUP-118.',
+        'message' => 'We saw unusual sign-ins and are checking them. Your data is safe.'];
+    $id = hq('POST', 'quarantines', $body)->assertCreated()->json('data.0.id');
+    hq('POST', 'quarantines', $body)->assertStatus(409); // one at a time
+    hq('POST', "quarantines/{$id}/approve")->assertForbidden()->assertJsonPath('type', 'https://docs.unifiedworkhub.app/problems/second-person');
+    hq('POST', "customers/{$this->group}/pause", ['reason' => 'shortcut'])->assertStatus(409);
+    expect(collect($this->cellCalls)->filter(fn (Request $r): bool => str_ends_with($r->url(), '/status')))->toBeEmpty();
+
+    hqSignIn($approver)->assertOk();
+    $row = hq('POST', "quarantines/{$id}/approve")->assertOk()->json('data.0');
+    expect($row)->toMatchArray(['status' => 'active', 'requested_by' => $asker->name, 'approved_by' => $approver->name, 'evidence' => $body['evidence']]);
+    $call = collect($this->cellCalls)->last(fn (Request $r): bool => str_ends_with($r->url(), '/status'));
+    expect($call['status'])->toBe('quarantined')->and($call['message'])->toBe($body['message'])
+        ->and(DirectoryGroup::query()->find($this->group)?->status)->toBe('quarantined');
+
+    hq('POST', "quarantines/{$id}/release", ['note' => 'short'])->assertStatus(422);
+    hq('POST', "quarantines/{$id}/release", ['note' => 'Sign-ins were the owner travelling; password reset done.'])->assertOk()->assertJsonPath('data.0.status', 'released');
+    expect(collect($this->cellCalls)->last(fn (Request $r): bool => str_ends_with($r->url(), '/status'))['status'])->toBe('active')
+        ->and(HqAuditEvent::query()->whereIn('action', ['hq.quarantine.requested', 'hq.quarantine.approved', 'hq.quarantine.released'])->count())->toBe(3);
+
+    hqSignIn(hqStaff('finance'))->assertOk();
+    hq('GET', 'quarantines')->assertOk();
+    hq('POST', 'quarantines', $body)->assertForbidden();
+});

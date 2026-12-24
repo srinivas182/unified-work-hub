@@ -32,6 +32,9 @@ final class Group extends Model
     /** Paused by HQ (ADR-0021): only public branding answers. */
     public const STATUS_SUSPENDED = 'suspended';
 
+    /** Quarantined by HQ with two people's approval (Sprint 31C): read-only, sending held. */
+    public const STATUS_QUARANTINED = 'quarantined';
+
     use HasUuids;
 
     protected $fillable = ['id', 'name', 'slug', 'status', 'cell', 'country_code', 'timezone', 'default_locale'];

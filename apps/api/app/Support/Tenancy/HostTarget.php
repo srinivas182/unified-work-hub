@@ -14,5 +14,7 @@ final readonly class HostTarget
         public string $groupId,
         public ?string $companyId = null,
         public bool $suspended = false,
+        // Quarantined by HQ (Sprint 31C): people can sign in and look, but not change anything.
+        public bool $readOnly = false,
     ) {}
 }

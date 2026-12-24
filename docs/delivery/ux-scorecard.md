@@ -93,6 +93,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 30E        | Website bot answers only from our words, says when it doesn't know, hands over to WhatsApp, books a demo in the chat                                                          | 10 / 10 | Exact time slots need a calendar connection                                                                                                          |
 | 31A        | No customer or company can see another's work, proven on every change; 3 findings fixed; nothing for users to do                                                              | 10 / 10 | Independent outside pen test before launch                                                                                                           |
 | 31B        | One customer back in one command after a preview; backups proven to restore on every change; status page in plain words that outlives an outage                               | 10 / 10 | 200-person staging run and production-size drill timings                                                                                             |
+| 31C        | Freeze a workspace read-only with a second person's approval; customers keep seeing their work, lose nothing, and are told why                                                | 10 / 10 | Auto-expiry for unapproved requests                                                                                                                  |
 
 ## Final rating after 20G
 

@@ -8,6 +8,7 @@ use App\Modules\Inbox\Broadcasts\InboxChanged;
 use App\Modules\Inbox\Models\Message;
 use App\Modules\Inbox\Services\InboxContext;
 use App\Modules\Inbox\Services\ReplySender;
+use App\Modules\Organisation\Contracts\WorkspaceState;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Bus\Queueable;
@@ -36,8 +37,17 @@ final class SendReply implements ShouldQueue
         public readonly ?array $template = null,
     ) {}
 
-    public function handle(TenantContextManager $tenancy, ReplySender $sender): void
+    /** While HQ has the workspace quarantined (Sprint 31C), replies wait; they go out within minutes of release. */
+    public const HOLD_SECONDS = 600;
+
+    public function handle(TenantContextManager $tenancy, ReplySender $sender, WorkspaceState $state): void
     {
+        if ($state->quarantined($this->groupId)) {
+            $tenancy->run($this->context(), fn () => Message::query()->whereKey($this->messageId)->where('delivery', '!=', 'sent')->update(['delivery' => 'held']));
+            self::dispatch($this->groupId, $this->companyId, $this->messageId, $this->senderName, $this->template)->delay(now()->addSeconds(self::HOLD_SECONDS));
+
+            return; // a fresh job, so waiting never uses up the tries
+        }
         $tenancy->run($this->context(), function () use ($sender): void {
             $message = Message::query()->find($this->messageId);
             if ($message !== null && $message->delivery !== 'sent') {

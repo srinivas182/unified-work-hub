@@ -11,6 +11,7 @@ const FeedbackInboxPage = lazyPage(() => import('./FeedbackInbox'), 'FeedbackInb
 const ChangelogPage = lazyPage(() => import('./ChangelogPage'), 'ChangelogPage');
 const WebsiteBotPage = lazyPage(() => import('./WebsiteBotPage'), 'WebsiteBotPage');
 const HqStatusPage = lazyPage(() => import('./HqStatusPage'), 'HqStatusPage');
+const QuarantinesPage = lazyPage(() => import('./QuarantinesPage'), 'QuarantinesPage');
 const OverviewPage = lazyPage(() => import('./OverviewPage'), 'OverviewPage');
 const PlatformPage = lazyPage(() => import('./PlatformPage'), 'PlatformPage');
 const SignUpsPage = lazyPage(() => import('./SignUpsPage'), 'SignUpsPage');
@@ -33,6 +34,7 @@ export const hqRoutes: RouteObject[] = [
       { path: 'whats-new', element: <ChangelogPage /> },
       { path: 'website-bot', element: <WebsiteBotPage /> },
       { path: 'status', element: <HqStatusPage /> },
+      { path: 'quarantines', element: <QuarantinesPage /> },
       { path: 'audit', element: <HqAuditPage /> },
       { path: 'platform', element: <PlatformPage /> },
       { path: 'sign-ups', element: <SignUpsPage /> },
