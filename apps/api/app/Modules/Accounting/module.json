@@ -69,7 +69,9 @@
     "accounting.account.archived": "Archived an account",
     "accounting.account.restored": "Restored an account",
     "accounting.period.closed": "Closed months in the books",
-    "accounting.period.reopened": "Reopened closed months"
+    "accounting.period.reopened": "Reopened closed months",
+    "accounting.journal.posted": "Posted a journal",
+    "accounting.journal.reversed": "Reversed a journal"
   },
   "publishes": [],
   "consumes": [],
@@ -85,6 +87,24 @@
       "label": "Close last month in the books",
       "route": "api.v1.accounting.books.close",
       "permission": "accounting.books.manage"
+    },
+    {
+      "key": "accounting.trial-balance",
+      "label": "Show the trial balance",
+      "route": "api.v1.accounting.trial-balance",
+      "permission": "accounting.books.view"
+    },
+    {
+      "key": "accounting.post-journal",
+      "label": "Post a journal",
+      "route": "api.v1.accounting.journals.store",
+      "permission": "accounting.journals.post"
+    },
+    {
+      "key": "accounting.account-ledger",
+      "label": "Show what went through an account",
+      "route": "api.v1.accounting.accounts.ledger",
+      "permission": "accounting.books.view"
     }
   ],
   "depends_on": [],

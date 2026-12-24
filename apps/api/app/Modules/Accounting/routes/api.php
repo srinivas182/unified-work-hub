@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modules\Accounting\Http\Controllers\AccountController;
 use App\Modules\Accounting\Http\Controllers\BooksController;
+use App\Modules\Accounting\Http\Controllers\JournalController;
+use App\Modules\Accounting\Http\Controllers\LedgerController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void {
@@ -17,4 +19,13 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::put('accounting/accounts/{account}', [AccountController::class, 'update'])->whereUuid('account')->name('accounting.accounts.update');
     Route::post('accounting/accounts/{account}/archive', [AccountController::class, 'archive'])->whereUuid('account')->name('accounting.accounts.archive');
     Route::post('accounting/accounts/{account}/restore', [AccountController::class, 'restore'])->whereUuid('account')->name('accounting.accounts.restore');
+    Route::get('accounting/accounts/{account}/ledger', [LedgerController::class, 'account'])->whereUuid('account')->name('accounting.accounts.ledger');
+
+    Route::get('accounting/journals', [JournalController::class, 'index'])->name('accounting.journals.index');
+    Route::post('accounting/journals', [JournalController::class, 'store'])->middleware('throttle:jobs')->name('accounting.journals.store');
+    Route::get('accounting/journals/{entry}', [JournalController::class, 'show'])->whereUuid('entry')->name('accounting.journals.show');
+    Route::post('accounting/journals/{entry}/reverse', [JournalController::class, 'reverse'])->whereUuid('entry')->name('accounting.journals.reverse');
+    Route::get('accounting/opening-balances', [JournalController::class, 'openingShow'])->name('accounting.opening.show');
+    Route::put('accounting/opening-balances', [JournalController::class, 'opening'])->name('accounting.opening.update');
+    Route::get('accounting/trial-balance', [LedgerController::class, 'trialBalance'])->name('accounting.trial-balance');
 });

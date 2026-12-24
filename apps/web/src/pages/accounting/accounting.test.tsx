@@ -125,6 +125,7 @@ describe('Accounting', () => {
         }),
     });
     renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Chart of accounts' }));
     expect(await screen.findByText('What you own')).toBeInTheDocument();
     const bank = (await screen.findByText('Bank')).closest('li') as HTMLElement;
     expect(within(bank).getByText('Kept by the platform')).toBeInTheDocument();
@@ -139,6 +140,7 @@ describe('Accounting', () => {
       'GET /me': () => json({ data: me }),
       'GET /accounting/books': () => json({ data: books }),
       'GET /accounting/accounts': () => json({ data: [] }),
+      'GET /accounting/journals': () => json({ data: [], meta: { next: null } }),
       'POST /accounting/books/close': () =>
         json({ data: { books: books.books, years: books.years } }),
     });
@@ -149,5 +151,127 @@ describe('Accounting', () => {
     await waitFor(() =>
       expect(calls.some((r) => r.url.endsWith('/accounting/books/close'))).toBe(true),
     );
+  });
+
+  it('checks a journal balances as you type and only then lets you post', async () => {
+    const poster = {
+      ...me,
+      permissions: {
+        ...me.permissions,
+        companies: { c1: [...me.permissions.companies.c1, 'accounting.journals.post'] },
+      },
+    };
+    const calls = mockApi({
+      'GET /me': () => json({ data: poster }),
+      'GET /accounting/books': () => json({ data: books }),
+      'GET /accounting/journals': () => json({ data: [], meta: { next: null } }),
+      'GET /accounting/accounts': () =>
+        json({
+          data: [
+            account({ system: true }),
+            account({
+              id: 'a2',
+              code: '6250',
+              name: 'Depreciation',
+              type: 'expense',
+              subtype: 'expense',
+            }),
+          ],
+        }),
+      'POST /accounting/journals': () => json({ data: { id: 'e1' } }, 201),
+      'GET /accounting/journals/e1': () =>
+        json({
+          data: {
+            id: 'e1',
+            number: 'J-000001',
+            date: '2025-05-31',
+            kind: 'manual',
+            memo: 'Depreciation',
+            total_minor: 50000,
+            source_type: null,
+            source_id: null,
+            reversed: false,
+            reverses_id: null,
+            by_platform: false,
+            posted_by: 'Zanele',
+            created_at: '',
+            reverses: null,
+            reversed_by: null,
+            lines: [],
+          },
+        }),
+    });
+    renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
+    await userEvent.click(await screen.findByRole('button', { name: 'New journal' }));
+    await userEvent.type(
+      screen.getByRole('textbox', { name: 'What it’s for' }),
+      'Depreciation for May',
+    );
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Account on line 1' }),
+      'a2',
+    );
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Account on line 2' }),
+      'a1',
+    );
+    await userEvent.type(screen.getByRole('textbox', { name: 'Debit on line 1' }), '500');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Credit on line 2' }), '450');
+    expect(screen.getByRole('status')).toHaveTextContent('Out by R 50.00: debits are more');
+    expect(screen.getByRole('button', { name: 'Post journal' })).toBeDisabled();
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Credit on line 2' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Credit on line 2' }), '500');
+    expect(screen.getByRole('status')).toHaveTextContent('Balanced');
+    await userEvent.click(screen.getByRole('button', { name: 'Post journal' }));
+    const post = calls.find((r) => r.method === 'POST');
+    await waitFor(() => expect(post).toBeDefined());
+    expect(await post?.clone().json()).toMatchObject({
+      lines: [
+        { account_id: 'a2', debit_minor: 50000 },
+        { account_id: 'a1', credit_minor: 50000 },
+      ],
+    });
+    expect(await screen.findByRole('complementary', { name: 'Journal' })).toBeInTheDocument();
+  });
+
+  it('shows the trial balance balancing, by type', async () => {
+    mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /accounting/books': () => json({ data: books }),
+      'GET /accounting/journals': () => json({ data: [], meta: { next: null } }),
+      'GET /accounting/trial-balance': () =>
+        json({
+          data: {
+            as_at: '2025-05-31',
+            year_from: '2025-03-01',
+            rows: [
+              {
+                account_id: 'a1',
+                code: '1000',
+                name: 'Bank',
+                type: 'asset',
+                debit_minor: 120000,
+                credit_minor: 0,
+              },
+              {
+                account_id: 'a3',
+                code: '4000',
+                name: 'Sales',
+                type: 'income',
+                debit_minor: 0,
+                credit_minor: 120000,
+              },
+            ],
+            debit_minor: 120000,
+            credit_minor: 120000,
+            balanced: true,
+          },
+        }),
+    });
+    renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Trial balance' }));
+    expect(await screen.findByText(/Balances: R 1 200.00 each side/)).toBeInTheDocument();
+    expect(screen.getByText('What you own')).toBeInTheDocument();
+    expect(screen.getByText('Income')).toBeInTheDocument();
   });
 });

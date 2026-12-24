@@ -3436,6 +3436,70 @@ export interface paths {
         patch: operations["v1.job-tasks.update"];
         trace?: never;
     };
+    "/accounting/journals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.accounting.journals.index"];
+        put?: never;
+        post: operations["v1.accounting.journals.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounting/journals/{entry}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.accounting.journals.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounting/journals/{entry}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.accounting.journals.reverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounting/opening-balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.accounting.opening.show"];
+        put: operations["v1.accounting.opening.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/keep": {
         parameters: {
             query?: never;
@@ -3832,6 +3896,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["v1.leave.away"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounting/accounts/{account}/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.accounting.accounts.ledger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounting/trial-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.accounting.trial-balance"];
         put?: never;
         post?: never;
         delete?: never;
@@ -18541,6 +18637,299 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.accounting.journals.index": {
+        parameters: {
+            query: {
+                company_id: string;
+                kind?: "manual" | "opening" | "invoice" | "credit_note" | "payment" | "supplier_invoice" | "reversal" | null;
+                from?: string | null;
+                to?: string | null;
+                q?: string | null;
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        }[];
+                        meta: {
+                            next: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.accounting.journals.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** Format: date-time */
+                    date: string;
+                    memo: string;
+                    lines: {
+                        /** Format: uuid */
+                        account_id: string;
+                        debit_minor?: number;
+                        credit_minor?: number;
+                        description?: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            number: string;
+                            date: string;
+                            kind: string;
+                            memo: string;
+                            total_minor: number;
+                            source_type: string | null;
+                            source_id: string | null;
+                            reversed: boolean;
+                            reverses_id: string | null;
+                            by_platform: boolean;
+                            posted_by: string | null;
+                            created_at: string;
+                            reverses: {
+                                id: string | null;
+                                number: string;
+                            } | null;
+                            reversed_by: {
+                                id: string | null;
+                                number: string;
+                            } | null;
+                            lines: {
+                                account_id: string;
+                                account: string | "";
+                                debit_minor: number;
+                                credit_minor: number;
+                                description: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.accounting.journals.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.accounting.journals.reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            number: string;
+                            date: string;
+                            kind: string;
+                            memo: string;
+                            total_minor: number;
+                            source_type: string | null;
+                            source_id: string | null;
+                            reversed: boolean;
+                            reverses_id: string | null;
+                            by_platform: boolean;
+                            posted_by: string | null;
+                            created_at: string;
+                            reverses: {
+                                id: string | null;
+                                number: string;
+                            } | null;
+                            reversed_by: {
+                                id: string | null;
+                                number: string;
+                            } | null;
+                            lines: {
+                                account_id: string;
+                                account: string | "";
+                                debit_minor: number;
+                                credit_minor: number;
+                                description: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.accounting.opening.show": {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.accounting.opening.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    balances: {
+                        /** Format: uuid */
+                        account_id: string;
+                        amount_minor: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            number: string;
+                            date: string;
+                            kind: string;
+                            memo: string;
+                            total_minor: number;
+                            source_type: string | null;
+                            source_id: string | null;
+                            reversed: boolean;
+                            reverses_id: string | null;
+                            by_platform: boolean;
+                            posted_by: string | null;
+                            created_at: string;
+                            reverses: {
+                                id: string | null;
+                                number: string;
+                            } | null;
+                            reversed_by: {
+                                id: string | null;
+                                number: string;
+                            } | null;
+                            lines: {
+                                account_id: string;
+                                account: string | "";
+                                debit_minor: number;
+                                credit_minor: number;
+                                description: string | null;
+                            }[];
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "v1.me.keep": {
         parameters: {
             query?: never;
@@ -19778,6 +20167,71 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: string[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.accounting.accounts.ledger": {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path: {
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.accounting.trial-balance": {
+        parameters: {
+            query: {
+                company_id: string;
+                as_at?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            as_at: string;
+                            year_from: string;
+                            rows: {
+                                [key: string]: unknown;
+                            }[];
+                            debit_minor: number;
+                            credit_minor: number;
+                            balanced: boolean;
+                        };
                     };
                 };
             };

@@ -139,3 +139,93 @@ export function longDate(iso: string | null): string {
     year: 'numeric',
   });
 }
+
+export type EntryKind =
+  'manual' | 'opening' | 'invoice' | 'credit_note' | 'payment' | 'supplier_invoice' | 'reversal';
+
+export interface EntrySummary {
+  id: string;
+  number: string;
+  date: string;
+  kind: EntryKind;
+  memo: string;
+  total_minor: number;
+  source_type: string | null;
+  source_id: string | null;
+  reversed: boolean;
+  reverses_id: string | null;
+  by_platform: boolean;
+}
+
+export interface EntryDetail extends EntrySummary {
+  posted_by: string | null;
+  created_at: string;
+  reverses: { id: string; number: string } | null;
+  reversed_by: { id: string; number: string } | null;
+  lines: {
+    account_id: string;
+    account: string;
+    debit_minor: number;
+    credit_minor: number;
+    description: string | null;
+  }[];
+}
+
+export interface TrialBalance {
+  as_at: string;
+  year_from: string;
+  rows: {
+    account_id: string;
+    code: string;
+    name: string;
+    type: AccountType;
+    debit_minor: number;
+    credit_minor: number;
+  }[];
+  debit_minor: number;
+  credit_minor: number;
+  balanced: boolean;
+}
+
+export interface AccountLedger {
+  account: Account;
+  from: string;
+  to: string;
+  opening_minor: number;
+  closing_minor: number;
+  lines: {
+    entry_id: string;
+    number: string;
+    date: string;
+    kind: EntryKind;
+    memo: string;
+    debit_minor: number;
+    credit_minor: number;
+    balance_minor: number;
+    source_type: string | null;
+    source_id: string | null;
+  }[];
+}
+
+export const kindLabels: Record<EntryKind, string> = {
+  manual: 'Journal',
+  opening: 'Opening balances',
+  invoice: 'Invoice',
+  credit_note: 'Credit note',
+  payment: 'Payment',
+  supplier_invoice: 'Supplier invoice',
+  reversal: 'Reversal',
+};
+
+export function useTrialBalance(companyId: string | undefined, asAt: string) {
+  return useQuery({
+    queryKey: ['accounting-tb', companyId, asAt],
+    queryFn: async () =>
+      (
+        await getJson<{ data: TrialBalance }>(
+          `accounting/trial-balance?company_id=${companyId}&as_at=${asAt}`,
+        )
+      ).data,
+    enabled: Boolean(companyId),
+  });
+}

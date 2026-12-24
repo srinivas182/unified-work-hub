@@ -9,6 +9,7 @@ use App\Modules\Accounting\Permissions;
 use App\Modules\Accounting\Services\AccountingAccess;
 use App\Modules\Accounting\Services\Accounts;
 use App\Modules\Accounting\Services\Books;
+use App\Modules\Accounting\Services\Ledger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -16,7 +17,7 @@ use Illuminate\Validation\Rule;
 /** The chart of accounts (Sprint 32A). */
 final readonly class AccountController
 {
-    public function __construct(private Accounts $accounts, private Books $books, private AccountingAccess $access) {}
+    public function __construct(private Accounts $accounts, private Books $books, private AccountingAccess $access, private Ledger $ledger) {}
 
     /** @response array{data: list<array<string, mixed>>} */
     public function index(Request $request): JsonResponse
@@ -50,7 +51,7 @@ final readonly class AccountController
         /** @var array{code?: string, name?: string, type?: string, subtype?: string, description?: string|null, intercompany?: bool} $data */
         $data = $request->validate(self::rules(false));
 
-        return response()->json(['data' => self::present($this->accounts->update($model, $data, false))]);
+        return response()->json(['data' => self::present($this->accounts->update($model, $data, $this->ledger->hasPostings($model->id)))]);
     }
 
     public function archive(string $account): JsonResponse
