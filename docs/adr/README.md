@@ -96,6 +96,7 @@
 | 0092 | [Reconciling a month, and bank feeds through Stitch](0092-reconciliation-and-bank-feeds.md)                                             | Accepted                         |
 | 0093 | [Customer and supplier accounts, and ageing that agrees with the books](0093-customer-and-supplier-ageing.md)                           | Accepted                         |
 | 0094 | [The VAT201 return, from the books](0094-vat201-from-the-books.md)                                                                      | Accepted                         |
+| 0095 | [Client statements and reminders](0095-client-statements.md)                                                                            | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

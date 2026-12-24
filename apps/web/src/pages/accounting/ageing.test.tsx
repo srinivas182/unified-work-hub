@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { at, json, mockApi, renderRoutes } from '../../test/render';
 import type { AgeingReport, BooksView } from '../../lib/accounting';
@@ -161,5 +161,65 @@ describe('Customers and suppliers', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/opening balances, not split by supplier/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Download for Excel/ })).toBeInTheDocument();
+  });
+
+  it('emails a customer their statement, reminds about late invoices, and schedules monthly statements', async () => {
+    const calls = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /accounting/books': () => json({ data: books }),
+      'GET /accounting/ageing/debtors': () => json({ data: report({}) }),
+      'GET /accounting/ageing/debtors/cl1': () =>
+        json({
+          data: {
+            side: 'debtors',
+            contact_id: 'cl1',
+            from: '2026-08-01',
+            to: '2026-10-20',
+            opening_minor: 0,
+            closing_minor: 345000,
+            lines: [],
+          },
+        }),
+      'GET /billing/statements/schedule': () => json({ data: { day: null } }),
+      'PUT /billing/statements/schedule': () => json({ data: { day: 1 } }),
+      'POST /billing/statements/send-all': () =>
+        json({ data: { sent: 3, skipped: ['Acme Construction'] } }),
+      'GET /billing/statements/cl1': () =>
+        json({
+          data: {
+            client: 'Orlando Clinic',
+            email: 'accounts@orlando.co.za',
+            closing_minor: 345000,
+          },
+        }),
+      'POST /billing/statements/cl1/send': () =>
+        json({ data: { sent_to: 'accounts@orlando.co.za' } }),
+      'POST /billing/invoices/i1/remind': () => json({ data: { channel: 'email' } }),
+    });
+    renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Customers' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Email statements to everyone who owes/ }),
+    );
+    expect(
+      await screen.findByText(/3 statements sent. No email address for Acme Construction/),
+    ).toBeInTheDocument();
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Send statements each month on' }),
+      '1',
+    );
+    await waitFor(() => expect(calls.some((r) => r.method === 'PUT')).toBe(true));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Orlando Clinic' }));
+    const panel = await screen.findByRole('complementary', { name: 'Orlando Clinic' });
+    expect(await within(panel).findByDisplayValue('accounts@orlando.co.za')).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole('button', { name: /Email the statement/ }));
+    expect(
+      await within(panel).findByText('Statement sent to accounts@orlando.co.za.'),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      within(panel).getByRole('button', { name: /Remind about 1 late invoice/ }),
+    );
+    expect(await within(panel).findByText('Reminder sent for 1 late invoice.')).toBeInTheDocument();
   });
 });

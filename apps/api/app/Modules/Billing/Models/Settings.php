@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $reminders_on
  * @property list<int> $reminder_days days from the due date; negative is before
  * @property int|null $quote_approval_from_minor quotes from this total need approval; null: none do
+ * @property int|null $statement_day 1–28: statements go out each month on this day (Sprint 34C)
  * @property string|null $updated_by
  */
 final class Settings extends Model
@@ -45,7 +46,7 @@ final class Settings extends Model
     protected $table = 'billing_settings';
 
     protected $fillable = ['company_id', 'legal_name', 'registration_number', 'vat_registered', 'vat_number', 'address', 'email', 'phone',
-        'quote_prefix', 'quote_valid_days', 'quote_terms', 'prices_include_vat', 'quote_approval_from_minor', 'invoice_prefix', 'credit_prefix', 'invoice_due_days', 'invoice_terms', 'bank_details', 'reminders_on', 'reminder_days', 'updated_by'];
+        'quote_prefix', 'quote_valid_days', 'quote_terms', 'prices_include_vat', 'quote_approval_from_minor', 'invoice_prefix', 'credit_prefix', 'invoice_due_days', 'invoice_terms', 'bank_details', 'reminders_on', 'reminder_days', 'updated_by', 'statement_day'];
 
     protected function casts(): array
     {

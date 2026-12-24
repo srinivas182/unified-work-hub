@@ -12,6 +12,7 @@ import {
   type Side,
 } from '../../lib/accounting';
 import { getJson } from '../../lib/jobs';
+import { StatementActions } from './StatementActions';
 import { money } from '../../lib/quotes';
 
 /** One customer or supplier (Sprint 34A): what's open, and their account from the books. */
@@ -20,12 +21,14 @@ export function ContactPanel({
   side,
   row,
   asAt,
+  canManage = false,
   onClose,
 }: {
   companyId: string;
   side: Side;
   row: AgeingRow;
   asAt: string;
+  canManage?: boolean;
   onClose: () => void;
 }) {
   // The last three months by default.
@@ -106,6 +109,16 @@ export function ContactPanel({
             ))}
           </ul>
         </section>
+
+        {side === 'debtors' ? (
+          <StatementActions
+            companyId={companyId}
+            row={row}
+            from={from}
+            to={asAt}
+            canManage={canManage}
+          />
+        ) : null}
 
         {row.contact_id ? (
           <section>

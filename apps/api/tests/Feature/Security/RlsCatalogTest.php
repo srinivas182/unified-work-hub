@@ -23,7 +23,7 @@ const NO_RLS = [
     'approval_checks' => 'scheduler', 'billing_reminders_due' => 'scheduler', 'client_document_expiry' => 'scheduler', 'delivery_fleet_due' => 'scheduler',
     'devices_due' => 'scheduler', 'property_lease_due' => 'scheduler', 'routing_checks' => 'scheduler', 'sales_reminders_due' => 'scheduler',
     'setup_demo_due' => 'scheduler', 'setup_nudge_due' => 'scheduler', 'target_checks' => 'scheduler', 'wf_wakeups' => 'scheduler',
-    'work_key_date_due' => 'scheduler', 'work_recurring_due' => 'scheduler', 'acc_bank_feed_runs' => 'scheduler',
+    'work_key_date_due' => 'scheduler', 'work_recurring_due' => 'scheduler', 'acc_bank_feed_runs' => 'scheduler', 'billing_statement_due' => 'scheduler',
 ];
 
 /** RLS tables not forced: a SECURITY DEFINER function (with a fixed search_path) runs as the owner. */

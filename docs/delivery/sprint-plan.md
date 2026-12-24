@@ -692,13 +692,14 @@ Build accounting and payroll into the platform, with optional sync to Sage, Xero
 
 - [x] Customer and supplier accounts, ageing
 - [x] VAT reports for VAT returns
-- [ ] Statements and reminders
+- [x] Statements and reminders
 
 **Sub-sprints** (each with a leader review and a rating; see the definition of done)
 
 - [x] 34A: Customer and supplier accounts and ageing, tied to Debtors and Creditors ([ADR-0093](../adr/0093-customer-and-supplier-ageing.md))
 - [x] 34B: VAT201 report from the books ([ADR-0094](../adr/0094-vat201-from-the-books.md))
-- [ ] 34C: Statements and reminders
+- [x] 34C: Statements and reminders ([ADR-0095](../adr/0095-client-statements.md))
+- [ ] Accountant checks the ageing and a VAT201 on real figures (Sprint 39 sign-off)
 
 **Done when:** Ageing reports and the VAT report agree with the accountant's check.
 
