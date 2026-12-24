@@ -128,3 +128,71 @@ export function toMinor(value: string): number | null {
   if (v === '' || !/^\d+(\.\d{1,2})?$/.test(v)) return null;
   return Math.round(Number(v) * 100);
 }
+
+export interface PayLine {
+  item_id: string | null;
+  key: string;
+  name: string;
+  sars_code: string | null;
+  amount_minor: number;
+}
+export interface Payslip {
+  tax_year: number;
+  periods: number;
+  earnings: PayLine[];
+  deductions: PayLine[];
+  employer: PayLine[];
+  gross_minor: number;
+  taxable_minor: number;
+  retirement_minor: number;
+  paye_minor: number;
+  uif_employee_minor: number;
+  uif_employer_minor: number;
+  sdl_minor: number;
+  deductions_minor: number;
+  net_minor: number;
+  cost_minor: number;
+  medical_credit_minor: number;
+  hourly_rate_minor: number;
+  notes: string[];
+}
+
+const fixedHolidays = [
+  '01-01',
+  '03-21',
+  '04-27',
+  '05-01',
+  '06-16',
+  '08-09',
+  '09-24',
+  '12-16',
+  '12-25',
+  '12-26',
+];
+
+/** A fixed South African public holiday, or the Monday after one that falls on a Sunday. */
+function isHoliday(d: Date): boolean {
+  const md = (x: Date) =>
+    `${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  if (fixedHolidays.includes(md(d))) return true;
+  const sunday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+  return d.getDay() === 1 && fixedHolidays.includes(md(sunday));
+}
+
+/**
+ * The next pay day on or after today, as YYYY-MM-DD: the company's day of the month, moved to the working day before
+ * when it falls on a weekend or a fixed public holiday.
+ */
+export function nextPayDay(day: number, today = new Date()): string {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  for (let add = 0; add < 3; add++) {
+    const y = today.getFullYear();
+    const m = today.getMonth() + add;
+    const d = new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate()));
+    while (d.getDay() === 0 || d.getDay() === 6 || isHoliday(d)) d.setDate(d.getDate() - 1);
+    if (d >= start) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+  }
+  return start.toISOString().slice(0, 10);
+}

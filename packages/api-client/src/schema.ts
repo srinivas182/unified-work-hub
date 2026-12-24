@@ -5289,6 +5289,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payroll/employees/{employee}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What someone would get on a pay date, with overtime and once-off amounts (Sprint 37B) */
+        post: operations["v1.payroll.employees.preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/payroll/employees/{employee}/items": {
         parameters: {
             query?: never;
@@ -25026,6 +25043,46 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.employees.preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    pay_date: string;
+                    hours?: number | null;
+                    overtime_hours?: number | null;
+                    double_hours?: number | null;
+                    extras?: {
+                        /** Format: uuid */
+                        item_id: string;
+                        amount_minor: number;
+                    }[] | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.payroll.employees.items": {

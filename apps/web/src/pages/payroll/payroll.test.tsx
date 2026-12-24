@@ -85,6 +85,36 @@ const sipho: PayEmployee = {
   missing: ['tax number', 'bank account'],
 };
 
+const settings = {
+  pay_day: 25,
+  paye_reference: null,
+  uif_reference: null,
+  sdl_reference: null,
+  sdl: 'auto',
+};
+const slip = {
+  tax_year: 2027,
+  periods: 12,
+  earnings: [
+    { item_id: 'i1', key: 'basic', name: 'Basic salary', sars_code: '3601', amount_minor: 2500000 },
+  ],
+  deductions: [],
+  employer: [],
+  gross_minor: 2500000,
+  taxable_minor: 2500000,
+  retirement_minor: 0,
+  paye_minor: 338100,
+  uif_employee_minor: 17712,
+  uif_employer_minor: 17712,
+  sdl_minor: 0,
+  deductions_minor: 0,
+  net_minor: 2144188,
+  cost_minor: 2517712,
+  medical_credit_minor: 0,
+  hourly_rate_minor: 12821,
+  notes: [],
+};
+
 describe('Payroll', () => {
   it('lists people with what is still needed and puts staff on the payroll', async () => {
     const seen = mockApi({
@@ -130,6 +160,8 @@ describe('Payroll', () => {
       'GET /payroll/employees/e1': () => json({ data: lerato }),
       'GET /payroll/items': () => json({ data: items }),
       'PUT /payroll/employees/e1/items': () => json({ data: lerato }),
+      'GET /payroll/settings': () => json({ data: settings }),
+      'POST /payroll/employees/e1/preview': () => json({ data: slip }),
     });
     renderRoutes([at('/payroll', <PayrollPage />)], '/payroll');
     await userEvent.click(await screen.findByRole('button', { name: 'Lerato Mokoena' }));
@@ -164,5 +196,31 @@ describe('Payroll', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Earnings and deductions' }));
     expect(await screen.findByText('80% taxed')).toBeInTheDocument();
     expect(screen.getByText('lowers taxable pay · % of basic')).toBeInTheDocument();
+  });
+
+  it('shows what someone would get, and works out overtime and a bonus', async () => {
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /payroll/employees': () => json({ data: { employees: [lerato], not_on_payroll: [] } }),
+      'GET /payroll/employees/e1': () => json({ data: lerato }),
+      'GET /payroll/items': () =>
+        json({ data: [...items, item('i4', 'bonus', 'earning', 'Bonus')] }),
+      'GET /payroll/settings': () => json({ data: settings }),
+      'POST /payroll/employees/e1/preview': () => json({ data: slip }),
+    });
+    renderRoutes([at('/payroll', <PayrollPage />)], '/payroll');
+    await userEvent.click(await screen.findByRole('button', { name: 'Lerato Mokoena' }));
+    expect(await screen.findByText('R 21 441.88')).toBeInTheDocument();
+    expect(screen.getByText('R 3 381.00')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Overtime hours (1.5×)'), '4');
+    await userEvent.selectOptions(screen.getByLabelText('Once-off'), 'i4');
+    await userEvent.type(screen.getByLabelText('Amount (R)'), '10000');
+    await waitFor(async () => {
+      const last = seen.filter((r) => r.url.endsWith('/preview')).at(-1)!;
+      expect(await last.clone().json()).toMatchObject({
+        overtime_hours: 4,
+        extras: [{ item_id: 'i4', amount_minor: 1000000 }],
+      });
+    });
   });
 });

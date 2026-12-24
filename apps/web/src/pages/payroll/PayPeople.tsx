@@ -13,6 +13,7 @@ import {
 } from '../../lib/payroll';
 import { money, sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { PayslipPreview } from './PayslipPreview';
 
 const field = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
 const rands = (minor: number | null | undefined) =>
@@ -142,6 +143,7 @@ function EmployeePanel({
         onDone={onClose}
       />
       <RegularItems companyId={companyId} employee={e.data} />
+      <PayslipPreview companyId={companyId} employee={e.data} />
     </div>
   );
 }
@@ -428,6 +430,7 @@ function RegularItems({ companyId, employee }: { companyId: string; employee: Pa
     if (r === undefined) return;
     setSaved(true);
     void queryClient.invalidateQueries({ queryKey: ['pay-employee', employee.id] });
+    void queryClient.invalidateQueries({ queryKey: ['payslip-preview', employee.id] });
   }
 
   const groups: { kind: 'earning' | 'deduction' | 'employer'; label: string }[] = [

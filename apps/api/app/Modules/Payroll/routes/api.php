@@ -15,5 +15,6 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::post('payroll/employees', [PayrollController::class, 'addEmployee'])->name('payroll.employees.store');
     Route::get('payroll/employees/{employee}', [PayrollController::class, 'employee'])->whereUuid('employee')->name('payroll.employees.show');
     Route::put('payroll/employees/{employee}', [PayrollController::class, 'updateEmployee'])->whereUuid('employee')->name('payroll.employees.update');
+    Route::post('payroll/employees/{employee}/preview', [PayrollController::class, 'preview'])->whereUuid('employee')->name('payroll.employees.preview');
     Route::put('payroll/employees/{employee}/items', [PayrollController::class, 'setItems'])->whereUuid('employee')->name('payroll.employees.items');
 });

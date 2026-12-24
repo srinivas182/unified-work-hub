@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 37B: PAYE, UIF and SDL
+
+The pay calculator uses the pay details already held (pay, age from the date of birth, medical scheme members); it stores nothing new.
+
 ## Sprint 37A: Payroll
 
 Payroll holds the most sensitive personal information on the platform. Only people with “Set up pay and see everyone’s salaries” see others’ pay. ID numbers, income tax numbers and bank account numbers are needed to pay people and report to SARS; they are checked, encrypted at rest and only ever shown by their last four digits. The audit log records which pay details changed, never their values. Pay records are kept for five years as the Tax Administration Act (section 29) requires.
