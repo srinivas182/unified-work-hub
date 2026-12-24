@@ -12,6 +12,7 @@ import { Months } from './Months';
 import { OpeningBalances } from './OpeningBalances';
 import { PostingIssues } from './PostingIssues';
 import { WhereThingsLand } from './WhereThingsLand';
+import { ReportsView } from './ReportsView';
 import { TrialBalanceView } from './TrialBalanceView';
 import { VatView } from './VatView';
 import { SetUpBooks } from './SetUpBooks';
@@ -21,6 +22,7 @@ type Tab =
   | 'debtors'
   | 'creditors'
   | 'vat'
+  | 'reports'
   | 'journals'
   | 'trial'
   | 'accounts'
@@ -49,14 +51,20 @@ export function AccountingPage() {
     { key: 'debtors', label: 'Customers' },
     { key: 'creditors', label: 'Suppliers' },
     { key: 'vat', label: 'VAT' },
+    { key: 'reports', label: 'Reports' },
     { key: 'journals', label: 'Journals' },
     { key: 'trial', label: 'Trial balance' },
-    { key: 'accounts', label: 'Chart of accounts' },
-    { key: 'land', label: 'Where it lands' },
-    { key: 'opening', label: 'Opening' },
-    { key: 'months', label: 'Months' },
+    { key: 'accounts', label: 'Set-up' },
     ...(companies.length > 1 ? [{ key: 'group' as Tab, label: 'Group' }] : []),
   ];
+  // Set-up groups the things you change rarely: the chart, where things land, opening balances, months.
+  const setup: { key: Tab; label: string }[] = [
+    { key: 'accounts', label: 'Chart of accounts' },
+    { key: 'land', label: 'Where it lands' },
+    { key: 'opening', label: 'Opening balances' },
+    { key: 'months', label: 'Months' },
+  ];
+  const inSetup = setup.some((x) => x.key === tab);
 
   return (
     <div className="flex max-w-5xl flex-col gap-4">
@@ -111,14 +119,34 @@ export function AccountingPage() {
                 key={t.key}
                 role="tab"
                 type="button"
-                aria-selected={tab === t.key}
-                onClick={() => setTab(t.key)}
-                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm ${tab === t.key ? 'bg-brand font-semibold text-white' : 'hover:bg-background'}`}
+                aria-selected={t.key === 'accounts' ? inSetup : tab === t.key}
+                onClick={() => setTab(t.key === 'accounts' && inSetup ? tab : t.key)}
+                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm ${(t.key === 'accounts' ? inSetup : tab === t.key) ? 'bg-brand font-semibold text-white' : 'hover:bg-background'}`}
               >
                 {t.label}
               </button>
             ))}
           </div>
+          {inSetup ? (
+            <div
+              role="tablist"
+              aria-label="Set-up"
+              className="-mt-2 flex flex-wrap gap-4 border-b border-border text-sm"
+            >
+              {setup.map((x) => (
+                <button
+                  key={x.key}
+                  role="tab"
+                  type="button"
+                  aria-selected={tab === x.key}
+                  onClick={() => setTab(x.key)}
+                  className={`-mb-px border-b-2 pb-2 ${tab === x.key ? 'border-brand font-semibold text-text' : 'border-transparent text-text-muted hover:text-text'}`}
+                >
+                  {x.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
           {tab === 'bank' ? (
             <Bank
               companyId={company}
@@ -134,6 +162,8 @@ export function AccountingPage() {
               canPost={canPost}
               canReopen={view.data.can_reopen}
             />
+          ) : tab === 'reports' ? (
+            <ReportsView companyId={company} books={books} />
           ) : tab === 'journals' ? (
             <Journals companyId={company} canPost={canPost} />
           ) : tab === 'trial' ? (
