@@ -91,6 +91,7 @@
 | 0087 | [A general ledger that is only ever added to](0087-general-ledger.md)                                                                   | Accepted                         |
 | 0088 | [Invoices, payments and supplier invoices post to the books by themselves](0088-automatic-posting.md)                                   | Accepted                         |
 | 0089 | [EN 16931 / Peppol e-invoices, and the group’s books side by side](0089-e-invoices-and-group-books.md)                                  | Accepted                         |
+| 0090 | [Bank accounts and statement import](0090-bank-accounts-and-statement-import.md)                                                        | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 
