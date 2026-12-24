@@ -88,7 +88,9 @@
     "accounting.bank_feed.connected": "Connected a bank feed",
     "accounting.bank_feed.disconnected": "Disconnected a bank feed",
     "accounting.vat_return.submitted": "Marked a VAT return as submitted",
-    "accounting.vat_return.reopened": "Took back a submitted VAT return"
+    "accounting.vat_return.reopened": "Took back a submitted VAT return",
+    "accounting.budget.created": "Made a budget",
+    "accounting.budget.removed": "Removed a budget"
   },
   "publishes": [],
   "consumes": [

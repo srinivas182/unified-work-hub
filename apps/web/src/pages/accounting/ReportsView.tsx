@@ -12,12 +12,14 @@ import {
 import { apiOrigin } from '../../lib/api';
 import { getJson } from '../../lib/jobs';
 import { money } from '../../lib/quotes';
+import { BudgetView } from './BudgetView';
 
-type Report = 'profit-and-loss' | 'balance-sheet' | 'cash-flow';
+type Report = 'profit-and-loss' | 'balance-sheet' | 'cash-flow' | 'budget';
 const names: Record<Report, string> = {
   'profit-and-loss': 'Profit and loss',
   'balance-sheet': 'Balance sheet',
   'cash-flow': 'Cash flow',
+  budget: 'Budget vs actual',
 };
 
 function iso(d: Date): string {
@@ -60,7 +62,15 @@ function presets(yearEndMonth: number, today: Date) {
  * Reports (Sprint 35A): profit and loss, balance sheet and cash flow, for any
  * period, with the period before and checks that they add up.
  */
-export function ReportsView({ companyId, books }: { companyId: string; books: Books }) {
+export function ReportsView({
+  companyId,
+  books,
+  canManage = false,
+}: {
+  companyId: string;
+  books: Books;
+  canManage?: boolean;
+}) {
   const [report, setReport] = useState<Report>('profit-and-loss');
   const [today] = useState(() => new Date());
   const choices = presets(books.year_end_month, today);
@@ -81,6 +91,7 @@ export function ReportsView({ companyId, books }: { companyId: string; books: Bo
         )
       ).data,
     placeholderData: keepPreviousData,
+    enabled: report !== 'budget',
   });
 
   async function download() {
@@ -124,56 +135,61 @@ export function ReportsView({ companyId, books }: { companyId: string; books: Bo
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-end gap-2 text-sm">
-          <select
-            aria-label="Period"
-            value={custom ? 'custom' : preset}
-            onChange={(e) => {
-              if (e.target.value === 'custom') setCustom(period);
-              else {
-                setCustom(null);
-                setPreset(e.target.value);
-              }
-            }}
-            className="min-h-10 rounded-md border border-border bg-surface px-2"
-          >
-            {choices.map((c) => (
-              <option key={c.key} value={c.key}>
-                {c.label}
-              </option>
-            ))}
-            <option value="custom">Pick dates</option>
-          </select>
-          {custom ? (
-            <>
-              {report !== 'balance-sheet' ? (
+        {report !== 'budget' ? (
+          <div className="flex flex-wrap items-end gap-2 text-sm">
+            <select
+              aria-label="Period"
+              value={custom ? 'custom' : preset}
+              onChange={(e) => {
+                if (e.target.value === 'custom') setCustom(period);
+                else {
+                  setCustom(null);
+                  setPreset(e.target.value);
+                }
+              }}
+              className="min-h-10 rounded-md border border-border bg-surface px-2"
+            >
+              {choices.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.label}
+                </option>
+              ))}
+              <option value="custom">Pick dates</option>
+            </select>
+            {custom ? (
+              <>
+                {report !== 'balance-sheet' ? (
+                  <input
+                    type="date"
+                    aria-label="From"
+                    value={custom.from}
+                    onChange={(e) =>
+                      e.target.value && setCustom({ ...custom, from: e.target.value })
+                    }
+                    className="min-h-10 rounded-md border border-border bg-surface px-2"
+                  />
+                ) : null}
                 <input
                   type="date"
-                  aria-label="From"
-                  value={custom.from}
-                  onChange={(e) => e.target.value && setCustom({ ...custom, from: e.target.value })}
+                  aria-label="To"
+                  value={custom.to}
+                  onChange={(e) => e.target.value && setCustom({ ...custom, to: e.target.value })}
                   className="min-h-10 rounded-md border border-border bg-surface px-2"
                 />
-              ) : null}
-              <input
-                type="date"
-                aria-label="To"
-                value={custom.to}
-                onChange={(e) => e.target.value && setCustom({ ...custom, to: e.target.value })}
-                className="min-h-10 rounded-md border border-border bg-surface px-2"
-              />
-            </>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => void download()}
-            className="inline-flex min-h-10 items-center gap-1 underline"
-          >
-            <Download aria-hidden className="h-4 w-4" /> Download for Excel
-          </button>
-        </div>
+              </>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void download()}
+              className="inline-flex min-h-10 items-center gap-1 underline"
+            >
+              <Download aria-hidden className="h-4 w-4" /> Download for Excel
+            </button>
+          </div>
+        ) : null}
       </div>
 
+      {report === 'budget' ? <BudgetView companyId={companyId} canManage={canManage} /> : null}
       {data.data && report === 'profit-and-loss' && 'net_profit_minor' in data.data ? (
         <PnL r={data.data} />
       ) : null}
