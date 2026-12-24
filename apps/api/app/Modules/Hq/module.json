@@ -15,7 +15,9 @@
   ],
   "permissions": [],
   "publishes": [],
-  "consumes": [],
+  "consumes": [
+    "App\\Modules\\ControlPlane\\Events\\CustomerAdded"
+  ],
   "depends_on": [],
   "stores": [
     {

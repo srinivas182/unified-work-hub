@@ -87,6 +87,21 @@ final class PackageEntitlements implements Entitlements
         return $out;
     }
 
+    public function trial(): ?array
+    {
+        $e = $this->current();
+        if ($e === null || $e->status !== 'trial' || $e->trial_ends_on === null) {
+            return null;
+        }
+        $today = Carbon::parse(Carbon::now('Africa/Johannesburg')->toDateString());
+        $ends = Carbon::parse($e->trial_ends_on->toDateString());
+        if ($ends->lt($today)) {
+            return null;
+        }
+
+        return ['package' => $e->package_name, 'ends_on' => $ends->toDateString(), 'days_left' => (int) $today->diffInDays($ends)];
+    }
+
     /** The owner tries a module the package doesn't include; returns the last day. */
     public function startTrial(string $moduleKey): string
     {

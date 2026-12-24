@@ -1,4 +1,5 @@
 import { FirstSteps } from '../../components/FirstSteps';
+import { HubToCheck } from '../../components/GettingStarted';
 import { createElement, useState } from 'react';
 import {
   AlarmClock,
@@ -404,6 +405,7 @@ export function DashboardPage() {
           ) : null}
         </div>
       </div>
+      <HubToCheck />
       <FirstSteps />
 
       {d.view === 'me' ? (

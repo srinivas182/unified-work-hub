@@ -3,12 +3,14 @@
 declare(strict_types=1);
 
 use App\Modules\ControlPlane\Contracts\EdgeRoutePublisher;
+use App\Modules\ControlPlane\Events\CustomerAdded;
 use App\Modules\ControlPlane\Models\Cell;
 use App\Modules\ControlPlane\Models\DirectoryHost;
 use App\Modules\ControlPlane\Models\FinderEntry;
 use App\Modules\ControlPlane\Notifications\YourWorkspaces;
 use App\Support\Security\RequestSignature;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -124,4 +126,13 @@ it('emails the person their workspaces, and answers the same way when there are 
 
 it('does not serve cell endpoints on the control plane', function (): void {
     $this->postJson('http://gatsheni.uwh.test/api/v1/auth/sign-in', ['identifier' => 'a@b.co', 'password' => 'x'])->assertNotFound();
+});
+
+it('tells HQ once about a workspace it hasn’t seen before (Sprint 29B)', function (): void {
+    Event::fake([CustomerAdded::class]);
+    signedPut("/internal/v1/directory/groups/{$this->group}", groupBody(), $this->cellKey, $this->secret)->assertOk();
+    signedPut("/internal/v1/directory/groups/{$this->group}", groupBody(), $this->cellKey, $this->secret)->assertOk();
+
+    Event::assertDispatchedTimes(CustomerAdded::class, 1);
+    Event::assertDispatched(CustomerAdded::class, fn (CustomerAdded $e): bool => $e->groupId === $this->group);
 });

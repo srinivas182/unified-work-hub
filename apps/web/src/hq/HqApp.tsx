@@ -9,6 +9,7 @@ import {
   Package,
   ScrollText,
   type LucideIcon,
+  UserPlus,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Field } from '../components/ui';
@@ -149,6 +150,7 @@ const nav: { to: string; label: string; icon: LucideIcon; ability?: string }[] =
   { to: '/registry', label: 'Modules and templates', icon: Blocks },
   { to: '/feedback', label: 'Ideas and issues', icon: Lightbulb },
   { to: '/platform', label: 'Platform keys', icon: KeyRound, ability: 'platform.manage' },
+  { to: '/sign-ups', label: 'Sign-ups', icon: UserPlus, ability: 'platform.manage' },
   { to: '/audit', label: 'HQ audit log', icon: ScrollText, ability: 'audit.view' },
 ];
 

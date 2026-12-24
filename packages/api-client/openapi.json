@@ -25961,6 +25961,29 @@
                                                     "type": "string",
                                                     "description": "Modules the package doesn't include, with the package that does (Sprint 29A)."
                                                 },
+                                                "trial": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "The free trial while it lasts (Sprint 29B).",
+                                                    "properties": {
+                                                        "package": {
+                                                            "type": "string"
+                                                        },
+                                                        "ends_on": {
+                                                            "type": "string"
+                                                        },
+                                                        "days_left": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "package",
+                                                        "ends_on",
+                                                        "days_left"
+                                                    ]
+                                                },
                                                 "two_factor_due_at": {
                                                     "type": "null"
                                                 }
@@ -25972,6 +25995,7 @@
                                                 "permissions",
                                                 "modules_off",
                                                 "modules_locked",
+                                                "trial",
                                                 "two_factor_due_at"
                                             ]
                                         }
@@ -38174,6 +38198,113 @@
                 }
             }
         },
+        "/setup/getting-started": {
+            "get": {
+                "operationId": "v1.setup.getting-started",
+                "summary": "Getting started after sign-up: the free trial and the hub to check (Sprint 29B)",
+                "tags": [
+                    "Setup"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "trial": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "package": {
+                                                            "type": "string"
+                                                        },
+                                                        "ends_on": {
+                                                            "type": "string"
+                                                        },
+                                                        "days_left": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "package",
+                                                        "ends_on",
+                                                        "days_left"
+                                                    ]
+                                                },
+                                                "description": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "tips_off": {
+                                                    "type": "boolean"
+                                                },
+                                                "signed_up": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "trial",
+                                                "description",
+                                                "tips_off",
+                                                "signed_up"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/setup/getting-started/tips-off": {
+            "post": {
+                "operationId": "v1.setup.getting-started.tips-off",
+                "summary": "Stops the getting-started tips",
+                "tags": [
+                    "Setup"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "stopped"
+                                        }
+                                    },
+                                    "required": [
+                                        "status"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/setup/suggest": {
             "post": {
                 "operationId": "v1.setup.suggest",
@@ -38996,6 +39127,237 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/sign-up/options": {
+            "get": {
+                "operationId": "v1.sign-up.options",
+                "summary": "Ways to sign up, and the free trial",
+                "tags": [
+                    "SignUp"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "trial": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "on": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "days": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "on",
+                                                        "days"
+                                                    ]
+                                                },
+                                                "ways": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "trial",
+                                                "ways"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/sign-up/social/{provider}/start": {
+            "post": {
+                "operationId": "v1.sign-up.social.start",
+                "summary": "Sign up with Google or Microsoft",
+                "tags": [
+                    "SignUp"
+                ],
+                "parameters": [
+                    {
+                        "name": "provider",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 120
+                                    },
+                                    "description": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 600
+                                    }
+                                },
+                                "required": [
+                                    "company_name"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "url": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "url"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/auth/social/sign-up/callback": {
+            "get": {
+                "operationId": "v1.sign-up.social.callback",
+                "summary": "Back from Google or Microsoft with a sign-up",
+                "tags": [
+                    "SignUp"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "error",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "",
+                        "headers": {
+                            "Location": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 },
                 "security": []
@@ -53480,6 +53842,22 @@
                         "type": "string",
                         "minLength": 2,
                         "maxLength": 120
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Sprint 29B: a few sentences about the business, so the hub is built at sign-up.",
+                        "maxLength": 600
+                    },
+                    "phone": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Optional cell number, for tips on WhatsApp once those go out (never shared).",
+                        "maxLength": 20
                     }
                 },
                 "required": [

@@ -17,3 +17,5 @@ export function useSignInOptions() {
     staleTime: 300_000,
   });
 }
+
+export const providerNames: Record<Provider, string> = { google: 'Google', microsoft: 'Microsoft' };

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useSearchParams } from 'react-router';
 import { Button, Card } from '../../components/ui';
 import { api, unwrap, useMe } from '../../lib/api';
 import { companiesWhere } from '../../lib/permissions';
@@ -7,6 +8,7 @@ import { useSubmit } from '../../lib/forms';
 import { fieldTypeLabel } from '../../lib/jobs';
 import { roleNames, type SetupPlan, type SetupResult } from '../../lib/setup';
 import { FormMessage } from '../auth/AuthLayout';
+import { useGettingStarted } from '../../lib/gettingStarted';
 
 const input = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm font-normal';
 
@@ -25,12 +27,35 @@ export function SetupPage() {
   const [plan, setPlan] = useState<SetupPlan | null>(null);
   const [results, setResults] = useState<SetupResult[] | null>(null);
   const suggestForm = useSubmit();
+  // From sign-up (Sprint 29B): their own words are already here, and the suggestion starts by itself.
+  const [params] = useSearchParams();
+  const fromSignUp = params.get('from') === 'sign-up';
+  const started = useGettingStarted(fromSignUp);
+  const signUpWords = started.data?.description ?? '';
+  const [prefilledWith, setPrefilledWith] = useState('');
+  if (signUpWords !== '' && prefilledWith !== signUpWords) {
+    setPrefilledWith(signUpWords);
+    setDescription(signUpWords);
+  }
+  const auto = useQuery({
+    queryKey: ['setup-suggest-from-sign-up', signUpWords],
+    enabled: signUpWords !== '',
+    staleTime: Infinity,
+    retry: false,
+    queryFn: async () =>
+      (
+        unwrap(
+          await api.POST('/setup/suggest', { body: { description: signUpWords } as never }),
+        ) as unknown as { data: SetupPlan }
+      ).data,
+  });
+  const shown = plan ?? auto.data ?? null;
 
-  async function suggest(pack?: string) {
+  async function suggest(pack?: string, words: string = description) {
     const r = await suggestForm.run(async () =>
       unwrap(
         await api.POST('/setup/suggest', {
-          body: { description, ...(pack ? { pack } : {}) } as never,
+          body: { description: words, ...(pack ? { pack } : {}) } as never,
         }),
       ),
     );
@@ -84,17 +109,17 @@ export function SetupPage() {
           <Button
             className="self-start"
             disabled={description.trim().length < 10}
-            loading={suggestForm.busy}
+            loading={suggestForm.busy || auto.isFetching}
             onClick={() => void suggest()}
           >
             Suggest a set-up
           </Button>
         </div>
       </Card>
-      {plan ? (
+      {shown ? (
         <Review
-          key={plan.pack}
-          plan={plan}
+          key={shown.pack}
+          plan={shown}
           companyId={companyId}
           onPick={(k) => void suggest(k)}
           onDone={setResults}

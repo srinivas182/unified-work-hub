@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Modules\ControlPlane\Events\CustomerAdded;
 use App\Modules\ControlPlane\Models\Cell;
 use App\Modules\ControlPlane\Models\DirectoryGroup;
 use App\Modules\ControlPlane\Models\DirectoryHost;
 use App\Modules\Hq\Models\HqAuditEvent;
 use App\Modules\Hq\Models\HqStaff;
+use App\Modules\Hq\Models\Subscription;
 use App\Support\Security\RequestSignature;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\Request;
@@ -360,4 +362,69 @@ it('checks platform keys with the provider and keeps them to HQ admins', functio
     hqSignIn(hqStaff('support'))->assertOk();
     hq('GET', 'platform')->assertForbidden();
     hq('PUT', 'platform/ai', ['values' => ['anthropic_key' => 'sk-ant-x']])->assertForbidden();
+});
+
+/** Two published packages: a Growth trial and a Starter to land on afterwards (Sprint 29B). */
+function trialPackages(): array
+{
+    $growth = hq('POST', 'packages', packageBody(['key' => 'growth', 'name' => 'Growth', 'modules' => ['desk', 'property'], 'trial_days' => 14, 'price_per_seat_minor' => 29900]))->json('data');
+    hq('POST', "packages/{$growth['id']}/publish")->assertOk();
+    $starter = hq('POST', 'packages', packageBody(['key' => 'starter', 'name' => 'Starter', 'modules' => ['desk'], 'trial_days' => 14]))->json('data');
+    hq('POST', "packages/{$starter['id']}/publish")->assertOk();
+
+    return [$growth, $starter];
+}
+
+it('switches sign-up trials on only with a trial and an after-trial package, and tells every cell (Sprint 29B)', function (): void {
+    hqSignIn(hqStaff('admin'))->assertOk();
+    trialPackages();
+
+    hq('PUT', 'sign-ups', ['trial' => true, 'trial_package' => null, 'after_trial_package' => null])->assertUnprocessable()
+        ->assertJsonValidationErrors(['trial_package', 'after_trial_package']);
+    hq('PUT', 'sign-ups', ['trial' => true, 'trial_package' => 'growth', 'after_trial_package' => 'growth'])->assertJsonValidationErrors(['after_trial_package']);
+    hq('PUT', 'sign-ups', ['trial' => true, 'trial_package' => 'nope', 'after_trial_package' => 'starter'])->assertJsonValidationErrors(['trial_package']);
+
+    $this->cellCalls = [];
+    hq('PUT', 'sign-ups', ['trial' => true, 'trial_package' => 'growth', 'after_trial_package' => 'starter'])->assertOk()
+        ->assertJsonPath('data.trial', true)->assertJsonPath('data.trial_package', 'growth')->assertJsonPath('cells.reached', 1);
+    $push = collect($this->cellCalls)->first(fn ($c) => str_ends_with($c->url(), '/platform/settings'));
+    expect($push['settings'])->toMatchArray(['signup.trial' => 'on', 'signup.trial_days' => '14'])
+        ->and(HqAuditEvent::query()->where('action', 'hq.sign_ups.saved')->exists())->toBeTrue();
+
+    // Support staff can't change it.
+    hqSignIn(hqStaff('support'))->assertOk();
+    hq('PUT', 'sign-ups', ['trial' => false, 'trial_package' => null, 'after_trial_package' => null])->assertForbidden();
+});
+
+it('starts a new workspace’s free trial with no card, then moves it to the after-trial package when it ends (Sprint 29B)', function (): void {
+    hqSignIn(hqStaff('admin'))->assertOk();
+    trialPackages();
+    $this->travelTo(Carbon\Carbon::parse('2027-01-04 08:00', 'Africa/Johannesburg'));
+
+    // Off: nothing happens.
+    event(new CustomerAdded($this->group));
+    expect(Subscription::query()->count())->toBe(0);
+
+    hq('PUT', 'sign-ups', ['trial' => true, 'trial_package' => 'growth', 'after_trial_package' => 'starter'])->assertOk();
+    $this->cellCalls = [];
+    event(new CustomerAdded($this->group));
+    $sub = Subscription::query()->where('group_id', $this->group)->firstOrFail();
+    expect($sub->status)->toBe('trial')->and($sub->trial_ends_on?->toDateString())->toBe('2027-01-18');
+    $push = collect($this->cellCalls)->first(fn ($c) => str_ends_with($c->url(), '/entitlements'));
+    expect($push['status'])->toBe('trial')->and($push['trial_ends_on'])->toBe('2027-01-18')->and($push['modules'])->toContain('property');
+
+    // A second report changes nothing.
+    event(new CustomerAdded($this->group));
+    expect(Subscription::query()->count())->toBe(1);
+
+    // The last day is still the trial; the day after, it moves (data kept, Growth-only modules locked).
+    $this->travelTo(Carbon\Carbon::parse('2027-01-18 09:00', 'Africa/Johannesburg'));
+    $this->artisan('hq:end-sign-up-trials')->assertSuccessful();
+    expect($sub->refresh()->status)->toBe('trial');
+    $this->travelTo(Carbon\Carbon::parse('2027-01-19 00:20', 'Africa/Johannesburg'));
+    $this->cellCalls = [];
+    $this->artisan('hq:end-sign-up-trials')->expectsOutput('Moved 1 ended trials.')->assertSuccessful();
+    expect($sub->refresh()->status)->toBe('active')->and($sub->package?->key)->toBe('starter');
+    $push = collect($this->cellCalls)->first(fn ($c) => str_ends_with($c->url(), '/entitlements'));
+    expect($push['status'])->toBe('active')->and($push['modules'])->not->toContain('property');
 });

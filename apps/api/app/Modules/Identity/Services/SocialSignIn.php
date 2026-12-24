@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\SocialAccount;
 use App\Modules\Identity\Models\User;
 use App\Modules\Organisation\Contracts\Organisations;
@@ -52,11 +53,15 @@ final readonly class SocialSignIn
      */
     public function available(string $groupId): array
     {
-        if (! FeatureFlags::activeForGroup(FeatureFlags::SOCIAL_SIGN_IN, $groupId)) {
-            return [];
+        $ready = array_values(array_filter(self::PROVIDERS, fn (string $p): bool => $this->clientId($p) !== '' && $this->clientSecret($p) !== ''));
+        if (FeatureFlags::activeForGroup(FeatureFlags::SOCIAL_SIGN_IN, $groupId)) {
+            return $ready;
         }
 
-        return array_values(array_filter(self::PROVIDERS, fn (string $p): bool => $this->clientId($p) !== '' && $this->clientSecret($p) !== ''));
+        // Someone here signed up with Google (Sprint 29B): that way stays open for them.
+        $used = SocialAccount::query()->whereIn('user_id', Membership::query()->select('user_id'))->distinct()->pluck('provider')->all();
+
+        return array_values(array_intersect($ready, $used));
     }
 
     /**
@@ -103,7 +108,89 @@ final readonly class SocialSignIn
      */
     public static function relayTarget(string $state, array $query): ?string
     {
-        return OAuthRelay::target($state, $query, 'auth/social/callback');
+        // "app" is reserved: a sign-up, which has no workspace yet (Sprint 29B).
+        return OAuthRelay::target($state, $query, str_starts_with($state, 'app~') ? 'auth/social/sign-up/callback' : 'auth/social/callback');
+    }
+
+    /**
+     * Providers people can sign up with: quick sign-up switched on in HQ and the keys set.
+     *
+     * @return list<string>
+     */
+    public function signUpProviders(): array
+    {
+        if (config('uwh.sign_up.trial') !== 'on') {
+            return [];
+        }
+
+        return array_values(array_filter(self::PROVIDERS, fn (string $p): bool => $this->clientId($p) !== '' && $this->clientSecret($p) !== ''));
+    }
+
+    /** Starts signing up with Google or Microsoft; the business details wait in the cache. */
+    public function startSignUp(string $provider, string $companyName, ?string $description): string
+    {
+        if (! in_array($provider, $this->signUpProviders(), true)) {
+            throw new ProblemException(422, 'provider-unavailable', 'Not available yet', 'Signing up this way isn’t switched on yet. Use your email address instead.');
+        }
+        $token = Str::random(40);
+        $nonce = Str::random(32);
+        $this->cache->put($this->key($token), [
+            'group' => null, 'provider' => $provider, 'mode' => 'sign-up', 'client' => 'web', 'user' => null, 'nonce' => $nonce,
+            'company_name' => $companyName, 'description' => $description,
+        ], self::TTL_SECONDS);
+
+        return $this->authorizeUrl($provider).'?'.http_build_query([
+            'client_id' => $this->clientId($provider), 'redirect_uri' => $this->redirectUri(), 'response_type' => 'code',
+            'scope' => 'openid email profile', 'state' => "app~{$token}", 'nonce' => $nonce, 'prompt' => 'select_account',
+        ]);
+    }
+
+    /**
+     * Back from Google or Microsoft with a sign-up. Google has verified the
+     * address, so the workspace is made at once and the account connected.
+     * Microsoft lets organisations set addresses nobody verified, so we email
+     * the usual confirmation link first. Returns where to send the browser.
+     */
+    public function finishSignUp(string $state, ?string $code, ?string $error, SignUpService $signUps): string
+    {
+        $back = static fn (string $result): string => WebUrl::to(WebUrl::sharedHost(), 'sign-up', ['social' => $result]);
+        $token = explode('~', $state, 2)[1] ?? '';
+        $pending = $token !== '' ? $this->cache->pull($this->key($token)) : null;
+        if (! is_array($pending) || ($pending['mode'] ?? null) !== 'sign-up') {
+            return $back('expired');
+        }
+        if ($error !== null || $code === null) {
+            return $back('cancelled');
+        }
+        $provider = (string) $pending['provider'];
+        try {
+            $claims = OAuthTokens::exchangeForIdToken($this->tokenUrl($provider), $this->clientId($provider), $this->clientSecret($provider),
+                $this->redirectUri(), $code, (string) $pending['nonce']);
+        } catch (\RuntimeException) {
+            return $back('failed');
+        }
+        $subject = self::subject($provider, $claims);
+        $email = is_string($claims['email'] ?? null) ? mb_strtolower($claims['email']) : (is_string($claims['preferred_username'] ?? null) ? mb_strtolower($claims['preferred_username']) : null);
+        if ($subject === null || $email === null || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            return $back('failed');
+        }
+        $name = is_string($claims['name'] ?? null) && trim($claims['name']) !== '' ? mb_substr(trim($claims['name']), 0, 120) : explode('@', $email)[0];
+        $company = (string) $pending['company_name'];
+        $description = is_string($pending['description'] ?? null) ? $pending['description'] : null;
+
+        if ($provider !== 'google' || ($claims['email_verified'] ?? false) !== true) {
+            $signUps->request($name, $email, SecretToken::generate(), $company, $description);
+
+            return $back('check-email');
+        }
+
+        $result = $signUps->createConfirmed($name, $email, $company, $description, 'google');
+        if ($result === null) {
+            return $back('check-email');
+        }
+        SocialAccount::query()->updateOrCreate(['user_id' => $result->user->id, 'provider' => $provider], ['subject' => $subject, 'email' => $email, 'last_used_at' => now()]);
+
+        return WebUrl::to($result->group->primaryHost, 'sign-in/continue', ['code' => $result->handoffCode]);
     }
 
     /**

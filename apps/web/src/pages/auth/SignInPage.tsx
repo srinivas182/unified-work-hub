@@ -7,9 +7,8 @@ import { api, unwrap } from '../../lib/api';
 import { field, useSubmit } from '../../lib/forms';
 import { AuthLayout, FormMessage } from './AuthLayout';
 import { getPasskey, passkeysSupported } from '../../lib/passkeys';
-import { useSignInOptions, type Provider } from '../../lib/signInOptions';
-
-const providerNames: Record<Provider, string> = { google: 'Google', microsoft: 'Microsoft' };
+import { providerNames, useSignInOptions, type Provider } from '../../lib/signInOptions';
+import { ProviderMark } from './ProviderMark';
 
 /** What happened when coming back from Google or Microsoft. Never says whether an account exists. */
 const socialMessages: Record<string, string> = {
@@ -19,18 +18,6 @@ const socialMessages: Record<string, string> = {
   failed: 'That didn’t work. Please try again.',
   expired: 'Too much time passed. Please try again.',
 };
-
-/** Letter badge for each provider (their official buttons are added with their artwork at launch). */
-function ProviderMark({ provider }: { provider: Provider }) {
-  return (
-    <span
-      aria-hidden
-      className="grid h-6 w-6 place-items-center rounded-full border border-border bg-white text-xs font-bold text-slate-700"
-    >
-      {providerNames[provider].charAt(0)}
-    </span>
-  );
-}
 
 /** Google, Microsoft and passkey buttons above the password form. */
 function OtherWays({ onSignedIn }: { onSignedIn: (status: string) => Promise<void> }) {

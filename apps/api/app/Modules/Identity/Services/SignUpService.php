@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Services;
 
 use App\Modules\Identity\Data\SignUpResult;
+use App\Modules\Identity\Events\WorkspaceSignedUp;
 use App\Modules\Identity\Jobs\SyncPersonToDirectory;
 use App\Modules\Identity\Models\GroupPolicy;
 use App\Modules\Identity\Models\Membership;
@@ -16,6 +17,7 @@ use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Organisation\Data\GroupSummary;
 use App\Modules\Organisation\Data\NewGroup;
 use App\Support\Http\ProblemException;
+use App\Support\Identifiers\Identifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -39,9 +41,11 @@ final readonly class SignUpService
         private HandoffService $handoffs,
     ) {}
 
-    public function request(string $name, string $email, string $password, string $companyName): void
+    public function request(string $name, string $email, string $password, string $companyName, ?string $description = null, ?string $phone = null): void
     {
         $email = mb_strtolower(trim($email));
+        $description = self::clean($description);
+        $phone = $phone !== null && trim($phone) !== '' ? Identifier::normalisePhone($phone) : null;
 
         if ($this->users->emailTaken($email)) {
             Notification::route('mail', $email)->notify(new AccountAlreadyExists([WebUrl::to(WebUrl::sharedHost(), 'find-workspace')]));
@@ -52,12 +56,14 @@ final readonly class SignUpService
         $token = SecretToken::generate();
         $code = SecretToken::code();
 
-        DB::transaction(function () use ($name, $email, $password, $companyName, $token, $code): void {
+        DB::transaction(function () use ($name, $email, $password, $companyName, $description, $phone, $token, $code): void {
             SignUpRequest::query()->where('email', $email)->whereNull('completed_at')->delete();
             SignUpRequest::create([
                 'email' => $email,
                 'name' => $name,
                 'company_name' => $companyName,
+                'description' => $description,
+                'phone' => $phone,
                 'password_hash' => Hash::make($password),
                 'token_hash' => SecretToken::hash($token),
                 'code_hash' => SecretToken::hash($code),
@@ -100,28 +106,56 @@ final readonly class SignUpService
         return $this->complete($request);
     }
 
+    /**
+     * Google has confirmed the address (Sprint 29B): create the workspace
+     * straight away. Null when the address already has an account; the
+     * caller then answers the same way as for a new one.
+     *
+     * @param  'google'|'microsoft'  $method
+     */
+    public function createConfirmed(string $name, string $email, string $companyName, ?string $description, string $method): ?SignUpResult
+    {
+        $email = mb_strtolower(trim($email));
+        if ($this->users->emailTaken($email)) {
+            Notification::route('mail', $email)->notify(new AccountAlreadyExists([WebUrl::to(WebUrl::sharedHost(), 'find-workspace')]));
+
+            return null;
+        }
+
+        // No password yet: they sign in with the same account, or set one with "Forgot password".
+        return $this->createWorkspace($name, $email, Hash::make(SecretToken::generate()), $companyName, self::clean($description), null, $method, null);
+    }
+
     private function complete(SignUpRequest $request): ?SignUpResult
     {
         if ($request->completed_at !== null || $request->expires_at->isPast() || $this->users->emailTaken($request->email)) {
             return null;
         }
 
+        return $this->createWorkspace($request->name, $request->email, $request->password_hash, $request->company_name, $request->description, $request->phone, 'email', $request);
+    }
+
+    /** @param  'email'|'google'|'microsoft'  $method */
+    private function createWorkspace(string $name, string $email, string $passwordHash, string $companyName, ?string $description, ?string $phone, string $method, ?SignUpRequest $request): SignUpResult
+    {
         return $this->organisations->createGroup(
-            new NewGroup($request->company_name, $request->company_name),
-            function (GroupSummary $group) use ($request): SignUpResult {
-                // Two clicks on the same link must not create two workspaces.
-                $locked = SignUpRequest::query()->whereKey($request->id)->lockForUpdate()->first();
-                if ($locked === null || $locked->completed_at !== null) {
-                    throw new ProblemException(410, 'sign-up-used', 'Already confirmed', 'This sign-up has already been confirmed. Sign in to your workspace.');
+            new NewGroup($companyName, $companyName),
+            function (GroupSummary $group) use ($name, $email, $passwordHash, $description, $phone, $method, $request): SignUpResult {
+                if ($request !== null) {
+                    // Two clicks on the same link must not create two workspaces.
+                    $locked = SignUpRequest::query()->whereKey($request->id)->lockForUpdate()->first();
+                    if ($locked === null || $locked->completed_at !== null) {
+                        throw new ProblemException(410, 'sign-up-used', 'Already confirmed', 'This sign-up has already been confirmed. Sign in to your workspace.');
+                    }
                 }
 
                 $user = new User([
-                    'name' => $request->name,
-                    'email' => $request->email,
+                    'name' => $name,
+                    'email' => $email,
                     'email_verified_at' => now(),
                 ]);
-                // Already hashed when the request was stored; never re-hash.
-                $user->forceFill(['password' => $request->password_hash]);
+                // Already hashed; never re-hash.
+                $user->forceFill(['password' => $passwordHash]);
                 $user->saveQuietly();
 
                 Membership::create([
@@ -132,11 +166,19 @@ final readonly class SignUpService
                 ]);
                 GroupPolicy::create(['require_two_factor' => false]);
 
-                $request->forceFill(['completed_at' => now()])->save();
-                SyncPersonToDirectory::dispatch($group->id, [$request->email])->afterCommit();
+                $request?->forceFill(['completed_at' => now()])->save();
+                event(new WorkspaceSignedUp($group->id, $user->id, $description, $phone, $method));
+                SyncPersonToDirectory::dispatch($group->id, [$email])->afterCommit();
 
                 return new SignUpResult($user, $group, $this->handoffs->create($user, $group->id));
             },
         );
+    }
+
+    private static function clean(?string $description): ?string
+    {
+        $description = $description !== null ? trim($description) : '';
+
+        return $description !== '' ? mb_substr($description, 0, 600) : null;
     }
 }

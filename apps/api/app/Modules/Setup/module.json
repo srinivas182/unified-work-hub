@@ -38,12 +38,18 @@
     "setup.company.applied": "Set up a company from an industry pack"
   },
   "publishes": [],
-  "consumes": [],
+  "consumes": [
+    "App\\Modules\\Identity\\Events\\WorkspaceSignedUp"
+  ],
   "depends_on": [],
   "stores": [
     {
       "what": "Setup descriptions",
       "personal": false
+    },
+    {
+      "what": "Sign-up details for getting-started tips (owner's cell number, cleared when tips stop)",
+      "personal": true
     }
   ],
   "uses": []

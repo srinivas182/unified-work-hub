@@ -9,6 +9,7 @@ use App\Modules\Hq\Http\Controllers\OverviewController;
 use App\Modules\Hq\Http\Controllers\PackageController;
 use App\Modules\Hq\Http\Controllers\PlatformController;
 use App\Modules\Hq\Http\Controllers\RegistryController;
+use App\Modules\Hq\Http\Controllers\SignUpSettingsController;
 use Illuminate\Support\Facades\Route;
 
 // HQ console on the control plane (ADR-0021).
@@ -44,6 +45,8 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('feedback', [FeedbackInboxController::class, 'index'])->name('feedback.index');
 
         Route::get('platform', [PlatformController::class, 'index'])->name('platform.index');
+        Route::get('sign-ups', [SignUpSettingsController::class, 'show'])->name('sign-ups.show');
+        Route::put('sign-ups', [SignUpSettingsController::class, 'update'])->middleware('throttle:20,1')->name('sign-ups.update');
         Route::put('platform/{group}', [PlatformController::class, 'update'])->whereIn('group', ['microsoft', 'google', 'meta', 'ai', 'transcribe', 'expo'])->middleware('throttle:20,1')->name('platform.update');
         Route::post('platform/{group}/test', [PlatformController::class, 'test'])->whereIn('group', ['microsoft', 'google', 'meta', 'ai', 'transcribe', 'expo'])->middleware('throttle:20,1')->name('platform.test');
         Route::put('feedback/{item}', [FeedbackInboxController::class, 'answer'])->whereUuid('item')->name('feedback.answer');

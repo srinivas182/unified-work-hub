@@ -76,6 +76,7 @@
 | 0072 | [Tracking links and fleet reminders](0072-tracking-and-fleet-reminders.md)                                                              | Accepted                         |
 | 0073 | [Client IT: devices, support contracts and maintenance visits](0073-client-it-devices-and-contracts.md)                                 | Accepted                         |
 | 0074 | [Packages and entitlements](0074-packages-and-entitlements.md)                                                                          | Accepted                         |
+| 0075 | [Self sign-up and free trial](0075-self-sign-up-and-free-trial.md)                                                                      | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

@@ -23,7 +23,8 @@
     "identity.policy.update"
   ],
   "publishes": [
-    "App\\Modules\\Identity\\Events\\InvitationAccepted"
+    "App\\Modules\\Identity\\Events\\InvitationAccepted",
+    "App\\Modules\\Identity\\Events\\WorkspaceSignedUp"
   ],
   "consumes": [
     "App\\Modules\\Organisation\\Events\\GroupCreated"

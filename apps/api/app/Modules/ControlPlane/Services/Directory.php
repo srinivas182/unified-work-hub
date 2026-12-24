@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\ControlPlane\Services;
 
 use App\Modules\ControlPlane\Contracts\EdgeRoutePublisher;
+use App\Modules\ControlPlane\Events\CustomerAdded;
 use App\Modules\ControlPlane\Models\Cell;
 use App\Modules\ControlPlane\Models\DirectoryGroup;
 use App\Modules\ControlPlane\Models\DirectoryHost;
@@ -36,7 +37,10 @@ final readonly class Directory
                 throw new ProblemException(409, 'wrong-cell', 'Group lives in another cell', 'Only the cell hosting a group can update it.');
             }
 
-            $group ??= new DirectoryGroup(['group_id' => $groupId, 'cell_id' => $cell->id]);
+            if ($group === null) {
+                $group = new DirectoryGroup(['group_id' => $groupId, 'cell_id' => $cell->id]);
+                DB::afterCommit(static fn () => event(new CustomerAdded($groupId)));
+            }
             $group->fill(array_filter(['slug' => $slug, 'status' => $status, 'name' => $name, 'companies' => $companies], static fn (mixed $v): bool => $v !== null))->save();
 
             $wanted = collect($hosts)->keyBy(fn (array $h): string => strtolower($h['host']));
