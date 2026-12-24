@@ -80,7 +80,7 @@ final class SignUpController
      *
      * @unauthenticated
      *
-     * @response array{data: array{trial: array{on: bool, days: int}, ways: list<string>, packages: list<array{key: string, name: string, description: string|null, price_per_seat: int, min_seats: int, modules: list<string>, trial_days: int}>}}
+     * @response array{data: array{trial: array{on: bool, days: int}, ways: list<string>, packages: list<array{key: string, name: string, description: string|null, price_per_seat: int, min_seats: int, modules: list<string>, trial_days: int}>, whatsapp: array{number: string, hours: string}|null}}
      */
     public function options(SocialSignIn $social): JsonResponse
     {
@@ -92,6 +92,8 @@ final class SignUpController
             'ways' => ['email', ...$social->signUpProviders()],
             // For the website's prices (Sprint 30A).
             'packages' => is_array($packages) ? array_values(array_filter($packages, 'is_array')) : [],
+            // Our own WhatsApp for questions before signing up (Sprint 30B).
+            'whatsapp' => self::whatsapp('sales'),
         ]]);
     }
 
@@ -148,5 +150,20 @@ final class SignUpController
         $result = $signUps->createDemo($name, (string) $data['description']);
 
         return response()->json(['workspace_url' => WebUrl::to($result->group->primaryHost, '/'), 'handoff_code' => $result->handoffCode], 201);
+    }
+
+    /**
+     * Our WhatsApp number for sales or support, from HQ (Sprint 30B).
+     *
+     * @return array{number: string, hours: string}|null
+     */
+    public static function whatsapp(string $which): ?array
+    {
+        $number = (string) config($which === 'sales' ? 'uwh.website.whatsapp_sales' : 'uwh.website.whatsapp_support');
+        if ($number === '' && $which === 'sales') {
+            $number = (string) config('uwh.website.whatsapp_support');
+        }
+
+        return preg_match('/^\+\d{10,15}$/', $number) === 1 ? ['number' => $number, 'hours' => (string) config('uwh.website.support_hours')] : null;
     }
 }

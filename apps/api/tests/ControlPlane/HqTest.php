@@ -428,3 +428,13 @@ it('starts a new workspace’s free trial with no card, then moves it to the aft
     $push = collect($this->cellCalls)->first(fn ($c) => str_ends_with($c->url(), '/entitlements'));
     expect($push['status'])->toBe('active')->and($push['modules'])->not->toContain('property');
 });
+
+it('keeps our WhatsApp numbers in HQ and sends them to every cell (Sprint 30B)', function (): void {
+    hqSignIn(hqStaff('admin'))->assertOk();
+    hq('PUT', 'platform/our_whatsapp', ['values' => ['sales' => '0825550199']])->assertUnprocessable();
+    $this->cellCalls = [];
+    hq('PUT', 'platform/our_whatsapp', ['values' => ['sales' => '+27825550199', 'support' => '+27825550100']])->assertOk();
+    $push = collect($this->cellCalls)->first(fn ($c) => str_ends_with($c->url(), '/platform/settings'));
+    expect($push['settings'])->toMatchArray(['our_whatsapp.sales' => '+27825550199', 'our_whatsapp.support' => '+27825550100'])
+        ->and($push['settings'])->toHaveKey('website.packages');
+});

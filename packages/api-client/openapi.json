@@ -26481,6 +26481,33 @@
                                                     "type": "boolean",
                                                     "description": "A demo hub from the website, not kept yet (Sprint 30A)."
                                                 },
+                                                "help": {
+                                                    "type": "object",
+                                                    "description": "Our support on WhatsApp, for the help menu (Sprint 30B).",
+                                                    "properties": {
+                                                        "whatsapp": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "number": {
+                                                                    "type": "string"
+                                                                },
+                                                                "hours": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "number",
+                                                                "hours"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "whatsapp"
+                                                    ]
+                                                },
                                                 "workspace": {
                                                     "type": [
                                                         "object",
@@ -26623,6 +26650,7 @@
                                             "required": [
                                                 "user",
                                                 "demo",
+                                                "help",
                                                 "workspace",
                                                 "memberships",
                                                 "permissions",
@@ -39848,12 +39876,31 @@
                                                             "trial_days"
                                                         ]
                                                     }
+                                                },
+                                                "whatsapp": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "number": {
+                                                            "type": "string"
+                                                        },
+                                                        "hours": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "number",
+                                                        "hours"
+                                                    ]
                                                 }
                                             },
                                             "required": [
                                                 "trial",
                                                 "ways",
-                                                "packages"
+                                                "packages",
+                                                "whatsapp"
                                             ]
                                         }
                                     },

@@ -119,6 +119,20 @@ final class PlatformKeys
                     ['key' => 'mode', 'label' => 'Payments', 'kind' => 'text', 'default' => 'test', 'pattern' => '^(test|live)$', 'pattern_hint' => 'Type test or live.', 'help' => 'test: no money moves. live: real card payments through Paystack.'],
                 ],
             ],
+            'our_whatsapp' => [
+                'name' => 'Our WhatsApp',
+                'used_for' => 'The WhatsApp numbers on the website and the in-app help, answered from our own inbox and service desk',
+                'console_url' => 'https://business.facebook.com/wa/manage/phone-numbers/',
+                'steps' => [
+                    'Connect our sales and support numbers to the inbox of our own workspace (Settings, then Inbox), so the team answers there.',
+                    'Type the numbers here; the website and the help menu show them at once.',
+                ],
+                'fields' => [
+                    ['key' => 'sales', 'label' => 'Sales number', 'kind' => 'text', 'optional' => true, 'pattern' => '^\\+\\d{10,15}$', 'pattern_hint' => 'Like +27821234567.'],
+                    ['key' => 'support', 'label' => 'Support number', 'kind' => 'text', 'optional' => true, 'pattern' => '^\\+\\d{10,15}$', 'pattern_hint' => 'Like +27821234567.'],
+                    ['key' => 'hours', 'label' => 'When we answer', 'kind' => 'text', 'default' => 'Weekdays 8:00 to 17:00'],
+                ],
+            ],
             'whatsapp_prices' => [
                 'name' => 'WhatsApp prices',
                 'used_for' => 'What one delivered WhatsApp message costs from a customer’s credit, before VAT',

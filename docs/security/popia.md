@@ -239,6 +239,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 30B: Our WhatsApp
+
+- The help link types only the workspace name and address; the person chooses what else to send. Support never asks for passwords and opens a customer's workspace only when asked, through HQ's audited view-as.
+
 ## Sprint 30A: Website and demo hubs
 
 - A demo hub holds no personal data: only the business description, which goes to the AI provider just to suggest a setup and is never used for training.

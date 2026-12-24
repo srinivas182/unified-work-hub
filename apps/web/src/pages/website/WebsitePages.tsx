@@ -17,6 +17,7 @@ import {
 import { api, unwrap } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import { rand } from '../../lib/plan';
+import { waLink } from '../../lib/whatsapp';
 import { FormMessage } from '../auth/AuthLayout';
 
 interface WebsitePackage {
@@ -31,6 +32,7 @@ interface WebsitePackage {
 interface Options {
   trial: { on: boolean; days: number };
   packages?: WebsitePackage[];
+  whatsapp?: { number: string; hours: string } | null;
 }
 
 function useOptions() {
@@ -65,6 +67,8 @@ const starters = [
 ];
 
 function Shell({ children }: { children: ReactNode }) {
+  const options = useOptions();
+  const wa = options.data?.whatsapp;
   return (
     <div className="min-h-screen bg-background text-text">
       <header className="sticky top-0 z-10 border-b border-border bg-surface/95 backdrop-blur">
@@ -82,6 +86,16 @@ function Shell({ children }: { children: ReactNode }) {
           <Link to="/find-workspace" className="hidden text-sm sm:inline">
             Sign in
           </Link>
+          {wa ? (
+            <a
+              href={waLink(wa.number, 'Hi, I’d like to know more about Unified Work Hub.')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden items-center gap-1 text-sm sm:inline-flex"
+            >
+              <MessageCircle aria-hidden className="h-4 w-4" /> WhatsApp us
+            </a>
+          ) : null}
           <Link
             to="/build"
             className="inline-flex min-h-10 items-center rounded-md bg-brand px-3 text-sm font-semibold text-brand-contrast"
@@ -91,6 +105,18 @@ function Shell({ children }: { children: ReactNode }) {
         </nav>
       </header>
       <main>{children}</main>
+      {wa ? (
+        <a
+          href={waLink(wa.number, 'Hi, I’d like to know more about Unified Work Hub.')}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Chat with us on WhatsApp (${wa.hours})`}
+          title={wa.hours}
+          className="fixed bottom-5 right-5 z-20 grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-lg"
+        >
+          <MessageCircle aria-hidden className="h-7 w-7" />
+        </a>
+      ) : null}
       <footer className="border-t border-border bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap gap-4 px-4 py-6 text-sm text-text-muted">
           <span>Made in South Africa by Gatsheni Holdings.</span>

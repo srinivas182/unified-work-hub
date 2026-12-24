@@ -7,6 +7,7 @@ import {
   ChevronsRight,
   LogOut,
   Menu,
+  MessageCircle,
   Pin,
   PinOff,
   Search,
@@ -36,6 +37,7 @@ import { ModuleGate } from './ModuleGate';
 import { CompanySwitcher } from './CompanySwitcher';
 import { ViewAsBanner } from './ViewAsBanner';
 import { DemoBar, TrialBar } from '../components/GettingStarted';
+import { waLink } from '../lib/whatsapp';
 import { RunningTimer } from '../pages/time/RunningTimer';
 import { useQuickBarShortcut } from './useQuickBar';
 
@@ -86,6 +88,21 @@ function Account({ compact }: { compact: boolean }) {
           <p className="truncate text-xs text-slate-400">{me.data?.workspace?.name}</p>
         </div>
       )}
+      {me.data?.help?.whatsapp ? (
+        <a
+          href={waLink(
+            me.data.help.whatsapp.number,
+            `Hi, I need help with ${me.data.workspace?.name ?? 'my hub'} (${me.data.workspace?.host ?? ''}). `,
+          )}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Help on WhatsApp (${me.data.help.whatsapp.hours})`}
+          title={`Help on WhatsApp · ${me.data.help.whatsapp.hours}`}
+          className="flex h-9 w-9 items-center justify-center rounded-md hover:bg-white/10"
+        >
+          <MessageCircle aria-hidden className="h-4 w-4" />
+        </a>
+      ) : null}
       <button
         type="button"
         aria-label="Sign out"

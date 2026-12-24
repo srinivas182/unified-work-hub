@@ -19465,6 +19465,13 @@ export interface operations {
                             };
                             /** @description A demo hub from the website, not kept yet (Sprint 30A). */
                             demo: boolean;
+                            /** @description Our support on WhatsApp, for the help menu (Sprint 30B). */
+                            help: {
+                                whatsapp: {
+                                    number: string;
+                                    hours: string;
+                                } | null;
+                            };
                             workspace: {
                                 name: string;
                                 host: string;
@@ -25220,6 +25227,10 @@ export interface operations {
                                 modules: string[];
                                 trial_days: number;
                             }[];
+                            whatsapp: {
+                                number: string;
+                                hours: string;
+                            } | null;
                         };
                     };
                 };
