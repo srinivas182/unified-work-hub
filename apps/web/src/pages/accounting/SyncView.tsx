@@ -28,10 +28,6 @@ const marks: Record<string, { initials: string; color: string }> = {
   sage: { initials: 'S', color: '#00A63E' },
   quickbooks: { initials: 'QB', color: '#2CA01C' },
 };
-const soon = [
-  { key: 'sage', name: 'Sage Business Cloud' },
-  { key: 'quickbooks', name: 'QuickBooks' },
-];
 
 function Mark({ provider }: { provider: string }) {
   const m = marks[provider] ?? { initials: '?', color: '#64748B' };
@@ -110,8 +106,8 @@ function Start({
       <section className="rounded-lg border border-border bg-surface p-5">
         <h2 className="text-lg font-semibold">Keep your accounting software in step</h2>
         <p className="mt-1 max-w-2xl text-sm text-text-muted">
-          If your accountant works in Xero, keep using it. Each side gets the other’s invoices and
-          payments, so nobody types anything twice.
+          If your accountant works in Xero, Sage or QuickBooks, keep using it. Each side gets the
+          other’s invoices and payments, so nobody types anything twice.
         </p>
         <ul className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
           <li className="flex gap-2">
@@ -149,6 +145,8 @@ function Start({
                 </Link>
                 .
               </p>
+            ) : canManage && p.sign_in === 'login' ? (
+              <LoginForm companyId={companyId} provider={p.key} name={p.name} />
             ) : canManage ? (
               <button
                 type="button"
@@ -163,23 +161,76 @@ function Start({
             )}
           </div>
         ))}
-        {soon.map((p) => (
-          <div
-            key={p.key}
-            className="flex flex-col gap-3 rounded-lg border border-dashed border-border p-4 text-text-muted"
-          >
-            <div className="flex items-center gap-3">
-              <Mark provider={p.key} />
-              <div>
-                <p className="font-semibold text-text">{p.name}</p>
-                <p className="text-xs">Coming next</p>
-              </div>
-            </div>
-          </div>
-        ))}
       </div>
       <FormMessage message={form.message} />
     </div>
+  );
+}
+
+/** Sage (South Africa) signs in with a Sage user rather than its own page. */
+function LoginForm({
+  companyId,
+  provider,
+  name,
+  again = false,
+}: {
+  companyId: string;
+  provider: string;
+  name: string;
+  again?: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const form = useSubmit();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const r = await form.run(() =>
+      sendJson('POST', 'accounting/sync/login', {
+        company_id: companyId,
+        provider,
+        username,
+        password,
+      }),
+    );
+    if (r !== undefined) void queryClient.invalidateQueries({ queryKey: ['accounting-sync'] });
+  }
+  return (
+    <form onSubmit={(e) => void submit(e)} className="flex w-full flex-col gap-2 text-sm">
+      <label className="flex flex-col gap-1">
+        <span className="text-xs text-text-muted">{name} user’s email address</span>
+        <input
+          type="email"
+          autoComplete="off"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          className="min-h-10 rounded-md border border-border bg-surface px-2"
+          required
+        />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="text-xs text-text-muted">Password</span>
+        <input
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="min-h-10 rounded-md border border-border bg-surface px-2"
+          required
+        />
+      </label>
+      <p className="text-xs text-text-muted">
+        A {name} user just for the sync is best. The password is kept encrypted.
+      </p>
+      <button
+        type="submit"
+        disabled={form.busy}
+        className="min-h-10 rounded-md bg-brand px-3 font-semibold text-white disabled:opacity-60"
+      >
+        {again ? 'Sign in again' : `Connect to ${name}`}
+      </button>
+      <FormMessage message={form.message} />
+    </form>
   );
 }
 
@@ -440,6 +491,7 @@ function Connected({
 }) {
   const c = status.connection!;
   const name = c.provider_name;
+  const signIn = status.available.find((p) => p.key === c.provider)?.sign_in ?? 'page';
   const queryClient = useQueryClient();
   const form = useSubmit();
   const { form: reconnectForm, connect } = useConnect(companyId);
@@ -518,7 +570,9 @@ function Connected({
         </div>
         {canManage ? (
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            {c.status === 'reconnect' ? (
+            {c.status === 'reconnect' && signIn === 'login' ? (
+              <LoginForm companyId={companyId} provider={c.provider} name={name} again />
+            ) : c.status === 'reconnect' ? (
               <button
                 type="button"
                 onClick={() => void connect(c.provider)}
@@ -554,7 +608,9 @@ function Connected({
           <CheckCircle2 aria-hidden className="h-4 w-4" /> {syncSummary(result, name)}
         </p>
       ) : null}
-      {c.last_error ? <p className="text-sm text-amber-900">{c.last_error}</p> : null}
+      {c.last_error && c.status !== 'reconnect' ? (
+        <p className="text-sm text-amber-900">{c.last_error}</p>
+      ) : null}
       <FormMessage message={form.message ?? reconnectForm.message} />
 
       <div className="grid gap-3 sm:grid-cols-3">

@@ -12,9 +12,9 @@ final readonly class SyncProviders
     /** @var array<string, AccountingProvider> */
     private array $providers;
 
-    public function __construct(XeroProvider $xero)
+    public function __construct(XeroProvider $xero, SageProvider $sage, QuickBooksProvider $quickBooks)
     {
-        $this->providers = ['xero' => $xero];
+        $this->providers = ['xero' => $xero, 'sage' => $sage, 'quickbooks' => $quickBooks];
     }
 
     public function get(string $key): AccountingProvider

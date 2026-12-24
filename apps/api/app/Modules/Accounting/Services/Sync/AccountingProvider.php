@@ -14,6 +14,8 @@ namespace App\Modules\Accounting\Services\Sync;
  * @phpstan-type RemoteInvoice array{id: string, number: string, status: string, date: string, due_date: string|null, contact_name: string, contact_email: string|null, reference: string|null, total_minor: int, lines: list<Line>}
  * @phpstan-type RemotePayment array{id: string, invoice_id: string, amount_minor: int, date: string, reference: string|null, deleted: bool}
  * @phpstan-type Outgoing array{number: string, date: string, due_date: string|null, contact_id: string, reference: string|null, lines: list<Line>}
+ * @phpstan-type TaxCodes array{standard: string, zero: string, exempt: string}
+ * @phpstan-type Setup array{sales_account: string, tax_codes: TaxCodes}
  */
 interface AccountingProvider
 {
@@ -21,6 +23,16 @@ interface AccountingProvider
 
     /** The name people know it by, e.g. "Xero". */
     public function name(): string;
+
+    /** Signs in on the system's own page (OAuth); otherwise with a username and password ({@see login()}). */
+    public function usesSignInPage(): bool;
+
+    /**
+     * Check a username and password and return what to keep (encrypted) to sign in later. Only for systems without a sign-in page.
+     *
+     * @param  Keys  $keys
+     */
+    public function login(array $keys, string $username, string $password): string;
 
     /** @param  Keys  $keys */
     public function authorizeUrl(array $keys, string $redirectUri, string $state, string $codeChallenge): string;
@@ -37,8 +49,19 @@ interface AccountingProvider
      */
     public function refresh(array $keys, string $refreshToken): array;
 
-    /** @return list<array{id: string, name: string}> the organisations this sign-in can reach */
-    public function organisations(string $accessToken): array;
+    /**
+     * The organisations this sign-in can reach. The session's tenant may hold a hint from the sign-in (QuickBooks' company id).
+     *
+     * @return list<array{id: string, name: string}>
+     */
+    public function organisations(SyncSession $session): array;
+
+    /**
+     * The other system's codes for standard-rated (15%), zero-rated and exempt sales.
+     *
+     * @return TaxCodes
+     */
+    public function taxCodes(SyncSession $session): array;
 
     /** @return array{sales: list<array{code: string, name: string}>, bank: list<array{id: string, name: string}>} */
     public function accounts(SyncSession $session): array;
@@ -49,11 +72,17 @@ interface AccountingProvider
     /** An invoice already there with this number and total (captured in both systems before syncing). */
     public function findInvoice(SyncSession $session, string $number, int $totalMinor): ?string;
 
-    /** @param  Outgoing  $invoice */
-    public function createInvoice(SyncSession $session, array $invoice, string $salesAccount, string $idempotencyKey): string;
+    /**
+     * @param  Outgoing  $invoice
+     * @param  Setup  $setup
+     */
+    public function createInvoice(SyncSession $session, array $invoice, array $setup, string $idempotencyKey): string;
 
-    /** @param  Outgoing  $creditNote */
-    public function createCreditNote(SyncSession $session, array $creditNote, string $salesAccount, string $idempotencyKey): string;
+    /**
+     * @param  Outgoing  $creditNote
+     * @param  Setup  $setup
+     */
+    public function createCreditNote(SyncSession $session, array $creditNote, array $setup, string $idempotencyKey): string;
 
     public function createPayment(SyncSession $session, string $invoiceId, string $bankAccount, int $amountMinor, string $date, ?string $reference, string $idempotencyKey): string;
 

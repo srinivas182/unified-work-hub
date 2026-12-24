@@ -843,7 +843,7 @@ export interface SyncCounts {
   matched: number;
 }
 export interface SyncStatus {
-  available: { key: string; name: string; keys_connected: boolean }[];
+  available: { key: string; name: string; keys_connected: boolean; sign_in: 'page' | 'login' }[];
   connection: {
     provider: string;
     provider_name: string;

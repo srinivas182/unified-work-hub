@@ -54,11 +54,11 @@ final readonly class AccountingSync
         return SyncConnection::query()->where('company_id', $companyId)->first();
     }
 
-    /** @return list<array{key: string, name: string, keys_connected: bool}> */
+    /** @return list<array{key: string, name: string, keys_connected: bool, sign_in: string}> */
     public function available(string $companyId): array
     {
         return array_values(array_map(fn (AccountingProvider $p): array => ['key' => $p->key(), 'name' => $p->name(),
-            'keys_connected' => $this->connections->for($companyId, $p->key()) !== null], $this->providers->all()));
+            'keys_connected' => $this->connections->for($companyId, $p->key()) !== null, 'sign_in' => $p->usesSignInPage() ? 'page' : 'login'], $this->providers->all()));
     }
 
     /** The address to send the person to, to sign in to the other system. */
@@ -83,7 +83,7 @@ final readonly class AccountingSync
      *
      * @return array{connection: SyncConnection, organisations: list<array{id: string, name: string}>}
      */
-    public function complete(string $code, string $state, string $userId): array
+    public function complete(string $code, string $state, string $userId, ?string $realmId = null): array
     {
         /** @var array{company_id: string, provider: string, verifier: string, user: string, redirect: string}|null $pending */
         $pending = Cache::pull('acc-sync:'.$state);
@@ -91,16 +91,50 @@ final readonly class AccountingSync
             throw new ProblemException(422, 'sync-expired', 'That took too long', 'Start again with “Connect”.');
         }
         $p = $this->providers->get($pending['provider']);
-        $tokens = $p->exchange($this->keys($pending['company_id'], $p), $code, $pending['redirect'], $pending['verifier']);
-        $organisations = $p->organisations($tokens['access_token']);
+        $keys = $this->keys($pending['company_id'], $p);
+        $tokens = $p->exchange($keys, $code, $pending['redirect'], $pending['verifier']);
+
+        return $this->finishSignIn($pending['company_id'], $p, $tokens['refresh_token'], new SyncSession($tokens['access_token'], $realmId ?? '', $keys), $userId);
+    }
+
+    /**
+     * Connect with a username and password, for systems without a sign-in page (Sage Business Cloud Accounting in South Africa).
+     *
+     * @return array{connection: SyncConnection, organisations: list<array{id: string, name: string}>}
+     */
+    public function login(string $companyId, string $provider, string $username, string $password, string $userId): array
+    {
+        $p = $this->providers->get($provider);
+        if ($p->usesSignInPage()) {
+            throw new ProblemException(422, 'sync-sign-in-page', 'Sign in on '.$p->name().'’s page', $p->name().' is connected by signing in on its own page.');
+        }
+        $existing = $this->connection($companyId);
+        if ($existing !== null && $existing->provider !== $provider) {
+            throw new ProblemException(409, 'sync-other', 'Already syncing with '.$this->providers->get($existing->provider)->name(),
+                'This company syncs with '.$this->providers->get($existing->provider)->name().'. Disconnect it first.');
+        }
+        $keys = $this->keys($companyId, $p);
+        $stored = $p->login($keys, $username, $password);
+
+        return $this->finishSignIn($companyId, $p, $stored, new SyncSession($stored, '', $keys), $userId);
+    }
+
+    /**
+     * Keep the sign-in and pick the organisation (by itself when there is only one, or the one already chosen).
+     *
+     * @return array{connection: SyncConnection, organisations: list<array{id: string, name: string}>}
+     */
+    private function finishSignIn(string $companyId, AccountingProvider $p, string $refreshToken, SyncSession $session, string $userId): array
+    {
+        $organisations = $p->organisations($session);
         if ($organisations === []) {
             throw new ProblemException(422, 'sync-no-organisation', 'No organisation was shared', 'Sign in again and tick the organisation for this company.');
         }
-        $existing = $this->connection($pending['company_id']);
+        $existing = $this->connection($companyId);
         $one = count($organisations) === 1 ? $organisations[0] : null;
         $keep = $existing !== null && $existing->tenant_id !== null && in_array($existing->tenant_id, array_column($organisations, 'id'), true);
-        $connection = SyncConnection::query()->updateOrCreate(['company_id' => $pending['company_id']], [
-            'provider' => $p->key(), 'refresh_token' => $tokens['refresh_token'], 'connected_by' => $userId, 'last_error' => null,
+        $connection = SyncConnection::query()->updateOrCreate(['company_id' => $companyId], [
+            'provider' => $p->key(), 'refresh_token' => $refreshToken, 'connected_by' => $userId, 'last_error' => null,
             'tenant_id' => $keep ? $existing->tenant_id : $one['id'] ?? null,
             'tenant_name' => $keep ? $existing->tenant_name : $one['name'] ?? null,
             'status' => $keep ? ($existing->start_on !== null ? 'connected' : 'setup') : ($one !== null ? 'setup' : 'choose'),
@@ -116,9 +150,7 @@ final readonly class AccountingSync
     /** @return list<array{id: string, name: string}> */
     public function organisations(SyncConnection $connection): array
     {
-        [$p, $access] = $this->signIn($connection);
-
-        return $p->organisations($access);
+        return $this->providers->get($connection->provider)->organisations($this->session($connection));
     }
 
     public function choose(SyncConnection $connection, string $tenantId): SyncConnection
@@ -152,7 +184,8 @@ final readonly class AccountingSync
             throw new ProblemException(422, 'validation', 'Some details need fixing', 'Choose the income account and the bank account to use for what’s sent.');
         }
         $before = $connection->only(['start_on', 'send', 'bring', 'sales_account', 'bank_account']);
-        $connection->update([...$settings, 'status' => 'connected']);
+        $taxCodes = $settings['send'] ? $this->providers->get($connection->provider)->taxCodes($this->session($connection)) : $connection->tax_codes;
+        $connection->update([...$settings, 'tax_codes' => $taxCodes, 'status' => 'connected']);
         $this->audit->record('accounting.sync.configured', 'company', $connection->company_id, changes: ['before' => $before, 'after' => $connection->only(['start_on', 'send', 'bring', 'sales_account', 'bank_account'])], companyId: $connection->company_id);
         $this->schedule($connection, now());
 
@@ -376,7 +409,8 @@ final readonly class AccountingSync
                 $out = ['number' => $doc['number'], 'date' => $doc['issued_on'], 'due_date' => $doc['due_on'], 'contact_id' => $contact, 'reference' => null,
                     'lines' => array_map(static fn (array $l): array => ['description' => $l['description'], 'net_minor' => abs($l['net_minor']), 'vat_minor' => abs($l['vat_minor']),
                         'vat_code' => $l['vat_minor'] !== 0 ? 'standard' : 'zero'], $doc['lines'])];
-                $remote = $credit ? $p->createCreditNote($session, $out, (string) $c->sales_account, 'uwh-'.$id) : $p->createInvoice($session, $out, (string) $c->sales_account, 'uwh-'.$id);
+                $setup = ['sales_account' => (string) $c->sales_account, 'tax_codes' => $c->tax_codes ?? $p->taxCodes($session)];
+                $remote = $credit ? $p->createCreditNote($session, $out, $setup, 'uwh-'.$id) : $p->createInvoice($session, $out, $setup, 'uwh-'.$id);
                 $this->link($c, $credit ? 'credit_note' : 'invoice', $id, $remote, 'here', $doc['number'], $total);
                 $this->resolve($c, 'send:'.$id);
                 $result['sent_invoices']++;
@@ -460,32 +494,30 @@ final readonly class AccountingSync
         SyncIssue::query()->where('company_id', $c->company_id)->where('key', $key)->whereNull('resolved_at')->update(['resolved_at' => Carbon::now()]);
     }
 
+    /** A fresh session: the refresh token is swapped for a new pair (refresh tokens are used once). */
     private function session(SyncConnection $connection): SyncSession
     {
-        [, $access] = $this->signIn($connection);
-
-        return new SyncSession($access, (string) $connection->tenant_id);
-    }
-
-    /** @return array{0: AccountingProvider, 1: string} the provider and a fresh access token (refresh tokens are used once) */
-    private function signIn(SyncConnection $connection): array
-    {
         $p = $this->providers->get($connection->provider);
-        $tokens = $p->refresh($this->keys($connection->company_id, $p), $connection->refresh_token);
-        $connection->update(['refresh_token' => $tokens['refresh_token']]);
+        $keys = $this->keys($connection->company_id, $p);
+        $tokens = $p->refresh($keys, $connection->refresh_token);
+        if ($tokens['refresh_token'] !== $connection->refresh_token) {
+            $connection->update(['refresh_token' => $tokens['refresh_token']]);
+        }
 
-        return [$p, $tokens['access_token']];
+        return new SyncSession($tokens['access_token'], (string) $connection->tenant_id, $keys);
     }
 
     /** @return Keys */
     private function keys(string $companyId, AccountingProvider $p): array
     {
         $connection = $this->connections->for($companyId, $p->key());
-        if ($connection === null || ! isset($connection['credentials']['client_id'], $connection['credentials']['client_secret'])) {
+        $credentials = $connection['credentials'] ?? [];
+        if ($connection === null || (! isset($credentials['client_id']) && ! isset($credentials['api_key']))) {
             throw new ProblemException(409, 'sync-keys', $p->name().' isn’t connected yet', 'Connect '.$p->name().' under Integrations → Accounting software first.');
         }
 
-        return ['client_id' => (string) $connection['credentials']['client_id'], 'client_secret' => (string) $connection['credentials']['client_secret']];
+        // Sage (South Africa) uses one API key; the others an app's client ID and secret.
+        return ['client_id' => (string) ($credentials['client_id'] ?? $credentials['api_key'] ?? ''), 'client_secret' => (string) ($credentials['client_secret'] ?? '')];
     }
 
     private function schedule(SyncConnection $connection, \DateTimeInterface $at): void

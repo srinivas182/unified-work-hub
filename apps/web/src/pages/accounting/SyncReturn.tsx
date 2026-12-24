@@ -6,7 +6,7 @@ import { sendJson } from '../../lib/quotes';
 
 type Problem = { detail?: string };
 
-/** Where the Xero (or Sage, QuickBooks) sign-in comes back to (Sprint 36A): finishes connecting. */
+/** Where the Xero or QuickBooks sign-in comes back to (Sprint 36A–B): finishes connecting. */
 export function SyncReturn() {
   const [params] = useSearchParams();
   const [result, setResult] = useState<{ status: string; organisations: unknown[] } | null>(null);
@@ -15,6 +15,7 @@ export function SyncReturn() {
   const code = params.get('code');
   const state = params.get('state');
   const denied = params.get('error');
+  const realm = params.get('realmId'); // QuickBooks names the company on the way back
 
   useEffect(() => {
     if (started.current || !code || !state) return;
@@ -22,13 +23,13 @@ export function SyncReturn() {
     sendJson<{ data: { status: string; organisations: unknown[] } }>(
       'POST',
       'accounting/sync/complete',
-      { code, state },
+      { code, state, ...(realm ? { realm_id: realm } : {}) },
     )
       .then((r) => setResult(r.data))
       .catch((e: Problem) =>
         setError(e.detail ?? 'Something went wrong. Start again from Accounting → Set-up → Sync.'),
       );
-  }, [code, state]);
+  }, [code, state, realm]);
 
   const message = denied
     ? 'The sign-in was cancelled. Nothing was connected.'
