@@ -70,6 +70,7 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::delete('accounting/bank-accounts/{bankAccount}/feed', [BankReconcileController::class, 'disconnect'])->whereUuid('bankAccount')->name('accounting.bank-accounts.feed.disconnect');
     Route::get('accounting/sync', [AccountingSyncController::class, 'show'])->name('accounting.sync.show');
     Route::post('accounting/sync/connect', [AccountingSyncController::class, 'connect'])->middleware('throttle:10,1')->name('accounting.sync.connect');
+    Route::post('accounting/sync/login', [AccountingSyncController::class, 'login'])->middleware('throttle:10,1')->name('accounting.sync.login');
     Route::post('accounting/sync/complete', [AccountingSyncController::class, 'complete'])->middleware('throttle:10,1')->name('accounting.sync.complete');
     Route::get('accounting/sync/organisations', [AccountingSyncController::class, 'organisations'])->name('accounting.sync.organisations');
     Route::put('accounting/sync/organisation', [AccountingSyncController::class, 'choose'])->name('accounting.sync.choose');

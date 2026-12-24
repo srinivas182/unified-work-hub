@@ -39,11 +39,21 @@ final readonly class AccountingSyncController
 
     public function complete(Request $request): JsonResponse
     {
-        $data = $request->validate(['code' => ['required', 'string', 'max:2000'], 'state' => ['required', 'string', 'size:40']]);
-        $result = $this->sync->complete((string) $data['code'], (string) $data['state'], (string) $this->access->userId());
+        $data = $request->validate(['code' => ['required', 'string', 'max:2000'], 'state' => ['required', 'string', 'size:40'], 'realm_id' => ['nullable', 'string', 'max:40', 'regex:/^\d+$/']]);
+        $result = $this->sync->complete((string) $data['code'], (string) $data['state'], (string) $this->access->userId(), isset($data['realm_id']) ? (string) $data['realm_id'] : null);
         $this->access->assert(Permissions::MANAGE, $result['connection']->company_id, 'Only people who manage the books can connect accounting software.');
 
         return response()->json(['data' => ['company_id' => $result['connection']->company_id, 'status' => $result['connection']->status, 'organisations' => $result['organisations']]]);
+    }
+
+    /** Sage (South Africa): connect with a Sage user's email address and password. */
+    public function login(Request $request): JsonResponse
+    {
+        $company = $this->company($request, Permissions::MANAGE);
+        $data = $request->validate(['provider' => ['required', 'string', 'max:20'], 'username' => ['required', 'string', 'max:200'], 'password' => ['required', 'string', 'max:200']]);
+        $result = $this->sync->login($company, (string) $data['provider'], (string) $data['username'], (string) $data['password'], (string) $this->access->userId());
+
+        return response()->json(['data' => ['company_id' => $company, 'status' => $result['connection']->status, 'organisations' => $result['organisations']]]);
     }
 
     public function organisations(Request $request): JsonResponse

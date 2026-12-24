@@ -27,6 +27,7 @@ use Illuminate\Support\Str;
  * @property string|null $sales_account
  * @property string|null $bank_account
  * @property string|null $bank_account_name
+ * @property array{standard: string, zero: string, exempt: string}|null $tax_codes
  * @property Carbon|null $invoices_pulled_at
  * @property Carbon|null $payments_pulled_at
  * @property Carbon|null $last_synced_at
@@ -41,13 +42,13 @@ final class SyncConnection extends Model
     protected $table = 'acc_sync_connections';
 
     protected $fillable = ['company_id', 'provider', 'tenant_id', 'tenant_name', 'refresh_token', 'status', 'start_on', 'send', 'bring', 'sales_account',
-        'bank_account', 'bank_account_name', 'invoices_pulled_at', 'payments_pulled_at', 'last_synced_at', 'last_error', 'connected_by'];
+        'bank_account', 'bank_account_name', 'tax_codes', 'invoices_pulled_at', 'payments_pulled_at', 'last_synced_at', 'last_error', 'connected_by'];
 
     protected $hidden = ['refresh_token'];
 
     protected function casts(): array
     {
-        return ['refresh_token' => 'encrypted', 'start_on' => 'date', 'send' => 'boolean', 'bring' => 'boolean', 'invoices_pulled_at' => 'datetime',
+        return ['refresh_token' => 'encrypted', 'start_on' => 'date', 'tax_codes' => 'array', 'send' => 'boolean', 'bring' => 'boolean', 'invoices_pulled_at' => 'datetime',
             'payments_pulled_at' => 'datetime', 'last_synced_at' => 'datetime'];
     }
 

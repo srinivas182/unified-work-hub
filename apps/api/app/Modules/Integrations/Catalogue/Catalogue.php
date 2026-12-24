@@ -25,10 +25,10 @@ final readonly class Catalogue
     /** @var array<string, KeyProvider> */
     private array $keyed;
 
-    public function __construct(Paystack $paystack, PayFast $payfast, Ozow $ozow, Yoco $yoco, Peach $peach, Smtp $smtp, Postmark $postmark, Mailgun $mailgun, Stitch $stitch, Xero $xero)
+    public function __construct(Paystack $paystack, PayFast $payfast, Ozow $ozow, Yoco $yoco, Peach $peach, Smtp $smtp, Postmark $postmark, Mailgun $mailgun, Stitch $stitch, Xero $xero, Sage $sage, QuickBooks $quickBooks)
     {
         $keyed = [];
-        foreach ([$paystack, $payfast, $ozow, $yoco, $peach, $smtp, $postmark, $mailgun, $stitch, $xero] as $provider) {
+        foreach ([$paystack, $payfast, $ozow, $yoco, $peach, $smtp, $postmark, $mailgun, $stitch, $xero, $sage, $quickBooks] as $provider) {
             $keyed[$provider->key()] = $provider;
         }
         $this->keyed = $keyed;
@@ -126,8 +126,6 @@ final readonly class Catalogue
                 'best_for' => 'Everyone on Google Workspace', 'mark' => ['initials' => 'G', 'color' => '#34A853'],
                 'steps' => ['Click Connect.', 'Sign in with your Google account and allow access.'],
             ],
-            ['key' => 'sage', 'category' => 'accounting', 'connect' => 'soon', 'soon' => 'Coming in Sprint 36', 'name' => 'Sage Business Cloud', 'summary' => 'Invoices and payments kept in step with Sage.', 'best_for' => 'Companies that keep their books in Sage', 'mark' => ['initials' => 'S', 'color' => '#00D639']],
-            ['key' => 'quickbooks', 'category' => 'accounting', 'connect' => 'soon', 'soon' => 'Coming in Sprint 36', 'name' => 'QuickBooks', 'summary' => 'Invoices and payments kept in step with QuickBooks.', 'best_for' => 'Companies that keep their books in QuickBooks', 'mark' => ['initials' => 'QB', 'color' => '#2CA01C']],
             ['key' => 'simplepay', 'category' => 'accounting', 'connect' => 'soon', 'soon' => 'Coming in Sprint 38', 'name' => 'SimplePay', 'summary' => 'Leave and timesheets sent to SimplePay for payroll.', 'best_for' => 'Companies that run payroll in SimplePay', 'mark' => ['initials' => 'SP', 'color' => '#6D28D9']],
         ];
     }

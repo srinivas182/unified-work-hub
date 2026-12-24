@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 36B: Sync with Sage and QuickBooks
+
+The same rules as Xero apply. For Sage (South Africa), which has no sign-in page, the Sage user’s email address and password are kept encrypted and used only to sync; a user just for the sync is recommended. Customer names and invoice and payment details go only to the company’s own Sage or QuickBooks company.
+
 ## Sprint 36A: Sync with Xero
 
 Customer names and invoice and payment details are sent to the company’s own Xero organisation only when someone who manages the books connects it and chooses to send. Only the refresh token is kept, encrypted. Disconnecting stops all sending; links (ids and numbers) are kept so nothing is copied twice.

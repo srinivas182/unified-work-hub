@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\Http;
  * @phpstan-import-type RemoteInvoice from AccountingProvider
  * @phpstan-import-type RemotePayment from AccountingProvider
  * @phpstan-import-type Outgoing from AccountingProvider
+ * @phpstan-import-type TaxCodes from AccountingProvider
+ * @phpstan-import-type Setup from AccountingProvider
  */
 final class XeroProvider implements AccountingProvider
 {
@@ -36,9 +38,6 @@ final class XeroProvider implements AccountingProvider
 
     public const SCOPES = 'openid profile email offline_access accounting.contacts accounting.settings.read accounting.invoices accounting.payments';
 
-    /** Our VAT codes and Xero's South African tax types. */
-    private const TAX_TYPES = ['standard' => 'OUTPUT', 'zero' => 'ZERORATEDOUTPUT', 'exempt' => 'EXEMPTOUTPUT', 'none' => 'NONE'];
-
     public function key(): string
     {
         return 'xero';
@@ -47,6 +46,22 @@ final class XeroProvider implements AccountingProvider
     public function name(): string
     {
         return 'Xero';
+    }
+
+    public function usesSignInPage(): bool
+    {
+        return true;
+    }
+
+    public function login(array $keys, string $username, string $password): string
+    {
+        throw new ProblemException(409, 'sync-sign-in-page', 'Sign in on Xero’s page', 'Xero is connected by signing in on Xero’s own page.');
+    }
+
+    /** Xero's South African tax types (checked on the first live run). */
+    public function taxCodes(SyncSession $session): array
+    {
+        return ['standard' => 'OUTPUT', 'zero' => 'ZERORATEDOUTPUT', 'exempt' => 'EXEMPTOUTPUT'];
     }
 
     public function authorizeUrl(array $keys, string $redirectUri, string $state, string $codeChallenge): string
@@ -67,9 +82,9 @@ final class XeroProvider implements AccountingProvider
         return $this->token($keys, ['grant_type' => 'refresh_token', 'refresh_token' => $refreshToken]);
     }
 
-    public function organisations(string $accessToken): array
+    public function organisations(SyncSession $session): array
     {
-        $response = $this->send(fn () => $this->http()->withToken($accessToken)->get(self::CONNECTIONS_URL));
+        $response = $this->send(fn () => $this->http()->withToken($session->accessToken)->get(self::CONNECTIONS_URL));
         $out = [];
         foreach ((array) $response->json() as $c) {
             if (is_array($c) && is_string($c['tenantId'] ?? null) && ($c['tenantType'] ?? 'ORGANISATION') === 'ORGANISATION') {
@@ -126,23 +141,23 @@ final class XeroProvider implements AccountingProvider
         return null;
     }
 
-    public function createInvoice(SyncSession $session, array $invoice, string $salesAccount, string $idempotencyKey): string
+    public function createInvoice(SyncSession $session, array $invoice, array $setup, string $idempotencyKey): string
     {
         $body = ['Invoices' => [array_filter([
             'Type' => 'ACCREC', 'Contact' => ['ContactID' => $invoice['contact_id']], 'InvoiceNumber' => $invoice['number'], 'Reference' => $invoice['reference'],
             'Date' => $invoice['date'], 'DueDate' => $invoice['due_date'] ?? $invoice['date'], 'Status' => 'AUTHORISED', 'LineAmountTypes' => 'Exclusive',
-            'LineItems' => $this->lineItems($invoice['lines'], $salesAccount),
+            'LineItems' => $this->lineItems($invoice['lines'], $setup),
         ], static fn ($v): bool => $v !== null)]];
         $response = $this->send(fn () => $this->api($session)->withHeaders(['Idempotency-Key' => $idempotencyKey])->put(self::API.'Invoices', $body));
 
         return $this->idFrom($response, 'Invoices.0.InvoiceID');
     }
 
-    public function createCreditNote(SyncSession $session, array $creditNote, string $salesAccount, string $idempotencyKey): string
+    public function createCreditNote(SyncSession $session, array $creditNote, array $setup, string $idempotencyKey): string
     {
         $body = ['CreditNotes' => [array_filter([
             'Type' => 'ACCRECCREDIT', 'Contact' => ['ContactID' => $creditNote['contact_id']], 'CreditNoteNumber' => $creditNote['number'], 'Reference' => $creditNote['reference'],
-            'Date' => $creditNote['date'], 'Status' => 'AUTHORISED', 'LineAmountTypes' => 'Exclusive', 'LineItems' => $this->lineItems($creditNote['lines'], $salesAccount),
+            'Date' => $creditNote['date'], 'Status' => 'AUTHORISED', 'LineAmountTypes' => 'Exclusive', 'LineItems' => $this->lineItems($creditNote['lines'], $setup),
         ], static fn ($v): bool => $v !== null)]];
         $response = $this->send(fn () => $this->api($session)->withHeaders(['Idempotency-Key' => $idempotencyKey])->put(self::API.'CreditNotes', $body));
 
@@ -218,12 +233,13 @@ final class XeroProvider implements AccountingProvider
 
     /**
      * @param  list<Line>  $lines
+     * @param  Setup  $setup
      * @return list<array<string, mixed>>
      */
-    private function lineItems(array $lines, string $salesAccount): array
+    private function lineItems(array $lines, array $setup): array
     {
         return array_map(static fn (array $l): array => ['Description' => $l['description'] !== '' ? $l['description'] : 'Item', 'Quantity' => 1,
-            'UnitAmount' => round(abs($l['net_minor']) / 100, 2), 'AccountCode' => $salesAccount, 'TaxType' => self::TAX_TYPES[$l['vat_code']] ?? 'OUTPUT',
+            'UnitAmount' => round(abs($l['net_minor']) / 100, 2), 'AccountCode' => $setup['sales_account'], 'TaxType' => $setup['tax_codes'][$l['vat_code']] ?? $setup['tax_codes']['standard'],
             'TaxAmount' => round(abs($l['vat_minor']) / 100, 2)], $lines);
     }
 

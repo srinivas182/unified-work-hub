@@ -9,7 +9,10 @@ import { SyncReturn } from './SyncReturn';
 afterEach(() => vi.unstubAllGlobals());
 
 const none: SyncStatus = {
-  available: [{ key: 'xero', name: 'Xero', keys_connected: true }],
+  available: [
+    { key: 'xero', name: 'Xero', keys_connected: true, sign_in: 'page' },
+    { key: 'sage', name: 'Sage', keys_connected: true, sign_in: 'login' },
+  ],
   connection: null,
   counts: {
     sent_invoices: 0,
@@ -111,7 +114,10 @@ describe('Sync with Xero', () => {
     mockApi({
       'GET /accounting/sync': () =>
         json({
-          data: { ...none, available: [{ key: 'xero', name: 'Xero', keys_connected: false }] },
+          data: {
+            ...none,
+            available: [{ key: 'xero', name: 'Xero', keys_connected: false, sign_in: 'page' }],
+          },
         }),
     });
     renderRoutes([at('/', <SyncView companyId="c1" canManage />)], '/');
@@ -201,6 +207,46 @@ describe('Sync with Xero', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Sent 2 invoices and 1 payment to Xero, brought 1 invoice here.',
     );
+  });
+
+  it('connects Sage with a Sage user', async () => {
+    const seen = mockApi({
+      'GET /accounting/sync': () => json({ data: none }),
+      'POST /accounting/sync/login': () =>
+        json({ data: { company_id: 'c1', status: 'setup', organisations: [] } }),
+    });
+    renderRoutes([at('/', <SyncView companyId="c1" canManage />)], '/');
+    await userEvent.type(
+      await screen.findByLabelText('Sage user’s email address'),
+      'sync@ekasi.co.za',
+    );
+    await userEvent.type(screen.getByLabelText('Password'), 'secret');
+    await userEvent.click(screen.getByRole('button', { name: 'Connect to Sage' }));
+    await waitFor(() => expect(seen.some((r) => r.url.endsWith('/sync/login'))).toBe(true));
+    const body = (await seen
+      .find((r) => r.url.endsWith('/sync/login'))!
+      .clone()
+      .json()) as Record<string, string>;
+    expect(body).toMatchObject({
+      company_id: 'c1',
+      provider: 'sage',
+      username: 'sync@ekasi.co.za',
+      password: 'secret',
+    });
+  });
+
+  it('passes QuickBooks’ company id on from the return page', async () => {
+    const seen = mockApi({
+      'POST /accounting/sync/complete': () =>
+        json({ data: { company_id: 'c1', status: 'setup', organisations: [] } }),
+    });
+    renderRoutes(
+      [at('/accounting/sync-return', <SyncReturn />)],
+      '/accounting/sync-return?code=abc&realmId=9130357&state=' + 'a'.repeat(40),
+    );
+    expect(await screen.findByRole('status')).toBeInTheDocument();
+    const body = (await seen[seen.length - 1]!.clone().json()) as Record<string, string>;
+    expect(body).toMatchObject({ code: 'abc', realm_id: '9130357' });
   });
 
   it('finishes the sign-in on the return page', async () => {
