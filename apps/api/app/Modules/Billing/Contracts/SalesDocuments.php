@@ -53,4 +53,12 @@ interface SalesDocuments
 
     /** Remove a payment recorded by hand (undoing a bank match). */
     public function removePayment(string $paymentId): void;
+
+    /**
+     * What each client owed at the end of a date (Sprint 34A): issued invoices less credit notes and payments up to
+     * that date, and credit notes not against an invoice as negative items. Only items not fully settled.
+     *
+     * @return list<array{id: string, number: string, kind: string, client_id: string|null, client: string|null, issued_on: string, due_on: string, total_minor: int, owed_minor: int}>
+     */
+    public function receivablesAsAt(string $companyId, string $asAt): array;
 }

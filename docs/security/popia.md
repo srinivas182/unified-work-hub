@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 34A: Customer and supplier ageing
+
+Ageing shows names already on invoices and supplier invoices, and amounts. It is visible only to people who can see the company’s books. The Excel download contains names and amounts only.
+
 ## Sprint 33C: Reconciliation and bank feeds
 
 A bank feed shares account details and transactions through Stitch only after a person signs in to their bank and agrees. We keep the refresh token, encrypted and replaced on every use, and the transactions themselves (as with statements). Turning the feed off deletes the token. A sign-off stores balances, counts, who signed and an optional note.

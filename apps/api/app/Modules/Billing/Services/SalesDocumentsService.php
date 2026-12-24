@@ -97,4 +97,39 @@ final class SalesDocumentsService implements SalesDocuments
     {
         $this->payments->remove($paymentId);
     }
+
+    public function receivablesAsAt(string $companyId, string $asAt): array
+    {
+        $docs = Invoice::query()->where('company_id', $companyId)->where('status', Invoice::ISSUED)->whereNotNull('number')->where('issued_on', '<=', $asAt)
+            ->orderBy('issued_on')->get(['id', 'number', 'kind', 'client_id', 'bill_to', 'issued_on', 'due_on', 'total_minor', 'credited_invoice_id']);
+        $ids = $docs->where('kind', Invoice::INVOICE)->pluck('id')->all();
+        /** @var array<string, int> $paid */
+        $paid = $ids === [] ? [] : Payment::query()->whereIn('invoice_id', $ids)->where('received_on', '<=', $asAt)->selectRaw('invoice_id, sum(amount_minor) as s')
+            ->groupBy('invoice_id')->pluck('s', 'invoice_id')->map(fn ($v): int => (int) $v)->all();
+        $credited = [];
+        foreach ($docs as $d) {
+            if ($d->kind === Invoice::CREDIT_NOTE && $d->credited_invoice_id !== null) {
+                $credited[$d->credited_invoice_id] = ($credited[$d->credited_invoice_id] ?? 0) + $d->total_minor;
+            }
+        }
+        $out = [];
+        foreach ($docs as $d) {
+            $name = isset($d->bill_to['name']) && is_string($d->bill_to['name']) ? $d->bill_to['name'] : null;
+            if ($d->kind === Invoice::CREDIT_NOTE) {
+                if ($d->credited_invoice_id === null) {
+                    $out[] = ['id' => $d->id, 'number' => (string) $d->number, 'kind' => 'credit_note', 'client_id' => $d->client_id, 'client' => $name,
+                        'issued_on' => $d->issued_on->toDateString(), 'due_on' => $d->issued_on->toDateString(), 'total_minor' => -$d->total_minor, 'owed_minor' => -$d->total_minor];
+                }
+
+                continue;
+            }
+            $owed = $d->total_minor - ($credited[$d->id] ?? 0) - ($paid[$d->id] ?? 0);
+            if ($owed !== 0) {
+                $out[] = ['id' => $d->id, 'number' => (string) $d->number, 'kind' => 'invoice', 'client_id' => $d->client_id, 'client' => $name,
+                    'issued_on' => $d->issued_on->toDateString(), 'due_on' => ($d->due_on ?? $d->issued_on)->toDateString(), 'total_minor' => $d->total_minor, 'owed_minor' => $owed];
+            }
+        }
+
+        return $out;
+    }
 }

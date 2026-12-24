@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Accounting\Http\Controllers\AccountController;
+use App\Modules\Accounting\Http\Controllers\AgeingController;
 use App\Modules\Accounting\Http\Controllers\BankController;
 use App\Modules\Accounting\Http\Controllers\BankMatchController;
 use App\Modules\Accounting\Http\Controllers\BankReconcileController;
@@ -63,5 +64,7 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::post('accounting/bank-accounts/{bankAccount}/feed/sync', [BankReconcileController::class, 'sync'])->whereUuid('bankAccount')->middleware('throttle:jobs')->name('accounting.bank-accounts.feed.sync');
     Route::delete('accounting/bank-accounts/{bankAccount}/feed', [BankReconcileController::class, 'disconnect'])->whereUuid('bankAccount')->name('accounting.bank-accounts.feed.disconnect');
     Route::post('accounting/bank-feed/complete', [BankReconcileController::class, 'complete'])->middleware('throttle:10,1')->name('accounting.bank-feed.complete');
+    Route::get('accounting/ageing/{side}', [AgeingController::class, 'report'])->whereIn('side', ['debtors', 'creditors'])->name('accounting.ageing');
+    Route::get('accounting/ageing/{side}/{contact}', [AgeingController::class, 'account'])->whereIn('side', ['debtors', 'creditors'])->whereUuid('contact')->name('accounting.ageing.account');
     Route::post('accounting/catch-up', [PostingController::class, 'catchUp'])->middleware('throttle:10,1')->name('accounting.catch-up');
 });
