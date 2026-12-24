@@ -456,6 +456,9 @@ return [
         'min_topup_minor' => 10000,
     ],
 
+    // What's new, published in HQ and sent to cells with the keys (Sprint 30C): JSON.
+    'changelog' => '[]',
+
     // The public website (Sprint 30A): prices come from HQ with the platform keys.
     'website' => [
         'packages' => '[]',

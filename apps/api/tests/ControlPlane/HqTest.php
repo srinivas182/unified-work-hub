@@ -7,6 +7,7 @@ use App\Modules\ControlPlane\Models\Cell;
 use App\Modules\ControlPlane\Models\DirectoryGroup;
 use App\Modules\ControlPlane\Models\DirectoryHost;
 use App\Modules\Hq\Models\HqAuditEvent;
+use App\Modules\Hq\Models\HqFeedback;
 use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Models\Subscription;
 use App\Support\Security\RequestSignature;
@@ -437,4 +438,39 @@ it('keeps our WhatsApp numbers in HQ and sends them to every cell (Sprint 30B)',
     $push = collect($this->cellCalls)->first(fn ($c) => str_ends_with($c->url(), '/platform/settings'));
     expect($push['settings'])->toMatchArray(['our_whatsapp.sales' => '+27825550199', 'our_whatsapp.support' => '+27825550100'])
         ->and($push['settings'])->toHaveKey('website.packages');
+});
+
+it('merges the same idea from two workspaces so one answer reaches both, and publishes what’s new to every cell', function (): void {
+    $other = (string) Str::uuid7();
+    DirectoryGroup::create(['group_id' => $other, 'cell_id' => Cell::query()->where('key', 'za-1')->value('id'), 'slug' => 'julocode', 'status' => 'trial', 'name' => 'Julocode', 'companies' => 1]);
+    $first = (string) Str::uuid7();
+    $second = (string) Str::uuid7();
+    HqFeedback::create(['id' => $first, 'group_id' => $this->group, 'cell' => 'za-1', 'kind' => 'idea', 'title' => 'Voice notes on jobs', 'votes' => 4, 'status' => 'new']);
+    HqFeedback::create(['id' => $second, 'group_id' => $other, 'cell' => 'za-1', 'kind' => 'idea', 'title' => 'Add voice note to a job', 'votes' => 2, 'status' => 'new']);
+
+    hqSignIn(hqStaff())->assertOk();
+    $list = collect(hq('GET', 'feedback')->assertOk()->json('data'))->keyBy('id');
+    expect($list[$first]['alike'])->toBe([$second]);
+
+    hq('PUT', "feedback/{$second}/merge", ['into' => $first])->assertOk();
+    hq('PUT', "feedback/{$first}/merge", ['into' => $first])->assertStatus(422);
+    $list = collect(hq('GET', 'feedback')->json('data'))->keyBy('id');
+    expect($list[$first])->toMatchArray(['merged' => 1, 'total_votes' => 6, 'alike' => []]);
+
+    $this->cellCalls = [];
+    hq('PUT', "feedback/{$first}", ['status' => 'done', 'reply' => 'Live today.'])->assertOk();
+    $urls = collect($this->cellCalls)->map(fn (Request $r): string => $r->url())->all();
+    expect($urls)->toContain("https://za-1.example/internal/v1/groups/{$this->group}/feedback/{$first}")
+        ->toContain("https://za-1.example/internal/v1/groups/{$other}/feedback/{$second}")
+        ->and(HqFeedback::query()->find($second)?->status)->toBe('done');
+
+    $this->cellCalls = [];
+    hq('POST', 'changelog', ['title' => 'Voice notes on jobs', 'body' => 'Hold the mic on any job.', 'published_on' => '2026-12-24'])->assertCreated();
+    $push = collect($this->cellCalls)->first(fn (Request $r): bool => str_ends_with($r->url(), '/platform/settings'));
+    $entries = json_decode((string) $push['settings']['changelog'], true);
+    expect($entries[0])->toMatchArray(['title' => 'Voice notes on jobs', 'body' => 'Hold the mic on any job.', 'published_on' => '2026-12-24']);
+
+    hqSignIn(hqStaff('finance'))->assertOk();
+    hq('POST', 'changelog', ['title' => 'Nope', 'body' => 'x', 'published_on' => '2026-12-24'])->assertForbidden();
+    hq('PUT', "feedback/{$second}/merge", ['into' => null])->assertForbidden();
 });

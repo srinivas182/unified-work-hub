@@ -20,3 +20,46 @@ export const statusName: Record<FeedbackItem['status'], string> = {
   done: 'Done',
   declined: 'Not planned',
 };
+
+/** An idea or issue like the one being typed (Sprint 30C). */
+export interface SimilarItem {
+  id: string;
+  title: string;
+  status: FeedbackItem['status'];
+  votes: number;
+  source: 'here' | 'everyone';
+  score: number;
+}
+
+/** A "what's new" entry, published by the Unified Work Hub team (Sprint 30C). */
+export interface ChangelogEntry {
+  id: string;
+  title: string;
+  body: string;
+  published_on: string;
+}
+
+const SEEN_KEY = 'uwh.whats-new.seen';
+
+/** The newest entry this person has opened, kept in this browser only. */
+export function lastSeen(): string {
+  try {
+    return globalThis.localStorage?.getItem(SEEN_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function markSeen(id: string): void {
+  try {
+    globalThis.localStorage?.setItem(SEEN_KEY, id);
+  } catch {
+    // Private mode or blocked storage: the dot just shows again next time.
+  }
+}
+
+/** How many entries are newer than the one last opened. */
+export function unseenCount(entries: ChangelogEntry[], seen: string): number {
+  const at = entries.findIndex((e) => e.id === seen);
+  return at === -1 ? entries.length : at;
+}

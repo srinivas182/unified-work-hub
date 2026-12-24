@@ -239,6 +239,13 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 30C: Ideas and what's new
+
+- Matching similar ideas is done by words on our own servers; no idea text goes to an AI provider.
+- Issues only match the person's own issues (or all, for people who manage the board), so nobody sees another person's report.
+- HQ still receives ideas without names; merging joins answers across workspaces, but no workspace sees another's items or people.
+- "What's new, last seen" stays in the person's browser; we keep no record of who read what.
+
 ## Sprint 30B: Our WhatsApp
 
 - The help link types only the workspace name and address; the person chooses what else to send. Support never asks for passwords and opens a customer's workspace only when asked, through HQ's audited view-as.

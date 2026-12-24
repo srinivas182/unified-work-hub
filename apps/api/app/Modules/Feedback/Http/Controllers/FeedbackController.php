@@ -32,10 +32,37 @@ final readonly class FeedbackController
             'title' => ['required', 'string', 'min:4', 'max:140'],
             'details' => ['nullable', 'string', 'max:4000'],
             'page' => ['nullable', 'string', 'max:200'],
+            // "Mine is different" after we showed the ones like it (Sprint 30C).
+            'different' => ['sometimes', 'boolean'],
         ]);
-        $item = $this->feedback->submit((string) $data['kind'], (string) $data['title'], isset($data['details']) ? (string) $data['details'] : null, isset($data['page']) ? (string) $data['page'] : null);
+        $item = $this->feedback->submit((string) $data['kind'], (string) $data['title'], isset($data['details']) ? (string) $data['details'] : null,
+            isset($data['page']) ? (string) $data['page'] : null, (bool) ($data['different'] ?? false));
 
         return response()->json(['data' => $this->present(new Collection([$item]))[0]], 201);
+    }
+
+    /**
+     * Ideas like this one, while you type (Sprint 30C).
+     *
+     * @response array{data: list<array{id: string, title: string, status: string, votes: int, source: string, score: float}>}
+     */
+    public function similar(Request $request): JsonResponse
+    {
+        $data = $request->validate(['kind' => ['required', Rule::in(FeedbackItem::KINDS)], 'q' => ['required', 'string', 'max:140']]);
+
+        return response()->json(['data' => $this->feedback->similar((string) $data['kind'], (string) $data['q'])]);
+    }
+
+    /**
+     * What's new in Unified Work Hub, from HQ (Sprint 30C).
+     *
+     * @response array{data: list<array{id: string, title: string, body: string, published_on: string}>}
+     */
+    public function changelog(): JsonResponse
+    {
+        $list = json_decode((string) config('uwh.changelog', '[]'), true);
+
+        return response()->json(['data' => is_array($list) ? array_values(array_filter($list, 'is_array')) : []]);
     }
 
     public function vote(string $item): JsonResponse

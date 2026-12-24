@@ -19,7 +19,8 @@ import { api, unwrap } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
-import { statusName, type FeedbackItem } from '../../lib/feedback';
+import { statusName, type FeedbackItem, type SimilarItem } from '../../lib/feedback';
+import { useDebounced } from '../../lib/useDebounced';
 
 const columns: { status: FeedbackItem['status']; tone: string; icon: LucideIcon }[] = [
   { status: 'new', tone: 'bg-sky-500', icon: Sparkles },
@@ -272,8 +273,23 @@ export function FeedbackForm({
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
   const [sent, setSent] = useState(false);
+  const [voted, setVoted] = useState<string>();
+  // Ideas like this one, while you type (Sprint 30C): vote instead of asking twice.
+  const query = useDebounced(title.trim(), 350);
+  const alike = useQuery({
+    queryKey: ['feedback-similar', kind, query],
+    queryFn: () =>
+      getJson<{ data: SimilarItem[] }>(
+        `feedback/similar?kind=${kind}&q=${encodeURIComponent(query)}`,
+      ),
+    enabled: query.length >= 4,
+    staleTime: 30_000,
+  });
+  const fromServer = (form.problem as { similar?: SimilarItem[] } | undefined)?.similar;
+  const similar = fromServer ?? (query.length >= 4 ? (alike.data?.data ?? []) : []);
+  const blocked = form.code === 'similar';
 
-  async function send() {
+  async function send(different = false) {
     const ok = await form.run(async () =>
       unwrap(
         await api.POST('/feedback', {
@@ -282,6 +298,7 @@ export function FeedbackForm({
             title,
             details: details || null,
             page: page ?? location.pathname,
+            different,
           } as never,
         }),
       ),
@@ -290,6 +307,18 @@ export function FeedbackForm({
       setTitle('');
       setDetails('');
       setSent(true);
+      onDone();
+    }
+  }
+
+  async function voteFor(item: SimilarItem) {
+    const ok = await form.run(async () =>
+      unwrap(await api.POST('/feedback/{item}/vote', { params: { path: { item: item.id } } })),
+    );
+    if (ok) {
+      setVoted(item.title);
+      setTitle('');
+      setDetails('');
       onDone();
     }
   }
@@ -304,6 +333,7 @@ export function FeedbackForm({
           onChange={(e) => {
             setTitle(e.target.value);
             setSent(false);
+            setVoted(undefined);
           }}
           placeholder={
             kind === 'idea'
@@ -321,19 +351,61 @@ export function FeedbackForm({
             kind === 'idea' ? 'What would it help you do?' : 'What did you do, and what happened?'
           }
         />
+        {similar.length > 0 ? (
+          <div
+            role="region"
+            aria-label="Already asked"
+            className="flex flex-col gap-1.5 rounded-md border border-amber-300 bg-amber-50 p-2 dark:border-amber-700 dark:bg-amber-950/40"
+          >
+            <p className="font-semibold">
+              {blocked ? 'Someone asked for this already.' : 'Is it one of these?'}{' '}
+              <span className="font-normal text-text-muted">
+                {kind === 'idea'
+                  ? 'Vote for it and you’ll hear when it ships.'
+                  : 'Add your voice to it and you’ll hear when it’s fixed.'}
+              </span>
+            </p>
+            <ul className="flex flex-col gap-1">
+              {similar.map((s) => (
+                <li key={s.id} className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate">
+                    {s.title}{' '}
+                    <span className="text-xs text-text-muted">
+                      · {statusName[s.status]} · {s.votes} {s.votes === 1 ? 'vote' : 'votes'}
+                    </span>
+                  </span>
+                  <Button variant="secondary" onClick={() => void voteFor(s)}>
+                    <ChevronUp aria-hidden className="h-4 w-4" /> That’s mine
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {sent ? (
           <p role="status" className="text-success">
-            Thank you. {kind === 'idea' ? 'Your idea is on the board.' : 'We’ll look at it.'}
+            Thank you. {kind === 'idea' ? 'Your idea is on the board.' : 'We’ll look at it.'} You’ll
+            hear from us when it moves.
           </p>
         ) : null}
-        <FormMessage message={form.message ?? form.fieldErrors.title} />
+        {voted ? (
+          <p role="status" className="text-success">
+            Your vote is on “{voted}”. You’ll hear when it moves.
+          </p>
+        ) : null}
+        {blocked ? null : <FormMessage message={form.message ?? form.fieldErrors.title} />}
         <Button
           className="self-start"
+          variant={similar.length > 0 ? 'secondary' : 'primary'}
           disabled={title.trim().length < 4}
           loading={form.busy}
-          onClick={() => void send()}
+          onClick={() => void send(similar.length > 0)}
         >
-          {kind === 'idea' ? 'Suggest it' : 'Report it'}
+          {similar.length > 0
+            ? 'Mine is different, send it'
+            : kind === 'idea'
+              ? 'Suggest it'
+              : 'Report it'}
         </Button>
       </div>
     </Card>

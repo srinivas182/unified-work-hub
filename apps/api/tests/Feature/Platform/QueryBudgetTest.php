@@ -85,7 +85,7 @@ it('keeps query counts flat as work grows', function (): void {
             api('POST', "jobs/{$first['id']}/comments", ['body' => "Note {$i}"])->assertCreated();
             api('POST', "jobs/{$first['id']}/tasks", ['title' => "Task {$i}", 'owner_id' => test()->ws->owner->id])->assertCreated();
             api('POST', 'clients', ['name' => "Client {$i}", 'emails' => ["client{$i}@example.invalid"], 'home_company_id' => $ekasi])->assertCreated();
-            api('POST', 'feedback', ['kind' => 'idea', 'title' => "Idea number {$i}"])->assertCreated();
+            api('POST', 'feedback', ['kind' => 'idea', 'title' => "Idea number {$i}", 'different' => true])->assertCreated();
             api('POST', 'approvals', ['company_id' => $ekasi, 'subject_type' => 'expense', 'title' => "Fuel {$i}", 'amount' => 10_000])->assertCreated();
         }
     };

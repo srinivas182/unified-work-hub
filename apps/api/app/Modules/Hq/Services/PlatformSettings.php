@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hq\Services;
 
 use App\Modules\ControlPlane\Contracts\Cells;
+use App\Modules\Hq\Models\HqChangelog;
 use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Models\Package;
 use App\Modules\Hq\Models\PlatformSetting;
@@ -155,6 +156,9 @@ final readonly class PlatformSettings
         $feed['website.packages'] = (string) json_encode(array_values(Package::query()->where('status', Package::STATUS_PUBLISHED)->orderBy('price_per_seat_minor')->get()
             ->unique('key')->map(fn (Package $p): array => ['key' => $p->key, 'name' => $p->name, 'description' => $p->description, 'price_per_seat' => $p->price_per_seat_minor,
                 'min_seats' => $p->min_seats, 'modules' => $p->modules, 'trial_days' => $p->trial_days])->values()->all()));
+
+        // What's new, for every workspace (Sprint 30C).
+        $feed['changelog'] = (string) json_encode(HqChangelog::recent(20));
 
         return $feed;
     }
