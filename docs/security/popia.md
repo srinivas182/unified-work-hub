@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 34B: VAT201
+
+The VAT201 shows amounts and the names already on invoices and in the books. A submitted return keeps its field amounts, the eFiling reference and who marked it. Nothing is sent to SARS by us.
+
 ## Sprint 34A: Customer and supplier ageing
 
 Ageing shows names already on invoices and supplier invoices, and amounts. It is visible only to people who can see the company’s books. The Excel download contains names and amounts only.

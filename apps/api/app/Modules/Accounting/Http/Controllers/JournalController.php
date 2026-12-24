@@ -15,6 +15,7 @@ use App\Modules\Identity\Contracts\People;
 use App\Support\Http\ProblemException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /** Journals: the list, one entry, posting by hand, opening balances and reversals (Sprint 32B). */
 final readonly class JournalController
@@ -61,10 +62,12 @@ final readonly class JournalController
             'lines' => ['required', 'array', 'min:2', 'max:200'], 'lines.*.account_id' => ['required', 'uuid'],
             'lines.*.debit_minor' => ['sometimes', 'integer', 'min:0', 'max:100000000000'], 'lines.*.credit_minor' => ['sometimes', 'integer', 'min:0', 'max:100000000000'],
             'lines.*.description' => ['sometimes', 'nullable', 'string', 'max:300'],
+            // Sprint 34B: a VAT adjustment counts on the VAT201 when its line carries the VAT code.
+            'lines.*.vat_code' => ['sometimes', 'nullable', Rule::in(['input', 'output'])],
         ], ['memo.required' => 'Say what this journal is for, like “Depreciation for November”.']);
         $company = (string) $data['company_id'];
         $this->access->assert(Permissions::POST, $company, 'Only finance people and owners can post journals.');
-        /** @var list<array{account_id: string, debit_minor?: int, credit_minor?: int, description?: string|null}> $lines */
+        /** @var list<array{account_id: string, debit_minor?: int, credit_minor?: int, description?: string|null, vat_code?: string|null}> $lines */
         $lines = array_values((array) $data['lines']);
         $entry = $this->ledger->post($company, (string) $data['date'], 'manual', trim((string) $data['memo']), $lines, null, $this->access->userId());
 

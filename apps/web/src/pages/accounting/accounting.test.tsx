@@ -358,7 +358,7 @@ describe('Accounting', () => {
         }),
     });
     renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
-    await userEvent.click(await screen.findByRole('tab', { name: 'Where things land' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Where it lands' }));
     const rectron = await screen.findByRole('combobox', { name: 'Where Rectron lands' });
     expect(
       within(rectron).getByRole('option', { name: 'Default: 5000 Cost of sales' }),

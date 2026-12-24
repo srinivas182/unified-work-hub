@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 /**
  * A company's books (Sprint 32A).
  *
+ * @property string|null $vat_category A|B|C (SARS VAT submission category)
  * @property string $id
  * @property string $group_id
  * @property string $company_id
@@ -31,7 +32,7 @@ final class Book extends Model
 
     protected $table = 'acc_books';
 
-    protected $fillable = ['company_id', 'template', 'year_end_month', 'currency', 'starts_on', 'lock_date', 'created_by'];
+    protected $fillable = ['company_id', 'template', 'year_end_month', 'currency', 'starts_on', 'lock_date', 'created_by', 'vat_category'];
 
     protected function casts(): array
     {

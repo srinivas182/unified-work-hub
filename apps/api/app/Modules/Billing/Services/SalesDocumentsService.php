@@ -132,4 +132,30 @@ final class SalesDocumentsService implements SalesDocuments
 
         return $out;
     }
+
+    public function vatSupplies(string $companyId, string $from, string $to): array
+    {
+        $docs = Invoice::query()->where('company_id', $companyId)->where('status', Invoice::ISSUED)->whereNotNull('number')->whereBetween('issued_on', [$from, $to])
+            ->orderBy('issued_on')->orderBy('number')->get(['id', 'number', 'kind', 'issued_on', 'bill_to']);
+        if ($docs->isEmpty()) {
+            return [];
+        }
+        $lines = InvoiceLine::query()->whereIn('invoice_id', $docs->pluck('id')->all())->where('kind', 'item')->get(['invoice_id', 'vat_code', 'net_minor', 'vat_minor'])->groupBy('invoice_id');
+        $out = [];
+        foreach ($docs as $d) {
+            $sign = $d->kind === Invoice::CREDIT_NOTE ? -1 : 1;
+            $sum = ['standard_net_minor' => 0, 'standard_vat_minor' => 0, 'zero_net_minor' => 0, 'exempt_net_minor' => 0];
+            foreach ($lines[$d->id] ?? [] as $l) {
+                match ($l->vat_code) {
+                    'standard' => [$sum['standard_net_minor'] += $sign * $l->net_minor, $sum['standard_vat_minor'] += $sign * $l->vat_minor],
+                    'zero' => $sum['zero_net_minor'] += $sign * $l->net_minor,
+                    default => $sum['exempt_net_minor'] += $sign * $l->net_minor,
+                };
+            }
+            $out[] = ['id' => $d->id, 'number' => (string) $d->number, 'kind' => $d->kind, 'issued_on' => $d->issued_on->toDateString(),
+                'client' => isset($d->bill_to['name']) && is_string($d->bill_to['name']) ? $d->bill_to['name'] : null, ...$sum];
+        }
+
+        return $out;
+    }
 }
