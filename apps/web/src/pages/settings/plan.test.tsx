@@ -58,6 +58,60 @@ const base = {
 };
 
 describe('your package', () => {
+  it('shows rewards earned and used, and the next charge after them (Sprint 30D)', async () => {
+    mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /subscription': () =>
+        json({
+          data: {
+            ...base,
+            status: 'active',
+            paying: true,
+            package: { key: 'starter', name: 'Starter' },
+            seats: 5,
+            monthly: { subtotal: 99500, vat: 14925, total: 114425 },
+            next_charge: {
+              on: '2027-03-10',
+              rewards_off: 15000,
+              subtotal: 84500,
+              vat: 12675,
+              total: 97175,
+            },
+            method: { kind: 'card', label: 'Visa •••• 4081' },
+            rewards: {
+              balance: 15000,
+              idea: 10000,
+              bug: 5000,
+              lines: [
+                {
+                  kind: 'bug',
+                  amount: 5000,
+                  note: 'Bug: Board slow on phones',
+                  date: '2027-02-12',
+                },
+                {
+                  kind: 'idea',
+                  amount: 10000,
+                  note: 'Idea: Voice notes on jobs',
+                  date: '2027-02-11',
+                },
+              ],
+            },
+          },
+        }),
+    });
+    renderRoutes([at('/settings/plan', <PlanPage />)], '/settings/plan');
+    const card = await screen.findByRole('region', { name: 'Rewards' });
+    expect(card).toHaveTextContent('R 150.00 in rewards');
+    expect(card).toHaveTextContent('Idea accepted · Idea: Voice notes on jobs');
+    expect(card).toHaveTextContent('+R 100.00');
+    expect(screen.getByText(/after R 150.00 in rewards/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Suggest an idea' })).toHaveAttribute(
+      'href',
+      '/ideas?new=idea',
+    );
+  });
+
   it('shows the price for today and each month, then sends the owner to pay', async () => {
     let checkout: Record<string, unknown> = {};
     const assign = vi.fn();

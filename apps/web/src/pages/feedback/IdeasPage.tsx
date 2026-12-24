@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   CheckCircle2,
   ChevronUp,
+  Gift,
   CircleSlash,
   Hammer,
   Lightbulb as LightbulbIcon,
@@ -21,6 +22,7 @@ import { getJson } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
 import { statusName, type FeedbackItem, type SimilarItem } from '../../lib/feedback';
 import { useDebounced } from '../../lib/useDebounced';
+import { rand } from '../../lib/plan';
 
 const columns: { status: FeedbackItem['status']; tone: string; icon: LucideIcon }[] = [
   { status: 'new', tone: 'bg-sky-500', icon: Sparkles },
@@ -74,7 +76,8 @@ export function IdeasPage() {
           <h1 className="text-2xl font-bold">Ideas and issues</h1>
           <p className="max-w-2xl text-sm text-text-muted">
             Everyone in the group can suggest ideas and vote. Issues you report are seen by you and
-            the group admins. The Unified Work Hub team reads every one.
+            the group admins. The Unified Work Hub team reads every one, and gives money off your
+            package for ideas we take on and bugs we confirm.
           </p>
         </div>
         <Button onClick={() => setSuggesting((v) => !v)}>
@@ -229,6 +232,15 @@ function Item({
             ? ` · ${new Date(item.created_at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })}`
             : ''}
         </span>
+        {item.reward ? (
+          <p
+            title="Comes off your next invoice on its own"
+            className="flex items-center gap-1.5 self-start rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-amber-800"
+          >
+            <Gift aria-hidden className="h-3.5 w-3.5" />
+            {rand(item.reward)} reward
+          </p>
+        ) : null}
         {item.reply ? (
           <p className="flex gap-1.5 rounded-md bg-brand/5 p-2 text-xs">
             <MessageSquareReply aria-hidden className="h-3.5 w-3.5 shrink-0 text-brand" />

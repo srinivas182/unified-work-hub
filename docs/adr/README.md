@@ -81,6 +81,7 @@
 | 0077 | [WhatsApp credit wallet](0077-whatsapp-credit-wallet.md)                                                                                | Accepted                         |
 | 0078 | [Website and "build my hub"](0078-website-and-build-my-hub.md)                                                                          | Accepted                         |
 | 0079 | [Idea board: duplicates caught, voters told, what's new](0079-idea-board-duplicates-and-whats-new.md)                                   | Accepted                         |
+| 0080 | [Rewards for accepted ideas and confirmed bugs](0080-rewards-for-ideas-and-bugs.md)                                                     | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

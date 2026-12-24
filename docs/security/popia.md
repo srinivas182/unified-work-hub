@@ -239,6 +239,11 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 30D: Rewards
+
+- Rewards belong to the workspace, not a person: HQ's ledger holds the workspace id, the amount, and the idea's title. No names.
+- Thank-you credit from staff needs a reason and is written to HQ's audit log; only staff who manage subscriptions can give it.
+
 ## Sprint 30C: Ideas and what's new
 
 - Matching similar ideas is done by words on our own servers; no idea text goes to an AI provider.

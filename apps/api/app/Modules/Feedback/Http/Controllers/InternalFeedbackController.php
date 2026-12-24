@@ -17,13 +17,15 @@ final readonly class InternalFeedbackController
 {
     public function update(Request $request, TenantContextManager $tenancy, Feedback $feedback, string $group, string $item): JsonResponse
     {
-        $data = $request->validate(['status' => ['required', Rule::in(FeedbackItem::STATUSES)], 'reply' => ['nullable', 'string', 'max:2000']]);
+        $data = $request->validate(['status' => ['required', Rule::in(FeedbackItem::STATUSES)], 'reply' => ['nullable', 'string', 'max:2000'],
+            'reward' => ['nullable', 'integer', 'min:0', 'max:10000000']]);
         $found = $tenancy->run(new TenantContext($group), function () use ($feedback, $item, $data): bool {
             $model = FeedbackItem::query()->find($item);
             if ($model === null) {
                 return false;
             }
-            $feedback->answer($model, (string) $data['status'], isset($data['reply']) ? (string) $data['reply'] : null, fromHq: true);
+            $feedback->answer($model, (string) $data['status'], isset($data['reply']) ? (string) $data['reply'] : null, fromHq: true,
+                reward: isset($data['reward']) ? (int) $data['reward'] : null);
 
             return true;
         });

@@ -47,6 +47,7 @@ final readonly class Billing
         private Cache $cache,
         private InvoicePdf $pdf,
         private Customers $customers,
+        private Rewards $rewards,
     ) {}
 
     /** @return array<string, mixed> */
@@ -60,7 +61,9 @@ final readonly class Billing
         if ($sub !== null && $paying && $sub->package !== null) {
             $nextPackage = $sub->pending_package_id !== null ? Package::query()->find($sub->pending_package_id) ?? $sub->package : $sub->package;
             $nextSeats = $sub->pending_seats ?? $sub->seats;
-            $next = $sub->cancel_at_period_end ? null : ['on' => $sub->next_charge_on?->toDateString()] + $this->amounts(Prices::monthly($nextPackage, $nextSeats));
+            $nextMonthly = Prices::monthly($nextPackage, $nextSeats);
+            $off = $this->rewards->offFor($groupId, $nextMonthly)['discount'];
+            $next = $sub->cancel_at_period_end ? null : ['on' => $sub->next_charge_on?->toDateString(), 'rewards_off' => $off] + $this->amounts($nextMonthly - $off);
             if ($sub->pending_package_id !== null || $sub->pending_seats !== null) {
                 $pending = ['package' => $nextPackage->name, 'seats' => $nextSeats, 'on' => $sub->next_charge_on?->toDateString()];
             }
@@ -91,6 +94,7 @@ final readonly class Billing
                 ->unique('key')->map(fn (Package $p): array => ['key' => $p->key, 'name' => $p->name, 'description' => $p->description, 'price_per_seat' => $p->price_per_seat_minor,
                     'min_seats' => $p->min_seats, 'modules' => $p->modules])->values()->all()),
             'methods' => $this->payments->methods(),
+            'rewards' => $this->rewards->statement($groupId),
             'vat_registered' => $this->registered(),
             'test_mode' => ! $this->payments->live(),
         ];
@@ -308,8 +312,19 @@ final readonly class Billing
             $start = Carbon::parse($sub->next_charge_on?->toDateString());
             $end = Prices::periodEnd($start);
             $monthly = Prices::monthly($package, $seats);
-            $invoice = $this->invoice($sub->group_id, 'renewal', $start, $end, [$this->line($package, $seats, $start, $end)], $monthly,
-                ['package_id' => $package->id, 'seats' => $seats, 'new_period' => true]);
+            // Rewards come off the renewal on their own (Sprint 30D).
+            $off = $this->rewards->offFor($sub->group_id, $monthly);
+            $lines = [$this->line($package, $seats, $start, $end)];
+            if ($off['line'] !== null) {
+                $lines[] = $off['line'];
+            }
+            $invoice = DB::transaction(function () use ($sub, $start, $end, $lines, $monthly, $off, $package, $seats): HqInvoice {
+                $invoice = $this->invoice($sub->group_id, 'renewal', $start, $end, $lines, $monthly - $off['discount'],
+                    ['package_id' => $package->id, 'seats' => $seats, 'new_period' => true]);
+                $this->rewards->applied($invoice, $off['discount']);
+
+                return $invoice;
+            });
             $sub->forceFill(['next_charge_on' => null])->save(); // claimed: a second run the same day won't charge twice
             $this->charge($invoice);
             $counts['charged']++;
@@ -320,7 +335,10 @@ final readonly class Billing
         }
         $grace = (int) config('uwh.subscriptions.grace_days', 14);
         foreach (Subscription::query()->where('status', 'past_due')->where('past_due_since', '<=', $today->copy()->subDays($grace)->toDateString())->get() as $sub) {
-            HqInvoice::query()->where('group_id', $sub->group_id)->where('status', 'open')->update(['status' => 'void', 'next_attempt_on' => null]);
+            foreach (HqInvoice::query()->where('group_id', $sub->group_id)->where('status', 'open')->get() as $open) {
+                $open->forceFill(['status' => 'void', 'next_attempt_on' => null])->save();
+                $this->rewards->returnFrom($open); // rewards used on an unpaid invoice go back
+            }
             $this->endPaid($sub, 'unpaid');
             $counts['ended']++;
         }
@@ -331,6 +349,12 @@ final readonly class Billing
     /** Charges an invoice to the saved card or debit order; a failure plans the next try. */
     private function charge(HqInvoice $invoice): void
     {
+        if ($invoice->total_minor === 0) {
+            // Rewards covered all of it: nothing to take from the card.
+            $this->settle($invoice, new PaymentResult(PaymentResult::PAID, 0, 'rewards'));
+
+            return;
+        }
         $account = BillingAccount::query()->find($invoice->group_id);
         $method = $account->method ?? 'none';
         $token = $account !== null ? $this->token($account, $method) : null;

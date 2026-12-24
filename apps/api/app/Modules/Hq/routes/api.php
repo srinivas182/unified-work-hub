@@ -11,6 +11,7 @@ use App\Modules\Hq\Http\Controllers\PackageController;
 use App\Modules\Hq\Http\Controllers\PaystackWebhookController;
 use App\Modules\Hq\Http\Controllers\PlatformController;
 use App\Modules\Hq\Http\Controllers\RegistryController;
+use App\Modules\Hq\Http\Controllers\RewardsController;
 use App\Modules\Hq\Http\Controllers\SignUpSettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,8 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('customers/{group}/pause', [CustomerController::class, 'pause'])->whereUuid('group')->name('customers.pause');
         Route::post('customers/{group}/resume', [CustomerController::class, 'resume'])->whereUuid('group')->name('customers.resume');
         Route::put('customers/{group}/subscription', [CustomerController::class, 'subscription'])->whereUuid('group')->name('customers.subscription');
+        Route::get('customers/{group}/rewards', [RewardsController::class, 'show'])->whereUuid('group')->name('customers.rewards');
+        Route::post('customers/{group}/rewards', [RewardsController::class, 'goodwill'])->whereUuid('group')->middleware('throttle:30,1')->name('customers.rewards.goodwill');
         Route::put('customers/{group}/features/{feature}', [CustomerController::class, 'feature'])->whereUuid('group')->name('customers.feature');
 
         Route::get('packages', [PackageController::class, 'index'])->name('packages.index');

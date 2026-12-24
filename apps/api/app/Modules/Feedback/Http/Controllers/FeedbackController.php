@@ -97,6 +97,7 @@ final readonly class FeedbackController
             'status' => $i->status,
             'reply' => $i->reply,
             'votes' => $i->votes,
+            'reward' => $i->reward_minor,
             'voted' => in_array($i->id, $voted, true),
             'created_at' => $i->created_at?->toIso8601String(),
         ])->all());

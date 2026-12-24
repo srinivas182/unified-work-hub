@@ -66,5 +66,6 @@ interface Customers
     public function pushCredit(string $groupId, string $reference, array $split): void;
 
     /** Sends HQ's answer to an idea or issue back to the customer's cell. */
-    public function pushFeedback(string $groupId, string $itemId, string $status, ?string $reply): void;
+    /** @param  int|null  $rewardMinor  a reward the workspace earned for it, in cents before VAT (Sprint 30D) */
+    public function pushFeedback(string $groupId, string $itemId, string $status, ?string $reply, ?int $rewardMinor = null): void;
 }

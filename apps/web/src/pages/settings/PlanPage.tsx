@@ -1,11 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Check, CreditCard, Download, Landmark, Minus, Plus } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  CreditCard,
+  Download,
+  Gift,
+  Landmark,
+  Minus,
+  Plus,
+} from 'lucide-react';
 import { Button } from '../../components/ui';
 import { api, unwrap, useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
-import { rand, shortDate, usePlan, type PlanQuote, type PlanSummary } from '../../lib/plan';
+import {
+  rand,
+  shortDate,
+  usePlan,
+  type PlanQuote,
+  type PlanSummary,
+  type Rewards,
+} from '../../lib/plan';
 import { FormMessage } from '../auth/AuthLayout';
 
 type DetailField = 'billing_name' | 'email' | 'vat_number' | 'address';
@@ -70,6 +86,7 @@ export function PlanPage() {
           {p.owing ? <Owing plan={p} /> : null}
           <Current plan={p} />
           {p.owing ? null : <Choose key={`${p.package?.key}-${p.seats}`} plan={p} />}
+          {p.rewards ? <RewardsCard rewards={p.rewards} /> : null}
           <Invoices plan={p} />
         </>
       ) : null}
@@ -146,7 +163,9 @@ function Current({ plan }: { plan: PlanSummary }) {
       {p.next_charge ? (
         <p className="text-sm text-text-muted">
           Next charge {rand(p.next_charge.total)} on {shortDate(p.next_charge.on)}
-          {p.method?.label ? ` by ${p.method.label}` : ''}.
+          {p.method?.label ? ` by ${p.method.label}` : ''}
+          {p.next_charge.rewards_off ? `, after ${rand(p.next_charge.rewards_off)} in rewards` : ''}
+          .
         </p>
       ) : null}
       {p.pending ? (
@@ -405,6 +424,65 @@ function Choose({ plan }: { plan: PlanSummary }) {
           </span>
         )}
       </div>
+    </section>
+  );
+}
+
+const rewardKind: Record<Rewards['lines'][number]['kind'], string> = {
+  idea: 'Idea accepted',
+  bug: 'Bug confirmed',
+  goodwill: 'Thank you from us',
+  applied: 'Used',
+  returned: 'Given back',
+};
+
+/** Rewards (Sprint 30D): what you've earned for ideas and bugs, taken off the next invoice on its own. */
+function RewardsCard({ rewards }: { rewards: Rewards }) {
+  return (
+    <section
+      aria-label="Rewards"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4"
+    >
+      <div className="flex flex-wrap items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+          <Gift aria-hidden className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-semibold">
+            {rewards.balance > 0
+              ? `${rand(rewards.balance)} in rewards`
+              : 'Earn money off your package'}
+          </h2>
+          <p className="text-sm text-text-muted">
+            {rand(rewards.idea)} for every idea we accept and {rand(rewards.bug)} for every bug we
+            confirm, before VAT.{' '}
+            {rewards.balance > 0 ? 'It comes off your next invoice on its own.' : ''}
+          </p>
+        </div>
+        <Link
+          to="/ideas?new=idea"
+          className="inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-semibold hover:border-brand"
+        >
+          Suggest an idea
+        </Link>
+      </div>
+      {rewards.lines.length > 0 ? (
+        <ul className="flex flex-col divide-y divide-border text-sm">
+          {rewards.lines.map((l, i) => (
+            <li key={`${l.date}-${i}`} className="flex items-center gap-3 py-2">
+              <span className="w-24 shrink-0 text-text-muted">{shortDate(l.date)}</span>
+              <span className="min-w-0 flex-1 truncate">
+                <span className="font-medium">{rewardKind[l.kind]}</span>
+                {l.note ? <span className="text-text-muted"> · {l.note}</span> : null}
+              </span>
+              <span className={l.amount > 0 ? 'font-semibold text-success' : 'text-text-muted'}>
+                {l.amount > 0 ? '+' : '−'}
+                {rand(Math.abs(l.amount))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }

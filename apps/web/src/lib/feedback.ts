@@ -11,6 +11,8 @@ export interface FeedbackItem {
   votes: number;
   voted: boolean;
   created_at: string | null;
+  /** Sprint 30D: what HQ gave the workspace for it, in cents before VAT. */
+  reward?: number | null;
 }
 
 export const statusName: Record<FeedbackItem['status'], string> = {
