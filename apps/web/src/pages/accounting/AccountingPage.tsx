@@ -163,7 +163,7 @@ export function AccountingPage() {
               canReopen={view.data.can_reopen}
             />
           ) : tab === 'reports' ? (
-            <ReportsView companyId={company} books={books} />
+            <ReportsView companyId={company} books={books} canManage={view.data.can_manage} />
           ) : tab === 'journals' ? (
             <Journals companyId={company} canPost={canPost} />
           ) : tab === 'trial' ? (

@@ -713,13 +713,13 @@ Build accounting and payroll into the platform, with optional sync to Sage, Xero
 **Deliverables**
 
 - [x] Profit and loss, balance sheet, cash flow
-- [ ] Budgets against actuals
+- [x] Budgets against actuals
 - [ ] Group consolidation with transactions between companies removed
 
 **Sub-sprints** (each with a leader review and a rating; see the definition of done)
 
 - [x] 35A: Profit and loss, balance sheet and cash flow from the books ([ADR-0096](../adr/0096-financial-statements.md))
-- [ ] 35B: Budgets against actuals
+- [x] 35B: Budgets against actuals ([ADR-0097](../adr/0097-budgets.md))
 - [ ] 35C: Group consolidation with transactions between companies removed
 
 **Done when:** Muzi sees consolidated statements for the group and each company.

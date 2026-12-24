@@ -107,3 +107,88 @@ describe('Reports', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('Budget vs actual', () => {
+  it('makes this year’s budget from last year plus a percentage, then shows budget against actual', async () => {
+    let made = false;
+    const calls = mockApi({
+      'GET /me': () =>
+        json({
+          data: {
+            ...me,
+            permissions: {
+              ...me.permissions,
+              companies: { c1: ['accounting.books.view', 'accounting.books.manage'] },
+            },
+          },
+        }),
+      'GET /accounting/books': () => json({ data: { ...books, can_manage: true } }),
+      'GET /accounting/reports/profit-and-loss': () =>
+        json({
+          data: {
+            from: '2026-03-01',
+            to: '2026-08-31',
+            compare_from: null,
+            compare_to: null,
+            sections: [],
+            gross_profit_minor: 0,
+            net_profit_minor: 0,
+            compare_gross_minor: null,
+            compare_net_minor: null,
+          },
+        }),
+      'GET /accounting/budgets': () =>
+        json({
+          data: made
+            ? [
+                {
+                  id: 'b1',
+                  name: 'Budget for the year ending 28 February 2027',
+                  year_from: '2026-03-01',
+                },
+              ]
+            : [],
+        }),
+      'POST /accounting/budgets': () => {
+        made = true;
+        return json({ data: {} }, 201);
+      },
+      'GET /accounting/budgets/b1': () =>
+        json({ data: { id: 'b1', name: 'Budget', year_from: '2026-03-01', months: [], rows: [] } }),
+      'GET /accounting/budgets/b1/compare': () =>
+        json({
+          data: {
+            from: '2026-03-01',
+            to: '2026-05-31',
+            rows: [
+              {
+                account_id: 'a1',
+                code: '6500',
+                name: 'Rent',
+                type: 'expense',
+                budget_minor: 1200000,
+                actual_minor: 1500000,
+                difference_minor: 300000,
+                better: false,
+              },
+            ],
+            income: { budget: 3000000, actual: 2500000 },
+            costs: { budget: 1200000, actual: 1500000 },
+            profit: { budget: 1800000, actual: 1000000 },
+          },
+        }),
+    });
+    renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Reports' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Budget vs actual' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Make the budget' }));
+    expect(await screen.findByText('over budget')).toBeInTheDocument();
+    expect(screen.getByText('56% of plan')).toBeInTheDocument();
+    const post = calls.find((r) => r.method === 'POST');
+    expect(await post?.clone().json()).toEqual({
+      company_id: 'c1',
+      start: 'last_year',
+      percent: 10,
+    });
+  });
+});

@@ -761,3 +761,38 @@ export interface CashFlow {
   cash_end_minor: number;
   agrees: boolean;
 }
+
+/* Budgets (Sprint 35B, ADR-0097). */
+
+export interface BudgetGrid {
+  id: string;
+  name: string;
+  year_from: string;
+  months: string[];
+  rows: {
+    account_id: string;
+    code: string;
+    name: string;
+    type: string;
+    subtype: string;
+    amounts: number[];
+    total_minor: number;
+  }[];
+}
+export interface BudgetCompare {
+  from: string;
+  to: string;
+  rows: {
+    account_id: string;
+    code: string;
+    name: string;
+    type: string;
+    budget_minor: number;
+    actual_minor: number;
+    difference_minor: number;
+    better: boolean;
+  }[];
+  income: { budget: number; actual: number };
+  costs: { budget: number; actual: number };
+  profit: { budget: number; actual: number };
+}
