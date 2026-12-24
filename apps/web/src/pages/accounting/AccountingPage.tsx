@@ -104,7 +104,11 @@ export function AccountingPage() {
             ))}
           </div>
           {tab === 'bank' ? (
-            <Bank companyId={company} canManage={view.data.can_manage} />
+            <Bank
+              companyId={company}
+              canManage={view.data.can_manage}
+              canReopen={view.data.can_reopen}
+            />
           ) : tab === 'journals' ? (
             <Journals companyId={company} canPost={canPost} />
           ) : tab === 'trial' ? (

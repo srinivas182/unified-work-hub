@@ -17,6 +17,7 @@ final readonly class Catalogue
         'email_out' => ['name' => 'Send email', 'summary' => 'Send quotes, invoices and reminders from your own address.'],
         'whatsapp' => ['name' => 'WhatsApp', 'summary' => 'Chat with clients on WhatsApp from the inbox.'],
         'payments' => ['name' => 'Get paid online', 'summary' => 'Add a pay button to quotes, invoices and WhatsApp messages.'],
+        'banking' => ['name' => 'Bank feeds', 'summary' => 'Bank transactions come into Accounting by themselves.'],
         'calendar' => ['name' => 'Calendars', 'summary' => 'See your Outlook or Google calendar next to your jobs.'],
         'accounting' => ['name' => 'Accounting', 'summary' => 'Keep your accounting tool in step (coming later).'],
     ];
@@ -24,10 +25,10 @@ final readonly class Catalogue
     /** @var array<string, KeyProvider> */
     private array $keyed;
 
-    public function __construct(Paystack $paystack, PayFast $payfast, Ozow $ozow, Yoco $yoco, Peach $peach, Smtp $smtp, Postmark $postmark, Mailgun $mailgun)
+    public function __construct(Paystack $paystack, PayFast $payfast, Ozow $ozow, Yoco $yoco, Peach $peach, Smtp $smtp, Postmark $postmark, Mailgun $mailgun, Stitch $stitch)
     {
         $keyed = [];
-        foreach ([$paystack, $payfast, $ozow, $yoco, $peach, $smtp, $postmark, $mailgun] as $provider) {
+        foreach ([$paystack, $payfast, $ozow, $yoco, $peach, $smtp, $postmark, $mailgun, $stitch] as $provider) {
             $keyed[$provider->key()] = $provider;
         }
         $this->keyed = $keyed;

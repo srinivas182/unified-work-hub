@@ -56,6 +56,7 @@ final readonly class Matcher
         private SalesDocuments $sales,
         private PurchaseDocuments $purchases,
         private AuditTrail $audit,
+        private Reconciliation $reconciliation,
     ) {}
 
     /**
@@ -99,6 +100,7 @@ final readonly class Matcher
         }
         $bankAccount = BankAccount::query()->findOrFail($line->bank_account_id);
         $date = $line->date->toDateString();
+        $this->assertOpenMonth($line);
 
         return DB::transaction(function () use ($line, $how, $userId, $bankAccount, $date): BankLine {
             $locked = BankLine::query()->lockForUpdate()->findOrFail($line->id);
@@ -132,6 +134,7 @@ final readonly class Matcher
         if ($line->status !== 'matched') {
             return $line;
         }
+        $this->assertOpenMonth($line);
 
         return DB::transaction(function () use ($line, $userId): BankLine {
             $entry = $line->entry_id !== null ? Entry::query()->find($line->entry_id) : null;
@@ -448,6 +451,13 @@ final readonly class Matcher
         /** @var array<string, int> */
         return BankLine::query()->where('company_id', $companyId)->where('match_type', 'supplier_invoice')->where('status', 'matched')
             ->selectRaw('match_ref, -sum(amount_minor) as paid')->groupBy('match_ref')->pluck('paid', 'match_ref')->map(fn ($v): int => (int) $v)->all();
+    }
+
+    private function assertOpenMonth(BankLine $line): void
+    {
+        if ($this->reconciliation->isSigned($line->bank_account_id, $line->date->toDateString())) {
+            throw new ProblemException(409, 'month-signed-off', 'That month is signed off', $line->date->format('F Y').' is reconciled and signed off. An owner can take the sign-off back first.');
+        }
     }
 
     private static function norm(string $s): string

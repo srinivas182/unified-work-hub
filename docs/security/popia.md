@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 33C: Reconciliation and bank feeds
+
+A bank feed shares account details and transactions through Stitch only after a person signs in to their bank and agrees. We keep the refresh token, encrypted and replaced on every use, and the transactions themselves (as with statements). Turning the feed off deletes the token. A sign-off stores balances, counts, who signed and an optional note.
+
 ## Sprint 33B: Matching bank lines
 
 Matching uses what is already in the books: invoice numbers, client and supplier names, amounts and dates. Nothing is sent outside the platform and no AI provider sees bank lines. Recording a payment on a client’s invoice is done by the person matching, under Billing’s own permission check.

@@ -93,6 +93,7 @@
 | 0089 | [EN 16931 / Peppol e-invoices, and the group’s books side by side](0089-e-invoices-and-group-books.md)                                  | Accepted                         |
 | 0090 | [Bank accounts and statement import](0090-bank-accounts-and-statement-import.md)                                                        | Accepted                         |
 | 0091 | [Matching bank lines, and bank rules](0091-bank-matching-and-rules.md)                                                                  | Accepted                         |
+| 0092 | [Reconciling a month, and bank feeds through Stitch](0092-reconciliation-and-bank-feeds.md)                                             | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

@@ -668,7 +668,7 @@ Build accounting and payroll into the platform, with optional sync to Sage, Xero
 
 **Deliverables**
 
-- [ ] Bank feeds and statement import
+- [x] Bank feeds and statement import
 - [x] Reconciliation rules and matching
 - [x] Payments matched to invoices and bills
 
@@ -676,7 +676,8 @@ Build accounting and payroll into the platform, with optional sync to Sage, Xero
 
 - [x] 33A: Bank accounts and statement import (OFX and every SA bank's CSV), with a preview and no duplicates ([ADR-0090](../adr/0090-bank-accounts-and-statement-import.md))
 - [x] 33B: Matching: suggestions, rules, payments matched to invoices and supplier invoices ([ADR-0091](../adr/0091-bank-matching-and-rules.md))
-- [ ] 33C: Reconciling a month and signing it off; bank feeds as an integration
+- [x] 33C: Reconciling a month and signing it off; bank feeds through Stitch under Integrations ([ADR-0092](../adr/0092-reconciliation-and-bank-feeds.md))
+- [ ] First live Stitch bank-feed run once the group's Stitch keys are added (as secrets)
 
 **Done when:** A month of bank transactions reconciled with most matched automatically.
 

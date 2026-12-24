@@ -49,6 +49,10 @@ const AccountingPage = lazyPage(
   () => import('./pages/accounting/AccountingPage'),
   'AccountingPage',
 );
+const BankFeedReturn = lazyPage(
+  () => import('./pages/accounting/BankFeedReturn'),
+  'BankFeedReturn',
+);
 const LeaveSettingsPage = lazyPage(
   () => import('./pages/settings/LeaveSettingsPage'),
   'LeaveSettingsPage',
@@ -244,6 +248,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'staff', element: <StaffPage /> },
           { path: 'leave', element: <LeavePage /> },
           { path: 'accounting', element: <AccountingPage /> },
+          { path: 'accounting/bank-feed', element: <BankFeedReturn /> },
           { path: 'staff/:recordId', element: <StaffRecordPage /> },
           { path: 'desk/articles', element: <ArticlesPage /> },
           { path: 'desk/articles/:articleId', element: <ArticleEditor /> },

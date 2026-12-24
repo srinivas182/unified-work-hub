@@ -494,3 +494,70 @@ export function ruleText(description: string): string {
     .slice(0, 3);
   return words.join(' ').slice(0, 80);
 }
+
+/* Reconciling and bank feeds (Sprint 33C, ADR-0092). */
+
+export interface ReconcileMonth {
+  month: string;
+  label: string;
+  from: string;
+  to: string;
+  statement_balance_minor: number | null;
+  statement_balance_from: 'statement' | 'entered' | null;
+  books_balance_minor: number;
+  unpresented: {
+    entry_id: string;
+    number: string;
+    date: string;
+    memo: string;
+    amount_minor: number;
+  }[];
+  unpresented_minor: number;
+  to_match: number;
+  to_match_minor: number;
+  left_out_minor: number;
+  matched: number;
+  auto_matched: number;
+  difference_minor: number | null;
+  reconciled: boolean;
+  signed: { by: string; at: string; statement_balance_minor: number; note: string | null } | null;
+}
+
+export interface MonthSummary {
+  month: string;
+  label: string;
+  to_match: number;
+  reconciled: boolean;
+  signed: boolean;
+}
+
+export interface FeedView {
+  available: boolean;
+  feed: {
+    provider: string;
+    status: 'connected' | 'reconnect';
+    last_synced_at: string | null;
+    last_error: string | null;
+  } | null;
+}
+
+export function useBankFeed(bankAccountId: string | undefined) {
+  return useQuery({
+    queryKey: ['bank-feed', bankAccountId],
+    queryFn: async () =>
+      (await getJson<{ data: FeedView }>(`accounting/bank-accounts/${bankAccountId}/feed`)).data,
+    enabled: Boolean(bankAccountId),
+  });
+}
+
+/** "2 hours ago", "just now". */
+export function ago(iso: string | null, now: number = Date.now()): string {
+  if (!iso) return 'not yet';
+  const mins = Math.round((now - new Date(iso).getTime()) / 60000);
+  if (mins < 2) return 'just now';
+  if (mins < 60) return `${mins} minutes ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+  const days = Math.round(hours / 24);
+  return `${days} day${days === 1 ? '' : 's'} ago`;
+}

@@ -82,7 +82,11 @@
     "accounting.bank_line.unmatched": "Undid a bank match",
     "accounting.bank_rule.created": "Added a bank rule",
     "accounting.bank_rule.changed": "Changed a bank rule",
-    "accounting.bank_rule.removed": "Removed a bank rule"
+    "accounting.bank_rule.removed": "Removed a bank rule",
+    "accounting.bank_month.signed_off": "Signed off a bank month",
+    "accounting.bank_month.reopened": "Took back a signed-off bank month",
+    "accounting.bank_feed.connected": "Connected a bank feed",
+    "accounting.bank_feed.disconnected": "Disconnected a bank feed"
   },
   "publishes": [],
   "consumes": [
