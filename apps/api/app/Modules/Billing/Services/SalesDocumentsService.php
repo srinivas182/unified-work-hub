@@ -188,4 +188,11 @@ final class SalesDocumentsService implements SalesDocuments
 
         return $invoice instanceof Invoice ? Payments::balance($invoice) : 0;
     }
+
+    public function invoicesBetween(string $companyId, string $from, string $to): array
+    {
+        return array_values(Invoice::query()->where('company_id', $companyId)->where('kind', Invoice::INVOICE)->where('status', Invoice::ISSUED)->whereNotNull('number')
+            ->whereBetween('issued_on', [$from, $to])->orderBy('issued_on')->get(['id', 'number', 'issued_on', 'total_minor'])
+            ->map(static fn (Invoice $i): array => ['id' => $i->id, 'number' => (string) $i->number, 'issued_on' => $i->issued_on->toDateString(), 'total_minor' => $i->total_minor])->all());
+    }
 }

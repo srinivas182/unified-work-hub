@@ -494,6 +494,16 @@ final readonly class AccountingSync
         SyncIssue::query()->where('company_id', $c->company_id)->where('key', $key)->whereNull('resolved_at')->update(['resolved_at' => Carbon::now()]);
     }
 
+    /** A fresh session for moving over (Sprint 36C); the connection must have its organisation. */
+    public function sessionFor(SyncConnection $connection): SyncSession
+    {
+        if ($connection->tenant_id === null) {
+            throw new ProblemException(409, 'sync-choose', 'Choose the organisation first', 'Choose which organisation this company is.');
+        }
+
+        return $this->session($connection);
+    }
+
     /** A fresh session: the refresh token is swapped for a new pair (refresh tokens are used once). */
     private function session(SyncConnection $connection): SyncSession
     {

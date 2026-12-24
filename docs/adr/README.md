@@ -102,6 +102,7 @@
 | 0098 | [Group consolidation](0098-group-consolidation.md)                                                                                      | Accepted                         |
 | 0099 | [Two-way sync with other accounting software](0099-accounting-sync.md)                                                                  | Accepted                         |
 | 0100 | [Sage (South Africa) and QuickBooks on the sync engine](0100-sage-quickbooks-sync.md)                                                   | Accepted                         |
+| 0101 | [Moving over, and side by side during migration](0101-moving-over-side-by-side.md)                                                      | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

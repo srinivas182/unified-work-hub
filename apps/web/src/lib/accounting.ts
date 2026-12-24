@@ -902,3 +902,33 @@ export function syncSummary(r: SyncResult, name: string): string {
   const text = parts.join(', ');
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.${r.issues ? ` ${n(r.issues, 'thing')} need${r.issues === 1 ? 's' : ''} a look.` : ''}`;
 }
+
+/* Moving over and side by side (Sprint 36C, ADR-0101). */
+
+export interface OpeningProposal {
+  as_at: string;
+  source: string;
+  rows: {
+    code: string;
+    name: string;
+    amount_minor: number;
+    account_id: string | null;
+    matched_by: 'code' | 'name' | null;
+    folds: boolean;
+  }[];
+  debits_minor: number;
+  credits_minor: number;
+  unmatched: number;
+}
+export interface SideBySide {
+  month: string;
+  from: string;
+  to: string;
+  here: { count: number; total_minor: number };
+  there: { count: number; total_minor: number };
+  matched: number;
+  only_here: { number: string; date: string; total_minor: number }[];
+  only_there: { number: string; date: string; total_minor: number }[];
+  different: { number: string; here_minor: number; there_minor: number }[];
+  in_step: boolean;
+}
