@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class Quotes
 {
-    public const BILL_TO = ['name', 'email', 'phone', 'address', 'vat_number'];
+    public const BILL_TO = ['name', 'email', 'phone', 'address', 'vat_number', 'reference'];
 
     public function __construct(
         private BillingAccess $access,

@@ -29,6 +29,7 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::get('accounting/opening-balances', [JournalController::class, 'openingShow'])->name('accounting.opening.show');
     Route::put('accounting/opening-balances', [JournalController::class, 'opening'])->name('accounting.opening.update');
     Route::get('accounting/trial-balance', [LedgerController::class, 'trialBalance'])->name('accounting.trial-balance');
+    Route::get('accounting/group', [LedgerController::class, 'group'])->name('accounting.group');
     Route::get('accounting/mappings', [PostingController::class, 'mappings'])->name('accounting.mappings.index');
     Route::put('accounting/mappings', [PostingController::class, 'map'])->name('accounting.mappings.update');
     Route::get('accounting/posting-issues', [PostingController::class, 'issues'])->name('accounting.posting-issues.index');

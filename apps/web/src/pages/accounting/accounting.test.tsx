@@ -371,4 +371,57 @@ describe('Accounting', () => {
       account_id: 'a2',
     });
   });
+
+  it('shows the group side by side and says when loans between companies don’t agree', async () => {
+    const two = {
+      ...me,
+      workspace: {
+        ...me.workspace,
+        companies: [
+          { id: 'c1', name: 'Ekasi iT Solutions' },
+          { id: 'c2', name: 'Julocode' },
+        ],
+      },
+      permissions: {
+        ...me.permissions,
+        companies: { c1: ['accounting.books.view'], c2: ['accounting.books.view'] },
+      },
+    };
+    mockApi({
+      'GET /me': () => json({ data: two }),
+      'GET /accounting/books': () => json({ data: books }),
+      'GET /accounting/journals': () => json({ data: [], meta: { next: null } }),
+      'GET /accounting/group': () =>
+        json({
+          data: {
+            as_at: '2026-12-24',
+            companies: [
+              {
+                company_id: 'c1',
+                name: 'Ekasi iT Solutions',
+                books: true,
+                assets_minor: 5_000_000,
+                liabilities_minor: 0,
+                equity_minor: 5_000_000,
+                income_minor: 0,
+                costs_minor: 0,
+                profit_minor: 0,
+                owed_by_group_minor: 5_000_000,
+                owes_group_minor: 0,
+                lock_date: null,
+              },
+              { company_id: 'c2', name: 'Julocode', books: false },
+            ],
+            between: { owed_to: 5_000_000, owed_by: 4_000_000, difference: 1_000_000 },
+          },
+        }),
+    });
+    renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Group' }));
+    expect(await screen.findByText(/Loans between companies don’t agree/)).toHaveTextContent(
+      'R 10 000.00 apart',
+    );
+    expect(screen.getByText('Owed R 50 000.00 by group companies')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Set them up' })).toBeInTheDocument();
+  });
 });

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Http\Controllers;
 
 use App\Modules\Billing\Http\Requests\SaveInvoiceRequest;
+use App\Modules\Billing\Services\EInvoices;
 use App\Modules\Billing\Services\Invoices;
 use App\Modules\Billing\Services\InvoiceSending;
 use App\Modules\Billing\Services\PaymentReminders;
@@ -120,6 +121,30 @@ final readonly class InvoiceController
         [$name, $bytes] = $this->invoices->pdfFor($invoice);
 
         return response($bytes, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.addcslashes($name, '"\\').'"',
+            'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+    }
+
+    /**
+     * Whether the invoice is ready as a structured e-invoice (EN 16931 / Peppol BIS Billing 3.0), and what's missing (Sprint 32D).
+     *
+     * @response array{data: array{ready: bool, standard: string, missing: list<array{field: string, fix: string}>}}
+     */
+    public function eInvoice(string $invoice, EInvoices $einvoices): JsonResponse
+    {
+        $model = $einvoices->find($invoice);
+        $missing = $einvoices->missing($model);
+
+        return response()->json(['data' => ['ready' => $missing === [], 'standard' => 'EN 16931 · Peppol BIS Billing 3.0 (UBL 2.1)', 'missing' => $missing]]);
+    }
+
+    /** Download the invoice as a UBL e-invoice (Sprint 32D). */
+    public function eInvoiceXml(string $invoice, EInvoices $einvoices): Response
+    {
+        $model = $einvoices->find($invoice);
+        $xml = $einvoices->xml($model);
+        $name = ($model->kind === 'credit_note' ? 'Credit note ' : 'Invoice ').$model->number.'.xml';
+
+        return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="'.addcslashes($name, '"\\').'"',
             'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
     }
 

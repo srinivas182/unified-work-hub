@@ -7,6 +7,7 @@ namespace App\Modules\Accounting\Http\Controllers;
 use App\Modules\Accounting\Permissions;
 use App\Modules\Accounting\Services\AccountingAccess;
 use App\Modules\Accounting\Services\Accounts;
+use App\Modules\Accounting\Services\GroupBooks;
 use App\Modules\Accounting\Services\Ledger;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -33,6 +34,18 @@ final readonly class LedgerController
             ], $tb['rows']),
             'debit_minor' => $tb['debit'], 'credit_minor' => $tb['credit'], 'balanced' => $tb['debit'] === $tb['credit'],
         ]]);
+    }
+
+    /**
+     * Every company's books side by side, and the loans between them checked (Sprint 32D).
+     *
+     * @response array{data: array{as_at: string, companies: list<array<string, mixed>>, between: array{owed_to: int, owed_by: int, difference: int}}}
+     */
+    public function group(Request $request, GroupBooks $group): JsonResponse
+    {
+        $data = $request->validate(['as_at' => ['sometimes', 'nullable', 'date']]);
+
+        return response()->json(['data' => $group->summary((string) ($data['as_at'] ?? CarbonImmutable::today()->toDateString()))]);
     }
 
     /** @response array{data: array<string, mixed>} */

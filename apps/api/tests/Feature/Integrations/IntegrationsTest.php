@@ -181,7 +181,7 @@ it('marks a connection that stops working, and removes it on request', function 
 
     api('DELETE', "integrations/connections/{$id}")->assertNoContent();
     expect(inWorkspace(fn () => Connection::query()->count()))->toBe(0);
-    expect(inWorkspace(fn () => DB::table('audit_events')->where('action', 'like', 'integrations.connection.%')->orderBy('occurred_at')->pluck('action')->all()))
+    expect(inWorkspace(fn () => DB::table('audit_events')->where('action', 'like', 'integrations.connection.%')->orderBy('occurred_at')->orderBy('id')->pluck('action')->all()))
         ->toBe(['integrations.connection.saved', 'integrations.connection.tested', 'integrations.connection.removed']);
 });
 

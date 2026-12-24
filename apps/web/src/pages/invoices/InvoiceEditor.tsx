@@ -40,6 +40,7 @@ import {
 } from '../quotes/paper';
 import { longDate, paperInput } from '../quotes/paperUtils';
 import { SendDialog } from '../quotes/SendDialog';
+import { EInvoicePanel } from './EInvoicePanel';
 import { PaymentPanel } from './PaymentPanel';
 
 type Header = Pick<
@@ -422,6 +423,12 @@ function Editor({ initial }: { initial: Invoice }) {
         />
       ) : null}
 
+      <EInvoicePanel
+        invoiceId={doc.id}
+        number={doc.number}
+        version={`${doc.status}:${JSON.stringify(doc.bill_to)}`}
+      />
+
       {editable && !credit ? (
         <LineWriterBox
           companyId={doc.company_id}
@@ -566,6 +573,14 @@ function Editor({ initial }: { initial: Invoice }) {
                 value={header.bill_to.vat_number}
                 disabled={!editable}
                 onChange={(v) => patchBillTo({ vat_number: v })}
+              />
+            ) : null}
+            {!credit ? (
+              <PaperField
+                label="Their order number or reference"
+                value={header.bill_to.reference ?? null}
+                disabled={!editable}
+                onChange={(v) => patchBillTo({ reference: v })}
               />
             ) : null}
           </div>

@@ -20807,6 +20807,132 @@
                 }
             }
         },
+        "/billing/invoices/{invoice}/e-invoice": {
+            "get": {
+                "operationId": "v1.billing.invoices.e-invoice",
+                "summary": "Whether the invoice is ready as a structured e-invoice (EN 16931 / Peppol BIS Billing 3.0), and what's missing (Sprint 32D)",
+                "tags": [
+                    "Invoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "ready": {
+                                                    "type": "boolean"
+                                                },
+                                                "standard": {
+                                                    "type": "string"
+                                                },
+                                                "missing": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "field": {
+                                                                "type": "string"
+                                                            },
+                                                            "fix": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "field",
+                                                            "fix"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "ready",
+                                                "standard",
+                                                "missing"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/billing/invoices/{invoice}/e-invoice.xml": {
+            "get": {
+                "operationId": "v1.billing.invoices.e-invoice.xml",
+                "summary": "Download the invoice as a UBL e-invoice (Sprint 32D)",
+                "tags": [
+                    "Invoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/xml; charset=UTF-8": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "X-Content-Type-Options": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "nosniff"
+                                }
+                            },
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "private, no-store"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/billing/invoices/{invoice}/credit": {
             "post": {
                 "operationId": "v1.billing.invoices.credit",
@@ -27596,6 +27722,90 @@
                                                 "debit_minor",
                                                 "credit_minor",
                                                 "balanced"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/accounting/group": {
+            "get": {
+                "operationId": "v1.accounting.group",
+                "summary": "Every company's books side by side, and the loans between them checked (Sprint 32D)",
+                "tags": [
+                    "Ledger"
+                ],
+                "parameters": [
+                    {
+                        "name": "as_at",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "as_at": {
+                                                    "type": "string"
+                                                },
+                                                "companies": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "additionalProperties": {}
+                                                    }
+                                                },
+                                                "between": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "owed_to": {
+                                                            "type": "integer"
+                                                        },
+                                                        "owed_by": {
+                                                            "type": "integer"
+                                                        },
+                                                        "difference": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "owed_to",
+                                                        "owed_by",
+                                                        "difference"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "as_at",
+                                                "companies",
+                                                "between"
                                             ]
                                         }
                                     },
@@ -58335,6 +58545,13 @@
                                     "null"
                                 ],
                                 "pattern": "^4\\d{9}$"
+                            },
+                            "reference": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 60
                             }
                         }
                     },
@@ -58771,6 +58988,13 @@
                                     "null"
                                 ],
                                 "pattern": "^4\\d{9}$"
+                            },
+                            "reference": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 60
                             }
                         }
                     },

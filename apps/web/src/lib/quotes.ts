@@ -49,6 +49,8 @@ export interface BillTo {
   phone: string | null;
   address: string | null;
   vat_number: string | null;
+  /** Their order number or reference (Sprint 32D: e-invoices route on it). */
+  reference?: string | null;
 }
 
 export interface QuoteLine {

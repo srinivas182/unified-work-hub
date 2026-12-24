@@ -23,6 +23,7 @@ class SaveQuoteRequest extends FormRequest
             'bill_to.phone' => ['nullable', 'string', 'max:30'],
             'bill_to.address' => ['nullable', 'string', 'max:500'],
             'bill_to.vat_number' => ['nullable', 'regex:/^4\d{9}$/'],
+            'bill_to.reference' => ['nullable', 'string', 'max:60'],
             'title' => ['sometimes', 'nullable', 'string', 'max:160'],
             'issued_on' => ['sometimes', 'date_format:Y-m-d'],
             'valid_until' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'after_or_equal:issued_on'],

@@ -118,6 +118,12 @@
       "label": "Post what’s missing to the books",
       "route": "api.v1.accounting.catch-up",
       "permission": "accounting.books.manage"
+    },
+    {
+      "key": "accounting.group",
+      "label": "Show the group’s books side by side",
+      "route": "api.v1.accounting.group",
+      "permission": "accounting.books.view"
     }
   ],
   "depends_on": [],

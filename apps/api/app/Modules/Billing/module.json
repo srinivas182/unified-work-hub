@@ -180,6 +180,12 @@
       "label": "Answer the client’s question on a quote",
       "route": "api.v1.billing.quotes.answer",
       "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.e-invoice",
+      "label": "Download an invoice as an e-invoice",
+      "route": "api.v1.billing.invoices.e-invoice.xml",
+      "permission": "billing.quote.view"
     }
   ],
   "publishes": [
