@@ -10,6 +10,7 @@ use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Services\HqAccess;
 use App\Modules\Hq\Services\HqAudit;
 use App\Support\Http\ProblemException;
+use App\Support\Text\Similar;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -70,9 +71,17 @@ final readonly class FeedbackInboxController
             $names[(string) $groupId] = $this->customers->find((string) $groupId)?->name;
         }
 
-        return response()->json(['data' => $items->map(fn (HqFeedback $f): array => $f->only(['id', 'kind', 'title', 'details', 'page', 'votes', 'status', 'reply']) + [
+        $merged = HqFeedback::query()->whereIn('merged_into', $items->pluck('id'))->selectRaw('merged_into, count(*) as n, sum(votes) as v')->groupBy('merged_into')->get()->keyBy('merged_into');
+
+        return response()->json(['data' => $items->map(fn (HqFeedback $f): array => $f->only(['id', 'kind', 'title', 'details', 'page', 'votes', 'status', 'reply', 'merged_into']) + [
             'workspace' => $names[$f->group_id] ?? null,
             'updated_at' => $f->updated_at?->toIso8601String(),
+            // Asked for by other workspaces too, and how many votes in all (Sprint 30C).
+            'merged' => (int) ($merged[$f->id]->n ?? 0),
+            'total_votes' => $f->votes + (int) ($merged[$f->id]->v ?? 0),
+            // Likely the same as these: merge them so every voter hears the outcome.
+            'alike' => $items->filter(fn (HqFeedback $o): bool => $o->id !== $f->id && $o->kind === $f->kind && $o->merged_into === null && $f->merged_into === null
+                && Similar::score($f->title, $o->title) >= Similar::THRESHOLD)->pluck('id')->values()->all(),
         ])->values()->all()]);
     }
 
@@ -83,10 +92,37 @@ final readonly class FeedbackInboxController
         $data = $request->validate(['status' => ['required', Rule::in(self::STATUSES)], 'reply' => ['nullable', 'string', 'max:2000']]);
         $feedback = HqFeedback::query()->findOrFail($item);
         $feedback->forceFill(['status' => $data['status'], 'reply' => $data['reply'] ?? $feedback->reply])->save();
-        $this->customers->pushFeedback($feedback->group_id, $feedback->id, $feedback->status, $feedback->reply);
+        // The same answer goes to every workspace that asked for it (Sprint 30C).
+        foreach ([$feedback, ...HqFeedback::query()->where('merged_into', $feedback->id)->get()->all()] as $f) {
+            if ($f->id !== $feedback->id) {
+                $f->forceFill(['status' => $feedback->status, 'reply' => $feedback->reply])->save();
+            }
+            $this->customers->pushFeedback($f->group_id, $f->id, $feedback->status, $feedback->reply);
+        }
         $this->audit->record('hq.feedback.answered', 'feedback', $feedback->id, ['after' => ['status' => $feedback->status]]);
 
         return response()->json(['data' => $feedback->only(['id', 'status', 'reply'])]);
+    }
+
+    /** Marks an item as the same as another (any workspace); it follows that one's answer from now on (Sprint 30C). */
+    public function merge(Request $request, string $item): JsonResponse
+    {
+        HqAccess::authorize(self::staff(), HqAccess::FEATURES_MANAGE);
+        $data = $request->validate(['into' => ['present', 'nullable', 'uuid']]);
+        $feedback = HqFeedback::query()->findOrFail($item);
+        $into = isset($data['into']) ? HqFeedback::query()->findOrFail((string) $data['into']) : null;
+        if ($into !== null && ($into->id === $feedback->id || $into->merged_into !== null || $into->kind !== $feedback->kind)) {
+            throw new ProblemException(422, 'validation', 'Some details need fixing', 'Merge into an idea of the same kind that isn’t merged itself.', ['errors' => ['into' => ['Choose another one.']]]);
+        }
+        $feedback->forceFill(['merged_into' => $into?->id])->save();
+        HqFeedback::query()->where('merged_into', $feedback->id)->update(['merged_into' => $into?->id]);
+        if ($into !== null && $into->status !== $feedback->status) {
+            $feedback->forceFill(['status' => $into->status, 'reply' => $into->reply])->save();
+            $this->customers->pushFeedback($feedback->group_id, $feedback->id, $into->status, $into->reply);
+        }
+        $this->audit->record('hq.feedback.merged', 'feedback', $feedback->id, ['after' => ['into' => $into?->id]]);
+
+        return response()->json(['data' => $feedback->only(['id', 'status', 'merged_into'])]);
     }
 
     private static function staff(): HqStaff

@@ -605,7 +605,7 @@ Five full industry packs, packages and billing, website and feedback portal, bui
 
 - [x] Marketing website with the "build my hub" demo ([ADR-0078](../adr/0078-website-and-build-my-hub.md))
 - [x] WhatsApp sales and support channel ([runbook](../operations/our-whatsapp-sales-and-support.md))
-- [ ] Idea board with voting and status updates
+- [x] Idea board with voting and status updates ([ADR-0079](../adr/0079-idea-board-duplicates-and-whats-new.md))
 - [ ] Rewards v1: credits for accepted ideas and confirmed bugs
 - [ ] Website bot: answers questions about Unified Work Hub from our own pages and help, books a demo, and starts the "build my hub" demo (no customer data)
 

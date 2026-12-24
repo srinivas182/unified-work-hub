@@ -8,6 +8,7 @@ const HqAuditPage = lazyPage(() => import('./RegistryPages'), 'HqAuditPage');
 const RegistryPage = lazyPage(() => import('./RegistryPages'), 'RegistryPage');
 const TemplateStudioPage = lazyPage(() => import('./TemplateStudio'), 'TemplateStudioPage');
 const FeedbackInboxPage = lazyPage(() => import('./FeedbackInbox'), 'FeedbackInboxPage');
+const ChangelogPage = lazyPage(() => import('./ChangelogPage'), 'ChangelogPage');
 const OverviewPage = lazyPage(() => import('./OverviewPage'), 'OverviewPage');
 const PlatformPage = lazyPage(() => import('./PlatformPage'), 'PlatformPage');
 const SignUpsPage = lazyPage(() => import('./SignUpsPage'), 'SignUpsPage');
@@ -27,6 +28,7 @@ export const hqRoutes: RouteObject[] = [
       { path: 'registry', element: <RegistryPage /> },
       { path: 'registry/templates/:key', element: <TemplateStudioPage /> },
       { path: 'feedback', element: <FeedbackInboxPage /> },
+      { path: 'whats-new', element: <ChangelogPage /> },
       { path: 'audit', element: <HqAuditPage /> },
       { path: 'platform', element: <PlatformPage /> },
       { path: 'sign-ups', element: <SignUpsPage /> },

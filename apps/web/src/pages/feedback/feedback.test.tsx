@@ -27,11 +27,50 @@ const idea = {
 };
 
 describe('IdeasPage', () => {
+  it('shows ideas like yours as you type, votes instead, or sends it when it is different', async () => {
+    const alike = {
+      id: 'f1',
+      title: 'Voice notes on jobs',
+      status: 'planned',
+      votes: 3,
+      source: 'here',
+      score: 0.8,
+    };
+    let posts = 0;
+    const seen = mockApi({
+      'GET /feedback': () => json({ data: [idea], can_manage: false }),
+      'GET /feedback/similar': () => json({ data: [alike] }),
+      'POST /feedback/f1/vote': () => json({ data: { ...idea, votes: 4, voted: true } }),
+      'POST /feedback': () => {
+        posts += 1;
+        return json({ data: { ...idea, id: 'f9', title: 'Voice note on a job' } }, 201);
+      },
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/ideas', <IdeasPage />)], '/ideas?new=idea');
+    await user.type(await screen.findByLabelText('Your idea'), 'Voice note on a job');
+    const region = await screen.findByRole('region', { name: 'Already asked' });
+    expect(within(region).getByText(/Planned · 3 votes/)).toBeInTheDocument();
+    await user.click(within(region).getByRole('button', { name: /That’s mine/ }));
+    expect(await screen.findByText(/Your vote is on “Voice notes on jobs”/)).toBeInTheDocument();
+    expect(posts).toBe(0);
+
+    await user.type(screen.getByLabelText('Your idea'), 'Voice note on a job');
+    await user.click(await screen.findByRole('button', { name: 'Mine is different, send it' }));
+    await waitFor(() => expect(posts).toBe(1));
+    const body = (await seen
+      .find((r) => r.method === 'POST' && r.url.endsWith('/feedback'))!
+      .clone()
+      .json()) as { different: boolean };
+    expect(body.different).toBe(true);
+  });
+
   it('votes for an idea and suggests a new one from the page it was on', async () => {
     const seen = mockApi({
       'GET /feedback': () => json({ data: [idea], can_manage: false }),
       'POST /feedback/f1/vote': () => json({ data: { ...idea, votes: 4, voted: true } }),
       'POST /feedback': () => json({ data: { ...idea, id: 'f2', title: 'Offline photos' } }, 201),
+      'GET /feedback/similar': () => json({ data: [] }),
     });
     const user = userEvent.setup();
     renderRoutes([at('/ideas', <IdeasPage />)], '/ideas');

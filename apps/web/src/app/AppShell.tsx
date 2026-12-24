@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { WhatsNew } from '../components/WhatsNew';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -88,6 +89,7 @@ function Account({ compact }: { compact: boolean }) {
           <p className="truncate text-xs text-slate-400">{me.data?.workspace?.name}</p>
         </div>
       )}
+      <WhatsNew />
       {me.data?.help?.whatsapp ? (
         <a
           href={waLink(

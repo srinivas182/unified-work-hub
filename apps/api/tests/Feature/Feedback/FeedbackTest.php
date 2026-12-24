@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Modules\Feedback\Notifications\IdeaAnswered;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Tests\Support\Workspace;
 
 /* Sprint 18 (ADR-0033): "Suggest an idea" and "Report an issue" for everyone; HQ triages without names. */
@@ -44,4 +46,59 @@ it('takes HQ’s answer back from the control plane, signed', function (): void 
     fromControlPlane('PUT', $path, ['status' => 'planned', 'reply' => 'Coming in the mobile walkthrough sprint.'])->assertOk();
     fromControlPlane('PUT', $path, ['status' => 'planned'], 'wrong-key')->assertUnauthorized();
     expect(api('GET', 'feedback')->json('data.0'))->toMatchArray(['status' => 'planned', 'reply' => 'Coming in the mobile walkthrough sprint.']);
+});
+
+it('shows ideas like yours as you type, and asks before adding a second copy', function (): void {
+    actAs($this->ws, $this->tech);
+    $idea = api('POST', 'feedback', ['kind' => 'idea', 'title' => 'Export invoices to Excel'])->assertCreated()->json('data');
+
+    actAs($this->ws, $this->lead);
+    $alike = api('GET', 'feedback/similar?kind=idea&q='.urlencode('exporting an invoice to excel'))->assertOk()->json('data');
+    expect($alike)->toHaveCount(1)->and($alike[0])->toMatchArray(['id' => $idea['id'], 'votes' => 1, 'source' => 'here']);
+    expect(api('GET', 'feedback/similar?kind=idea&q=dark+mode+on+the+phone')->json('data'))->toBe([]);
+
+    $problem = api('POST', 'feedback', ['kind' => 'idea', 'title' => 'Excel export for invoices'])->assertStatus(409)->json();
+    expect($problem['similar'][0]['id'])->toBe($idea['id']);
+    api('POST', 'feedback', ['kind' => 'idea', 'title' => 'Excel export for invoices', 'different' => true])->assertCreated();
+});
+
+it('keeps other people’s issues out of the as-you-type list', function (): void {
+    actAs($this->ws, $this->tech);
+    api('POST', 'feedback', ['kind' => 'issue', 'title' => 'Board view slow on my phone'])->assertCreated();
+    actAs($this->ws, $this->lead);
+    expect(api('GET', 'feedback/similar?kind=issue&q=board+view+slow+phone')->json('data'))->toBe([]);
+    actAs($this->ws, $this->ws->owner);
+    expect(api('GET', 'feedback/similar?kind=issue&q=board+view+slow+phone')->json('data'))->toHaveCount(1);
+});
+
+it('tells everyone who asked or voted when an idea moves, once per change', function (): void {
+    Notification::fake();
+    actAs($this->ws, $this->tech);
+    $idea = api('POST', 'feedback', ['kind' => 'idea', 'title' => 'Voice notes on jobs'])->json('data');
+    actAs($this->ws, $this->lead);
+    api('POST', "feedback/{$idea['id']}/vote")->assertOk();
+
+    $path = "/internal/v1/groups/{$this->ws->group->id}/feedback/{$idea['id']}";
+    fromControlPlane('PUT', $path, ['status' => 'done', 'reply' => 'Live today.'])->assertOk();
+    fromControlPlane('PUT', $path, ['status' => 'done', 'reply' => 'Live today.'])->assertOk();
+
+    foreach ([$this->tech, $this->lead] as $person) {
+        Notification::assertSentToTimes($person, IdeaAnswered::class, 1);
+    }
+    Notification::assertSentTo($this->lead, IdeaAnswered::class, fn (IdeaAnswered $n): bool => $n->sentence() === '“Voice notes on jobs” is live'
+        && str_ends_with($n->url, '/ideas'));
+    Notification::assertNotSentTo($this->ws->owner, IdeaAnswered::class);
+});
+
+it('shows what’s new from HQ, and nothing from another workspace’s board in the as-you-type list', function (): void {
+    config(['uwh.changelog' => json_encode([['id' => 'a', 'title' => 'Voice notes', 'body' => 'Hold the mic.', 'published_on' => '2026-12-24']])]);
+    actAs($this->ws, $this->tech);
+    expect(api('GET', 'changelog')->assertOk()->json('data.0.title'))->toBe('Voice notes');
+    api('POST', 'feedback', ['kind' => 'idea', 'title' => 'Export invoices to Excel'])->assertCreated();
+
+    $other = Workspace::create('Julocode');
+    $this->ws = $other;
+    $this->origin = 'http://'.$other->host();
+    actAs($other, $other->owner);
+    expect(api('GET', 'feedback/similar?kind=idea&q=export+invoices+excel')->json('data'))->toBe([]);
 });
