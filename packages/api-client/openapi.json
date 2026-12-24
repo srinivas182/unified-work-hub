@@ -37029,6 +37029,459 @@
                 }
             }
         },
+        "/payroll/runs/{run}/bank-file": {
+            "get": {
+                "operationId": "v1.payroll.runs.bank-summary",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "run",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "count": {
+                                                    "type": "integer"
+                                                },
+                                                "total_minor": {
+                                                    "type": "number"
+                                                },
+                                                "missing": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "reference": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "count",
+                                                "total_minor",
+                                                "missing",
+                                                "reference"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/runs/{run}/bank-file.csv": {
+            "get": {
+                "operationId": "v1.payroll.runs.bank-file",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "run",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "text/csv; charset=UTF-8": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "private, no-store"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/emp201": {
+            "get": {
+                "operationId": "v1.payroll.emp201.index",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "period": {
+                                                        "type": "string"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "due_on": {
+                                                        "type": "string"
+                                                    },
+                                                    "runs": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    },
+                                                    "paye_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "sdl_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "uif_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "eti_minor": {
+                                                        "type": "integer",
+                                                        "const": 0
+                                                    },
+                                                    "total_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "references": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "paye": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "sdl": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "uif": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "paye",
+                                                            "sdl",
+                                                            "uif"
+                                                        ]
+                                                    },
+                                                    "submitted": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "prn": {
+                                                                "type": "string"
+                                                            },
+                                                            "at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "total_minor": {
+                                                                "type": "string"
+                                                            },
+                                                            "difference_minor": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "prn",
+                                                            "at",
+                                                            "total_minor",
+                                                            "difference_minor"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "period",
+                                                    "label",
+                                                    "due_on",
+                                                    "runs",
+                                                    "paye_minor",
+                                                    "sdl_minor",
+                                                    "uif_minor",
+                                                    "eti_minor",
+                                                    "total_minor",
+                                                    "references",
+                                                    "submitted"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/emp201/{period}": {
+            "put": {
+                "operationId": "v1.payroll.emp201.submitted",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "period",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "prn": {
+                                        "type": "string",
+                                        "maxLength": 30
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "prn"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "period": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "due_on": {
+                                                    "type": "string"
+                                                },
+                                                "runs": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "paye_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "sdl_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "uif_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "eti_minor": {
+                                                    "type": "integer",
+                                                    "const": 0
+                                                },
+                                                "total_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "references": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "paye": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "sdl": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "uif": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "paye",
+                                                        "sdl",
+                                                        "uif"
+                                                    ]
+                                                },
+                                                "submitted": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "prn": {
+                                                            "type": "string"
+                                                        },
+                                                        "at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "total_minor": {
+                                                            "type": "string"
+                                                        },
+                                                        "difference_minor": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "prn",
+                                                        "at",
+                                                        "total_minor",
+                                                        "difference_minor"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "period",
+                                                "label",
+                                                "due_on",
+                                                "runs",
+                                                "paye_minor",
+                                                "sdl_minor",
+                                                "uif_minor",
+                                                "eti_minor",
+                                                "total_minor",
+                                                "references",
+                                                "submitted"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/payroll/my-payslips": {
             "get": {
                 "operationId": "v1.payroll.payslips.mine",

@@ -323,3 +323,58 @@ export function emp201Due(payDate: string): string {
   while (due.getDay() === 0 || due.getDay() === 6 || isHoliday(due)) due.setDate(due.getDate() - 1);
   return `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
 }
+
+/* SARS and bank payments (Sprint 38A, ADR-0105). */
+
+export interface Emp201Month {
+  period: string;
+  label: string;
+  due_on: string;
+  runs: { id: string; label: string; pay_date: string }[];
+  paye_minor: number;
+  sdl_minor: number;
+  uif_minor: number;
+  eti_minor: number;
+  total_minor: number;
+  references: { paye: string | null; sdl: string | null; uif: string | null };
+  submitted: {
+    prn: string | null;
+    at: string | null;
+    total_minor: number;
+    difference_minor: number;
+  } | null;
+}
+
+export interface BankFileSummary {
+  count: number;
+  total_minor: number;
+  missing: string[];
+  reference: string;
+}
+
+export function useEmp201(companyId: string) {
+  return useQuery({
+    queryKey: ['emp201', companyId],
+    queryFn: async () =>
+      (await getJson<{ data: Emp201Month[] }>(`payroll/emp201?company_id=${companyId}`)).data,
+  });
+}
+
+export function useBankFile(runId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['bank-file', runId],
+    queryFn: async () =>
+      (await getJson<{ data: BankFileSummary }>(`payroll/runs/${runId}/bank-file`)).data,
+    enabled,
+  });
+}
+
+/** Rands as eFiling wants them typed: digits and a decimal point, no spaces. */
+export function efilingAmount(minor: number): string {
+  return (minor / 100).toFixed(2);
+}
+
+/** A typed payment reference: trimmed, capitals, no spaces. */
+export function cleanPrn(value: string): string {
+  return value.replace(/\s+/g, '').toUpperCase();
+}

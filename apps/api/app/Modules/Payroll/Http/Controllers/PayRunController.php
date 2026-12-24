@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Payroll\Http\Controllers;
 
+use App\Modules\Payroll\Services\BankFile;
+use App\Modules\Payroll\Services\Emp201;
 use App\Modules\Payroll\Services\PayRuns;
 use App\Modules\Payroll\Services\Payslips;
 use Illuminate\Http\JsonResponse;
@@ -14,7 +16,7 @@ use Illuminate\Validation\Rule;
 /** Pay runs and payslips (Sprint 37C, ADR-0104). */
 final readonly class PayRunController
 {
-    public function __construct(private PayRuns $runs, private Payslips $payslips) {}
+    public function __construct(private PayRuns $runs, private Payslips $payslips, private BankFile $bank, private Emp201 $emp201) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -83,5 +85,36 @@ final readonly class PayRunController
 
         return response($bytes, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.str_replace(['"', '/', '\\'], '', $name).'"',
             'Cache-Control' => 'private, no-store']);
+    }
+
+    public function bankSummary(string $run): JsonResponse
+    {
+        return response()->json(['data' => $this->bank->summary($this->runs->find($run))]);
+    }
+
+    public function bankFile(string $run): Response
+    {
+        [$csv, $name] = $this->bank->csv($this->runs->find($run));
+
+        return response($csv, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="'.str_replace(['"', '/', '\\'], '', $name).'"',
+            'Cache-Control' => 'private, no-store']);
+    }
+
+    public function emp201(Request $request): JsonResponse
+    {
+        $company = (string) $request->validate(['company_id' => ['required', 'uuid']])['company_id'];
+
+        return response()->json(['data' => $this->emp201->months($company)]);
+    }
+
+    public function emp201Submitted(Request $request, string $period): JsonResponse
+    {
+        $data = $request->validate(['company_id' => ['required', 'uuid'], 'prn' => ['required', 'string', 'max:30']]);
+        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $period) !== 1) {
+            abort(404);
+        }
+        $this->emp201->markSubmitted((string) $data['company_id'], $period, (string) $data['prn']);
+
+        return response()->json(['data' => collect($this->emp201->months((string) $data['company_id']))->firstWhere('period', $period)]);
     }
 }

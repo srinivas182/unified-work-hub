@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 38A: EMP201 and bank payments
+
+The bank payments file is the only place full account numbers leave the platform. It is limited to people who manage payroll, only for final runs, never cached, and every download is recorded in the audit log. The screen tells people to keep the file safe and delete it once imported. The EMP201 record keeps amounts and SARS’s payment reference only, no personal data.
+
 ## Sprint 37C: Pay runs and payslips
 
 Each person sees only their own payslips, and only once a run is final. Anyone else gets “not found”, so nobody learns whether a payslip exists. Payslip PDFs show ID and bank numbers only by their last four digits and are never cached. “Your payslip is ready” emails and pushes carry no amounts. A person’s data export now includes their payslip totals. Payslips are kept for five years with the other pay records (Tax Administration Act, section 29).

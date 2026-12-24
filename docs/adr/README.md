@@ -106,6 +106,7 @@
 | 0102 | [Payroll foundations](0102-payroll-foundations.md)                                                                                      | Accepted                         |
 | 0103 | [PAYE, UIF and SDL](0103-paye-uif-sdl.md)                                                                                               | Accepted                         |
 | 0104 | [Pay runs and payslips](0104-pay-runs-and-payslips.md)                                                                                  | Accepted                         |
+| 0105 | [EMP201 and bank payments](0105-emp201-and-bank-payments.md)                                                                            | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 
