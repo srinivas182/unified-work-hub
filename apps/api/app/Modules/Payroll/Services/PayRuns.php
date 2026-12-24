@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Payroll\Services;
 
+use App\Modules\Approvals\Contracts\ApprovalRequests;
+use App\Modules\Approvals\Events\ApprovalDecided;
 use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Identity\Contracts\People;
+use App\Modules\Leave\Contracts\LeaveForPay;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Payroll\Events\PayRunFinalised;
 use App\Modules\Payroll\Models\Employee;
@@ -16,7 +19,9 @@ use App\Modules\Payroll\Notifications\PayslipReady;
 use App\Modules\Payroll\Permissions;
 use App\Modules\Payroll\Services\Tax\PayCalculator;
 use App\Modules\Staff\Contracts\StaffDirectory;
+use App\Modules\Time\Contracts\ApprovedTime;
 use App\Support\Http\ProblemException;
+use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
@@ -30,7 +35,7 @@ use Illuminate\Support\Facades\DB;
  *
  * @phpstan-import-type Payslip from PayCalculator
  *
- * @phpstan-type Inputs array{hours?: int|null, overtime_hours?: float, double_hours?: float, extras?: list<array{item_id: string, amount_minor: int}>}
+ * @phpstan-type Inputs array{hours?: int|null, overtime_hours?: float, double_hours?: float, extras?: list<array{item_id: string, amount_minor: int}>, from_time?: array<string, mixed>}
  */
 final readonly class PayRuns
 {
@@ -42,6 +47,10 @@ final readonly class PayRuns
         private TenantContextManager $tenancy,
         private People $people,
         private Organisations $organisations,
+        private ApprovedTime $time,
+        private LeaveForPay $leave,
+        private ApprovalRequests $approvals,
+        private PayrollSetup $setup,
     ) {}
 
     /** @return list<PayRun> */
@@ -99,6 +108,19 @@ final readonly class PayRuns
             if ($e !== null && $e->bank_account === null) {
                 $issues[] = ['line_id' => $l->id, 'name' => $l->name, 'blocking' => false, 'message' => 'No bank account: pay them another way, or add it under People.'];
             }
+            $auto = [...['waiting_weeks' => [], 'waiting_leave_days' => 0, 'linked' => false, 'hours' => null], ...($l->inputs['from_time'] ?? [])];
+            if ($run->status === 'draft' && ($auto['waiting_weeks'] ?? []) !== []) {
+                $n = count($auto['waiting_weeks']);
+                $issues[] = ['line_id' => $l->id, 'name' => $l->name, 'blocking' => false,
+                    'message' => $n.' '.($n === 1 ? 'week' : 'weeks').' of timesheets not approved yet, so those hours aren’t in this pay.'];
+            }
+            if ($run->status === 'draft' && (float) ($auto['waiting_leave_days'] ?? 0) > 0) {
+                $issues[] = ['line_id' => $l->id, 'name' => $l->name, 'blocking' => false,
+                    'message' => rtrim(rtrim(number_format((float) $auto['waiting_leave_days'], 1, '.', ''), '0'), '.').' days of leave waiting for approval. Approve it, then work out again.'];
+            }
+            if ($run->status === 'draft' && ($auto['linked'] ?? false) && $e?->basis === 'hourly' && ! isset($l->inputs['hours']) && (float) ($auto['hours'] ?? 0) === 0.0) {
+                $issues[] = ['line_id' => $l->id, 'name' => $l->name, 'blocking' => false, 'message' => 'No approved hours this period. Type their hours, or approve their timesheets.'];
+            }
             if ($e !== null && $e->tax_number === null) {
                 $issues[] = ['line_id' => $l->id, 'name' => $l->name, 'blocking' => false, 'message' => 'No tax number yet: SARS needs it on their IRP5.'];
             }
@@ -107,7 +129,7 @@ final readonly class PayRuns
         return [...self::summary($run), 'lines' => array_values($lines->map(static fn (PayRunLine $l): array => ['id' => $l->id, 'employee_id' => $l->employee_id,
             'employee_number' => $l->employee_number, 'name' => $l->name, 'inputs' => $l->inputs, 'payslip' => $l->payslip, 'gross_minor' => $l->gross_minor, 'net_minor' => $l->net_minor,
             'previous_net_minor' => $previous[$l->employee_id] ?? null])->all()),
-            'issues' => $issues];
+            'issues' => $issues, 'needs_approval' => (bool) $this->setup->settings($run->company_id)->needs_approval];
     }
 
     /**
@@ -119,7 +141,7 @@ final readonly class PayRuns
     {
         $run = PayRun::query()->findOrFail($line->run_id);
         $this->access->assert(Permissions::MANAGE, $run->company_id, 'Only people who manage payroll can change pay runs.');
-        self::assertDraft($run);
+        $this->assertChangeable($run);
         $e = Employee::query()->findOrFail($line->employee_id);
         DB::transaction(function () use ($run, $e, $inputs): void {
             $this->writeLine($run, $e, $inputs);
@@ -134,7 +156,7 @@ final readonly class PayRuns
     public function refresh(PayRun $run): PayRun
     {
         $this->access->assert(Permissions::MANAGE, $run->company_id, 'Only people who manage payroll can change pay runs.');
-        self::assertDraft($run);
+        $this->assertChangeable($run);
         DB::transaction(function () use ($run): void {
             $existing = PayRunLine::query()->where('run_id', $run->id)->get()->keyBy('employee_id');
             foreach (Employee::query()->where('company_id', $run->company_id)->where('status', 'active')->where('frequency', $run->frequency)->get() as $e) {
@@ -150,6 +172,9 @@ final readonly class PayRuns
     {
         $this->access->assert(Permissions::MANAGE, $run->company_id, 'Only people who manage payroll can change pay runs.');
         self::assertDraft($run);
+        if ($run->approval_status === 'waiting' && $run->approval_request_id !== null) {
+            $this->approvals->withdraw($run->approval_request_id);
+        }
         $this->audit->record('payroll.run.removed', 'pay_run', $run->id, $run->company_id, ['before' => ['label' => $run->label]]);
         $run->delete();
     }
@@ -159,6 +184,10 @@ final readonly class PayRuns
     {
         $this->access->assert(Permissions::MANAGE, $run->company_id, 'Only people who manage payroll can finalise pay runs.');
         self::assertDraft($run);
+        if ($this->setup->settings($run->company_id)->needs_approval && $run->approval_status !== 'approved') {
+            throw new ProblemException(409, 'needs-approval', 'Needs approving first', $run->approval_status === 'waiting'
+                ? 'It’s waiting for approval. You can finalise once it’s approved.' : 'Your company approves pay runs before they’re final. Ask for approval first.');
+        }
         $lines = PayRunLine::query()->where('run_id', $run->id)->get();
         if ($lines->contains(fn (PayRunLine $l): bool => $l->net_minor < 0)) {
             throw new ProblemException(422, 'negative-pay', 'Someone’s pay is below nil', 'Lower a deduction for the people marked before finalising.');
@@ -197,7 +226,7 @@ final readonly class PayRuns
             'gross_minor' => $r->gross_minor, 'paye_minor' => $r->paye_minor, 'uif_minor' => $r->uif_minor, 'sdl_minor' => $r->sdl_minor, 'deductions_minor' => $r->deductions_minor,
             'employer_minor' => $r->employer_minor, 'net_minor' => $r->net_minor, 'cost_minor' => $r->gross_minor + $r->employer_minor + $r->sdl_minor + intdiv($r->uif_minor, 2),
             'finalised_at' => $r->finalised_at?->toIso8601String(),
-            'people' => $r->lines_count ?? PayRunLine::query()->where('run_id', $r->id)->count()];
+            'people' => $r->lines_count ?? PayRunLine::query()->where('run_id', $r->id)->count(), 'approval' => $r->approval_status];
     }
 
     /**
@@ -246,12 +275,49 @@ final readonly class PayRuns
     /** @param  Inputs  $inputs */
     private function writeLine(PayRun $run, Employee $e, array $inputs): void
     {
-        $slip = $this->calculator->calculate($e, $run->pay_date->toDateString(), $inputs['extras'] ?? [], array_filter([
-            'hours' => $inputs['hours'] ?? null, 'overtime_hours' => (float) ($inputs['overtime_hours'] ?? 0), 'double_hours' => (float) ($inputs['double_hours'] ?? 0),
-        ], static fn ($v): bool => $v !== null));
+        unset($inputs['from_time']);
+        $ref = $this->staff->find($e->staff_record_id);
+        $auto = $this->fromTimeAndLeave($run, $e, $ref?->userId);
+        $time = array_filter([
+            'hours' => $inputs['hours'] ?? $auto['hours'], 'overtime_hours' => (float) ($inputs['overtime_hours'] ?? $auto['overtime_hours'] ?? 0),
+            'double_hours' => (float) ($inputs['double_hours'] ?? 0), 'unpaid_days' => $auto['unpaid_days'],
+        ], static fn ($v): bool => $v !== null && $v !== 0.0);
+        $slip = $this->calculator->calculate($e, $run->pay_date->toDateString(), $inputs['extras'] ?? [], $time);
         PayRunLine::query()->updateOrCreate(['run_id' => $run->id, 'employee_id' => $e->id], ['company_id' => $run->company_id, 'employee_number' => $e->employee_number,
-            'name' => $this->staff->find($e->staff_record_id)->name ?? $e->employee_number, 'inputs' => $inputs, 'payslip' => $slip,
+            'name' => $ref->name ?? $e->employee_number, 'inputs' => [...$inputs, 'from_time' => $auto], 'payslip' => $slip,
             'gross_minor' => $slip['gross_minor'], 'net_minor' => $slip['net_minor']]);
+    }
+
+    /**
+     * What approved timesheets and leave say for the period (Sprint 38C, ADR-0107):
+     * hourly people are paid their approved hours, with hours past their normal
+     * week as overtime and paid leave at their normal day; salaried people lose a
+     * day's pay for each day of unpaid leave. Typed-in hours win.
+     *
+     * @return array{hours: float|null, overtime_hours: float|null, unpaid_days: float|null, paid_leave: list<array{name: string, days: float}>, waiting_weeks: list<string>, waiting_leave_days: float, linked: bool}
+     */
+    private function fromTimeAndLeave(PayRun $run, Employee $e, ?string $userId): array
+    {
+        $from = $run->period_start->toDateString();
+        $to = $run->period_end->toDateString();
+        $leave = $this->leave->inPeriod($e->staff_record_id, $from, $to);
+        $out = ['hours' => null, 'overtime_hours' => null, 'unpaid_days' => $leave['unpaid'] > 0 && $e->basis === 'salary' ? $leave['unpaid'] : null,
+            'paid_leave' => $leave['paid'], 'waiting_weeks' => [], 'waiting_leave_days' => $leave['waiting'], 'linked' => $userId !== null];
+        if ($e->basis === 'hourly' && $userId !== null) {
+            $time = $this->time->forPay($userId, $run->company_id, $from, $to);
+            $normal = $e->hours_per_week * 60;
+            $minutes = $over = 0;
+            foreach ($time['weeks'] as $m) {
+                $minutes += min($m, $normal);
+                $over += max(0, $m - $normal);
+            }
+            $leaveHours = array_sum(array_column($leave['paid'], 'days')) * $e->hours_per_week / 5;
+            $out['hours'] = round($minutes / 60 + $leaveHours, 2);
+            $out['overtime_hours'] = $over > 0 ? round($over / 60, 2) : null;
+            $out['waiting_weeks'] = $time['waiting'];
+        }
+
+        return $out;
     }
 
     private function totals(PayRun $run): void
@@ -275,5 +341,69 @@ final readonly class PayRuns
         if ($run->status !== 'draft') {
             throw new ProblemException(409, 'run-final', 'Already finalised', 'This pay run is final. Put mistakes right on the next one.');
         }
+    }
+
+    /** Changing a run waiting for approval is refused; changing an approved one needs approving again. */
+    private function assertChangeable(PayRun $run): void
+    {
+        self::assertDraft($run);
+        if ($run->approval_status === 'waiting') {
+            throw new ProblemException(409, 'awaiting-approval', 'Waiting for approval', 'Take back the approval request to change it.');
+        }
+        if ($run->approval_status !== null) {
+            $run->update(['approval_status' => null, 'approval_request_id' => null, 'approval_decided_at' => null]);
+        }
+    }
+
+    /** Ask for the run to be approved, using the group's approval rules (amount: take-home). */
+    public function askApproval(PayRun $run): PayRun
+    {
+        $this->access->assert(Permissions::MANAGE, $run->company_id, 'Only people who manage payroll can ask for a pay run to be approved.');
+        self::assertDraft($run);
+        if ($run->approval_status === 'waiting' || $run->approval_status === 'approved') {
+            return $run;
+        }
+        $lines = PayRunLine::query()->where('run_id', $run->id)->count();
+        $id = $this->approvals->askFor($run->company_id, 'payroll', 'Pay run '.$run->label, $run->net_minor,
+            $lines.' '.($lines === 1 ? 'person' : 'people').', paid '.$run->pay_date->format('j F Y').'. Cost to the company R '.number_format(self::summary($run)['cost_minor'] / 100, 2, '.', ' ').'.',
+            null, $this->access->userId(), 'payroll', $run->id);
+        $run->update(['approval_request_id' => $id, 'approval_status' => 'waiting', 'approval_decided_at' => null]);
+        $this->audit->record('payroll.run.approval_asked', 'pay_run', $run->id, $run->company_id, ['after' => ['label' => $run->label]]);
+
+        return $run->refresh();
+    }
+
+    public function withdrawApproval(PayRun $run): PayRun
+    {
+        $this->access->assert(Permissions::MANAGE, $run->company_id, 'Only people who manage payroll can change pay runs.');
+        self::assertDraft($run);
+        if ($run->approval_status === 'waiting' && $run->approval_request_id !== null) {
+            $this->approvals->withdraw($run->approval_request_id);
+            $run->update(['approval_status' => null, 'approval_request_id' => null]);
+        }
+
+        return $run->refresh();
+    }
+
+    /** The approval came back (ApprovalDecided, source "payroll"). */
+    public function decided(ApprovalDecided $e): void
+    {
+        if ($e->sourceModule !== 'payroll' || $e->sourceId === null) {
+            return;
+        }
+        $companies = $this->tenancy->run(new TenantContext($e->groupId), fn (): array => $this->organisations->companyIds());
+        $this->tenancy->run(new TenantContext($e->groupId, $companies), function () use ($e): void {
+            $run = PayRun::query()->find($e->sourceId);
+            if (! $run instanceof PayRun || $run->approval_request_id !== $e->requestId || $run->approval_status !== 'waiting') {
+                return;
+            }
+            $status = match ($e->status) {
+                'approved' => 'approved',
+                'cancelled' => null,
+                default => 'declined',
+            };
+            $run->forceFill(['approval_status' => $status, 'approval_decided_at' => Carbon::now(), 'approval_request_id' => $status === null ? null : $run->approval_request_id])->save();
+            $this->audit->record('payroll.run.approval_'.($status ?? 'cancelled'), 'pay_run', $run->id, $run->company_id, ['after' => ['label' => $run->label]]);
+        });
     }
 }

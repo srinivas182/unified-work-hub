@@ -5273,6 +5273,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payroll/runs/{run}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.payroll.runs.approval"];
+        delete: operations["v1.payroll.runs.approval.withdraw"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/payroll/payslips/{line}": {
         parameters: {
             query?: never;
@@ -11368,7 +11384,7 @@ export interface operations {
                     /** Format: uuid */
                     company_id: string;
                     /** @enum {string} */
-                    subject_type: "quote" | "purchase" | "expense" | "discount" | "leave" | "contract" | "timesheet" | "other";
+                    subject_type: "quote" | "purchase" | "expense" | "discount" | "leave" | "contract" | "timesheet" | "payroll" | "other";
                     title: string;
                     details?: string | null;
                     amount?: number | null;
@@ -11594,7 +11610,7 @@ export interface operations {
         parameters: {
             query: {
                 company_id: string;
-                subject_type: "quote" | "purchase" | "expense" | "discount" | "leave" | "contract" | "timesheet" | "other";
+                subject_type: "quote" | "purchase" | "expense" | "discount" | "leave" | "contract" | "timesheet" | "payroll" | "other";
                 amount?: number | null;
             };
             header?: never;
@@ -25015,6 +25031,7 @@ export interface operations {
                             cost_minor: number;
                             finalised_at: string | null;
                             people: number;
+                            approval: string | null;
                             lines: unknown[];
                             issues: ({
                                 line_id: string;
@@ -25038,9 +25055,21 @@ export interface operations {
                                 line_id: string;
                                 name: string;
                                 blocking: boolean;
+                                message: string;
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No approved hours this period. Type their hours, or approve their timesheets.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
                                 /** @constant */
                                 message: "No tax number yet: SARS needs it on their IRP5.";
                             })[];
+                            needs_approval: boolean;
                         };
                     };
                 };
@@ -25098,6 +25127,7 @@ export interface operations {
                             cost_minor: number;
                             finalised_at: string | null;
                             people: number;
+                            approval: string | null;
                             lines: unknown[];
                             issues: ({
                                 line_id: string;
@@ -25121,9 +25151,21 @@ export interface operations {
                                 line_id: string;
                                 name: string;
                                 blocking: boolean;
+                                message: string;
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No approved hours this period. Type their hours, or approve their timesheets.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
                                 /** @constant */
                                 message: "No tax number yet: SARS needs it on their IRP5.";
                             })[];
+                            needs_approval: boolean;
                         };
                     };
                 };
@@ -25189,6 +25231,7 @@ export interface operations {
                             cost_minor: number;
                             finalised_at: string | null;
                             people: number;
+                            approval: string | null;
                             lines: unknown[];
                             issues: ({
                                 line_id: string;
@@ -25212,9 +25255,21 @@ export interface operations {
                                 line_id: string;
                                 name: string;
                                 blocking: boolean;
+                                message: string;
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No approved hours this period. Type their hours, or approve their timesheets.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
                                 /** @constant */
                                 message: "No tax number yet: SARS needs it on their IRP5.";
                             })[];
+                            needs_approval: boolean;
                         };
                     };
                 };
@@ -25259,6 +25314,7 @@ export interface operations {
                             cost_minor: number;
                             finalised_at: string | null;
                             people: number;
+                            approval: string | null;
                             lines: unknown[];
                             issues: ({
                                 line_id: string;
@@ -25282,9 +25338,187 @@ export interface operations {
                                 line_id: string;
                                 name: string;
                                 blocking: boolean;
+                                message: string;
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No approved hours this period. Type their hours, or approve their timesheets.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
                                 /** @constant */
                                 message: "No tax number yet: SARS needs it on their IRP5.";
                             })[];
+                            needs_approval: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.runs.approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            frequency: string;
+                            label: string;
+                            period_start: string;
+                            period_end: string;
+                            pay_date: string;
+                            status: string;
+                            number: number | null;
+                            gross_minor: number;
+                            paye_minor: number;
+                            uif_minor: number;
+                            sdl_minor: number;
+                            deductions_minor: number;
+                            employer_minor: number;
+                            net_minor: number;
+                            cost_minor: number;
+                            finalised_at: string | null;
+                            people: number;
+                            approval: string | null;
+                            lines: unknown[];
+                            issues: ({
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @enum {string} */
+                                message: "Take-home is up more than a quarter on last time. Check it’s meant to be." | "Take-home is down more than a quarter on last time. Check it’s meant to be.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "Deductions are more than the pay.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No bank account: pay them another way, or add it under People.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                message: string;
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No approved hours this period. Type their hours, or approve their timesheets.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No tax number yet: SARS needs it on their IRP5.";
+                            })[];
+                            needs_approval: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.runs.approval.withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            frequency: string;
+                            label: string;
+                            period_start: string;
+                            period_end: string;
+                            pay_date: string;
+                            status: string;
+                            number: number | null;
+                            gross_minor: number;
+                            paye_minor: number;
+                            uif_minor: number;
+                            sdl_minor: number;
+                            deductions_minor: number;
+                            employer_minor: number;
+                            net_minor: number;
+                            cost_minor: number;
+                            finalised_at: string | null;
+                            people: number;
+                            approval: string | null;
+                            lines: unknown[];
+                            issues: ({
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @enum {string} */
+                                message: "Take-home is up more than a quarter on last time. Check it’s meant to be." | "Take-home is down more than a quarter on last time. Check it’s meant to be.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "Deductions are more than the pay.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No bank account: pay them another way, or add it under People.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                message: string;
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No approved hours this period. Type their hours, or approve their timesheets.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No tax number yet: SARS needs it on their IRP5.";
+                            })[];
+                            needs_approval: boolean;
                         };
                     };
                 };
@@ -25373,6 +25607,7 @@ export interface operations {
                             cost_minor: number;
                             finalised_at: string | null;
                             people: number;
+                            approval: string | null;
                             lines: unknown[];
                             issues: ({
                                 line_id: string;
@@ -25396,9 +25631,21 @@ export interface operations {
                                 line_id: string;
                                 name: string;
                                 blocking: boolean;
+                                message: string;
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
+                                /** @constant */
+                                message: "No approved hours this period. Type their hours, or approve their timesheets.";
+                            } | {
+                                line_id: string;
+                                name: string;
+                                blocking: boolean;
                                 /** @constant */
                                 message: "No tax number yet: SARS needs it on their IRP5.";
                             })[];
+                            needs_approval: boolean;
                         };
                     };
                 };
@@ -25814,6 +26061,7 @@ export interface operations {
                             suburb: string | null;
                             city: string | null;
                             postal_code: string | null;
+                            needs_approval: boolean;
                         };
                     };
                 };
@@ -25846,6 +26094,7 @@ export interface operations {
                     suburb?: string | null;
                     city?: string | null;
                     postal_code?: string | null;
+                    needs_approval?: boolean;
                 };
             };
         };
@@ -25865,6 +26114,7 @@ export interface operations {
                             suburb: string | null;
                             city: string | null;
                             postal_code: string | null;
+                            needs_approval: boolean;
                         };
                     };
                 };

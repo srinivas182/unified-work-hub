@@ -18,7 +18,7 @@ use Illuminate\Validation\Rule;
 /** Payroll set-up: settings, earnings and deductions, and people's pay (Sprint 37A, ADR-0102). */
 final readonly class PayrollController
 {
-    private const SARS_FIELDS = ['contact_name', 'contact_phone', 'contact_email', 'sic7', 'street', 'suburb', 'city', 'postal_code'];
+    private const SARS_FIELDS = ['contact_name', 'contact_phone', 'contact_email', 'sic7', 'street', 'suburb', 'city', 'postal_code', 'needs_approval'];
 
     public function __construct(private PayrollSetup $setup, private PayItems $items, private Employees $employees, private PayrollAccess $access, private PayPreview $preview) {}
 
@@ -37,7 +37,8 @@ final readonly class PayrollController
             'uif_reference' => ['nullable', 'string', 'max:10'], 'sdl_reference' => ['nullable', 'string', 'max:10'], 'sdl' => ['required', Rule::in(['auto', 'yes', 'no'])],
             'contact_name' => ['nullable', 'string', 'max:100'], 'contact_phone' => ['nullable', 'regex:/^[0-9 +]{9,15}$/'], 'contact_email' => ['nullable', 'email', 'max:70'],
             'sic7' => ['nullable', 'regex:/^\d{5}$/'], 'street' => ['nullable', 'string', 'max:26', 'not_regex:/[,|]/'], 'suburb' => ['nullable', 'string', 'max:33', 'not_regex:/[,|]/'],
-            'city' => ['nullable', 'string', 'max:21', 'not_regex:/[,|]/'], 'postal_code' => ['nullable', 'regex:/^(?!0000)\d{4}$/']],
+            'city' => ['nullable', 'string', 'max:21', 'not_regex:/[,|]/'], 'postal_code' => ['nullable', 'regex:/^(?!0000)\d{4}$/'],
+            'needs_approval' => ['sometimes', 'boolean']],
             ['contact_phone.regex' => 'Give a phone number of 9 to 15 digits.', 'sic7.regex' => 'A SIC7 code is 5 digits. Your accountant or SARS registration letter has it.',
                 'postal_code.regex' => 'A postal code is 4 digits.', '*.not_regex' => 'SARS doesn’t accept commas here.']);
         $now = $this->setup->settings($company);
@@ -51,6 +52,7 @@ final readonly class PayrollController
             'suburb' => array_key_exists('suburb', $data) ? self::trimmed($data['suburb']) : $now->suburb,
             'city' => array_key_exists('city', $data) ? self::trimmed($data['city']) : $now->city,
             'postal_code' => array_key_exists('postal_code', $data) ? self::trimmed($data['postal_code']) : $now->postal_code,
+            'needs_approval' => array_key_exists('needs_approval', $data) ? (bool) $data['needs_approval'] : (bool) $now->needs_approval,
         ]);
 
         return response()->json(['data' => $s->only(['pay_day', 'paye_reference', 'uif_reference', 'sdl_reference', 'sdl', ...self::SARS_FIELDS])]);

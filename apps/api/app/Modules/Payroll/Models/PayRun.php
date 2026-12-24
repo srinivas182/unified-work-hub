@@ -35,6 +35,9 @@ use Illuminate\Support\Str;
  * @property string|null $finalised_by
  * @property Carbon|null $finalised_at
  * @property int|null $lines_count
+ * @property string|null $approval_request_id
+ * @property string|null $approval_status
+ * @property Carbon|null $approval_decided_at
  */
 final class PayRun extends Model
 {
@@ -44,12 +47,12 @@ final class PayRun extends Model
     protected $table = 'pay_runs';
 
     protected $fillable = ['company_id', 'frequency', 'period_start', 'period_end', 'pay_date', 'label', 'status', 'number', 'gross_minor', 'paye_minor', 'uif_minor', 'sdl_minor',
-        'deductions_minor', 'employer_minor', 'net_minor', 'created_by', 'finalised_by', 'finalised_at'];
+        'deductions_minor', 'employer_minor', 'net_minor', 'created_by', 'finalised_by', 'finalised_at', 'approval_request_id', 'approval_status', 'approval_decided_at'];
 
     protected function casts(): array
     {
         return ['period_start' => 'date', 'period_end' => 'date', 'pay_date' => 'date', 'number' => 'integer', 'gross_minor' => 'integer', 'paye_minor' => 'integer',
-            'uif_minor' => 'integer', 'sdl_minor' => 'integer', 'deductions_minor' => 'integer', 'employer_minor' => 'integer', 'net_minor' => 'integer', 'finalised_at' => 'datetime'];
+            'uif_minor' => 'integer', 'sdl_minor' => 'integer', 'deductions_minor' => 'integer', 'employer_minor' => 'integer', 'net_minor' => 'integer', 'finalised_at' => 'datetime', 'approval_decided_at' => 'datetime'];
     }
 
     /** @return HasMany<PayRunLine, $this> */

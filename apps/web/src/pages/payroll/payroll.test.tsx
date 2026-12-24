@@ -263,6 +263,7 @@ describe('Payroll', () => {
       cost_minor: 5035424,
       finalised_at: null,
       people: 2,
+      approval: null,
       lines: [
         line('l1', 'Lerato Mokoena', { previous_net_minor: 2000000 }),
         line('l2', 'Sipho Dlamini'),
@@ -352,5 +353,75 @@ describe('My payslips', () => {
     mockApi({ 'GET /payroll/my-payslips': () => json({ data: [] }) });
     renderRoutes([at('/my-payslips', <MyPayslips />)], '/my-payslips');
     expect(await screen.findByText('No payslips yet')).toBeInTheDocument();
+  });
+});
+
+describe('Pay run approvals and timesheets', () => {
+  it('asks for approval when the company needs it, and shows hours from timesheets', async () => {
+    const slipLine = {
+      id: 'l1',
+      employee_id: 'e2',
+      employee_number: 'E002',
+      name: 'Sipho Dlamini',
+      inputs: {
+        from_time: {
+          hours: 80,
+          overtime_hours: 5,
+          unpaid_days: null,
+          paid_leave: [{ name: 'Annual leave', days: 2 }],
+          waiting_weeks: [],
+          waiting_leave_days: 0,
+          linked: true,
+        },
+      },
+      payslip: slip,
+      gross_minor: 525000,
+      net_minor: 500000,
+      previous_net_minor: null,
+    };
+    const run = {
+      id: 'r1',
+      company_id: 'c1',
+      frequency: 'monthly',
+      label: 'January 2027',
+      period_start: '2027-01-01',
+      period_end: '2027-01-31',
+      pay_date: '2027-01-29',
+      status: 'draft',
+      number: null,
+      gross_minor: 525000,
+      paye_minor: 0,
+      uif_minor: 10500,
+      sdl_minor: 0,
+      deductions_minor: 0,
+      employer_minor: 0,
+      net_minor: 500000,
+      cost_minor: 530250,
+      finalised_at: null,
+      people: 1,
+      approval: null,
+      needs_approval: true,
+      lines: [slipLine],
+      issues: [],
+    };
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /payroll/runs/r1': () => json({ data: run }),
+      'GET /payroll/items': () => json({ data: items }),
+      'GET /payroll/employees': () => json({ data: { employees: [sipho], not_on_payroll: [] } }),
+      'POST /payroll/runs/r1/approval': () => json({ data: { ...run, approval: 'waiting' } }),
+    });
+    window.history.replaceState(null, '', '/payroll?run=r1');
+    renderRoutes([at('/payroll', <PayrollPage />)], '/payroll?run=r1');
+    expect(
+      await screen.findByText('80 h from timesheets, 5 h overtime · Annual leave 2 days'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Finalise' })).not.toBeInTheDocument();
+    expect(screen.getByText('Approve')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Ask for approval' }));
+    expect(await screen.findByText('Waiting for approval')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Take back the request' })).toBeInTheDocument();
+    expect(seen.some((r) => r.url.endsWith('/payroll/runs/r1/approval'))).toBe(true);
+    window.history.replaceState(null, '', '/');
   });
 });

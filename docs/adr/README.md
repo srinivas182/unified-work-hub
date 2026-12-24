@@ -108,6 +108,7 @@
 | 0104 | [Pay runs and payslips](0104-pay-runs-and-payslips.md)                                                                                  | Accepted                         |
 | 0105 | [EMP201 and bank payments](0105-emp201-and-bank-payments.md)                                                                            | Accepted                         |
 | 0106 | [EMP501 and tax certificates](0106-emp501-and-tax-certificates.md)                                                                      | Accepted                         |
+| 0107 | [Timesheets, leave and approval in pay runs](0107-time-leave-and-approval-in-pay-runs.md)                                               | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

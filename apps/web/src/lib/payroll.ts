@@ -33,6 +33,7 @@ export interface PaySettings {
   suburb?: string | null;
   city?: string | null;
   postal_code?: string | null;
+  needs_approval?: boolean;
 }
 
 export interface PayEmployee {
@@ -233,6 +234,17 @@ export interface PayRunSummary {
   cost_minor: number;
   finalised_at: string | null;
   people: number;
+  approval: 'waiting' | 'approved' | 'declined' | null;
+}
+
+export interface FromTimeAndLeave {
+  hours: number | null;
+  overtime_hours: number | null;
+  unpaid_days: number | null;
+  paid_leave: { name: string; days: number }[];
+  waiting_weeks: string[];
+  waiting_leave_days: number;
+  linked: boolean;
 }
 
 export interface PayRunInputs {
@@ -240,6 +252,7 @@ export interface PayRunInputs {
   overtime_hours?: number;
   double_hours?: number;
   extras?: { item_id: string; amount_minor: number }[];
+  from_time?: FromTimeAndLeave;
 }
 
 export interface PayRunLine {
@@ -264,6 +277,24 @@ export interface PayRunIssue {
 export interface PayRun extends PayRunSummary {
   lines: PayRunLine[];
   issues: PayRunIssue[];
+  needs_approval?: boolean;
+}
+
+/** "80 h from timesheets, 5 h overtime · Annual leave 2 days" for a payslip row (Sprint 38C). */
+export function timeSummary(f: FromTimeAndLeave | undefined): string | null {
+  if (!f) return null;
+  const n = (v: number) => String(Math.round(v * 100) / 100);
+  const parts: string[] = [];
+  if (f.linked && f.hours !== null) {
+    parts.push(
+      `${n(f.hours)} h from timesheets${f.overtime_hours ? `, ${n(f.overtime_hours)} h overtime` : ''}`,
+    );
+  }
+  for (const l of f.paid_leave)
+    parts.push(`${l.name} ${n(l.days)} ${l.days === 1 ? 'day' : 'days'}`);
+  if (f.unpaid_days)
+    parts.push(`Unpaid leave ${n(f.unpaid_days)} ${f.unpaid_days === 1 ? 'day' : 'days'}`);
+  return parts.length ? parts.join(' · ') : null;
 }
 
 export interface MyPayslip {

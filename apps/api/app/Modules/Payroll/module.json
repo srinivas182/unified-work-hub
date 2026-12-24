@@ -50,12 +50,18 @@
     "payroll.run.finalised": "Finalised a pay run",
     "payroll.emp201.submitted": "Recorded an EMP201 as submitted",
     "payroll.bank_file.downloaded": "Downloaded a bank payments file",
-    "payroll.emp501.file": "Downloaded the EMP501 tax certificate file"
+    "payroll.emp501.file": "Downloaded the EMP501 tax certificate file",
+    "payroll.run.approval_asked": "Asked for a pay run to be approved",
+    "payroll.run.approval_approved": "A pay run was approved",
+    "payroll.run.approval_declined": "A pay run wasn’t approved",
+    "payroll.run.approval_cancelled": "A pay run approval request was cancelled"
   },
   "publishes": [
     "App\\Modules\\Payroll\\Events\\PayRunFinalised"
   ],
-  "consumes": [],
+  "consumes": [
+    "App\\Modules\\Approvals\\Events\\ApprovalDecided"
+  ],
   "actions": [],
   "depends_on": [
     "staff"
@@ -71,7 +77,10 @@
     }
   ],
   "uses": [
-    "Staff records"
+    "Staff records",
+    "Timesheets (approved hours)",
+    "Leave (days in the period)",
+    "Approvals"
   ],
   "settings": []
 }

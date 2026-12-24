@@ -24,7 +24,7 @@ final readonly class PayPreview
 
     /**
      * @param  list<array{item_id: string, amount_minor: int}>  $extras
-     * @param  array{hours?: int|null, overtime_hours?: float, double_hours?: float}  $time
+     * @param  array{hours?: int|float|null, overtime_hours?: float, double_hours?: float, unpaid_days?: float}  $time
      * @return Payslip
      */
     public function preview(Employee $e, string $payDate, array $extras = [], array $time = []): array
@@ -38,7 +38,7 @@ final readonly class PayPreview
      * The calculation without the permission check, for pay runs (the run checks it).
      *
      * @param  list<array{item_id: string, amount_minor: int}>  $extras
-     * @param  array{hours?: int|null, overtime_hours?: float, double_hours?: float}  $time
+     * @param  array{hours?: int|float|null, overtime_hours?: float, double_hours?: float, unpaid_days?: float}  $time
      * @return Payslip
      */
     public function calculate(Employee $e, string $payDate, array $extras = [], array $time = []): array

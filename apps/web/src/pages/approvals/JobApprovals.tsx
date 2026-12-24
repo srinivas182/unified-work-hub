@@ -77,7 +77,7 @@ export function JobApprovals({
                 className="min-h-11 rounded-md border border-border bg-surface px-3"
               >
                 {Object.entries(subjectLabel)
-                  .filter(([k]) => k !== 'timesheet')
+                  .filter(([k]) => k !== 'timesheet' && k !== 'payroll')
                   .map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}

@@ -23,6 +23,8 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::get('payroll/runs/{run}', [PayRunController::class, 'show'])->whereUuid('run')->name('payroll.runs.show');
     Route::post('payroll/runs/{run}/refresh', [PayRunController::class, 'refresh'])->whereUuid('run')->name('payroll.runs.refresh');
     Route::post('payroll/runs/{run}/finalise', [PayRunController::class, 'finalise'])->whereUuid('run')->name('payroll.runs.finalise');
+    Route::post('payroll/runs/{run}/approval', [PayRunController::class, 'askApproval'])->whereUuid('run')->name('payroll.runs.approval');
+    Route::delete('payroll/runs/{run}/approval', [PayRunController::class, 'withdrawApproval'])->whereUuid('run')->name('payroll.runs.approval.withdraw');
     Route::delete('payroll/runs/{run}', [PayRunController::class, 'destroy'])->whereUuid('run')->name('payroll.runs.destroy');
     Route::put('payroll/payslips/{line}', [PayRunController::class, 'updateLine'])->whereUuid('line')->name('payroll.payslips.update');
     Route::get('payroll/runs/{run}/bank-file', [PayRunController::class, 'bankSummary'])->whereUuid('run')->name('payroll.runs.bank-summary');
