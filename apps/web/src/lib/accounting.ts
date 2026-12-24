@@ -832,3 +832,73 @@ export interface ConsolidatedReport {
   equity_minor?: number;
   balanced?: boolean;
 }
+
+/* Sync with Xero, Sage or QuickBooks (Sprint 36A, ADR-0099). */
+
+export interface SyncCounts {
+  sent_invoices: number;
+  sent_payments: number;
+  brought_invoices: number;
+  brought_payments: number;
+  matched: number;
+}
+export interface SyncStatus {
+  available: { key: string; name: string; keys_connected: boolean }[];
+  connection: {
+    provider: string;
+    provider_name: string;
+    organisation: string | null;
+    status: 'choose' | 'setup' | 'connected' | 'reconnect';
+    start_on: string | null;
+    send: boolean;
+    bring: boolean;
+    sales_account: string | null;
+    bank_account: string | null;
+    bank_account_name: string | null;
+    last_synced_at: string | null;
+    last_error: string | null;
+    next_sync_at: string | null;
+  } | null;
+  counts: SyncCounts;
+  activity: {
+    kind: 'invoice' | 'credit_note' | 'payment';
+    origin: 'here' | 'there' | 'both';
+    label: string | null;
+    amount_minor: number | null;
+    at: string;
+  }[];
+  issues: { id: string; kind: string; label: string; message: string; at: string }[];
+}
+export type SyncResult = SyncCounts & { issues: number };
+
+export function useSyncStatus(companyId: string) {
+  return useQuery({
+    queryKey: ['accounting-sync', companyId],
+    queryFn: async () =>
+      (
+        await getJson<{ data: SyncStatus }>(
+          `accounting/sync?${new URLSearchParams({ company_id: companyId }).toString()}`,
+        )
+      ).data,
+  });
+}
+
+/** "Sent 2 invoices and 1 payment, brought 1 invoice." in plain words. */
+export function syncSummary(r: SyncResult, name: string): string {
+  const n = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
+  const parts: string[] = [];
+  const sent = [
+    r.sent_invoices ? n(r.sent_invoices, 'invoice') : '',
+    r.sent_payments ? n(r.sent_payments, 'payment') : '',
+  ].filter(Boolean);
+  const brought = [
+    r.brought_invoices ? n(r.brought_invoices, 'invoice') : '',
+    r.brought_payments ? n(r.brought_payments, 'payment') : '',
+  ].filter(Boolean);
+  if (sent.length) parts.push(`sent ${sent.join(' and ')} to ${name}`);
+  if (brought.length) parts.push(`brought ${brought.join(' and ')} here`);
+  if (r.matched) parts.push(`matched ${n(r.matched, 'record')} that were in both`);
+  if (parts.length === 0) return 'Already in step. Nothing new either way.';
+  const text = parts.join(', ');
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.${r.issues ? ` ${n(r.issues, 'thing')} need${r.issues === 1 ? 's' : ''} a look.` : ''}`;
+}

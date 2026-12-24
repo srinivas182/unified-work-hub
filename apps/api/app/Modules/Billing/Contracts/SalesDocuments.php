@@ -13,7 +13,7 @@ interface SalesDocuments
     /**
      * One issued invoice or credit note with its lines; null if it isn't issued (or isn't there).
      *
-     * @return array{id: string, company_id: string, kind: string, number: string, issued_on: string, client_id: string|null, client: string|null, net_minor: int, vat_minor: int, total_minor: int, lines: list<array{item_id: string|null, description: string, net_minor: int, vat_minor: int}>}|null
+     * @return array{id: string, company_id: string, kind: string, number: string, issued_on: string, due_on: string|null, client_id: string|null, client: string|null, net_minor: int, vat_minor: int, total_minor: int, lines: list<array{item_id: string|null, description: string, net_minor: int, vat_minor: int}>}|null
      */
     public function document(string $invoiceId): ?array;
 
@@ -69,4 +69,25 @@ interface SalesDocuments
      * @return list<array{id: string, number: string, kind: string, issued_on: string, client: string|null, standard_net_minor: int, standard_vat_minor: int, zero_net_minor: int, exempt_net_minor: int}>
      */
     public function vatSupplies(string $companyId, string $from, string $to): array;
+
+    /**
+     * Bring in an invoice issued in another accounting system (Sprint 36A): issued straight away with its own number
+     * (with the system's name added if this company already used it) and amounts, posted to the books. System use.
+     *
+     * @param  array{number: string, issued_on: string, due_on: string|null, client_name: string, client_email: string|null, reference: string|null, source: string,
+     *               lines: list<array{description: string, net_minor: int, vat_minor: int, vat_code: string}>}  $doc
+     */
+    public function importInvoice(string $companyId, array $doc): string;
+
+    /** The issued invoice with this number and total, if there is one (to recognise one captured in both systems). */
+    public function issuedWithNumber(string $companyId, string $number, int $totalMinor): ?string;
+
+    /**
+     * Record a payment that was captured in another accounting system against an issued invoice (Sprint 36A). System use.
+     * Returns null when nothing is owed any more (the payment is already here).
+     */
+    public function recordSyncedPayment(string $invoiceId, int $amountMinor, string $receivedOn, ?string $reference, string $source): ?string;
+
+    /** How much is still owed on an issued invoice. */
+    public function owed(string $invoiceId): int;
 }

@@ -53,8 +53,8 @@ it('shows everything a company can connect, grouped, with the steps to get each 
         ->and($entries['paystack']['connect'])->toBe('keys')
         ->and($entries['paystack']['steps'])->toHaveCount(3)
         ->and($entries['smtp']['presets'])->not->toBeEmpty()
-        ->and($entries['xero']['connect'])->toBe('soon')
-        ->and($entries['xero']['available'])->toBeFalse()
+        ->and($entries['xero']['connect'])->toBe('keys')->and($entries['sage']['connect'])->toBe('soon')
+        ->and($entries['xero']['available'])->toBeTrue()
         // Microsoft needs platform keys from HQ first; an IMAP account never does.
         ->and($entries['microsoft_mail']['available'])->toBeFalse()
         ->and($entries['imap']['available'])->toBeTrue()

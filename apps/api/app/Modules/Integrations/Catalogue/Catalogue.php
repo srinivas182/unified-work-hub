@@ -8,7 +8,7 @@ namespace App\Modules\Integrations\Catalogue;
  * Everything a company can connect, grouped the way owners think about it.
  * Providers connected with keys live in this module ({@see KeyProvider});
  * mailboxes, WhatsApp numbers and calendars are owned by their modules and
- * reported through IntegrationSource; accounting arrives in Sprint 36.
+ * reported through IntegrationSource; accounting software keys arrive in Sprint 36.
  */
 final readonly class Catalogue
 {
@@ -19,16 +19,16 @@ final readonly class Catalogue
         'payments' => ['name' => 'Get paid online', 'summary' => 'Add a pay button to quotes, invoices and WhatsApp messages.'],
         'banking' => ['name' => 'Bank feeds', 'summary' => 'Bank transactions come into Accounting by themselves.'],
         'calendar' => ['name' => 'Calendars', 'summary' => 'See your Outlook or Google calendar next to your jobs.'],
-        'accounting' => ['name' => 'Accounting', 'summary' => 'Keep your accounting tool in step (coming later).'],
+        'accounting' => ['name' => 'Accounting software', 'summary' => 'Keep Xero, Sage or QuickBooks in step with your invoices and payments.'],
     ];
 
     /** @var array<string, KeyProvider> */
     private array $keyed;
 
-    public function __construct(Paystack $paystack, PayFast $payfast, Ozow $ozow, Yoco $yoco, Peach $peach, Smtp $smtp, Postmark $postmark, Mailgun $mailgun, Stitch $stitch)
+    public function __construct(Paystack $paystack, PayFast $payfast, Ozow $ozow, Yoco $yoco, Peach $peach, Smtp $smtp, Postmark $postmark, Mailgun $mailgun, Stitch $stitch, Xero $xero)
     {
         $keyed = [];
-        foreach ([$paystack, $payfast, $ozow, $yoco, $peach, $smtp, $postmark, $mailgun, $stitch] as $provider) {
+        foreach ([$paystack, $payfast, $ozow, $yoco, $peach, $smtp, $postmark, $mailgun, $stitch, $xero] as $provider) {
             $keyed[$provider->key()] = $provider;
         }
         $this->keyed = $keyed;
@@ -126,7 +126,6 @@ final readonly class Catalogue
                 'best_for' => 'Everyone on Google Workspace', 'mark' => ['initials' => 'G', 'color' => '#34A853'],
                 'steps' => ['Click Connect.', 'Sign in with your Google account and allow access.'],
             ],
-            ['key' => 'xero', 'category' => 'accounting', 'connect' => 'soon', 'soon' => 'Coming in Sprint 36', 'name' => 'Xero', 'summary' => 'Invoices and payments kept in step with Xero.', 'best_for' => 'Companies that keep their books in Xero', 'mark' => ['initials' => 'X', 'color' => '#13B5EA']],
             ['key' => 'sage', 'category' => 'accounting', 'connect' => 'soon', 'soon' => 'Coming in Sprint 36', 'name' => 'Sage Business Cloud', 'summary' => 'Invoices and payments kept in step with Sage.', 'best_for' => 'Companies that keep their books in Sage', 'mark' => ['initials' => 'S', 'color' => '#00D639']],
             ['key' => 'quickbooks', 'category' => 'accounting', 'connect' => 'soon', 'soon' => 'Coming in Sprint 36', 'name' => 'QuickBooks', 'summary' => 'Invoices and payments kept in step with QuickBooks.', 'best_for' => 'Companies that keep their books in QuickBooks', 'mark' => ['initials' => 'QB', 'color' => '#2CA01C']],
             ['key' => 'simplepay', 'category' => 'accounting', 'connect' => 'soon', 'soon' => 'Coming in Sprint 38', 'name' => 'SimplePay', 'summary' => 'Leave and timesheets sent to SimplePay for payroll.', 'best_for' => 'Companies that run payroll in SimplePay', 'mark' => ['initials' => 'SP', 'color' => '#6D28D9']],

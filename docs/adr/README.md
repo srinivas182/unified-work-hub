@@ -100,6 +100,7 @@
 | 0096 | [Profit and loss, balance sheet and cash flow](0096-financial-statements.md)                                                            | Accepted                         |
 | 0097 | [Budgets against actuals](0097-budgets.md)                                                                                              | Accepted                         |
 | 0098 | [Group consolidation](0098-group-consolidation.md)                                                                                      | Accepted                         |
+| 0099 | [Two-way sync with other accounting software](0099-accounting-sync.md)                                                                  | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

@@ -70,6 +70,23 @@ final readonly class Payments
         return self::present($payment);
     }
 
+    /**
+     * A payment captured in another accounting system (Sprint 36A). System use: no person is signed in.
+     * Records at most what is still owed; returns null if nothing is owed.
+     */
+    public function recordFromSync(Invoice $invoice, int $amountMinor, string $receivedOn, ?string $reference, string $note): ?string
+    {
+        if ($invoice->status !== Invoice::ISSUED || $invoice->kind !== Invoice::INVOICE) {
+            return null;
+        }
+        $amount = min($amountMinor, self::balance($invoice));
+        if ($amount <= 0) {
+            return null;
+        }
+
+        return DB::transaction(fn (): string => $this->store($invoice, $amount, 'eft', $receivedOn, $reference !== null ? mb_substr($reference, 0, 100) : null, $note, null, null)->id);
+    }
+
     public function remove(string $paymentId): void
     {
         $payment = Payment::query()->whereIn('company_id', $this->access->companies(Permissions::VIEW))->find($paymentId);

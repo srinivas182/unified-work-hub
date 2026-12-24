@@ -737,6 +737,12 @@ Build accounting and payroll into the platform, with optional sync to Sage, Xero
 - [ ] Import tools for moving over
 - [ ] Side-by-side mode during migration
 
+**Sub-sprints** (each with a leader review and a rating; see the definition of done)
+
+- [x] 36A: Two-way sync with Xero: invoices, credit notes and payments, no double capturing ([ADR-0099](../adr/0099-accounting-sync.md))
+- [ ] 36B: Sage Business Cloud and QuickBooks on the same engine
+- [ ] 36C: Import tools for moving over, and side-by-side mode during migration
+
 **Done when:** A company on Xero syncs invoices and payments both ways without double capturing.
 
 ### Sprint 37: Payroll foundations
