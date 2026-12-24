@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
  * @property string $company_id
  * @property string $number
  * @property Carbon $date
- * @property string $kind manual|opening|invoice|credit_note|payment|supplier_invoice|reversal
+ * @property string $kind manual|opening|invoice|credit_note|payment|supplier_invoice|supplier_payment|bank|transfer|reversal
  * @property string|null $source_type
  * @property string|null $source_id
  * @property string $memo

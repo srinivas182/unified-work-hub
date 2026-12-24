@@ -29,6 +29,9 @@ use Illuminate\Support\Str;
  * @property string|null $matched_by
  * @property Carbon|null $matched_at
  * @property string|null $note
+ * @property string|null $match_type existing|invoice|supplier_invoice|account|rule|transfer
+ * @property string|null $match_ref
+ * @property string|null $transfer_line_id
  */
 final class BankLine extends Model
 {
@@ -38,7 +41,7 @@ final class BankLine extends Model
     protected $table = 'acc_bank_lines';
 
     protected $fillable = ['company_id', 'bank_account_id', 'import_id', 'date', 'description', 'reference', 'amount_minor', 'balance_minor', 'fingerprint',
-        'status', 'entry_id', 'matched_by', 'matched_at', 'note'];
+        'status', 'entry_id', 'matched_by', 'matched_at', 'note', 'match_type', 'match_ref', 'transfer_line_id'];
 
     protected function casts(): array
     {

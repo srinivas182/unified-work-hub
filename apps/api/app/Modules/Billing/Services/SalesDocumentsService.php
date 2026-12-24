@@ -9,10 +9,13 @@ use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\InvoiceLine;
 use App\Modules\Billing\Models\Item;
 use App\Modules\Billing\Models\Payment;
+use App\Support\Http\ProblemException;
 
 /** Issued documents and payments as the books need them (Sprint 32C). Row-level security keeps it to the workspace. */
 final class SalesDocumentsService implements SalesDocuments
 {
+    public function __construct(private readonly Payments $payments) {}
+
     public function document(string $invoiceId): ?array
     {
         $invoice = Invoice::query()->find($invoiceId);
@@ -55,5 +58,43 @@ final class SalesDocumentsService implements SalesDocuments
     {
         return array_values(Item::query()->where('company_id', $companyId)->where('archived', false)->orderBy('name')->get(['id', 'name'])
             ->map(static fn (Item $i): array => ['id' => $i->id, 'name' => $i->name])->all());
+    }
+
+    public function openInvoices(string $companyId): array
+    {
+        $invoices = Invoice::query()->where('company_id', $companyId)->where('kind', Invoice::INVOICE)->where('status', Invoice::ISSUED)->whereNotNull('number')
+            ->orderBy('issued_on')->get(['id', 'number', 'bill_to', 'issued_on', 'total_minor']);
+        if ($invoices->isEmpty()) {
+            return [];
+        }
+        $ids = $invoices->pluck('id')->all();
+        /** @var array<string, int> $paid */
+        $paid = Payment::query()->whereIn('invoice_id', $ids)->selectRaw('invoice_id, sum(amount_minor) as s')->groupBy('invoice_id')->pluck('s', 'invoice_id')->map(fn ($v): int => (int) $v)->all();
+        /** @var array<string, int> $credited */
+        $credited = Invoice::query()->whereIn('credited_invoice_id', $ids)->where('status', Invoice::ISSUED)->selectRaw('credited_invoice_id, sum(total_minor) as s')
+            ->groupBy('credited_invoice_id')->pluck('s', 'credited_invoice_id')->map(fn ($v): int => (int) $v)->all();
+        $out = [];
+        foreach ($invoices as $invoice) {
+            $owed = $invoice->total_minor - ($paid[$invoice->id] ?? 0) - ($credited[$invoice->id] ?? 0);
+            if ($owed > 0) {
+                $out[] = ['id' => $invoice->id, 'number' => (string) $invoice->number,
+                    'client' => isset($invoice->bill_to['name']) && is_string($invoice->bill_to['name']) ? $invoice->bill_to['name'] : null,
+                    'issued_on' => $invoice->issued_on->toDateString(), 'owed_minor' => $owed];
+            }
+        }
+
+        return $out;
+    }
+
+    public function recordPayment(string $invoiceId, int $amountMinor, string $receivedOn, ?string $reference): string
+    {
+        $invoice = Invoice::query()->find($invoiceId) ?? throw new ProblemException(404, 'not-found', 'Not found', 'That invoice doesn’t exist.');
+
+        return (string) $this->payments->record($invoice, $amountMinor, 'eft', $receivedOn, $reference, 'Matched from the bank statement')['id'];
+    }
+
+    public function removePayment(string $paymentId): void
+    {
+        $this->payments->remove($paymentId);
     }
 }

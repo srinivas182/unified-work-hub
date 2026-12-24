@@ -48,7 +48,7 @@ export function StatementImport({
 }: {
   account: BankAccountView;
   onClose: () => void;
-  onDone: (r: { id: string; added: number; duplicates: number }) => void;
+  onDone: (r: { id: string; added: number; duplicates: number; auto: number }) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -73,7 +73,13 @@ export function StatementImport({
     const r = await form.run(() =>
       sendForm<{ data: BankImport }>(`${base}/import`, statementForm(file, mapping)),
     );
-    if (r) onDone({ id: r.data.id, added: r.data.added, duplicates: r.data.duplicates });
+    if (r)
+      onDone({
+        id: r.data.id,
+        added: r.data.added,
+        duplicates: r.data.duplicates,
+        auto: r.data.auto_matched ?? 0,
+      });
   }
   function drop(e: DragEvent) {
     e.preventDefault();

@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 33B: Matching bank lines
+
+Matching uses what is already in the books: invoice numbers, client and supplier names, amounts and dates. Nothing is sent outside the platform and no AI provider sees bank lines. Recording a payment on a client’s invoice is done by the person matching, under Billing’s own permission check.
+
 ## Sprint 33A: Bank statements
 
 Bank lines keep the date, description, reference, amount and balance from the statement. Descriptions can name people the company paid or was paid by, so lines are treated as personal information: only people who can see the company’s books see them, and changes are audited. For a bank account we keep at most the last four digits of the number. The uploaded file is read in memory and not stored.

@@ -141,7 +141,16 @@ export function longDate(iso: string | null): string {
 }
 
 export type EntryKind =
-  'manual' | 'opening' | 'invoice' | 'credit_note' | 'payment' | 'supplier_invoice' | 'reversal';
+  | 'manual'
+  | 'opening'
+  | 'invoice'
+  | 'credit_note'
+  | 'payment'
+  | 'supplier_invoice'
+  | 'supplier_payment'
+  | 'bank'
+  | 'transfer'
+  | 'reversal';
 
 export interface EntrySummary {
   id: string;
@@ -214,6 +223,9 @@ export const kindLabels: Record<EntryKind, string> = {
   credit_note: 'Credit note',
   payment: 'Payment',
   supplier_invoice: 'Supplier invoice',
+  supplier_payment: 'Supplier payment',
+  bank: 'Bank',
+  transfer: 'Transfer',
   reversal: 'Reversal',
 };
 
@@ -340,6 +352,54 @@ export interface BankLine {
   status: BankLineStatus;
   entry_id: string | null;
   note: string | null;
+  match_type?: MatchType | null;
+  best?: Suggestion | null;
+}
+
+export type MatchType =
+  'existing' | 'invoice' | 'supplier_invoice' | 'account' | 'rule' | 'transfer';
+
+export interface Suggestion {
+  type: MatchType;
+  ref: string;
+  label: string;
+  detail: string;
+  amount_minor: number;
+  sure: boolean;
+  score: number;
+  account_id?: string | null;
+  link?: string | null;
+}
+
+export interface BankRule {
+  id: string;
+  name: string;
+  contains: string;
+  direction: 'in' | 'out' | 'any';
+  min_minor: number | null;
+  max_minor: number | null;
+  account: { id: string; code: string; name: string };
+  vat: boolean;
+  auto: boolean;
+  times_used: number;
+}
+
+export const matchLabels: Record<MatchType, string> = {
+  existing: 'Already in the books',
+  invoice: 'Client paid',
+  supplier_invoice: 'Supplier paid',
+  account: 'To an account',
+  rule: 'By a rule',
+  transfer: 'Transfer',
+};
+
+export function useBankRules(companyId: string | undefined) {
+  return useQuery({
+    queryKey: ['bank-rules', companyId],
+    queryFn: async () =>
+      (await getJson<{ data: BankRule[] }>(`accounting/bank-rules?company_id=${companyId}`)).data,
+    enabled: Boolean(companyId),
+  });
 }
 
 export type ColumnField =
@@ -368,6 +428,7 @@ export interface BankImport {
   date_from: string | null;
   date_to: string | null;
   created_at: string;
+  auto_matched?: number;
 }
 
 export function useBankAccounts(companyId: string | undefined) {
@@ -394,7 +455,7 @@ export function useBankLines(
       const q = new URLSearchParams({ limit: '100' });
       if (status !== 'all') q.set('status', status);
       if (search.trim()) q.set('search', search.trim());
-      return getJson<{ data: BankLine[]; meta: { total: number } }>(
+      return getJson<{ data: BankLine[]; meta: { total: number; sure?: number } }>(
         `accounting/bank-accounts/${bankAccountId}/lines?${q.toString()}`,
       );
     },
@@ -424,3 +485,12 @@ export const columnLabels: Record<ColumnField, string> = {
   fee: 'Bank fee',
   balance: 'Balance',
 };
+
+/** The first words of a description that are likely to repeat next month ("DEBIT ORDER TELKOM"). */
+export function ruleText(description: string): string {
+  const words = description
+    .split(/\s+/)
+    .filter((w) => w.length > 0 && !/\d{4,}/.test(w))
+    .slice(0, 3);
+  return words.join(' ').slice(0, 80);
+}

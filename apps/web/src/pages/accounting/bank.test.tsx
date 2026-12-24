@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { at, json, mockApi, renderRoutes } from '../../test/render';
-import type { BankAccountView, BooksView, StatementPreview } from '../../lib/accounting';
+import type {
+  BankAccountView,
+  BankLine,
+  BooksView,
+  StatementPreview,
+  Suggestion,
+} from '../../lib/accounting';
 import { AccountingPage } from './AccountingPage';
 
 afterEach(() => {
@@ -94,6 +100,30 @@ const preview: StatementPreview = {
   date_to: '2026-11-05',
   shown: 2,
 };
+
+const line = (p: Partial<BankLine>): BankLine => ({
+  id: 'l1',
+  date: '2026-11-05',
+  description: 'TRANSFER TO SAVINGS',
+  reference: null,
+  amount_minor: -100000,
+  balance_minor: null,
+  status: 'new',
+  entry_id: null,
+  note: null,
+  best: null,
+  ...p,
+});
+const suggestion = (p: Partial<Suggestion>): Suggestion => ({
+  type: 'invoice',
+  ref: 'i1',
+  label: 'Payment for EKA-INV-0042 · Orlando Clinic',
+  detail: 'Owed R 1 150.00',
+  amount_minor: 115000,
+  sure: true,
+  score: 90,
+  ...p,
+});
 
 async function openBank() {
   renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
@@ -208,34 +238,133 @@ describe('Bank', () => {
     const calls = mockApi({
       'GET /me': () => json({ data: me }),
       'GET /accounting/books': () => json({ data: books }),
+      'GET /accounting/accounts': () => json({ data: [] }),
       'GET /accounting/bank-accounts': () =>
         json({ data: [{ ...fnb, summary: { ...fnb.summary, new: 1 } }] }),
       'GET /accounting/bank-accounts/b1/lines': () =>
-        json({
-          data: [
-            {
-              id: 'l1',
-              date: '2026-11-05',
-              description: 'TRANSFER TO SAVINGS',
-              reference: null,
-              amount_minor: -100000,
-              balance_minor: null,
-              status: 'new',
-              entry_id: null,
-              note: null,
-            },
-          ],
-          meta: { total: 1 },
-        }),
+        json({ data: [line({})], meta: { total: 1, sure: 0 } }),
+      'GET /accounting/bank-lines/l1/suggestions': () => json({ data: [] }),
       'POST /accounting/bank-lines/l1/ignore': () => json({ data: {} }),
     });
     await openBank();
     expect(await screen.findByText('1 to match')).toBeInTheDocument();
-    await userEvent.click(await screen.findByRole('button', { name: 'Leave out' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Find a match' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Leave this line out of matching' }),
+    );
     await userEvent.click(
       screen.getByRole('button', { name: 'Transfer between our own accounts' }),
     );
+    await waitFor(() => expect(calls.some((r) => r.method === 'POST')).toBe(true));
     const post = calls.find((r) => r.method === 'POST');
     expect(await post?.clone().json()).toEqual({ note: 'Transfer between our own accounts' });
+  });
+
+  it('shows the best match on each line, matches it in one press, and matches all the sure ones', async () => {
+    const calls = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /accounting/books': () => json({ data: books }),
+      'GET /accounting/bank-accounts': () =>
+        json({ data: [{ ...fnb, summary: { ...fnb.summary, new: 2 } }] }),
+      'GET /accounting/bank-accounts/b1/lines': () =>
+        json({
+          data: [
+            line({
+              id: 'l1',
+              description: 'MAGTAPE CREDIT ORLANDO CLINIC EKA-INV-0042',
+              amount_minor: 115000,
+              best: suggestion({ sure: true }),
+            }),
+            line({
+              id: 'l2',
+              description: 'EFT CREDIT',
+              amount_minor: 115000,
+              best: suggestion({
+                sure: false,
+                ref: 'i2',
+                label: 'Payment for EKA-INV-0043 · Orlando Clinic',
+              }),
+            }),
+          ],
+          meta: { total: 2, sure: 1 },
+        }),
+      'POST /accounting/bank-lines/l2/match': () => json({ data: { status: 'matched' } }),
+      'POST /accounting/bank-accounts/b1/match-sure': () => json({ data: { matched: 1 } }),
+    });
+    await openBank();
+    expect(await screen.findByText(/Sure:/)).toBeInTheDocument();
+    expect(screen.getByText(/Maybe:/)).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Match: Payment for EKA-INV-0043 · Orlando Clinic' }),
+    );
+    const post = calls.find((r) => r.url.endsWith('/l2/match'));
+    expect(await post?.clone().json()).toEqual({ type: 'invoice', ref: 'i2' });
+    await userEvent.click(screen.getByRole('button', { name: /Match the 1 sure ones/ }));
+    expect(await screen.findByText(/1 line matched/)).toBeInTheDocument();
+  });
+
+  it('puts a line to an account with VAT and saves a rule from the first words', async () => {
+    const calls = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /accounting/books': () => json({ data: books }),
+      'GET /accounting/accounts': () =>
+        json({
+          data: [
+            {
+              id: 'a1',
+              code: '1000',
+              name: 'Bank',
+              type: 'asset',
+              subtype: 'bank',
+              system: true,
+              system_key: 'bank',
+              description: null,
+              intercompany: false,
+              archived: false,
+            },
+            {
+              id: 'a6',
+              code: '6300',
+              name: 'Telephone and internet',
+              type: 'expense',
+              subtype: 'expense',
+              system: false,
+              system_key: null,
+              description: null,
+              intercompany: false,
+              archived: false,
+            },
+          ],
+        }),
+      'GET /accounting/bank-accounts': () =>
+        json({ data: [{ ...fnb, summary: { ...fnb.summary, new: 1 } }] }),
+      'GET /accounting/bank-accounts/b1/lines': () =>
+        json({
+          data: [line({ description: 'DEBIT ORDER TELKOM 0821234567', amount_minor: -129900 })],
+          meta: { total: 1, sure: 0 },
+        }),
+      'GET /accounting/bank-lines/l1/suggestions': () => json({ data: [] }),
+      'POST /accounting/bank-lines/l1/match': () => json({ data: { status: 'matched' } }),
+    });
+    await openBank();
+    await userEvent.click(await screen.findByRole('button', { name: 'Find a match' }));
+    const panel = await screen.findByRole('complementary', { name: 'Match this line' });
+    expect(await within(panel).findByText(/no supplier invoice is unpaid/)).toBeInTheDocument();
+    expect(within(panel).getByRole('textbox', { name: 'Lines with' })).toHaveValue(
+      'DEBIT ORDER TELKOM',
+    );
+    await userEvent.selectOptions(
+      within(panel).getByRole('combobox', { name: 'What it was spent on' }),
+      'a6',
+    );
+    await userEvent.click(within(panel).getByRole('checkbox', { name: /includes VAT/ }));
+    await userEvent.click(within(panel).getByRole('button', { name: 'Put it there' }));
+    const post = calls.find((r) => r.method === 'POST');
+    expect(await post?.clone().json()).toEqual({
+      type: 'account',
+      account_id: 'a6',
+      vat: true,
+      rule: { contains: 'DEBIT ORDER TELKOM' },
+    });
   });
 });

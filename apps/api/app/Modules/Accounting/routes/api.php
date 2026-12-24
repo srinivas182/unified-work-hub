@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Accounting\Http\Controllers\AccountController;
 use App\Modules\Accounting\Http\Controllers\BankController;
+use App\Modules\Accounting\Http\Controllers\BankMatchController;
 use App\Modules\Accounting\Http\Controllers\BooksController;
 use App\Modules\Accounting\Http\Controllers\JournalController;
 use App\Modules\Accounting\Http\Controllers\LedgerController;
@@ -44,5 +45,13 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::delete('accounting/bank-imports/{import}', [BankController::class, 'undoImport'])->whereUuid('import')->name('accounting.bank-imports.destroy');
     Route::post('accounting/bank-lines/{line}/ignore', [BankController::class, 'ignore'])->whereUuid('line')->name('accounting.bank-lines.ignore');
     Route::post('accounting/bank-lines/{line}/restore', [BankController::class, 'restore'])->whereUuid('line')->name('accounting.bank-lines.restore');
+    Route::get('accounting/bank-lines/{line}/suggestions', [BankMatchController::class, 'suggestions'])->whereUuid('line')->name('accounting.bank-lines.suggestions');
+    Route::post('accounting/bank-lines/{line}/match', [BankMatchController::class, 'match'])->whereUuid('line')->middleware('throttle:jobs')->name('accounting.bank-lines.match');
+    Route::post('accounting/bank-lines/{line}/unmatch', [BankMatchController::class, 'unmatch'])->whereUuid('line')->name('accounting.bank-lines.unmatch');
+    Route::post('accounting/bank-accounts/{bankAccount}/match-sure', [BankMatchController::class, 'matchSure'])->whereUuid('bankAccount')->middleware('throttle:10,1')->name('accounting.bank-accounts.match-sure');
+    Route::get('accounting/bank-rules', [BankMatchController::class, 'rules'])->name('accounting.bank-rules.index');
+    Route::post('accounting/bank-rules', [BankMatchController::class, 'storeRule'])->name('accounting.bank-rules.store');
+    Route::put('accounting/bank-rules/{rule}', [BankMatchController::class, 'updateRule'])->whereUuid('rule')->name('accounting.bank-rules.update');
+    Route::delete('accounting/bank-rules/{rule}', [BankMatchController::class, 'destroyRule'])->whereUuid('rule')->name('accounting.bank-rules.destroy');
     Route::post('accounting/catch-up', [PostingController::class, 'catchUp'])->middleware('throttle:10,1')->name('accounting.catch-up');
 });
