@@ -94,6 +94,7 @@
 | 0090 | [Bank accounts and statement import](0090-bank-accounts-and-statement-import.md)                                                        | Accepted                         |
 | 0091 | [Matching bank lines, and bank rules](0091-bank-matching-and-rules.md)                                                                  | Accepted                         |
 | 0092 | [Reconciling a month, and bank feeds through Stitch](0092-reconciliation-and-bank-feeds.md)                                             | Accepted                         |
+| 0093 | [Customer and supplier accounts, and ageing that agrees with the books](0093-customer-and-supplier-ageing.md)                           | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

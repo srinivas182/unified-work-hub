@@ -3,6 +3,7 @@ import { Landmark } from 'lucide-react';
 import { useMe } from '../../lib/api';
 import { useBooks } from '../../lib/accounting';
 import { can, companiesWhere } from '../../lib/permissions';
+import { AgeingView } from './AgeingView';
 import { Bank } from './Bank';
 import { ChartOfAccounts } from './ChartOfAccounts';
 import { GroupBooksView } from './GroupBooksView';
@@ -14,7 +15,17 @@ import { WhereThingsLand } from './WhereThingsLand';
 import { TrialBalanceView } from './TrialBalanceView';
 import { SetUpBooks } from './SetUpBooks';
 
-type Tab = 'bank' | 'journals' | 'trial' | 'accounts' | 'land' | 'opening' | 'months' | 'group';
+type Tab =
+  | 'bank'
+  | 'debtors'
+  | 'creditors'
+  | 'journals'
+  | 'trial'
+  | 'accounts'
+  | 'land'
+  | 'opening'
+  | 'months'
+  | 'group';
 
 /**
  * Accounting (Sprint 32): each company's books. Before set-up it's one
@@ -33,6 +44,8 @@ export function AccountingPage() {
   const canPost = company ? can(me.data, 'accounting.journals.post', company) : false;
   const tabs: { key: Tab; label: string }[] = [
     { key: 'bank', label: 'Bank' },
+    { key: 'debtors', label: 'Customers' },
+    { key: 'creditors', label: 'Suppliers' },
     { key: 'journals', label: 'Journals' },
     { key: 'trial', label: 'Trial balance' },
     { key: 'accounts', label: 'Chart of accounts' },
@@ -88,7 +101,7 @@ export function AccountingPage() {
           <div
             role="tablist"
             aria-label="Show"
-            className="flex flex-wrap gap-1 self-start rounded-lg border border-border bg-surface p-1"
+            className="flex max-w-full gap-1 self-start overflow-x-auto rounded-lg border border-border bg-surface p-1"
           >
             {tabs.map((t) => (
               <button
@@ -97,7 +110,7 @@ export function AccountingPage() {
                 type="button"
                 aria-selected={tab === t.key}
                 onClick={() => setTab(t.key)}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm ${tab === t.key ? 'bg-brand font-semibold text-white' : 'hover:bg-background'}`}
+                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm ${tab === t.key ? 'bg-brand font-semibold text-white' : 'hover:bg-background'}`}
               >
                 {t.label}
               </button>
@@ -109,6 +122,8 @@ export function AccountingPage() {
               canManage={view.data.can_manage}
               canReopen={view.data.can_reopen}
             />
+          ) : tab === 'debtors' || tab === 'creditors' ? (
+            <AgeingView key={tab} companyId={company} side={tab} />
           ) : tab === 'journals' ? (
             <Journals companyId={company} canPost={canPost} />
           ) : tab === 'trial' ? (

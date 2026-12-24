@@ -561,3 +561,76 @@ export function ago(iso: string | null, now: number = Date.now()): string {
   const days = Math.round(hours / 24);
   return `${days} day${days === 1 ? '' : 's'} ago`;
 }
+
+/* Customers and suppliers (Sprint 34A, ADR-0093). */
+
+export type Side = 'debtors' | 'creditors';
+export type Bucket = 'current' | 'days_1_30' | 'days_31_60' | 'days_61_90' | 'days_90_plus';
+export const bucketLabels: Record<Bucket, string> = {
+  current: 'Not due yet',
+  days_1_30: '1–30 days late',
+  days_31_60: '31–60 days',
+  days_61_90: '61–90 days',
+  days_90_plus: 'Over 90 days',
+};
+export const buckets: Bucket[] = [
+  'current',
+  'days_1_30',
+  'days_31_60',
+  'days_61_90',
+  'days_90_plus',
+];
+
+export interface AgeingItem {
+  id: string;
+  number: string;
+  kind: string;
+  date: string;
+  due_on: string;
+  total_minor: number;
+  owed_minor: number;
+  days: number;
+  bucket: Bucket;
+  link: string | null;
+}
+
+export interface AgeingRow {
+  contact_id: string | null;
+  name: string;
+  total_minor: number;
+  buckets: Record<Bucket, number>;
+  oldest_days: number;
+  items: AgeingItem[];
+}
+
+export interface AgeingReport {
+  side: Side;
+  as_at: string;
+  basis: 'due' | 'invoice';
+  buckets: Record<Bucket, number>;
+  total_minor: number;
+  ledger_minor: number;
+  other_postings: { kind: string; label: string; amount_minor: number }[];
+  difference_minor: number;
+  rows: AgeingRow[];
+}
+
+export interface ContactAccount {
+  side: Side;
+  contact_id: string;
+  from: string;
+  to: string;
+  opening_minor: number;
+  closing_minor: number;
+  lines: {
+    date: string;
+    number: string;
+    kind: string;
+    memo: string;
+    description: string | null;
+    debit_minor: number;
+    credit_minor: number;
+    balance_minor: number;
+    entry_id: string;
+  }[];
+}
