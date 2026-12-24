@@ -437,6 +437,14 @@ return [
 
     // Self sign-up with a free trial (Sprint 29B, ADR-0075). Switched in the HQ console and
     // sent to every cell with the platform keys; off until HQ turns it on.
+    // Paying for packages (Sprint 29C, ADR-0076). Keys and mode are set in HQ → Platform keys.
+    'subscriptions' => [
+        'paystack_webhook' => 'https://'.env('UWH_CONTROL_HOST', 'control.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost')).'/api/v1/hq/webhooks/paystack',
+        // Days after a failed charge to try again; then the package moves after the grace days.
+        'retry_days' => [1, 3, 5],
+        'grace_days' => 14,
+    ],
+
     'sign_up' => [
         'trial' => env('UWH_SIGN_UP_TRIAL', 'off'),
         'trial_days' => env('UWH_SIGN_UP_TRIAL_DAYS', '14'),

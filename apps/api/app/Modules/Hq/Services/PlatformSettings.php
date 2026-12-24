@@ -124,6 +124,10 @@ final readonly class PlatformSettings
                 'meta' => $this->testMeta($v('app_id'), $v('app_secret')),
                 'ai' => $this->testAi($v('anthropic_key')),
                 'transcribe' => $this->testTranscribe($v('url'), $v('key')),
+                'paystack' => $this->testPaystack($v('secret_key')),
+                'billing' => $v('seller_name') !== ''
+                    ? ['ok' => true, 'message' => $v('mode') === 'live' ? 'Live: card payments are real.' : 'Test: no money moves until you type live.']
+                    : ['ok' => false, 'message' => 'Add the company name first.'],
                 'expo' => $v('access_token') !== ''
                     ? ['ok' => true, 'message' => 'Set. Expo checks it with the first notification.']
                     : ['ok' => false, 'message' => 'Add the access token first.'],
@@ -142,6 +146,25 @@ final readonly class PlatformSettings
     public function feed(): array
     {
         return PlatformSetting::query()->get()->mapWithKeys(fn (PlatformSetting $s): array => [$s->key => $s->value])->all();
+    }
+
+    /** A key's value as it applies: set in HQ, else the server file, else its default (Sprint 29C). */
+    public function value(string $key): string
+    {
+        return $this->effective($key);
+    }
+
+    /** @return array{ok: bool, message: string} */
+    private function testPaystack(string $secret): array
+    {
+        if ($secret === '') {
+            return ['ok' => false, 'message' => 'Add the secret key first.'];
+        }
+        $r = Http::timeout(10)->withToken($secret)->acceptJson()->get('https://api.paystack.co/balance');
+
+        return $r->successful()
+            ? ['ok' => true, 'message' => str_starts_with($secret, 'sk_test_') ? 'Connected (test key: no money moves).' : 'Connected.']
+            : ['ok' => false, 'message' => 'Paystack didn’t accept this key. Copy it again from the dashboard.'];
     }
 
     private function effective(string $key): string

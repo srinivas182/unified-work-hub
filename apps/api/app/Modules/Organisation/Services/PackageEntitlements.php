@@ -87,6 +87,11 @@ final class PackageEntitlements implements Entitlements
         return $out;
     }
 
+    public function status(): ?string
+    {
+        return $this->current()?->status;
+    }
+
     public function trial(): ?array
     {
         $e = $this->current();

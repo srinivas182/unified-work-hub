@@ -64,10 +64,10 @@ final class GettingStartedTip extends Notification implements ShouldQueue
                 ->action('Check my hub', $this->url('/setup', ['from' => 'sign-up'])),
             'days-left' => $mail->line("You’ve done {$done} of {$total} getting-started steps.")
                 ->line('Keep everything you’ve set up by choosing a package. No card was needed for the trial, and nothing is charged until you choose.')
-                ->action('Choose a package', $this->url('/settings/modules')),
+                ->action('Choose a package', $this->url('/settings/plan')),
             'ended' => $mail->line('Your free trial has ended. Everything you added is still here.')
                 ->line('Some parts are locked until you choose a package; you can still see your work.')
-                ->action('Choose a package', $this->url('/settings/modules')),
+                ->action('Choose a package', $this->url('/settings/plan')),
             default => $mail->line("You’ve done {$done} of {$total} getting-started steps. This one takes a couple of minutes.")
                 ->action((string) ($this->step['label'] ?? 'Open'), $this->url((string) ($this->step['link'] ?? '/'))),
         };

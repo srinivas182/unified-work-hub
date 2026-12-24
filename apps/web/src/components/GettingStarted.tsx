@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Gift, Sparkles } from 'lucide-react';
+import { AlertTriangle, Gift, Sparkles } from 'lucide-react';
 import { api, useMe } from '../lib/api';
 import { daysLeftText, useGettingStarted } from '../lib/gettingStarted';
 import { FormMessage } from '../pages/auth/AuthLayout';
@@ -14,7 +14,24 @@ import { FormMessage } from '../pages/auth/AuthLayout';
 export function TrialBar() {
   const me = useMe();
   const trial = me.data?.trial;
-  if (!trial || !me.data?.permissions?.owner) return null;
+  if (!me.data?.permissions?.owner) return null;
+  if (me.data.package_status === 'past_due')
+    return (
+      <div
+        role="alert"
+        className="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900"
+      >
+        <AlertTriangle aria-hidden className="h-4 w-4 shrink-0" />
+        <span className="flex-1">
+          <strong>This month’s payment didn’t go through.</strong> Nothing changes yet; fixing it
+          takes a minute.
+        </span>
+        <Link to="/settings/plan" className="font-semibold underline">
+          Fix it
+        </Link>
+      </div>
+    );
+  if (!trial) return null;
   const late = trial.days_left <= 3;
   return (
     <div
@@ -26,7 +43,7 @@ export function TrialBar() {
         <strong>{daysLeftText(trial.days_left)}</strong> · {trial.package}, everything included. No
         card needed.
       </span>
-      <Link to="/settings/modules" className="font-semibold underline">
+      <Link to="/settings/plan" className="font-semibold underline">
         Choose a package
       </Link>
     </div>

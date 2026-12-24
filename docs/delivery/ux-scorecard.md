@@ -84,6 +84,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 28C        | Ticket shows contract, hours left and device history; client page shows their IT; visits and warranty reminders come by themselves; help just for one client                  | 10 / 10 | Full week at Ekasi runs with the founding trials                                                                                                     |
 | 29A        | Upgrade prompt where it's needed with a one-tap free trial; no page errors when a module is off; downgrades keep data                                                         | 10 / 10 | Self-service upgrade and payment in 29B/29C                                                                                                          |
 | 29B        | Two short screens, no card; Google makes the hub at once, set up from their words; trial bar; tips about what isn’t done                                                      | 10 / 10 | Paying in 29C; WhatsApp tips and cell-number sign-up in 30B; timed run with founding businesses                                                      |
+| 29C        | Price for today and each month before paying, VAT shown; card or debit order on one page; fair part-month changes; failed payment fixed in one tap                            | 10 / 10 | Live debit orders after the provider choice; timed run with the live Paystack key                                                                    |
 
 ## Final rating after 20G
 

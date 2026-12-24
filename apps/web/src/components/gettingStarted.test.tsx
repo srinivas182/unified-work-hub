@@ -24,7 +24,7 @@ describe('getting started after sign-up', () => {
     expect(await screen.findByText('12 days left in your free trial')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Choose a package' })).toHaveAttribute(
       'href',
-      '/settings/modules',
+      '/settings/plan',
     );
     expect(daysLeftText(1)).toBe('1 day left in your free trial');
     expect(daysLeftText(0)).toBe('Last day of your free trial');

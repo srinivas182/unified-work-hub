@@ -120,6 +120,14 @@ final readonly class SignUpSettings
         return $ended->count();
     }
 
+    /** Where trials (and paid packages that end) land, if HQ has chosen one. */
+    public function afterTrialPackage(): ?Package
+    {
+        $key = $this->value('after_trial_package');
+
+        return $key !== null ? $this->published($key) : null;
+    }
+
     private function value(string $field): ?string
     {
         return PlatformSetting::query()->find("signup.{$field}")?->value;

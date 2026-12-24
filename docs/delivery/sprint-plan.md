@@ -589,7 +589,7 @@ Five full industry packs, packages and billing, website and feedback portal, bui
 
 - [x] Packages and entitlements managed in HQ ([ADR-0074](../adr/0074-packages-and-entitlements.md))
 - [x] Self sign-up and free trial (built behind a feature flag; opened at launch) ([ADR-0075](../adr/0075-self-sign-up-and-free-trial.md))
-- [ ] Subscriptions in rand, by card or debit order; VAT invoices
+- [x] Subscriptions in rand, by card or debit order; VAT invoices ([ADR-0076](../adr/0076-subscriptions-in-rand.md))
 - [ ] WhatsApp credit wallet, split between companies
 
 **Done when:** On staging, a new group signs up, trials, subscribes and buys WhatsApp credits without help.

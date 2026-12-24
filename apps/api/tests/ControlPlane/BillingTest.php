@@ -1,0 +1,267 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\ControlPlane\Models\Cell;
+use App\Modules\ControlPlane\Models\DirectoryGroup;
+use App\Modules\ControlPlane\Models\DirectoryHost;
+use App\Modules\Hq\Models\BillingAccount;
+use App\Modules\Hq\Models\HqInvoice;
+use App\Modules\Hq\Models\Package;
+use App\Modules\Hq\Models\PlatformSetting;
+use App\Modules\Hq\Models\Subscription;
+use App\Modules\Hq\Notifications\BillingNotice;
+use App\Modules\Hq\Services\CustomerAccount;
+use App\Support\Security\RequestSignature;
+use Illuminate\Http\Client\Request;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+
+/*
+ * Sprint 29C (ADR-0076): paying for a package in rand. First payment on the
+ * provider's page, then the saved card or debit order; bigger packages charged
+ * for the days left, smaller ones at the next charge; VAT invoices; failed
+ * charges retried, fixed from the email, then moved on after the grace days.
+ */
+beforeEach(function (): void {
+    Notification::fake();
+    Carbon::setTestNow(Carbon::parse('2027-02-10 09:00', 'Africa/Johannesburg'));
+    $this->cellKey = 'za-1';
+    $this->cellSecret = Str::random(64);
+    $cell = Cell::create(['key' => 'za-1', 'region' => 'fra1', 'origin_url' => 'https://za-1.example', 'signing_key' => $this->cellSecret]);
+    Cell::create(['key' => 'za-2', 'region' => 'fra1', 'origin_url' => 'https://za-2.example', 'signing_key' => 'other-secret']);
+    $this->group = (string) Str::uuid7();
+    DirectoryGroup::create(['group_id' => $this->group, 'cell_id' => $cell->id, 'slug' => 'gatsheni', 'status' => 'trial', 'name' => 'Gatsheni Holdings', 'companies' => 3]);
+    DirectoryHost::create(['host' => 'gatsheni.uwh.test', 'group_id' => $this->group, 'is_primary' => true]);
+    $this->cellCalls = [];
+    Http::fake(['za-1.example/*' => function (Request $r) {
+        $this->cellCalls[] = $r;
+
+        return Http::response(['status' => 'ok']);
+    }]);
+
+    $make = fn (string $key, string $name, int $price, array $modules) => Package::create(['key' => $key, 'version' => 1, 'name' => $name, 'status' => 'published',
+        'modules' => $modules, 'features' => [], 'price_per_seat_minor' => $price, 'currency' => 'ZAR', 'min_seats' => 1, 'guests_free' => true, 'limits' => [], 'trial_days' => 14]);
+    $this->free = $make('free', 'Free', 0, []);
+    $this->starter = $make('starter', 'Starter', 19900, ['desk']);
+    $this->growth = $make('growth', 'Growth', 29900, ['desk', 'property']);
+    foreach (['signup.trial' => 'on', 'signup.trial_package' => 'growth', 'signup.after_trial_package' => 'free', 'billing.seller_vat_number' => '4123456789', 'billing.seller_address' => '1 Vilakazi St, Soweto'] as $k => $v) {
+        PlatformSetting::query()->create(['key' => $k, 'value' => $v]);
+    }
+    app(CustomerAccount::class)->subscribe($this->group, $this->growth->id, 1, 'trial', Carbon::parse('2027-02-20'));
+    $this->details = ['package' => 'starter', 'seats' => 5, 'method' => 'card', 'email' => 'muzi@example.co.za', 'billing_name' => 'Gatsheni Holdings (Pty) Ltd',
+        'vat_number' => '4987654321', 'address' => '12 Main Rd, Soweto', 'return_url' => 'https://gatsheni.uwh.test/settings/plan'];
+});
+
+afterEach(fn () => Carbon::setTestNow());
+
+/** A signed call from a cell to HQ's billing, as the workspace's cell sends it. */
+function billingCall(string $method, string $path, array $body = [], ?string $key = null, ?string $secret = null): TestResponse
+{
+    $path = '/internal/v1/billing/groups/'.test()->group.$path;
+    $json = $method === 'GET' ? '' : json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+    $headers = RequestSignature::headers($key ?? test()->cellKey, $secret ?? test()->cellSecret, $method, $path, $json);
+
+    return test()->call($method, 'http://control.uwh.test'.$path, [], [], [],
+        collect($headers)->mapWithKeys(fn ($v, $k) => ['HTTP_'.strtoupper(str_replace('-', '_', $k)) => $v])->all() + ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], $json);
+}
+
+/** Pays for Starter for 5 people by test card; returns the paid invoice. */
+function subscribeByCard(array $details): HqInvoice
+{
+    $url = billingCall('POST', '/checkout', $details)->assertOk()->json('data.url');
+    parse_str((string) parse_url((string) $url, PHP_URL_QUERY), $q);
+    billingCall('POST', '/confirm', ['reference' => $q['reference']])->assertOk()->assertJsonPath('data.status', 'paid');
+
+    return HqInvoice::query()->findOrFail($q['reference']);
+}
+
+function lastBillingNotice(): BillingNotice
+{
+    $last = null;
+    Notification::assertSentTo(new AnonymousNotifiable, BillingNotice::class, function (BillingNotice $n) use (&$last): bool {
+        $last = $n;
+
+        return true;
+    });
+
+    return $last;
+}
+
+it('shows the packages in rand with VAT, and quotes the first payment', function (): void {
+    $s = billingCall('GET', '')->assertOk()->json('data');
+    expect($s)->toMatchArray(['status' => 'trial', 'paying' => false, 'methods' => ['card', 'debit_order'], 'vat_registered' => true, 'test_mode' => true])
+        ->and(array_column($s['offers'], 'key'))->toBe(['free', 'starter', 'growth']);
+
+    $q = billingCall('POST', '/quote', ['package' => 'starter', 'seats' => 5])->assertOk()->json('data');
+    expect($q['today'])->toBe(['subtotal' => 99500, 'vat' => 14925, 'total' => 114425])
+        ->and($q['when'])->toBe('now')->and($q['next_charge_on'])->toBe('2027-03-10')
+        ->and($q['explain'])->toBe('R 1 144.25 now, then the same on the 10th of each month.');
+});
+
+it('subscribes by card in one go: pays, keeps the card, applies the package and emails a VAT invoice', function (): void {
+    $invoice = subscribeByCard($this->details);
+
+    expect($invoice)->toMatchArray(['status' => 'paid', 'kind' => 'first', 'total_minor' => 114425])
+        ->and($invoice->number)->toBe('UWH-2027-000001');
+    $sub = Subscription::query()->where('group_id', $this->group)->sole();
+    expect($sub->status)->toBe('active')->and($sub->package_id)->toBe($this->starter->id)->and($sub->seats)->toBe(5)
+        ->and($sub->next_charge_on?->toDateString())->toBe('2027-03-10');
+    expect(BillingAccount::query()->find($this->group)->card_label)->toBe('Test card •••• 4242, expires 12/30');
+    $push = collect($this->cellCalls)->last(fn ($c) => str_ends_with($c->url(), '/entitlements'));
+    expect($push['status'])->toBe('active')->and($push['package']['key'])->toBe('starter');
+
+    $mail = lastBillingNotice();
+    expect($mail->kind)->toBe('paid')->and($mail->pdf)->toStartWith('%PDF')
+        ->and($mail->toMail(new AnonymousNotifiable)->rawAttachments[0]['name'])->toBe('UWH-2027-000001.pdf');
+
+    // Confirming again changes nothing; the summary shows the next charge and the invoice.
+    billingCall('POST', '/confirm', ['reference' => $invoice->id])->assertJsonPath('data.status', 'paid');
+    $s = billingCall('GET', '')->json('data');
+    expect($s['next_charge'])->toBe(['on' => '2027-03-10', 'subtotal' => 99500, 'vat' => 14925, 'total' => 114425])
+        ->and($s['method'])->toBe(['kind' => 'card', 'label' => 'Test card •••• 4242, expires 12/30'])
+        ->and($s['invoices'][0])->toMatchArray(['number' => 'UWH-2027-000001', 'status' => 'paid', 'total' => 114425]);
+    expect(base64_decode((string) billingCall('GET', "/invoices/{$invoice->id}/pdf")->assertOk()->json('data.pdf')))->toStartWith('%PDF');
+});
+
+it('only answers the workspace’s own cell and only sends the owner back to their workspace', function (): void {
+    billingCall('GET', '', key: 'za-2', secret: 'other-secret')->assertStatus(409);
+    billingCall('POST', '/checkout', [...$this->details, 'return_url' => 'https://evil.example/steal'])->assertUnprocessable()->assertJsonValidationErrors(['return_url']);
+    billingCall('POST', '/checkout', [...$this->details, 'vat_number' => '123'])->assertJsonValidationErrors(['vat_number']);
+    billingCall('POST', '/checkout', [...$this->details, 'package' => 'nope'])->assertUnprocessable();
+});
+
+it('charges a bigger package for the days left to the saved card, and leaves a smaller one for the next charge', function (): void {
+    subscribeByCard($this->details);
+    Carbon::setTestNow(Carbon::parse('2027-02-24 09:00', 'Africa/Johannesburg'));
+
+    // Growth for 5: (R 1 495 - R 995) × 14 of 28 days = R 250 + VAT, charged at once.
+    $q = billingCall('POST', '/quote', ['package' => 'growth', 'seats' => 5])->json('data');
+    expect($q['today'])->toBe(['subtotal' => 25000, 'vat' => 3750, 'total' => 28750])
+        ->and($q['explain'])->toBe('R 287.50 now for the 14 days left, then R 1 719.25 a month from 10 Mar.');
+    billingCall('POST', '/checkout', [...$this->details, 'package' => 'growth'])->assertOk()->assertJsonPath('data.done', true);
+    $sub = Subscription::query()->where('group_id', $this->group)->sole();
+    expect($sub->package_id)->toBe($this->growth->id)->and($sub->next_charge_on?->toDateString())->toBe('2027-03-10')
+        ->and(HqInvoice::query()->where('kind', 'change')->sole()->status)->toBe('paid');
+
+    // Back to Starter for 3: nothing now, from the next charge.
+    billingCall('POST', '/checkout', [...$this->details, 'seats' => 3])->assertOk()->assertJsonPath('data.done', true)
+        ->assertJsonPath('data.message', 'Nothing to pay now. From 10 Mar: Starter for 3 people, R 686.55 a month.');
+    expect(billingCall('GET', '')->json('data.pending'))->toBe(['package' => 'Starter', 'seats' => 3, 'on' => '2027-03-10'])
+        ->and(Subscription::query()->sole()->package_id)->toBe($this->growth->id);
+
+    // The monthly charge applies it.
+    Carbon::setTestNow(Carbon::parse('2027-03-10 06:05', 'Africa/Johannesburg'));
+    $this->artisan('hq:billing')->expectsOutput('Charged 1, retried 0, ended 0.')->assertSuccessful();
+    $this->artisan('hq:billing')->expectsOutput('Charged 0, retried 0, ended 0.'); // never twice
+    $sub->refresh();
+    expect($sub->package_id)->toBe($this->starter->id)->and($sub->seats)->toBe(3)->and($sub->next_charge_on?->toDateString())->toBe('2027-04-10')
+        ->and(HqInvoice::query()->where('kind', 'renewal')->sole()->total_minor)->toBe(68655);
+});
+
+it('retries a failed charge, offers a debit order, and recovers when the owner pays with another card', function (): void {
+    subscribeByCard($this->details);
+    BillingAccount::query()->find($this->group)->forceFill(['card_token' => 'test-card-decline'])->save();
+
+    Carbon::setTestNow(Carbon::parse('2027-03-10 06:05', 'Africa/Johannesburg'));
+    $this->artisan('hq:billing')->expectsOutput('Charged 1, retried 0, ended 0.');
+    $sub = Subscription::query()->sole();
+    expect($sub->status)->toBe('past_due')->and($sub->past_due_since?->toDateString())->toBe('2027-03-10');
+    $owing = HqInvoice::query()->where('kind', 'renewal')->sole();
+    expect($owing->attempts)->toBe(1)->and($owing->next_attempt_on?->toDateString())->toBe('2027-03-11');
+    $mail = lastBillingNotice();
+    expect($mail->kind)->toBe('failed')->and($mail->offerDebitOrder)->toBeFalse()->and($mail->nextTry)->toBe('2027-03-11')
+        ->and($mail->toMail(new AnonymousNotifiable)->actionUrl)->toBe('https://gatsheni.uwh.test/settings/plan?pay=card');
+    expect(collect($this->cellCalls)->last(fn ($c) => str_ends_with($c->url(), '/entitlements'))['status'])->toBe('past_due');
+
+    // Second try fails too: now the email offers a debit order.
+    Carbon::setTestNow(Carbon::parse('2027-03-11 06:05', 'Africa/Johannesburg'));
+    $this->artisan('hq:billing')->expectsOutput('Charged 0, retried 1, ended 0.');
+    expect(lastBillingNotice()->offerDebitOrder)->toBeTrue()->and($owing->refresh()->next_attempt_on?->toDateString())->toBe('2027-03-13');
+    expect(billingCall('GET', '')->json('data.owing'))->toMatchArray(['number' => $owing->number, 'attempts' => 2, 'since' => '2027-03-10']);
+
+    // The owner taps "Pay with another card" in the email: paid, back to normal, no support call.
+    $url = billingCall('POST', '/payment-method', ['method' => 'card', 'return_url' => 'https://gatsheni.uwh.test/settings/plan'])->assertOk()->json('data.url');
+    parse_str((string) parse_url((string) $url, PHP_URL_QUERY), $q);
+    expect($q['reference'])->toBe($owing->id);
+    billingCall('POST', '/confirm', ['reference' => $owing->id])->assertJsonPath('data.status', 'paid');
+    $sub->refresh();
+    expect($sub->status)->toBe('active')->and($sub->past_due_since)->toBeNull()->and($sub->next_charge_on?->toDateString())->toBe('2027-04-10')
+        ->and(billingCall('GET', '')->json('data.owing'))->toBeNull();
+});
+
+it('moves an unpaid workspace to the free package after the grace days, keeping its work', function (): void {
+    subscribeByCard($this->details);
+    BillingAccount::query()->find($this->group)->forceFill(['card_token' => 'test-card-decline'])->save();
+    foreach (['2027-03-10', '2027-03-11', '2027-03-13', '2027-03-15'] as $day) {
+        Carbon::setTestNow(Carbon::parse("{$day} 06:05", 'Africa/Johannesburg'));
+        $this->artisan('hq:billing');
+    }
+    expect(HqInvoice::query()->where('kind', 'renewal')->sole()->next_attempt_on)->toBeNull();
+
+    Carbon::setTestNow(Carbon::parse('2027-03-24 06:05', 'Africa/Johannesburg'));
+    $this->artisan('hq:billing')->expectsOutput('Charged 0, retried 0, ended 1.');
+    $sub = Subscription::query()->sole();
+    expect($sub->status)->toBe('active')->and($sub->package_id)->toBe($this->free->id)->and($sub->next_charge_on)->toBeNull()
+        ->and(HqInvoice::query()->where('kind', 'renewal')->sole()->status)->toBe('void')
+        ->and(lastBillingNotice()->kind)->toBe('ended-unpaid');
+});
+
+it('stops at the end of the paid month when asked, and can carry on instead', function (): void {
+    subscribeByCard($this->details);
+    billingCall('POST', '/cancel', ['cancel' => true])->assertOk()->assertJsonPath('data.ends_on', '2027-03-10')->assertJsonPath('data.next_charge', null);
+    billingCall('POST', '/cancel', ['cancel' => false])->assertOk()->assertJsonPath('data.ends_on', null);
+    billingCall('POST', '/cancel', ['cancel' => true])->assertOk();
+
+    Carbon::setTestNow(Carbon::parse('2027-03-10 06:05', 'Africa/Johannesburg'));
+    $this->artisan('hq:billing')->expectsOutput('Charged 0, retried 0, ended 1.');
+    expect(Subscription::query()->sole()->package_id)->toBe($this->free->id)->and(HqInvoice::query()->count())->toBe(1)
+        ->and(lastBillingNotice()->kind)->toBe('ended');
+});
+
+it('saves a new card with a R1 check when nothing is owing, and switches to a debit order', function (): void {
+    subscribeByCard($this->details);
+    $url = billingCall('POST', '/payment-method', ['method' => 'debit_order', 'return_url' => 'https://gatsheni.uwh.test/settings/plan'])->json('data.url');
+    parse_str((string) parse_url((string) $url, PHP_URL_QUERY), $q);
+    expect($q['reference'])->toStartWith('check-');
+    billingCall('POST', '/confirm', ['reference' => $q['reference']])->assertJsonPath('data.message', 'Debit order set up.');
+    expect(billingCall('GET', '')->json('data.method'))->toBe(['kind' => 'debit_order', 'label' => 'Test bank •••• 1234']);
+
+    // The next month is collected by debit order.
+    Carbon::setTestNow(Carbon::parse('2027-03-10 06:05', 'Africa/Johannesburg'));
+    $this->artisan('hq:billing');
+    expect(HqInvoice::query()->where('kind', 'renewal')->sole())->toMatchArray(['status' => 'paid', 'method' => 'debit_order']);
+});
+
+it('takes live card payments through Paystack, checked with Paystack and its signed webhook', function (): void {
+    PlatformSetting::query()->create(['key' => 'billing.mode', 'value' => 'live']);
+    $secret = 'sk_'.'test_'.Str::random(20);
+    PlatformSetting::query()->create(['key' => 'paystack.secret_key', 'value' => $secret]);
+    $paid = false;
+    Http::fake([
+        'api.paystack.co/transaction/initialize' => Http::response(['status' => true, 'data' => ['authorization_url' => 'https://checkout.paystack.com/abc']]),
+        'api.paystack.co/transaction/verify/*' => function (Request $r) use (&$paid) {
+            return Http::response(['data' => $paid
+                ? ['status' => 'success', 'amount' => 114425, 'reference' => 'r', 'authorization' => ['authorization_code' => 'AUTH_x', 'reusable' => true, 'brand' => 'visa', 'last4' => '4081', 'exp_month' => '11', 'exp_year' => '2028']]
+                : ['status' => 'ongoing', 'amount' => 0]]);
+        },
+        'za-1.example/*' => Http::response(['status' => 'ok']),
+    ]);
+
+    expect(billingCall('GET', '')->json('data.methods'))->toBe(['card']); // debit orders wait for a provider
+    billingCall('POST', '/checkout', [...$this->details, 'method' => 'debit_order'])->assertUnprocessable();
+    expect(billingCall('POST', '/checkout', $this->details)->json('data.url'))->toBe('https://checkout.paystack.com/abc');
+    $invoice = HqInvoice::query()->sole();
+    billingCall('POST', '/confirm', ['reference' => $invoice->id])->assertJsonPath('data.status', 'pending');
+
+    $paid = true;
+    $body = json_encode(['event' => 'charge.success', 'data' => ['reference' => $invoice->id]]);
+    $this->call('POST', 'http://control.uwh.test/api/v1/hq/webhooks/paystack', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_PAYSTACK_SIGNATURE' => 'wrong'], $body)->assertStatus(400);
+    $this->call('POST', 'http://control.uwh.test/api/v1/hq/webhooks/paystack', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_PAYSTACK_SIGNATURE' => hash_hmac('sha512', $body, $secret)], $body)->assertOk();
+    expect($invoice->refresh()->status)->toBe('paid')
+        ->and(BillingAccount::query()->find($this->group)->card_label)->toBe('Visa •••• 4081, expires 11/28');
+});
