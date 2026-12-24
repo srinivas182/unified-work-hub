@@ -7,6 +7,7 @@ namespace App\Modules\Hq\Providers;
 use App\Modules\ControlPlane\Events\CustomerAdded;
 use App\Modules\Hq\Console\CreateHqStaff;
 use App\Modules\Hq\Console\EndSignUpTrials;
+use App\Modules\Hq\Console\RunBilling;
 use App\Modules\Hq\Http\Middleware\EnsureHqStaff;
 use App\Modules\Hq\Listeners\StartSignUpTrial;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -26,11 +27,13 @@ final class HqServiceProvider extends ServiceProvider
 
         Event::listen(CustomerAdded::class, StartSignUpTrial::class);
         if ($this->app->runningInConsole()) {
-            $this->commands([CreateHqStaff::class, EndSignUpTrials::class]);
+            $this->commands([CreateHqStaff::class, EndSignUpTrials::class, RunBilling::class]);
         }
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             // Before anyone opens their hub, so the package is right for the day (Sprint 29B).
             $schedule->command('hq:end-sign-up-trials')->dailyAt('00:20')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
+            // Monthly charges and retries early in the morning, after the night's bank runs (Sprint 29C).
+            $schedule->command('hq:billing')->dailyAt('06:05')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
         });
     }
 }

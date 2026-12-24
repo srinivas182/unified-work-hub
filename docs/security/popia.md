@@ -239,6 +239,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 29C: Subscriptions
+
+- We never see or store card or bank account numbers. The customer types them on the provider's page, and we keep only the provider's token (encrypted) and a label such as "Visa •••• 4081".
+- Billing details are the company name, invoice email, optional VAT number and address: what a tax invoice needs. They are kept at HQ, not in the workspace.
+- The cell asks HQ with a signed call, only about its own workspaces. Payment results are always checked with the provider, never taken from the browser. The provider's webhook is signature-checked.
+
 ## Sprint 29B: Self sign-up
 
 - Sign-up asks only for what's needed: the business name, a few optional sentences about the business, the owner's name, email and password, and an optional cell number for setup tips. Google sign-up uses only the name and verified address Google returns.

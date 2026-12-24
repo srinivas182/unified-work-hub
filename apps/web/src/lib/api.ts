@@ -105,6 +105,8 @@ export interface Me {
   modules_locked?: Record<string, { package: string | null; trial_days: number; can_try: boolean }>;
   /** The free trial while it lasts (Sprint 29B). */
   trial?: { package: string; ends_on: string; days_left: number } | null;
+  /** past_due when this month's payment didn't go through (Sprint 29C). */
+  package_status?: 'trial' | 'active' | 'past_due' | 'cancelled' | null;
   /** When two-step sign-in must be set up by, if the group requires it. */
   two_factor_due_at?: string | null;
 }

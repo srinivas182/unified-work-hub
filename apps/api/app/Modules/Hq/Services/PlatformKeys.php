@@ -90,6 +90,35 @@ final class PlatformKeys
                     ['key' => 'model', 'label' => 'Model', 'kind' => 'text', 'default' => 'whisper-1'],
                 ],
             ],
+            'paystack' => [
+                'name' => 'Card payments for subscriptions (Paystack)',
+                'used_for' => 'Customers paying for their package by card, in rand, with retries when a card fails',
+                'console_url' => 'https://dashboard.paystack.com/#/settings/developers',
+                'steps' => [
+                    'In the Paystack dashboard, open Settings, then API Keys & Webhooks.',
+                    'Paste the live secret key here (use the test key on staging).',
+                    'Set the webhook address to the one below, so a payment is confirmed even if the customer closes the page.',
+                ],
+                'redirects' => ['uwh.subscriptions.paystack_webhook'],
+                'fields' => [
+                    ['key' => 'secret_key', 'label' => 'Secret key', 'kind' => 'secret', 'pattern' => '^sk_(live|test)_', 'pattern_hint' => 'A Paystack secret key starts with sk_live_ or sk_test_.'],
+                ],
+            ],
+            'billing' => [
+                'name' => 'Our invoices',
+                'used_for' => 'The details on every VAT invoice we send customers, and whether payments are real yet',
+                'console_url' => 'https://www.sars.gov.za/types-of-tax/value-added-tax/',
+                'steps' => [
+                    'Enter the company name, address and VAT number exactly as registered with SARS.',
+                    'Keep payments on test until the card and debit-order keys are in; test payments move no money.',
+                ],
+                'fields' => [
+                    ['key' => 'seller_name', 'label' => 'Company name', 'kind' => 'text', 'default' => 'Gatsheni Holdings (Pty) Ltd'],
+                    ['key' => 'seller_vat_number', 'label' => 'VAT number', 'kind' => 'text', 'optional' => true, 'pattern' => '^4\d{9}$', 'pattern_hint' => 'A South African VAT number is 10 digits starting with 4.'],
+                    ['key' => 'seller_address', 'label' => 'Address', 'kind' => 'text', 'optional' => true],
+                    ['key' => 'mode', 'label' => 'Payments', 'kind' => 'text', 'default' => 'test', 'pattern' => '^(test|live)$', 'pattern_hint' => 'Type test or live.', 'help' => 'test: no money moves. live: real card payments through Paystack.'],
+                ],
+            ],
             'expo' => [
                 'name' => 'Phone notifications',
                 'used_for' => 'Push notifications to the phone app',

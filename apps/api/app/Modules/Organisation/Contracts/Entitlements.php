@@ -31,4 +31,7 @@ interface Entitlements
      * @return array{package: string, ends_on: string, days_left: int}|null
      */
     public function trial(): ?array;
+
+    /** The package's status as HQ sent it: trial, active, past_due or cancelled; null without a package (Sprint 29C). */
+    public function status(): ?string;
 }

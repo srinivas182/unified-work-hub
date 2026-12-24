@@ -72,6 +72,8 @@ final class MeController
             'modules_locked' => (object) $entitlements->locked(),
             // The free trial while it lasts (Sprint 29B).
             'trial' => $entitlements->trial(),
+            // past_due when this month's payment didn't go through (Sprint 29C).
+            'package_status' => $entitlements->status(),
             'two_factor_due_at' => $due?->toIso8601String(),
         ]]);
     }

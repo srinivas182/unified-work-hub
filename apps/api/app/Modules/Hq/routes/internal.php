@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Hq\Http\Controllers\CellBillingController;
 use App\Modules\Hq\Http\Controllers\FeedbackInboxController;
 use App\Modules\Hq\Http\Controllers\PlatformController;
 use App\Modules\Hq\Http\Controllers\TemplateFeedController;
@@ -10,3 +11,14 @@ use Illuminate\Support\Facades\Route;
 Route::get('templates/industry-packs', [TemplateFeedController::class, 'industryPacks'])->name('hq.templates.industry-packs');
 Route::put('feedback/{item}', [FeedbackInboxController::class, 'receive'])->whereUuid('item')->name('hq.feedback.receive');
 Route::get('platform/settings', [PlatformController::class, 'feed'])->name('hq.platform.feed');
+
+// A workspace's billing, for its own cell (Sprint 29C).
+Route::prefix('billing/groups/{group}')->whereUuid('group')->name('hq.billing.')->group(function (): void {
+    Route::get('/', [CellBillingController::class, 'show'])->name('show');
+    Route::post('quote', [CellBillingController::class, 'quote'])->name('quote');
+    Route::post('checkout', [CellBillingController::class, 'checkout'])->name('checkout');
+    Route::post('confirm', [CellBillingController::class, 'confirm'])->name('confirm');
+    Route::post('payment-method', [CellBillingController::class, 'paymentMethod'])->name('payment-method');
+    Route::post('cancel', [CellBillingController::class, 'cancel'])->name('cancel');
+    Route::get('invoices/{invoice}/pdf', [CellBillingController::class, 'pdf'])->whereUuid('invoice')->name('pdf');
+});
