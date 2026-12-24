@@ -14,7 +14,9 @@
     "App\\Modules\\ControlPlane\\Providers\\ControlPlaneServiceProvider"
   ],
   "permissions": [],
-  "publishes": [],
+  "publishes": [
+    "App\\Modules\\ControlPlane\\Events\\CustomerAdded"
+  ],
   "consumes": [],
   "depends_on": [],
   "stores": [

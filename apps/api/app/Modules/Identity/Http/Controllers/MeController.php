@@ -70,6 +70,8 @@ final class MeController
             'modules_off' => (object) $modules->offFor($tenancy->current()->companyIds ?? []),
             // Modules the package doesn't include, with the package that does (Sprint 29A).
             'modules_locked' => (object) $entitlements->locked(),
+            // The free trial while it lasts (Sprint 29B).
+            'trial' => $entitlements->trial(),
             'two_factor_due_at' => $due?->toIso8601String(),
         ]]);
     }

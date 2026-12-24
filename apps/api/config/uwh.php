@@ -435,6 +435,13 @@ return [
         'expo_access_token' => env('UWH_EXPO_ACCESS_TOKEN'),
     ],
 
+    // Self sign-up with a free trial (Sprint 29B, ADR-0075). Switched in the HQ console and
+    // sent to every cell with the platform keys; off until HQ turns it on.
+    'sign_up' => [
+        'trial' => env('UWH_SIGN_UP_TRIAL', 'off'),
+        'trial_days' => env('UWH_SIGN_UP_TRIAL_DAYS', '14'),
+    ],
+
     'identity' => [
         'invitation_days' => 7,
         'mobile_access_minutes' => 15, // keep in step with sanctum.expiration

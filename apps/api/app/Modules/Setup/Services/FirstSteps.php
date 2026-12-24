@@ -33,6 +33,17 @@ final readonly class FirstSteps
         if ($this->access->isGuestIn($companyId) || ! in_array($companyId, $this->access->companiesWhere('setup.company.run'), true)) {
             throw new ProblemException(403, 'forbidden', 'Not allowed', 'Only owners and admins see the first steps.');
         }
+
+        return $this->steps($companyId);
+    }
+
+    /**
+     * The steps and what's done, with no permission check (the getting-started tips, Sprint 29B).
+     *
+     * @return array<string, mixed>
+     */
+    public function steps(string $companyId): array
+    {
         $applied = $this->audit->firsts($companyId, ['setup.company.applied'])['setup.company.applied'] ?? null;
         $after = $applied !== null && is_array($applied['changes']['after'] ?? null) ? $applied['changes']['after'] : [];
         $packKey = is_string($after['pack'] ?? null) ? $after['pack'] : null;

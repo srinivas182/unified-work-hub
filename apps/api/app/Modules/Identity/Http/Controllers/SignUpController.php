@@ -8,9 +8,12 @@ use App\Modules\Identity\Http\Requests\ConfirmSignUpInput;
 use App\Modules\Identity\Http\Requests\SignUpInput;
 use App\Modules\Identity\Services\MobileTokenService;
 use App\Modules\Identity\Services\SignUpService;
+use App\Modules\Identity\Services\SocialSignIn;
 use App\Modules\Identity\Services\WebUrl;
 use App\Support\Http\ProblemException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 /** Sign-up on the shared address. */
 final class SignUpController
@@ -32,6 +35,8 @@ final class SignUpController
             $request->string('email')->value(),
             $request->string('password')->value(),
             $request->string('company_name')->trim()->value(),
+            $request->filled('description') ? $request->string('description')->value() : null,
+            $request->filled('phone') ? $request->string('phone')->value() : null,
         );
 
         return response()->json(['status' => 'check_email'], 202);
@@ -68,5 +73,53 @@ final class SignUpController
         }
 
         return response()->json($body, 201);
+    }
+
+    /**
+     * Ways to sign up, and the free trial.
+     *
+     * @unauthenticated
+     *
+     * @response array{data: array{trial: array{on: bool, days: int}, ways: list<string>}}
+     */
+    public function options(SocialSignIn $social): JsonResponse
+    {
+        $on = config('uwh.sign_up.trial') === 'on';
+
+        return response()->json(['data' => [
+            'trial' => ['on' => $on, 'days' => $on ? max(1, (int) config('uwh.sign_up.trial_days')) : 0],
+            'ways' => ['email', ...$social->signUpProviders()],
+        ]]);
+    }
+
+    /**
+     * Sign up with Google or Microsoft.
+     *
+     * @unauthenticated
+     *
+     * @response array{data: array{url: string}}
+     */
+    public function socialStart(Request $request, SocialSignIn $social, string $provider): JsonResponse
+    {
+        $data = $request->validate([
+            'company_name' => ['required', 'string', 'min:2', 'max:120'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:600'],
+        ]);
+        $description = isset($data['description']) && is_string($data['description']) && trim($data['description']) !== '' ? trim($data['description']) : null;
+
+        return response()->json(['data' => ['url' => $social->startSignUp($provider, trim((string) $data['company_name']), $description)]]);
+    }
+
+    /**
+     * Back from Google or Microsoft with a sign-up.
+     *
+     * @unauthenticated
+     */
+    public function socialCallback(Request $request, SocialSignIn $social, SignUpService $signUps): RedirectResponse
+    {
+        $code = $request->query('code');
+        $error = $request->query('error');
+
+        return redirect()->away($social->finishSignUp((string) $request->query('state', ''), is_string($code) ? $code : null, is_string($error) ? $error : null, $signUps));
     }
 }

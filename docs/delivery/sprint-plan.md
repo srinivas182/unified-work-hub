@@ -588,7 +588,7 @@ Five full industry packs, packages and billing, website and feedback portal, bui
 **Deliverables**
 
 - [x] Packages and entitlements managed in HQ ([ADR-0074](../adr/0074-packages-and-entitlements.md))
-- [ ] Self sign-up and free trial (built behind a feature flag; opened at launch)
+- [x] Self sign-up and free trial (built behind a feature flag; opened at launch) ([ADR-0075](../adr/0075-self-sign-up-and-free-trial.md))
 - [ ] Subscriptions in rand, by card or debit order; VAT invoices
 - [ ] WhatsApp credit wallet, split between companies
 

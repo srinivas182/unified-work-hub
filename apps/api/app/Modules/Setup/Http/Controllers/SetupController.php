@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Setup\Http\Controllers;
 
 use App\Modules\Setup\Services\FirstSteps;
+use App\Modules\Setup\Services\GettingStarted;
 use App\Modules\Setup\Services\PackCatalogue;
 use App\Modules\Setup\Services\SetupAdvisor;
 use App\Modules\Setup\Services\SetupApplier;
@@ -83,5 +84,23 @@ final readonly class SetupController
         $d = $request->validate(['company_id' => ['required', 'uuid']]);
 
         return response()->json(['data' => $steps->for((string) $d['company_id'])]);
+    }
+
+    /**
+     * Getting started after sign-up: the free trial and the hub to check (Sprint 29B).
+     *
+     * @response array{data: array{trial: array{package: string, ends_on: string, days_left: int}|null, description: string|null, tips_off: bool, signed_up: bool}}
+     */
+    public function gettingStarted(GettingStarted $gettingStarted): JsonResponse
+    {
+        return response()->json(['data' => $gettingStarted->show()]);
+    }
+
+    /** Stops the getting-started tips. */
+    public function tipsOff(GettingStarted $gettingStarted): JsonResponse
+    {
+        $gettingStarted->stopTips();
+
+        return response()->json(['status' => 'stopped']);
     }
 }

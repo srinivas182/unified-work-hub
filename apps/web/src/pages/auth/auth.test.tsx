@@ -81,11 +81,15 @@ describe('sign-in', () => {
 });
 
 describe('sign-up', () => {
-  it('says to check email, and shows field messages from the API', async () => {
+  it('asks about the business first, then says to check email and shows field messages from the API', async () => {
     let attempt = 0;
+    let sent: Record<string, unknown> = {};
     mockApi({
-      'POST /sign-up': () =>
-        ++attempt === 1
+      'GET /sign-up/options': () =>
+        json({ data: { trial: { on: true, days: 14 }, ways: ['email', 'google'] } }),
+      'POST /sign-up': async (req: Request) => {
+        sent = (await req.json()) as Record<string, unknown>;
+        return ++attempt === 1
           ? json(
               {
                 type: 'x/validation',
@@ -95,22 +99,51 @@ describe('sign-up', () => {
               },
               422,
             )
-          : json({ status: 'check_email' }, 202),
+          : json({ status: 'check_email' }, 202);
+      },
     });
     renderRoutes([at('/sign-up', <SignUpPage />)], '/sign-up');
 
-    await userEvent.type(screen.getByLabelText('Your name'), 'Muzi');
+    expect(
+      await screen.findByText('14 days free, everything included. No card needed.'),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Enter your business name.')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Business name'), 'Ekasi iT Solutions');
+    await userEvent.click(screen.getByRole('button', { name: 'IT support' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    expect(screen.getByRole('button', { name: /Continue with Google/ })).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Your name'), 'Muzi');
     await userEvent.type(screen.getByLabelText('Work email'), 'muzi@example.co.za');
     await userEvent.type(screen.getByLabelText('Password'), 'password1234');
-    await userEvent.click(screen.getByRole('button', { name: 'Create my workspace' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create my hub' }));
     expect(
       await screen.findByText('The given password has appeared in a data leak.'),
     ).toBeInTheDocument();
+    expect(sent).toMatchObject({
+      company_name: 'Ekasi iT Solutions',
+      description: 'We fix laptops and networks for small offices.',
+      phone: null,
+    });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Create my workspace' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create my hub' }));
     expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
     expect(screen.getByText('muzi@example.co.za')).toBeInTheDocument();
+  });
+
+  it('says what happened after Google or Microsoft without saying whether an account exists', async () => {
+    mockApi({
+      'GET /sign-up/options': () =>
+        json({ data: { trial: { on: false, days: 0 }, ways: ['email'] } }),
+    });
+    renderRoutes([at('/sign-up', <SignUpPage />)], '/sign-up?social=check-email');
+    expect(
+      await screen.findByText(
+        'Check your email: we sent a link to finish creating your workspace.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/No card needed/)).not.toBeInTheDocument();
   });
 });
 

@@ -153,4 +153,43 @@ describe('HQ console', () => {
       screen.getByRole('img', { name: /New customers per week: 12 new customers/ }),
     ).toBeTruthy();
   });
+
+  it('switches sign-up trials on with the two packages and says the cells got it (Sprint 29B)', async () => {
+    let body: Record<string, unknown> = {};
+    const state = {
+      trial: false,
+      trial_package: null,
+      after_trial_package: null,
+      packages: [
+        { key: 'starter', name: 'Starter', trial_days: 14 },
+        { key: 'growth', name: 'Growth', trial_days: 14 },
+      ],
+      trials_running: 0,
+    };
+    mockApi({
+      'GET /hq/me': () =>
+        json({
+          data: { ...owner, abilities: [...owner.abilities, 'platform.manage'] },
+          two_factor_setup_required: false,
+        }),
+      'GET /hq/sign-ups': () => json({ data: state }),
+      'PUT /hq/sign-ups': async (req) => {
+        body = (await req.json()) as Record<string, unknown>;
+        return json({ data: { ...state, ...body }, cells: { reached: 2, failed: [] } });
+      },
+    });
+    renderRoutes(hqRoutes, '/sign-ups');
+    await userEvent.click(
+      await screen.findByLabelText('Free trial and quick sign-up for new businesses'),
+    );
+    await userEvent.selectOptions(screen.getByLabelText(/What they try/), 'growth');
+    await userEvent.selectOptions(
+      screen.getByLabelText(/Where they go when the trial ends/),
+      'starter',
+    );
+    expect(screen.getByText(/14 days free,\s+everything included/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Save and send to cells' }));
+    expect(await screen.findByText('Saved and sent to all 2 cells.')).toBeTruthy();
+    expect(body).toEqual({ trial: true, trial_package: 'growth', after_trial_package: 'starter' });
+  });
 });

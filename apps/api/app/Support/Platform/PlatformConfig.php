@@ -36,6 +36,9 @@ final readonly class PlatformConfig
         'transcribe.key' => ['uwh.ai.transcribe_key'],
         'transcribe.model' => ['uwh.ai.transcribe_model'],
         'expo.access_token' => ['uwh.push.expo_access_token'],
+        // Sprint 29B: new sign-ups get a free trial and the quick sign-up (set on HQ's Sign-ups page).
+        'signup.trial' => ['uwh.sign_up.trial'],
+        'signup.trial_days' => ['uwh.sign_up.trial_days'],
     ];
 
     public function __construct(private Cache $cache, private Config $config, private Encrypter $encrypter) {}

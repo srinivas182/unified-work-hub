@@ -10,6 +10,7 @@ const TemplateStudioPage = lazyPage(() => import('./TemplateStudio'), 'TemplateS
 const FeedbackInboxPage = lazyPage(() => import('./FeedbackInbox'), 'FeedbackInboxPage');
 const OverviewPage = lazyPage(() => import('./OverviewPage'), 'OverviewPage');
 const PlatformPage = lazyPage(() => import('./PlatformPage'), 'PlatformPage');
+const SignUpsPage = lazyPage(() => import('./SignUpsPage'), 'SignUpsPage');
 
 export const hqRoutes: RouteObject[] = [
   { path: '/sign-in', element: <HqSignInPage /> },
@@ -28,6 +29,7 @@ export const hqRoutes: RouteObject[] = [
       { path: 'feedback', element: <FeedbackInboxPage /> },
       { path: 'audit', element: <HqAuditPage /> },
       { path: 'platform', element: <PlatformPage /> },
+      { path: 'sign-ups', element: <SignUpsPage /> },
     ],
   },
 ];

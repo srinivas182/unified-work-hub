@@ -24,4 +24,11 @@ interface Entitlements
      * @return array<string, array{package: string|null, trial_days: int, can_try: bool}>
      */
     public function locked(): array;
+
+    /**
+     * The workspace's free trial while it lasts (Sprint 29B), else null.
+     *
+     * @return array{package: string, ends_on: string, days_left: int}|null
+     */
+    public function trial(): ?array;
 }

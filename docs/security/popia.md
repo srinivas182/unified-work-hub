@@ -239,6 +239,14 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 29B: Self sign-up
+
+- Sign-up asks only for what's needed: the business name, a few optional sentences about the business, the owner's name, email and password, and an optional cell number for setup tips. Google sign-up uses only the name and verified address Google returns.
+- The cell number is used only for getting-started tips. It is cleared when the tips stop: all steps done, the owner stops them, or the trial ends. Every tip email has a stop link.
+- The business description is business information. It goes to the AI provider only to suggest a setup, never for training (ADR-0032).
+- Answers never say whether an address has an account: email sign-up always says "check your email". A Google sign-up for an existing address gets the same answer and the existing-workspace email.
+- Sign-up details are group-scoped with RLS.
+
 ## Sprint 29A: Packages
 
 - HQ sends a cell only package data (modules, limits, offers), never business data; the call is signed and only the control plane may send it.

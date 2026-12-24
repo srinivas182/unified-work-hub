@@ -70,6 +70,26 @@ const plan: SetupPlan = {
 };
 
 describe('SetupPage', () => {
+  it('starts from the words given at sign-up and suggests at once (Sprint 29B)', async () => {
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /setup/getting-started': () =>
+        json({
+          data: {
+            trial: null,
+            description: 'We fix wi-fi and printers for offices.',
+            tips_off: false,
+            signed_up: true,
+          },
+        }),
+      'POST /setup/suggest': () => json({ data: plan }),
+    });
+    renderRoutes([at('/setup', <SetupPage />)], '/setup?from=sign-up');
+    expect(await screen.findByText('2. We suggest: IT support and networks')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('We fix wi-fi and printers for offices.')).toBeInTheDocument();
+    expect(seen.filter((r) => r.url.endsWith('/setup/suggest'))).toHaveLength(1);
+  });
+
   it('suggests a set-up, lets the owner keep what fits, and shows what was done', async () => {
     const seen = mockApi({
       'GET /me': () => json({ data: me }),
