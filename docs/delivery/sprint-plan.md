@@ -620,7 +620,8 @@ Five full industry packs, packages and billing, website and feedback portal, bui
 
 **Deliverables**
 
-- [ ] Independent penetration test and fixes
+- [x] Internal penetration test and fixes ([report](../security/pen-test-2026-12.md), [ADR-0082](../adr/0082-security-guards-in-ci.md))
+- [ ] Independent penetration test by an outside firm, before launch (brief: the internal report)
 - [ ] Load test to launch targets; disaster recovery drill
 - [ ] Quarantine tool for any group
 - [ ] POPIA review
@@ -958,7 +959,8 @@ Open to South African businesses.
 
 **Deliverables**
 
-- [ ] Independent penetration test and fixes
+- [x] Internal penetration test and fixes ([report](../security/pen-test-2026-12.md), [ADR-0082](../adr/0082-security-guards-in-ci.md))
+- [ ] Independent penetration test by an outside firm, before launch (brief: the internal report)
 - [ ] Load test to launch targets; disaster recovery drill
 - [ ] POPIA review; help centre; support processes
 - [ ] Founding businesses confirm each of the 15 industries fits

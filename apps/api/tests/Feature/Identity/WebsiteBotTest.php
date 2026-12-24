@@ -69,11 +69,12 @@ it('lets the AI word the answer from our facts only, and drops answers that cite
         return Http::response(['content' => [['type' => 'text', 'text' => array_shift($replies)]]]);
     }]);
 
-    expect(ask('Can I try it for free? Call me on +27 82 555 0199', [['role' => 'visitor', 'text' => 'Hi'], ['role' => 'bot', 'text' => 'Hello! Ask me anything.']]))
+    expect(ask('Can I try it for free? Call me on +27 82 555 0199', [['role' => 'visitor', 'text' => 'Hi'], ['role' => 'bot', 'text' => 'Hello! Or mail lerato@example.co.za']]))
         ->toMatchArray(['covered' => true, 'answer' => 'Yes, you can try it free and no card is needed.', 'sources' => ['trial']]);
     expect($sent[0]['system'])->toContain('Use ONLY these facts')->toContain('[trial]')
         ->and(collect($sent[0]['messages'])->last()['content'])->not->toContain('555')->toContain('[phone]')
-        ->and($sent[0]['messages'])->toHaveCount(3);
+        ->and($sent[0]['messages'])->toHaveCount(3)
+        ->and($sent[0]['messages'][1]['content'])->toBe('Hello! Or mail [email]'); // Sprint 31A: the browser's "bot" turns are redacted too
 
     expect(ask('Is there a free trial and do you give a laptop?')['covered'])->toBeFalse(); // cites none of our facts
     expect(ask('Do you give a free laptop on the trial?')['covered'])->toBeFalse(); // NOT_COVERED

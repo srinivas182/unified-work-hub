@@ -23,7 +23,7 @@ final readonly class ClientPortalController
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'], 'email' => ['required', 'email:rfc', 'max:200'], 'phone' => ['nullable', 'string', 'max:30'],
             'title' => ['required', 'string', 'min:3', 'max:200'], 'details' => ['nullable', 'string', 'max:8000'],
-            'photos' => ['nullable', 'array', 'max:'.ClientPortal::MAX_PHOTOS], 'photos.*' => ['file', 'max:8192'],
+            'photos' => ['nullable', 'array', 'max:'.ClientPortal::MAX_PHOTOS], 'photos.*' => ['file', 'mimes:jpg,jpeg,png,webp,heic', 'max:8192'],
             'website' => ['nullable', 'max:0'], // a field people never see: bots fill it in
         ]);
         /** @var array{name: string, email: string, phone?: string|null, title: string, details?: string|null} $fields */
@@ -46,7 +46,7 @@ final readonly class ClientPortalController
     public function reply(Request $request, string $token, string $job): JsonResponse
     {
         $data = $request->validate(['body' => ['nullable', 'required_without:photos', 'string', 'max:8000'],
-            'photos' => ['nullable', 'array', 'max:'.ClientPortal::MAX_PHOTOS], 'photos.*' => ['file', 'max:8192']]);
+            'photos' => ['nullable', 'array', 'max:'.ClientPortal::MAX_PHOTOS], 'photos.*' => ['file', 'mimes:jpg,jpeg,png,webp,heic', 'max:8192']]);
 
         return response()->json(['data' => $this->portal->reply($token, $job, (string) ($data['body'] ?? ''), array_values((array) $request->file('photos', [])))]);
     }

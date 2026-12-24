@@ -76,7 +76,7 @@ final readonly class SupplierPortalController
     /** @response 201 array{data: array<string, mixed>} */
     public function document(Request $request, string $token): JsonResponse
     {
-        $data = $request->validate(['file' => ['required', 'file', 'max:10240'], 'kind' => ['required', Rule::in(Suppliers::DOCUMENT_KINDS)],
+        $data = $request->validate(['file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp,heic', 'max:10240'], 'kind' => ['required', Rule::in(Suppliers::DOCUMENT_KINDS)],
             'expires_on' => ['nullable', 'date_format:Y-m-d']]);
         $file = $request->file('file');
         if (! $file instanceof UploadedFile) {
@@ -93,7 +93,7 @@ final readonly class SupplierPortalController
      */
     public function invoice(Request $request, string $token, string $order): JsonResponse
     {
-        $request->validate(['file' => ['required', 'file', 'max:10240']]);
+        $request->validate(['file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp,heic', 'max:10240']]);
         $file = $request->file('file');
         if (! $file instanceof UploadedFile) {
             throw new ProblemException(422, 'validation', 'Some details need fixing', 'Add the invoice.', ['errors' => ['file' => ['Add the invoice.']]]);

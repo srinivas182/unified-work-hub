@@ -63,7 +63,8 @@ final readonly class WebsiteBot
             ."Facts:\n{$facts}";
         $messages = [];
         foreach (array_slice($history, -4) as $h) {
-            $messages[] = ['role' => $h['role'] === 'visitor' ? 'user' : 'assistant', 'content' => $h['role'] === 'visitor' ? self::redact($h['text']) : $h['text']];
+            // Every turn is redacted: the browser sends the "bot" turns too, so they could carry contact details (Sprint 31A).
+            $messages[] = ['role' => $h['role'] === 'visitor' ? 'user' : 'assistant', 'content' => self::redact($h['text'])];
         }
         $messages[] = ['role' => 'user', 'content' => $question];
         try {
