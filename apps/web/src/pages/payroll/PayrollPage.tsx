@@ -5,9 +5,10 @@ import { companiesWhere } from '../../lib/permissions';
 import { PayItemsView } from './PayItemsView';
 import { PayPeople } from './PayPeople';
 import { PayRuns } from './PayRuns';
+import { SarsView } from './SarsView';
 import { PaySettingsView } from './PaySettingsView';
 
-type Tab = 'runs' | 'people' | 'items' | 'settings';
+type Tab = 'runs' | 'sars' | 'people' | 'items' | 'settings';
 
 /** Payroll (Sprint 37): pay runs, people's pay, earnings and deductions, and settings. */
 export function PayrollPage() {
@@ -19,6 +20,7 @@ export function PayrollPage() {
   const [tab, setTab] = useState<Tab>('runs');
   const tabs: { key: Tab; label: string }[] = [
     { key: 'runs', label: 'Pay runs' },
+    { key: 'sars', label: 'SARS' },
     { key: 'people', label: 'People' },
     { key: 'items', label: 'Earnings and deductions' },
     { key: 'settings', label: 'Settings' },
@@ -77,6 +79,8 @@ export function PayrollPage() {
           </div>
           {tab === 'runs' ? (
             <PayRuns key={company} companyId={company} />
+          ) : tab === 'sars' ? (
+            <SarsView companyId={company} />
           ) : tab === 'people' ? (
             <PayPeople companyId={company} />
           ) : tab === 'items' ? (

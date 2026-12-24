@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { longDate } from '../../lib/accounting';
 import { downloadFrom } from '../../lib/download';
+import { BankPayments } from './BankPayments';
 import { useSubmit } from '../../lib/forms';
 import {
   emp201Due,
@@ -406,10 +407,13 @@ function RunDetail({ runId, onBack }: { runId: string; onBack: () => void }) {
       <FormMessage message={form.message} />
 
       {!draft ? (
-        <p className="flex items-center gap-1.5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">
-          <CircleCheck aria-hidden className="h-4 w-4" /> Final. Posted to the books, and payslips
-          are under My payslips for everyone with a sign-in.
-        </p>
+        <>
+          <p className="flex items-center gap-1.5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">
+            <CircleCheck aria-hidden className="h-4 w-4" /> Final. Posted to the books, and payslips
+            are under My payslips for everyone with a sign-in.
+          </p>
+          <BankPayments run={r} />
+        </>
       ) : null}
 
       <section className="rounded-lg border border-border bg-surface">

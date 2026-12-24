@@ -47,7 +47,9 @@
     "payroll.run.created": "Started a pay run",
     "payroll.payslip.changed": "Changed a payslip in a pay run",
     "payroll.run.removed": "Removed a draft pay run",
-    "payroll.run.finalised": "Finalised a pay run"
+    "payroll.run.finalised": "Finalised a pay run",
+    "payroll.emp201.submitted": "Recorded an EMP201 as submitted",
+    "payroll.bank_file.downloaded": "Downloaded a bank payments file"
   },
   "publishes": [
     "App\\Modules\\Payroll\\Events\\PayRunFinalised"

@@ -25,6 +25,10 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::post('payroll/runs/{run}/finalise', [PayRunController::class, 'finalise'])->whereUuid('run')->name('payroll.runs.finalise');
     Route::delete('payroll/runs/{run}', [PayRunController::class, 'destroy'])->whereUuid('run')->name('payroll.runs.destroy');
     Route::put('payroll/payslips/{line}', [PayRunController::class, 'updateLine'])->whereUuid('line')->name('payroll.payslips.update');
+    Route::get('payroll/runs/{run}/bank-file', [PayRunController::class, 'bankSummary'])->whereUuid('run')->name('payroll.runs.bank-summary');
+    Route::get('payroll/runs/{run}/bank-file.csv', [PayRunController::class, 'bankFile'])->whereUuid('run')->middleware('throttle:20,1')->name('payroll.runs.bank-file');
+    Route::get('payroll/emp201', [PayRunController::class, 'emp201'])->name('payroll.emp201.index');
+    Route::put('payroll/emp201/{period}', [PayRunController::class, 'emp201Submitted'])->name('payroll.emp201.submitted');
     Route::get('payroll/my-payslips', [PayRunController::class, 'mine'])->name('payroll.payslips.mine');
     Route::get('payroll/payslips/{line}', [PayRunController::class, 'payslip'])->whereUuid('line')->name('payroll.payslips.show');
     Route::get('payroll/payslips/{line}/pdf', [PayRunController::class, 'pdf'])->whereUuid('line')->middleware('throttle:60,1')->name('payroll.payslips.pdf');
