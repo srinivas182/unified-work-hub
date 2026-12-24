@@ -3,6 +3,7 @@ import { Landmark } from 'lucide-react';
 import { useMe } from '../../lib/api';
 import { useBooks } from '../../lib/accounting';
 import { can, companiesWhere } from '../../lib/permissions';
+import { Bank } from './Bank';
 import { ChartOfAccounts } from './ChartOfAccounts';
 import { GroupBooksView } from './GroupBooksView';
 import { Journals } from './Journals';
@@ -13,7 +14,7 @@ import { WhereThingsLand } from './WhereThingsLand';
 import { TrialBalanceView } from './TrialBalanceView';
 import { SetUpBooks } from './SetUpBooks';
 
-type Tab = 'journals' | 'trial' | 'accounts' | 'land' | 'opening' | 'months' | 'group';
+type Tab = 'bank' | 'journals' | 'trial' | 'accounts' | 'land' | 'opening' | 'months' | 'group';
 
 /**
  * Accounting (Sprint 32): each company's books. Before set-up it's one
@@ -31,6 +32,7 @@ export function AccountingPage() {
   const books = view.data?.books;
   const canPost = company ? can(me.data, 'accounting.journals.post', company) : false;
   const tabs: { key: Tab; label: string }[] = [
+    { key: 'bank', label: 'Bank' },
     { key: 'journals', label: 'Journals' },
     { key: 'trial', label: 'Trial balance' },
     { key: 'accounts', label: 'Chart of accounts' },
@@ -101,7 +103,9 @@ export function AccountingPage() {
               </button>
             ))}
           </div>
-          {tab === 'journals' ? (
+          {tab === 'bank' ? (
+            <Bank companyId={company} canManage={view.data.can_manage} />
+          ) : tab === 'journals' ? (
             <Journals companyId={company} canPost={canPost} />
           ) : tab === 'trial' ? (
             <TrialBalanceView companyId={company} />

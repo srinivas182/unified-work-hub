@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Accounting\Http\Controllers\AccountController;
+use App\Modules\Accounting\Http\Controllers\BankController;
 use App\Modules\Accounting\Http\Controllers\BooksController;
 use App\Modules\Accounting\Http\Controllers\JournalController;
 use App\Modules\Accounting\Http\Controllers\LedgerController;
@@ -33,5 +34,15 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::get('accounting/mappings', [PostingController::class, 'mappings'])->name('accounting.mappings.index');
     Route::put('accounting/mappings', [PostingController::class, 'map'])->name('accounting.mappings.update');
     Route::get('accounting/posting-issues', [PostingController::class, 'issues'])->name('accounting.posting-issues.index');
+    Route::get('accounting/bank-accounts', [BankController::class, 'index'])->name('accounting.bank-accounts.index');
+    Route::post('accounting/bank-accounts', [BankController::class, 'store'])->name('accounting.bank-accounts.store');
+    Route::put('accounting/bank-accounts/{bankAccount}', [BankController::class, 'update'])->whereUuid('bankAccount')->name('accounting.bank-accounts.update');
+    Route::post('accounting/bank-accounts/{bankAccount}/preview', [BankController::class, 'preview'])->whereUuid('bankAccount')->middleware('throttle:30,1')->name('accounting.bank-accounts.preview');
+    Route::post('accounting/bank-accounts/{bankAccount}/import', [BankController::class, 'import'])->whereUuid('bankAccount')->middleware('throttle:10,1')->name('accounting.bank-accounts.import');
+    Route::get('accounting/bank-accounts/{bankAccount}/lines', [BankController::class, 'lines'])->whereUuid('bankAccount')->name('accounting.bank-accounts.lines');
+    Route::get('accounting/bank-accounts/{bankAccount}/imports', [BankController::class, 'imports'])->whereUuid('bankAccount')->name('accounting.bank-accounts.imports');
+    Route::delete('accounting/bank-imports/{import}', [BankController::class, 'undoImport'])->whereUuid('import')->name('accounting.bank-imports.destroy');
+    Route::post('accounting/bank-lines/{line}/ignore', [BankController::class, 'ignore'])->whereUuid('line')->name('accounting.bank-lines.ignore');
+    Route::post('accounting/bank-lines/{line}/restore', [BankController::class, 'restore'])->whereUuid('line')->name('accounting.bank-lines.restore');
     Route::post('accounting/catch-up', [PostingController::class, 'catchUp'])->middleware('throttle:10,1')->name('accounting.catch-up');
 });

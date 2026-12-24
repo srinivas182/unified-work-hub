@@ -293,3 +293,134 @@ export interface GroupBooks {
   companies: GroupCompany[];
   between: { owed_to: number; owed_by: number; difference: number };
 }
+
+/* Banking (Sprint 33, ADR-0090). */
+
+export type BankKey =
+  'fnb' | 'absa' | 'standard' | 'nedbank' | 'capitec' | 'investec' | 'tyme' | 'discovery' | 'other';
+
+export const bankNames: Record<BankKey, string> = {
+  fnb: 'FNB',
+  absa: 'Absa',
+  standard: 'Standard Bank',
+  nedbank: 'Nedbank',
+  capitec: 'Capitec',
+  investec: 'Investec',
+  tyme: 'TymeBank',
+  discovery: 'Discovery Bank',
+  other: 'Other bank',
+};
+
+export interface BankAccountView {
+  id: string;
+  company_id: string;
+  bank: BankKey;
+  bank_label: string;
+  name: string;
+  number_last4: string | null;
+  account: { id: string; code: string; name: string };
+  summary: {
+    new: number;
+    matched: number;
+    ignored: number;
+    last_date: string | null;
+    statement_balance_minor: number | null;
+  } | null;
+}
+
+export type BankLineStatus = 'new' | 'matched' | 'ignored';
+
+export interface BankLine {
+  id: string;
+  date: string;
+  description: string;
+  reference: string | null;
+  amount_minor: number;
+  balance_minor: number | null;
+  status: BankLineStatus;
+  entry_id: string | null;
+  note: string | null;
+}
+
+export type ColumnField =
+  'date' | 'description' | 'reference' | 'amount' | 'money_in' | 'money_out' | 'fee' | 'balance';
+export type ColumnMapping = Record<ColumnField, number | null>;
+
+export interface StatementPreview {
+  format: 'csv' | 'ofx';
+  headers: string[];
+  mapping: ColumnMapping | null;
+  lines: (Omit<BankLine, 'id' | 'status' | 'entry_id' | 'note'> & { duplicate: boolean })[];
+  errors: { row: number; problem: string }[];
+  new: number;
+  duplicates: number;
+  date_from: string | null;
+  date_to: string | null;
+  shown: number;
+}
+
+export interface BankImport {
+  id: string;
+  source: 'csv' | 'ofx' | 'feed';
+  file_name: string | null;
+  added: number;
+  duplicates: number;
+  date_from: string | null;
+  date_to: string | null;
+  created_at: string;
+}
+
+export function useBankAccounts(companyId: string | undefined) {
+  return useQuery({
+    queryKey: ['bank-accounts', companyId],
+    queryFn: async () =>
+      (
+        await getJson<{ data: BankAccountView[] }>(
+          `accounting/bank-accounts?company_id=${companyId}`,
+        )
+      ).data,
+    enabled: Boolean(companyId),
+  });
+}
+
+export function useBankLines(
+  bankAccountId: string | undefined,
+  status: BankLineStatus | 'all',
+  search: string,
+) {
+  return useQuery({
+    queryKey: ['bank-lines', bankAccountId, status, search],
+    queryFn: async () => {
+      const q = new URLSearchParams({ limit: '100' });
+      if (status !== 'all') q.set('status', status);
+      if (search.trim()) q.set('search', search.trim());
+      return getJson<{ data: BankLine[]; meta: { total: number } }>(
+        `accounting/bank-accounts/${bankAccountId}/lines?${q.toString()}`,
+      );
+    },
+    enabled: Boolean(bankAccountId),
+  });
+}
+
+/** The statement as a form, with a person's column choices if they made any. */
+export function statementForm(file: File, mapping?: ColumnMapping | null): FormData {
+  const body = new FormData();
+  body.append('file', file, file.name);
+  if (mapping) {
+    for (const [field, column] of Object.entries(mapping)) {
+      if (column !== null) body.append(`mapping[${field}]`, String(column));
+    }
+  }
+  return body;
+}
+
+export const columnLabels: Record<ColumnField, string> = {
+  date: 'Date',
+  description: 'Description',
+  reference: 'Reference',
+  amount: 'Amount (in and out)',
+  money_in: 'Money in',
+  money_out: 'Money out',
+  fee: 'Bank fee',
+  balance: 'Balance',
+};

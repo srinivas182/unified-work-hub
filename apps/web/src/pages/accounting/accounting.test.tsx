@@ -127,12 +127,14 @@ describe('Accounting', () => {
     renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
     await userEvent.click(await screen.findByRole('tab', { name: 'Chart of accounts' }));
     expect(await screen.findByText('What you own')).toBeInTheDocument();
-    const bank = (await screen.findByText('Bank')).closest('li') as HTMLElement;
+    const bank = (await screen.findAllByText('Bank'))
+      .map((e) => e.closest('li'))
+      .find(Boolean) as HTMLElement;
     expect(within(bank).getByText('Kept by the platform')).toBeInTheDocument();
     expect(within(bank).queryByRole('button', { name: 'Archive Bank' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Archive Generator fuel' })).toBeInTheDocument();
     await userEvent.type(screen.getByRole('textbox', { name: 'Find an account' }), 'gen');
-    expect(screen.queryByText('Bank')).toBeNull();
+    expect(screen.queryAllByText('Bank').filter((e) => e.closest('li'))).toHaveLength(0);
   });
 
   it('closes the next finished month in one press', async () => {

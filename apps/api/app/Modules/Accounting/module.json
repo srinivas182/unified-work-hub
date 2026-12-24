@@ -73,7 +73,11 @@
     "accounting.journal.posted": "Posted a journal",
     "accounting.journal.reversed": "Reversed a journal",
     "accounting.mapping.changed": "Changed where something lands in the books",
-    "accounting.posting.caught_up": "Posted what was missing to the books"
+    "accounting.posting.caught_up": "Posted what was missing to the books",
+    "accounting.bank_account.added": "Added a bank account",
+    "accounting.bank_statement.imported": "Brought in a bank statement",
+    "accounting.bank_statement.removed": "Removed a bank statement",
+    "accounting.bank_line.ignored": "Left a bank line out of matching"
   },
   "publishes": [],
   "consumes": [
@@ -131,6 +135,10 @@
     {
       "what": "Accounts and amounts in the books",
       "personal": false
+    },
+    {
+      "what": "Bank statement lines (dates, descriptions, amounts) — descriptions can hold names of people paid",
+      "personal": true
     }
   ],
   "uses": [

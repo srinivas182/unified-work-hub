@@ -672,6 +672,12 @@ Build accounting and payroll into the platform, with optional sync to Sage, Xero
 - [ ] Reconciliation rules and matching
 - [ ] Payments matched to invoices and bills
 
+**Sub-sprints** (each with a leader review and a rating; see the definition of done)
+
+- [x] 33A: Bank accounts and statement import (OFX and every SA bank's CSV), with a preview and no duplicates ([ADR-0090](../adr/0090-bank-accounts-and-statement-import.md))
+- [ ] 33B: Matching: suggestions, rules, payments matched to invoices and supplier invoices
+- [ ] 33C: Reconciling a month and signing it off; bank feeds as an integration
+
 **Done when:** A month of bank transactions reconciled with most matched automatically.
 
 ### Sprint 34: Debtors, creditors and VAT
