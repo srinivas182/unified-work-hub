@@ -423,10 +423,74 @@ describe('Accounting', () => {
     });
     renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
     await userEvent.click(await screen.findByRole('tab', { name: 'Group' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Side by side' }));
     expect(await screen.findByText(/Loans between companies don’t agree/)).toHaveTextContent(
       'R 10 000.00 apart',
     );
     expect(screen.getByText('Owed R 50 000.00 by group companies')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Set them up' })).toBeInTheDocument();
+  });
+
+  it('shows the group profit and loss with amounts between companies taken out', async () => {
+    const two = {
+      ...me,
+      workspace: {
+        ...me.workspace,
+        companies: [
+          { id: 'c1', name: 'Ekasi iT Solutions' },
+          { id: 'c2', name: 'Julocode' },
+        ],
+      },
+      permissions: {
+        ...me.permissions,
+        companies: { c1: ['accounting.books.view'], c2: ['accounting.books.view'] },
+      },
+    };
+    mockApi({
+      'GET /me': () => json({ data: two }),
+      'GET /accounting/books': () => json({ data: books }),
+      'GET /accounting/journals': () => json({ data: [], meta: { next: null } }),
+      'GET /accounting/group/profit-and-loss': () =>
+        json({
+          data: {
+            from: '2026-03-01',
+            to: '2026-12-24',
+            companies: [
+              { company_id: 'c1', name: 'Ekasi iT Solutions' },
+              { company_id: 'c2', name: 'Julocode' },
+            ],
+            missing: [],
+            sections: [
+              {
+                key: 'other_income',
+                label: 'Other income',
+                rows: [
+                  {
+                    key: '4500|Fees',
+                    code: '4500',
+                    name: 'Management fees from group companies',
+                    amounts: { c1: 500_000 },
+                    eliminated_minor: -500_000,
+                    group_minor: 0,
+                    between: true,
+                  },
+                ],
+                totals: { c1: 500_000, c2: 0 },
+                eliminated_minor: -500_000,
+                group_minor: 0,
+              },
+            ],
+            profit: { c1: 10_500_000, c2: 500_000 },
+            profit_eliminated_minor: 0,
+            group_profit_minor: 11_000_000,
+            difference_minor: 0,
+          },
+        }),
+    });
+    renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Group' }));
+    expect(await screen.findByText('between group companies')).toBeInTheDocument();
+    expect(screen.getByText('R 110 000.00')).toBeInTheDocument();
+    expect(screen.getByText(/cancel out/)).toBeInTheDocument();
   });
 });

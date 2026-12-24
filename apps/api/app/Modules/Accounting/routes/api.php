@@ -9,6 +9,7 @@ use App\Modules\Accounting\Http\Controllers\BankMatchController;
 use App\Modules\Accounting\Http\Controllers\BankReconcileController;
 use App\Modules\Accounting\Http\Controllers\BooksController;
 use App\Modules\Accounting\Http\Controllers\BudgetController;
+use App\Modules\Accounting\Http\Controllers\ConsolidationController;
 use App\Modules\Accounting\Http\Controllers\JournalController;
 use App\Modules\Accounting\Http\Controllers\LedgerController;
 use App\Modules\Accounting\Http\Controllers\PostingController;
@@ -81,5 +82,7 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::put('accounting/budgets/{budget}/rows', [BudgetController::class, 'setRow'])->whereUuid('budget')->name('accounting.budgets.rows');
     Route::delete('accounting/budgets/{budget}', [BudgetController::class, 'destroy'])->whereUuid('budget')->name('accounting.budgets.destroy');
     Route::get('accounting/budgets/{budget}/compare', [BudgetController::class, 'compare'])->whereUuid('budget')->name('accounting.budgets.compare');
+    Route::get('accounting/group/profit-and-loss', [ConsolidationController::class, 'profitAndLoss'])->name('accounting.group.profit-and-loss');
+    Route::get('accounting/group/balance-sheet', [ConsolidationController::class, 'balanceSheet'])->name('accounting.group.balance-sheet');
     Route::post('accounting/catch-up', [PostingController::class, 'catchUp'])->middleware('throttle:10,1')->name('accounting.catch-up');
 });
