@@ -603,7 +603,7 @@ Five full industry packs, packages and billing, website and feedback portal, bui
 
 **Deliverables**
 
-- [ ] Marketing website with the "build my hub" demo
+- [x] Marketing website with the "build my hub" demo ([ADR-0078](../adr/0078-website-and-build-my-hub.md))
 - [ ] WhatsApp sales and support channel
 - [ ] Idea board with voting and status updates
 - [ ] Rewards v1: credits for accepted ideas and confirmed bugs

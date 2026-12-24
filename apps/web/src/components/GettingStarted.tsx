@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Gift, Sparkles } from 'lucide-react';
-import { api, useMe } from '../lib/api';
+import { api, unwrap, useMe } from '../lib/api';
+import { field, useSubmit } from '../lib/forms';
+import { Button, Field } from './ui';
 import { daysLeftText, useGettingStarted } from '../lib/gettingStarted';
 import { FormMessage } from '../pages/auth/AuthLayout';
 
@@ -96,5 +98,115 @@ export function HubToCheck() {
         </section>
       ) : null}
     </>
+  );
+}
+
+/**
+ * A demo hub from the website (Sprint 30A): keep it by adding your name,
+ * email and a password. Nothing you set up is lost.
+ */
+export function DemoBar() {
+  const me = useMe();
+  const [open, setOpen] = useState(false);
+  const [sent, setSent] = useState<string>();
+  const form = useSubmit();
+  if (!me.data?.demo) return null;
+
+  async function keep(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const email = field(data, 'email');
+    const ok = await form.run(async () =>
+      unwrap(
+        await api.POST('/me/keep', {
+          body: { name: field(data, 'name'), email, password: String(data.get('password') ?? '') },
+        }),
+      ),
+    );
+    if (ok) setSent(email);
+  }
+
+  return (
+    <div className="mb-4 flex flex-col gap-3 rounded-lg border border-brand/40 bg-brand/5 px-3 py-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <Sparkles aria-hidden className="h-4 w-4 shrink-0 text-brand" />
+        <span className="flex-1">
+          <strong>This is your demo hub.</strong>{' '}
+          {sent
+            ? `Check ${sent} to keep it.`
+            : 'Keep it free: add your email. Nothing you set up is lost.'}
+        </span>
+        {sent ? null : (
+          <button type="button" className="font-semibold underline" onClick={() => setOpen(!open)}>
+            Keep my hub
+          </button>
+        )}
+      </div>
+      {open && !sent ? (
+        <form className="grid gap-2 sm:grid-cols-4" onSubmit={(e) => void keep(e)} noValidate>
+          <Field name="name" label="Your name" autoComplete="name" error={form.fieldErrors.name} />
+          <Field
+            name="email"
+            type="email"
+            label="Work email"
+            autoComplete="email"
+            error={form.fieldErrors.email}
+          />
+          <Field
+            name="password"
+            type="password"
+            label="Password"
+            autoComplete="new-password"
+            error={form.fieldErrors.password}
+          />
+          <div className="flex items-end">
+            <Button type="submit" loading={form.busy} className="w-full">
+              Keep it
+            </Button>
+          </div>
+          <div className="sm:col-span-4">
+            <FormMessage message={form.message} />
+          </div>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+/** The link in the "keep your hub" email (Sprint 30A). */
+export function KeepPage() {
+  const [params] = useSearchParams();
+  const queryClient = useQueryClient();
+  const [result, setResult] = useState<{ tone: 'success' | 'danger'; text: string }>();
+  const token = params.get('token');
+
+  useEffect(() => {
+    if (!token) return;
+    void api.POST('/me/keep/confirm', { body: { token } }).then((r) => {
+      setResult(
+        r.data
+          ? { tone: 'success', text: 'It’s yours. Everything you set up stays.' }
+          : {
+              tone: 'danger',
+              text: 'That link is wrong or has expired. Add your email again to get a new one.',
+            },
+      );
+      void queryClient.invalidateQueries({ queryKey: ['me'] });
+    });
+  }, [token, queryClient]);
+
+  return (
+    <div className="mx-auto flex max-w-md flex-col gap-3 py-10">
+      <h1 className="text-2xl font-bold">Keep your hub</h1>
+      <FormMessage
+        tone={result?.tone}
+        message={result?.text ?? (token ? 'Checking…' : 'This link is missing its code.')}
+      />
+      {result?.tone === 'success' ? (
+        <Link to="/" className="font-semibold underline">
+          Go to your hub
+        </Link>
+      ) : null}
+    </div>
   );
 }

@@ -3289,6 +3289,39 @@ export interface paths {
         patch: operations["v1.job-tasks.update"];
         trace?: never;
     };
+    "/me/keep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Always answers the same way, whether or not the address has an account */
+        post: operations["v1.me.keep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/keep/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.me.keep.confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/key-dates": {
         parameters: {
             query?: never;
@@ -5967,6 +6000,26 @@ export interface paths {
         get: operations["v1.sign-up.options"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/website/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * "Build my hub" from the website (Sprint 30A): a working hub from a few
+         *     sentences, no email needed until they want to keep it
+         */
+        post: operations["v1.website.demo"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17671,6 +17724,90 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.me.keep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** Format: email */
+                    email: string;
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 202;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.keep.confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "kept";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.key-dates.index": {
         parameters: {
             query: {
@@ -19326,6 +19463,8 @@ export interface operations {
                                 two_factor_enabled: boolean;
                                 locale: string;
                             };
+                            /** @description A demo hub from the website, not kept yet (Sprint 30A). */
+                            demo: boolean;
                             workspace: {
                                 name: string;
                                 host: string;
@@ -25072,10 +25211,60 @@ export interface operations {
                                 days: number;
                             };
                             ways: string[];
+                            packages: {
+                                key: string;
+                                name: string;
+                                description: string | null;
+                                price_per_seat: number;
+                                min_seats: number;
+                                modules: string[];
+                                trial_days: number;
+                            }[];
                         };
                     };
                 };
             };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.website.demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    description: string;
+                    company_name?: string | null;
+                    /** @description Left empty by people; bots fill it in. */
+                    website: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

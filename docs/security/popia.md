@@ -239,6 +239,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 30A: Website and demo hubs
+
+- A demo hub holds no personal data: only the business description, which goes to the AI provider just to suggest a setup and is never used for training.
+- Keeping a demo hub asks for a name, email and password; the email is confirmed before it's used, and the answer never says whether the address has an account.
+- Demo hubs nobody keeps are paused after three days.
+
 ## Sprint 29D: WhatsApp credit
 
 - The record of each charge keeps Meta's message id, the category, whether the number is South African or not, and the business number used. It never keeps the customer's phone number or the message.

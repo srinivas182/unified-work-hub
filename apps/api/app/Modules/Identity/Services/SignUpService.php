@@ -126,6 +126,26 @@ final readonly class SignUpService
         return $this->createWorkspace($name, $email, Hash::make(SecretToken::generate()), $companyName, self::clean($description), null, $method, null);
     }
 
+    /** Demo hubs (Sprint 30A) sign in as this until someone keeps theirs. */
+    public const DEMO_DOMAIN = 'demo.invalid';
+
+    /**
+     * "Build my hub" from the website (Sprint 30A): a real workspace with no
+     * email yet, built from the visitor's words. Kept by adding an email and
+     * password; otherwise paused after three days.
+     */
+    public function createDemo(string $companyName, ?string $description): SignUpResult
+    {
+        $email = 'demo-'.bin2hex(random_bytes(12)).'@'.self::DEMO_DOMAIN;
+
+        return $this->createWorkspace('You', $email, Hash::make(SecretToken::generate()), $companyName, self::clean($description), null, 'demo', null);
+    }
+
+    public static function isDemo(?string $email): bool
+    {
+        return $email !== null && str_ends_with(mb_strtolower($email), '@'.self::DEMO_DOMAIN);
+    }
+
     private function complete(SignUpRequest $request): ?SignUpResult
     {
         if ($request->completed_at !== null || $request->expires_at->isPast() || $this->users->emailTaken($request->email)) {
@@ -135,7 +155,7 @@ final readonly class SignUpService
         return $this->createWorkspace($request->name, $request->email, $request->password_hash, $request->company_name, $request->description, $request->phone, 'email', $request);
     }
 
-    /** @param  'email'|'google'|'microsoft'  $method */
+    /** @param  'email'|'google'|'microsoft'|'demo'  $method */
     private function createWorkspace(string $name, string $email, string $passwordHash, string $companyName, ?string $description, ?string $phone, string $method, ?SignUpRequest $request): SignUpResult
     {
         return $this->organisations->createGroup(

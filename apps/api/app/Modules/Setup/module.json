@@ -39,7 +39,8 @@
   },
   "publishes": [],
   "consumes": [
-    "App\\Modules\\Identity\\Events\\WorkspaceSignedUp"
+    "App\\Modules\\Identity\\Events\\WorkspaceSignedUp",
+    "App\\Modules\\Identity\\Events\\DemoKept"
   ],
   "depends_on": [],
   "stores": [

@@ -11,7 +11,7 @@ namespace App\Modules\Identity\Events;
  */
 final readonly class WorkspaceSignedUp
 {
-    /** @param  'email'|'google'|'microsoft'  $method */
+    /** @param  'email'|'google'|'microsoft'|'demo'  $method */
     public function __construct(
         public string $groupId,
         public string $userId,

@@ -17,6 +17,7 @@ import {
 import { ConfirmSignUpPage, WelcomePage } from './pages/auth/ConfirmSignUpPage';
 import { SignInContinuePage, SignInPage } from './pages/auth/SignInPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
+import { KeepPage } from './components/GettingStarted';
 const JobPage = lazyPage(() => import('./pages/jobs/JobPage'), 'JobPage');
 const JobsPage = lazyPage(() => import('./pages/jobs/JobsPage'), 'JobsPage');
 const CompaniesPage = lazyPage(() => import('./pages/settings/CompaniesPage'), 'CompaniesPage');
@@ -104,6 +105,8 @@ const PurchasingSettingsPage = lazyPage(
   () => import('./pages/settings/PurchasingSettingsPage'),
   'PurchasingSettingsPage',
 );
+const WebsiteHome = lazyPage(() => import('./pages/website/WebsitePages'), 'WebsiteHome');
+const BuildPage = lazyPage(() => import('./pages/website/WebsitePages'), 'BuildPage');
 const PlanPage = lazyPage(() => import('./pages/settings/PlanPage'), 'PlanPage');
 const CreditsPage = lazyPage(() => import('./pages/settings/CreditsPage'), 'CreditsPage');
 const BillingSettingsPage = lazyPage(
@@ -172,11 +175,12 @@ const InboxSettingsPage = lazyPage(
 
 /** The shared address (`app.<platform domain>`): sign-up and finding a workspace. */
 export const sharedRoutes: RouteObject[] = [
-  { path: '/', element: <Navigate to="/sign-up" replace /> },
+  { path: '/', element: <WebsiteHome /> },
+  { path: '/build', element: <BuildPage /> },
   { path: '/sign-up', element: <SignUpPage /> },
   { path: '/sign-up/confirm', element: <ConfirmSignUpPage /> },
   { path: '/find-workspace', element: <FindWorkspacePage /> },
-  { path: '*', element: <Navigate to="/sign-up" replace /> },
+  { path: '*', element: <Navigate to="/" replace /> },
 ];
 
 /** A workspace's own address. */
@@ -273,6 +277,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'settings/integrations', element: <IntegrationsPage /> },
           { path: 'settings/billing', element: <BillingSettingsPage /> },
           { path: 'settings/plan', element: <PlanPage /> },
+          { path: 'keep', element: <KeepPage /> },
           { path: 'settings/credits', element: <CreditsPage /> },
           { path: 'settings/purchasing', element: <PurchasingSettingsPage /> },
           { path: 'approvals', element: <ApprovalsPage /> },

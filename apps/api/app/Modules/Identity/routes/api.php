@@ -7,6 +7,7 @@ use App\Modules\Identity\Http\Controllers\DeviceController;
 use App\Modules\Identity\Http\Controllers\GroupSecurityController;
 use App\Modules\Identity\Http\Controllers\InvitationController;
 use App\Modules\Identity\Http\Controllers\InviteLinkController;
+use App\Modules\Identity\Http\Controllers\KeepDemoController;
 use App\Modules\Identity\Http\Controllers\MeController;
 use App\Modules\Identity\Http\Controllers\MobileAuthController;
 use App\Modules\Identity\Http\Controllers\PasskeyController;
@@ -26,6 +27,7 @@ Route::middleware(['shared.host'])->group(function (): void {
     Route::post('sign-up', [SignUpController::class, 'store'])->middleware('throttle:sign-up')->name('sign-up.store');
     Route::post('sign-up/confirm', [SignUpController::class, 'confirm'])->middleware('throttle:sign-up-confirm')->name('sign-up.confirm');
     Route::get('sign-up/options', [SignUpController::class, 'options'])->middleware('throttle:60,1')->name('sign-up.options');
+    Route::post('website/demo', [SignUpController::class, 'demo'])->middleware('throttle:demo')->name('website.demo');
     Route::post('sign-up/social/{provider}/start', [SignUpController::class, 'socialStart'])->whereIn('provider', SocialSignIn::PROVIDERS)->middleware('throttle:sign-up')->name('sign-up.social.start');
     Route::get('auth/social/sign-up/callback', [SignUpController::class, 'socialCallback'])->middleware('throttle:30,1')->name('sign-up.social.callback');
 });
@@ -67,6 +69,8 @@ Route::middleware(['tenant'])->group(function (): void {
         Route::post('auth/mobile/sign-out', [MobileAuthController::class, 'signOut'])->name('auth.mobile.sign-out');
 
         Route::get('me', [MeController::class, 'show'])->name('me.show');
+        Route::post('me/keep', [KeepDemoController::class, 'store'])->middleware('throttle:sign-up')->name('me.keep');
+        Route::post('me/keep/confirm', [KeepDemoController::class, 'confirm'])->middleware('throttle:sign-up-confirm')->name('me.keep.confirm');
         Route::post('me/push-tokens', [PushTokenController::class, 'store'])->middleware('throttle:20,1')->name('me.push-tokens.store');
         Route::delete('me/push-tokens', [PushTokenController::class, 'destroy'])->name('me.push-tokens.destroy');
         Route::post('auth/switch-company', CompanySwitchController::class)->name('auth.switch-company');

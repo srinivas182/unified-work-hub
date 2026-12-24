@@ -80,15 +80,18 @@ final class SignUpController
      *
      * @unauthenticated
      *
-     * @response array{data: array{trial: array{on: bool, days: int}, ways: list<string>}}
+     * @response array{data: array{trial: array{on: bool, days: int}, ways: list<string>, packages: list<array{key: string, name: string, description: string|null, price_per_seat: int, min_seats: int, modules: list<string>, trial_days: int}>}}
      */
     public function options(SocialSignIn $social): JsonResponse
     {
         $on = config('uwh.sign_up.trial') === 'on';
+        $packages = json_decode((string) config('uwh.website.packages', '[]'), true);
 
         return response()->json(['data' => [
             'trial' => ['on' => $on, 'days' => $on ? max(1, (int) config('uwh.sign_up.trial_days')) : 0],
             'ways' => ['email', ...$social->signUpProviders()],
+            // For the website's prices (Sprint 30A).
+            'packages' => is_array($packages) ? array_values(array_filter($packages, 'is_array')) : [],
         ]]);
     }
 
@@ -121,5 +124,27 @@ final class SignUpController
         $error = $request->query('error');
 
         return redirect()->away($social->finishSignUp((string) $request->query('state', ''), is_string($code) ? $code : null, is_string($error) ? $error : null, $signUps));
+    }
+
+    /**
+     * "Build my hub" from the website (Sprint 30A): a working hub from a few
+     * sentences, no email needed until they want to keep it.
+     *
+     * @unauthenticated
+     *
+     * @response 201 array{workspace_url: string, handoff_code: string}
+     */
+    public function demo(Request $request, SignUpService $signUps): JsonResponse
+    {
+        $data = $request->validate([
+            'description' => ['required', 'string', 'min:10', 'max:600'],
+            'company_name' => ['nullable', 'string', 'max:120'],
+            // Left empty by people; bots fill it in.
+            'website' => ['present', 'max:0'],
+        ]);
+        $name = isset($data['company_name']) && is_string($data['company_name']) && trim($data['company_name']) !== '' ? trim($data['company_name']) : 'My business';
+        $result = $signUps->createDemo($name, (string) $data['description']);
+
+        return response()->json(['workspace_url' => WebUrl::to($result->group->primaryHost, '/'), 'handoff_code' => $result->handoffCode], 201);
     }
 }
