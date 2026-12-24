@@ -160,9 +160,6 @@ describe('Customers and suppliers', () => {
       await screen.findByText(/R 50.00 apart from Creditors in the books/),
     ).toBeInTheDocument();
     expect(screen.getByText(/opening balances, not split by supplier/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Download for Excel/ })).toHaveAttribute(
-      'href',
-      expect.stringContaining('format=csv'),
-    );
+    expect(screen.getByRole('button', { name: /Download for Excel/ })).toBeInTheDocument();
   });
 });

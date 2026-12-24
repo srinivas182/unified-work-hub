@@ -23,6 +23,29 @@ const tone: Record<Bucket, string> = {
   days_90_plus: 'text-red-800',
 };
 
+/** Fetches the CSV and saves it; the address is built from checked values only. */
+async function downloadCsv(side: Side, companyId: string, asAt: string, basis: 'due' | 'invoice') {
+  const params = new URLSearchParams({
+    company_id: companyId,
+    as_at: /^\d{4}-\d{2}-\d{2}$/.test(asAt) ? asAt : new Date().toISOString().slice(0, 10),
+    basis,
+    format: 'csv',
+  });
+  const response = await fetch(
+    `${apiOrigin}/api/v1/accounting/ageing/${side}?${params.toString()}`,
+    {
+      credentials: 'include',
+    },
+  );
+  if (!response.ok) return;
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${side === 'debtors' ? 'customers' : 'suppliers'}-ageing.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 /**
  * Customers or suppliers (Sprint 34A): who owes what (or what we owe), how
  * late, and a check that it agrees with Debtors or Creditors in the books.
@@ -82,12 +105,13 @@ export function AgeingView({ companyId, side }: { companyId: string; side: Side 
             ))}
           </div>
         </div>
-        <a
-          href={`${apiOrigin}/api/v1/accounting/ageing/${side}?company_id=${companyId}&as_at=${asAt}&basis=${basis}&format=csv`}
+        <button
+          type="button"
+          onClick={() => void downloadCsv(side, companyId, asAt, basis)}
           className="inline-flex min-h-10 items-center gap-1 text-sm underline"
         >
           <Download aria-hidden className="h-4 w-4" /> Download for Excel
-        </a>
+        </button>
       </div>
 
       {r ? (
