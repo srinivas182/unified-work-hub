@@ -231,7 +231,10 @@ export function SignInContinuePage() {
           return;
         }
         await queryClient.invalidateQueries({ queryKey: ['me'] });
-        navigate(result.status === 'two_factor_setup_required' ? '/two-factor/setup' : '/', {
+        // Only a path in this workspace, never another site (Sprint 30A: straight to the hub to check).
+        const next = params.get('next') ?? '/';
+        const safe = next.startsWith('/') && !next.startsWith('//') ? next : '/';
+        navigate(result.status === 'two_factor_setup_required' ? '/two-factor/setup' : safe, {
           replace: true,
         });
       });

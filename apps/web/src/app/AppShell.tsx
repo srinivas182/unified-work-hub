@@ -35,7 +35,7 @@ import { QuickBar } from './QuickBar';
 import { ModuleGate } from './ModuleGate';
 import { CompanySwitcher } from './CompanySwitcher';
 import { ViewAsBanner } from './ViewAsBanner';
-import { TrialBar } from '../components/GettingStarted';
+import { DemoBar, TrialBar } from '../components/GettingStarted';
 import { RunningTimer } from '../pages/time/RunningTimer';
 import { useQuickBarShortcut } from './useQuickBar';
 
@@ -421,6 +421,7 @@ export function AppShell() {
         </div>
         <ViewAsBanner />
         <TwoFactorDue />
+        <DemoBar />
         <TrialBar />
         <RunningTimer />
         <ModuleGate>

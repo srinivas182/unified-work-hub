@@ -21963,6 +21963,157 @@
                 }
             }
         },
+        "/me/keep": {
+            "post": {
+                "operationId": "v1.me.keep",
+                "summary": "Always answers the same way, whether or not the address has an account",
+                "tags": [
+                    "KeepDemo"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 120
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 254
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "maxLength": 128
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "email",
+                                    "password"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "integer",
+                                    "const": 202
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/me/keep/confirm": {
+            "post": {
+                "operationId": "v1.me.keep.confirm",
+                "tags": [
+                    "KeepDemo"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    }
+                                },
+                                "required": [
+                                    "token"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "kept"
+                                        }
+                                    },
+                                    "required": [
+                                        "status"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/key-dates": {
             "get": {
                 "operationId": "v1.key-dates.index",
@@ -26326,6 +26477,10 @@
                                                         "locale"
                                                     ]
                                                 },
+                                                "demo": {
+                                                    "type": "boolean",
+                                                    "description": "A demo hub from the website, not kept yet (Sprint 30A)."
+                                                },
                                                 "workspace": {
                                                     "type": [
                                                         "object",
@@ -26467,6 +26622,7 @@
                                             },
                                             "required": [
                                                 "user",
+                                                "demo",
                                                 "workspace",
                                                 "memberships",
                                                 "permissions",
@@ -39648,11 +39804,56 @@
                                                     "items": {
                                                         "type": "string"
                                                     }
+                                                },
+                                                "packages": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "description": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "price_per_seat": {
+                                                                "type": "integer"
+                                                            },
+                                                            "min_seats": {
+                                                                "type": "integer"
+                                                            },
+                                                            "modules": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "trial_days": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "key",
+                                                            "name",
+                                                            "description",
+                                                            "price_per_seat",
+                                                            "min_seats",
+                                                            "modules",
+                                                            "trial_days"
+                                                        ]
+                                                    }
                                                 }
                                             },
                                             "required": [
                                                 "trial",
-                                                "ways"
+                                                "ways",
+                                                "packages"
                                             ]
                                         }
                                     },
@@ -39681,6 +39882,95 @@
                                 }
                             }
                         }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/website/demo": {
+            "post": {
+                "operationId": "v1.website.demo",
+                "summary": "\"Build my hub\" from the website (Sprint 30A): a working hub from a few\nsentences, no email needed until they want to keep it",
+                "tags": [
+                    "SignUp"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "description": {
+                                        "type": "string",
+                                        "minLength": 10,
+                                        "maxLength": 600
+                                    },
+                                    "company_name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 120
+                                    },
+                                    "website": {
+                                        "type": "string",
+                                        "description": "Left empty by people; bots fill it in.",
+                                        "maxLength": 0
+                                    }
+                                },
+                                "required": [
+                                    "description",
+                                    "website"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "workspace_url": {
+                                            "type": "string"
+                                        },
+                                        "handoff_code": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "workspace_url",
+                                        "handoff_code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 },
                 "security": []

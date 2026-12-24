@@ -24,7 +24,8 @@
   ],
   "publishes": [
     "App\\Modules\\Identity\\Events\\InvitationAccepted",
-    "App\\Modules\\Identity\\Events\\WorkspaceSignedUp"
+    "App\\Modules\\Identity\\Events\\WorkspaceSignedUp",
+    "App\\Modules\\Identity\\Events\\DemoKept"
   ],
   "consumes": [
     "App\\Modules\\Organisation\\Events\\GroupCreated"

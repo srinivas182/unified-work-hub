@@ -9,6 +9,7 @@ use App\Modules\Identity\Http\Presenters\PeoplePresenter;
 use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Roles\PermissionResolver;
+use App\Modules\Identity\Services\SignUpService;
 use App\Modules\Identity\Services\TwoFactorPolicy;
 use App\Modules\Organisation\Contracts\Entitlements;
 use App\Modules\Organisation\Contracts\Organisations;
@@ -52,6 +53,8 @@ final class MeController
 
         return response()->json(['data' => [
             'user' => AccountPresenter::user($user),
+            // A demo hub from the website, not kept yet (Sprint 30A).
+            'demo' => SignUpService::isDemo($user->email),
             'workspace' => $group === null ? null : [
                 'name' => $group->name,
                 'host' => $group->primaryHost,

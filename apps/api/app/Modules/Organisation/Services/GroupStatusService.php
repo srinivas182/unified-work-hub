@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Organisation\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Organisation\Contracts\WorkspacePause;
 use App\Modules\Organisation\Jobs\SyncGroupToDirectory;
 use App\Modules\Organisation\Models\Domain;
 use App\Modules\Organisation\Models\Group;
@@ -17,13 +18,18 @@ use Illuminate\Support\Facades\DB;
  * HQ pauses and restores workspaces (ADR-0021). The cell owns the group
  * record, so HQ asks the cell, which then reports back through the directory.
  */
-final readonly class GroupStatusService
+final readonly class GroupStatusService implements WorkspacePause
 {
     public function __construct(
         private TenantContextManager $tenancy,
         private TenantResolver $resolver,
         private AuditTrail $audit,
     ) {}
+
+    public function pause(string $groupId, string $reason): bool
+    {
+        return $this->set($groupId, Group::STATUS_SUSPENDED, $reason);
+    }
 
     /** @return bool false when the group isn't hosted in this cell */
     public function set(string $groupId, string $status, ?string $reason): bool

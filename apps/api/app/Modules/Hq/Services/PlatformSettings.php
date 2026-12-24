@@ -6,6 +6,7 @@ namespace App\Modules\Hq\Services;
 
 use App\Modules\ControlPlane\Contracts\Cells;
 use App\Modules\Hq\Models\HqStaff;
+use App\Modules\Hq\Models\Package;
 use App\Modules\Hq\Models\PlatformSetting;
 use App\Support\Http\ProblemException;
 use App\Support\Platform\PlatformConfig;
@@ -146,7 +147,13 @@ final readonly class PlatformSettings
      */
     public function feed(): array
     {
-        return PlatformSetting::query()->get()->mapWithKeys(fn (PlatformSetting $s): array => [$s->key => $s->value])->all();
+        $feed = PlatformSetting::query()->get()->mapWithKeys(fn (PlatformSetting $s): array => [$s->key => $s->value])->all();
+        // The packages on sale, for the website's prices (Sprint 30A): cells pick them up with the keys.
+        $feed['website.packages'] = (string) json_encode(array_values(Package::query()->where('status', Package::STATUS_PUBLISHED)->orderBy('price_per_seat_minor')->get()
+            ->unique('key')->map(fn (Package $p): array => ['key' => $p->key, 'name' => $p->name, 'description' => $p->description, 'price_per_seat' => $p->price_per_seat_minor,
+                'min_seats' => $p->min_seats, 'modules' => $p->modules, 'trial_days' => $p->trial_days])->values()->all()));
+
+        return $feed;
     }
 
     /** A key's value as it applies: set in HQ, else the server file, else its default (Sprint 29C). */

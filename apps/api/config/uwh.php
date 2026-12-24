@@ -456,6 +456,11 @@ return [
         'min_topup_minor' => 10000,
     ],
 
+    // The public website (Sprint 30A): prices come from HQ with the platform keys.
+    'website' => [
+        'packages' => '[]',
+    ],
+
     'sign_up' => [
         'trial' => env('UWH_SIGN_UP_TRIAL', 'off'),
         'trial_days' => env('UWH_SIGN_UP_TRIAL_DAYS', '14'),

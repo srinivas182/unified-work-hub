@@ -39,6 +39,8 @@ final readonly class PlatformConfig
         // Sprint 29B: new sign-ups get a free trial and the quick sign-up (set on HQ's Sign-ups page).
         'signup.trial' => ['uwh.sign_up.trial'],
         'signup.trial_days' => ['uwh.sign_up.trial_days'],
+        // Sprint 30A: the packages on sale, for the website's prices (JSON, built by HQ).
+        'website.packages' => ['uwh.website.packages'],
         // Sprint 29D: what a WhatsApp message costs from credit (rand, before VAT).
         'whatsapp_prices.za_marketing' => ['uwh.credits.prices.za.marketing'],
         'whatsapp_prices.za_utility' => ['uwh.credits.prices.za.utility'],
