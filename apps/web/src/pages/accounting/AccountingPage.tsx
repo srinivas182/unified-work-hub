@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { Landmark } from 'lucide-react';
 import { useMe } from '../../lib/api';
 import { useBooks } from '../../lib/accounting';
-import { companiesWhere } from '../../lib/permissions';
+import { can, companiesWhere } from '../../lib/permissions';
 import { ChartOfAccounts } from './ChartOfAccounts';
+import { Journals } from './Journals';
 import { Months } from './Months';
+import { OpeningBalances } from './OpeningBalances';
+import { TrialBalanceView } from './TrialBalanceView';
 import { SetUpBooks } from './SetUpBooks';
 
-type Tab = 'accounts' | 'months';
+type Tab = 'journals' | 'trial' | 'accounts' | 'opening' | 'months';
 
 /**
  * Accounting (Sprint 32): each company's books. Before set-up it's one
@@ -20,10 +23,14 @@ export function AccountingPage() {
   const [companyId, setCompanyId] = useState<string>();
   const company = companyId ?? companies[0]?.id;
   const view = useBooks(company);
-  const [tab, setTab] = useState<Tab>('accounts');
+  const [tab, setTab] = useState<Tab>('journals');
   const books = view.data?.books;
+  const canPost = company ? can(me.data, 'accounting.journals.post', company) : false;
   const tabs: { key: Tab; label: string }[] = [
+    { key: 'journals', label: 'Journals' },
+    { key: 'trial', label: 'Trial balance' },
     { key: 'accounts', label: 'Chart of accounts' },
+    { key: 'opening', label: 'Opening balances' },
     { key: 'months', label: 'Months' },
   ];
 
@@ -85,8 +92,14 @@ export function AccountingPage() {
               </button>
             ))}
           </div>
-          {tab === 'accounts' ? (
+          {tab === 'journals' ? (
+            <Journals companyId={company} canPost={canPost} />
+          ) : tab === 'trial' ? (
+            <TrialBalanceView companyId={company} />
+          ) : tab === 'accounts' ? (
             <ChartOfAccounts companyId={company} canManage={view.data.can_manage} />
+          ) : tab === 'opening' ? (
+            <OpeningBalances companyId={company} books={books} canPost={canPost} />
           ) : (
             <Months companyId={company} view={view.data} />
           )}
