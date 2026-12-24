@@ -37482,6 +37482,396 @@
                 }
             }
         },
+        "/payroll/emp501": {
+            "get": {
+                "operationId": "v1.payroll.emp501.index",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 2020,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "interim",
+                                "annual"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "year": {
+                                                    "type": "integer"
+                                                },
+                                                "kind": {
+                                                    "type": "string"
+                                                },
+                                                "period": {
+                                                    "type": "string"
+                                                },
+                                                "from": {
+                                                    "type": "string"
+                                                },
+                                                "to": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "due": {
+                                                    "type": "string"
+                                                },
+                                                "employer_problems": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "certificates": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "totals": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "paye_minor": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "uif_minor": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "sdl_minor": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "total_minor": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "paye_minor",
+                                                        "uif_minor",
+                                                        "sdl_minor",
+                                                        "total_minor"
+                                                    ]
+                                                },
+                                                "declared": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "months": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "total_minor": {
+                                                            "type": "integer"
+                                                        },
+                                                        "difference_minor": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "months",
+                                                        "total_minor",
+                                                        "difference_minor"
+                                                    ]
+                                                },
+                                                "ready": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "year",
+                                                "kind",
+                                                "period",
+                                                "from",
+                                                "to",
+                                                "label",
+                                                "due",
+                                                "employer_problems",
+                                                "certificates",
+                                                "totals",
+                                                "declared",
+                                                "ready"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/emp501/file": {
+            "get": {
+                "operationId": "v1.payroll.emp501.file",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 2020,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "interim",
+                                "annual"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "test",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "text/csv; charset=UTF-8": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "private, no-store"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/my-tax-certificates": {
+            "get": {
+                "operationId": "v1.payroll.certificates.mine",
+                "tags": [
+                    "PayRun"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "employee_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "company": {
+                                                        "type": "string"
+                                                    },
+                                                    "year": {
+                                                        "type": "integer"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "complete": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "employee_id",
+                                                    "company",
+                                                    "year",
+                                                    "label",
+                                                    "complete"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/tax-certificates/{employee}/{year}": {
+            "get": {
+                "operationId": "v1.payroll.certificates.pdf",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "employee",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "private, no-store"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/payroll/my-payslips": {
             "get": {
                 "operationId": "v1.payroll.payslips.mine",
@@ -37599,34 +37989,58 @@
                                                 "pay_day": {
                                                     "type": "integer"
                                                 },
-                                                "paye_reference": {
+                                                "contact_phone": {
                                                     "type": [
                                                         "string",
                                                         "null"
                                                     ]
                                                 },
-                                                "uif_reference": {
+                                                "contact_email": {
                                                     "type": [
                                                         "string",
                                                         "null"
                                                     ]
                                                 },
-                                                "sdl_reference": {
+                                                "sic7": {
                                                     "type": [
                                                         "string",
                                                         "null"
                                                     ]
                                                 },
-                                                "sdl": {
-                                                    "type": "string"
+                                                "street": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "suburb": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "city": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "postal_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
                                                 }
                                             },
                                             "required": [
                                                 "pay_day",
-                                                "paye_reference",
-                                                "uif_reference",
-                                                "sdl_reference",
-                                                "sdl"
+                                                "contact_phone",
+                                                "contact_email",
+                                                "sic7",
+                                                "street",
+                                                "suburb",
+                                                "city",
+                                                "postal_code"
                                             ]
                                         }
                                     },
@@ -37687,6 +38101,63 @@
                                             "yes",
                                             "no"
                                         ]
+                                    },
+                                    "contact_name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 100
+                                    },
+                                    "contact_phone": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^[0-9 +]{9,15}$"
+                                    },
+                                    "contact_email": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "email",
+                                        "maxLength": 70
+                                    },
+                                    "sic7": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^\\d{5}$"
+                                    },
+                                    "street": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 26
+                                    },
+                                    "suburb": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 33
+                                    },
+                                    "city": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 21
+                                    },
+                                    "postal_code": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^(?!0000)\\d{4}$"
                                     }
                                 },
                                 "required": [
@@ -37711,34 +38182,58 @@
                                                 "pay_day": {
                                                     "type": "integer"
                                                 },
-                                                "paye_reference": {
+                                                "contact_phone": {
                                                     "type": [
                                                         "string",
                                                         "null"
                                                     ]
                                                 },
-                                                "uif_reference": {
+                                                "contact_email": {
                                                     "type": [
                                                         "string",
                                                         "null"
                                                     ]
                                                 },
-                                                "sdl_reference": {
+                                                "sic7": {
                                                     "type": [
                                                         "string",
                                                         "null"
                                                     ]
                                                 },
-                                                "sdl": {
-                                                    "type": "string"
+                                                "street": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "suburb": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "city": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "postal_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
                                                 }
                                             },
                                             "required": [
                                                 "pay_day",
-                                                "paye_reference",
-                                                "uif_reference",
-                                                "sdl_reference",
-                                                "sdl"
+                                                "contact_phone",
+                                                "contact_email",
+                                                "sic7",
+                                                "street",
+                                                "suburb",
+                                                "city",
+                                                "postal_code"
                                             ]
                                         }
                                     },
@@ -38157,6 +38652,27 @@
                                                     "type": "array",
                                                     "items": {}
                                                 },
+                                                "has_home_address": {
+                                                    "type": "boolean"
+                                                },
+                                                "home_suburb": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "home_city": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "home_postal_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "items": {
                                                     "type": "array",
                                                     "items": {}
@@ -38184,6 +38700,10 @@
                                                 "bank_account_type",
                                                 "status",
                                                 "missing",
+                                                "has_home_address",
+                                                "home_suburb",
+                                                "home_city",
+                                                "home_postal_code",
                                                 "items"
                                             ]
                                         }
@@ -38322,6 +38842,27 @@
                                                     "type": "array",
                                                     "items": {}
                                                 },
+                                                "has_home_address": {
+                                                    "type": "boolean"
+                                                },
+                                                "home_suburb": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "home_city": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "home_postal_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "items": {
                                                     "type": "array",
                                                     "items": {}
@@ -38349,6 +38890,10 @@
                                                 "bank_account_type",
                                                 "status",
                                                 "missing",
+                                                "has_home_address",
+                                                "home_suburb",
+                                                "home_city",
+                                                "home_postal_code",
                                                 "items"
                                             ]
                                         }
@@ -38482,6 +39027,27 @@
                                                     "type": "array",
                                                     "items": {}
                                                 },
+                                                "has_home_address": {
+                                                    "type": "boolean"
+                                                },
+                                                "home_suburb": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "home_city": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "home_postal_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "items": {
                                                     "type": "array",
                                                     "items": {}
@@ -38509,6 +39075,10 @@
                                                 "bank_account_type",
                                                 "status",
                                                 "missing",
+                                                "has_home_address",
+                                                "home_suburb",
+                                                "home_city",
+                                                "home_postal_code",
                                                 "items"
                                             ]
                                         }
@@ -38804,6 +39374,27 @@
                                                     "type": "array",
                                                     "items": {}
                                                 },
+                                                "has_home_address": {
+                                                    "type": "boolean"
+                                                },
+                                                "home_suburb": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "home_city": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "home_postal_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "items": {
                                                     "type": "array",
                                                     "items": {}
@@ -38831,6 +39422,10 @@
                                                 "bank_account_type",
                                                 "status",
                                                 "missing",
+                                                "has_home_address",
+                                                "home_suburb",
+                                                "home_city",
+                                                "home_postal_code",
                                                 "items"
                                             ]
                                         }

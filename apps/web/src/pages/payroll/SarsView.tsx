@@ -6,6 +6,7 @@ import { useSubmit } from '../../lib/forms';
 import { cleanPrn, efilingAmount, useEmp201, type Emp201Month } from '../../lib/payroll';
 import { money, sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { Emp501View } from './Emp501View';
 
 /**
  * SARS (Sprint 38A, ADR-0105): each month's EMP201 from the final pay runs,
@@ -18,20 +19,25 @@ export function SarsView({ companyId }: { companyId: string }) {
   const list = months.data ?? [];
   if (months.isSuccess && list.length === 0) {
     return (
-      <section className="rounded-lg border border-dashed border-border bg-surface p-6 text-center">
-        <CalendarClock aria-hidden className="mx-auto h-8 w-8 text-text-muted" />
-        <h2 className="mt-2 text-base font-semibold">Nothing to declare yet</h2>
-        <p className="text-sm text-text-muted">
-          Each month’s EMP201 shows here once a pay run paid in that month is final.
-        </p>
-      </section>
+      <div className="flex flex-col gap-4">
+        <section className="rounded-lg border border-dashed border-border bg-surface p-6 text-center">
+          <CalendarClock aria-hidden className="mx-auto h-8 w-8 text-text-muted" />
+          <h2 className="mt-2 text-base font-semibold">Nothing to declare yet</h2>
+          <p className="text-sm text-text-muted">
+            Each month’s EMP201 shows here once a pay run paid in that month is final.
+          </p>
+        </section>
+        <Emp501View companyId={companyId} />
+      </div>
     );
   }
   return (
     <div className="flex flex-col gap-4">
+      <h2 className="text-base font-semibold">Each month: EMP201</h2>
       {list.map((m, i) => (
         <MonthCard key={m.period} m={m} companyId={companyId} open={i === 0} today={today} />
       ))}
+      <Emp501View companyId={companyId} />
     </div>
   );
 }

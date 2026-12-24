@@ -34,6 +34,10 @@ use Illuminate\Support\Str;
  * @property string|null $bank_branch
  * @property string|null $bank_account_type
  * @property string $status active|left
+ * @property string|null $home_street
+ * @property string|null $home_suburb
+ * @property string|null $home_city
+ * @property string|null $home_postal_code
  * @property Carbon $created_at
  */
 final class Employee extends Model
@@ -44,14 +48,15 @@ final class Employee extends Model
     protected $table = 'pay_employees';
 
     protected $fillable = ['company_id', 'staff_record_id', 'employee_number', 'basis', 'frequency', 'salary_minor', 'hourly_rate_minor', 'hours_per_week', 'tax_number',
-        'id_number', 'id_last4', 'date_of_birth', 'medical_members', 'bank', 'bank_account', 'bank_last4', 'bank_branch', 'bank_account_type', 'status'];
+        'id_number', 'id_last4', 'date_of_birth', 'medical_members', 'bank', 'bank_account', 'bank_last4', 'bank_branch', 'bank_account_type', 'status',
+        'home_street', 'home_suburb', 'home_city', 'home_postal_code'];
 
-    protected $hidden = ['tax_number', 'id_number', 'bank_account'];
+    protected $hidden = ['tax_number', 'id_number', 'bank_account', 'home_street'];
 
     protected function casts(): array
     {
         return ['salary_minor' => 'integer', 'hourly_rate_minor' => 'integer', 'hours_per_week' => 'integer', 'tax_number' => 'encrypted', 'id_number' => 'encrypted',
-            'date_of_birth' => 'date', 'medical_members' => 'integer', 'bank_account' => 'encrypted'];
+            'date_of_birth' => 'date', 'medical_members' => 'integer', 'bank_account' => 'encrypted', 'home_street' => 'encrypted'];
     }
 
     public function newUniqueId(): string

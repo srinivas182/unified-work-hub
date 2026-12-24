@@ -176,6 +176,10 @@ function PayForm({
   const [bank, setBank] = useState(employee?.bank ?? '');
   const [account, setAccount] = useState('');
   const [accountType, setAccountType] = useState(employee?.bank_account_type ?? 'cheque');
+  const [street, setStreet] = useState('');
+  const [suburb, setSuburb] = useState(employee?.home_suburb ?? '');
+  const [city, setCity] = useState(employee?.home_city ?? '');
+  const [postal, setPostal] = useState(employee?.home_postal_code ?? '');
 
   async function save(ev: React.FormEvent) {
     ev.preventDefault();
@@ -191,6 +195,10 @@ function PayForm({
       ...(tax ? { tax_number: tax } : {}),
       ...(bank ? { bank, bank_account_type: accountType } : {}),
       ...(account ? { bank_account: account } : {}),
+      ...(street ? { home_street: street } : {}),
+      ...(suburb ? { home_suburb: suburb } : {}),
+      ...(city ? { home_city: city } : {}),
+      ...(postal ? { home_postal_code: postal } : {}),
     };
     const r = await form.run(() =>
       employee
@@ -376,6 +384,51 @@ function PayForm({
             <option value="savings">Savings</option>
             <option value="transmission">Transmission</option>
           </select>
+        </label>
+      </fieldset>
+
+      <fieldset className="mt-4 grid gap-3 sm:grid-cols-4">
+        <legend className="mb-1 text-sm font-semibold">
+          Home address{' '}
+          <span className="font-normal text-text-muted">(SARS needs it on the IRP5)</span>
+        </legend>
+        <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+          <span className="text-xs text-text-muted">Street</span>
+          <input
+            value={street}
+            onChange={(ev) => setStreet(ev.target.value)}
+            maxLength={26}
+            placeholder={employee?.has_home_address ? 'On file. Type a new one to change it.' : ''}
+            className={field}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-xs text-text-muted">Suburb</span>
+          <input
+            value={suburb}
+            onChange={(ev) => setSuburb(ev.target.value)}
+            maxLength={33}
+            className={field}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-xs text-text-muted">City or town</span>
+          <input
+            value={city}
+            onChange={(ev) => setCity(ev.target.value)}
+            maxLength={21}
+            className={field}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-xs text-text-muted">Postal code</span>
+          <input
+            inputMode="numeric"
+            value={postal}
+            onChange={(ev) => setPostal(ev.target.value)}
+            maxLength={4}
+            className={field}
+          />
         </label>
       </fieldset>
 

@@ -25,6 +25,14 @@ export interface PaySettings {
   uif_reference: string | null;
   sdl_reference: string | null;
   sdl: 'auto' | 'yes' | 'no';
+  contact_name?: string | null;
+  contact_phone?: string | null;
+  contact_email?: string | null;
+  sic7?: string | null;
+  street?: string | null;
+  suburb?: string | null;
+  city?: string | null;
+  postal_code?: string | null;
 }
 
 export interface PayEmployee {
@@ -48,6 +56,10 @@ export interface PayEmployee {
   bank_branch: string | null;
   bank_account_type: string | null;
   status: 'active' | 'left';
+  has_home_address?: boolean;
+  home_suburb?: string | null;
+  home_city?: string | null;
+  home_postal_code?: string | null;
   missing: string[];
   items?: {
     item_id: string;
@@ -377,4 +389,74 @@ export function efilingAmount(minor: number): string {
 /** A typed payment reference: trimmed, capitals, no spaces. */
 export function cleanPrn(value: string): string {
   return value.replace(/\s+/g, '').toUpperCase();
+}
+
+/* EMP501 and tax certificates (Sprint 38B, ADR-0106). */
+
+export interface Emp501Certificate {
+  employee_id: string;
+  employee_number: string;
+  name: string;
+  type: 'IRP5' | 'IT3(a)';
+  certificate: string;
+  gross_minor: number;
+  paye_minor: number;
+  uif_minor: number;
+  sdl_minor: number;
+  periods: number;
+  problems: string[];
+}
+
+export interface Emp501 {
+  year: number;
+  kind: 'interim' | 'annual';
+  period: string;
+  from: string;
+  to: string;
+  label: string;
+  due: string;
+  employer_problems: string[];
+  certificates: Emp501Certificate[];
+  totals: { paye_minor: number; uif_minor: number; sdl_minor: number; total_minor: number };
+  declared: { months: number; total_minor: number; difference_minor: number };
+  ready: boolean;
+}
+
+export interface MyCertificate {
+  employee_id: string;
+  company: string;
+  year: number;
+  label: string;
+  complete: boolean;
+}
+
+export function useEmp501(companyId: string, year: number, kind: 'interim' | 'annual') {
+  return useQuery({
+    queryKey: ['emp501', companyId, year, kind],
+    queryFn: async () =>
+      (
+        await getJson<{ data: Emp501 }>(
+          `payroll/emp501?company_id=${companyId}&year=${year}&kind=${kind}`,
+        )
+      ).data,
+  });
+}
+
+export function useMyCertificates() {
+  return useQuery({
+    queryKey: ['my-certificates'],
+    queryFn: async () =>
+      (await getJson<{ data: MyCertificate[] }>('payroll/my-tax-certificates')).data,
+  });
+}
+
+/** The tax year (ending in February) a date falls in, and the reconciliation that's next due. */
+export function currentReconciliation(today = new Date()): {
+  year: number;
+  kind: 'interim' | 'annual';
+} {
+  const m = today.getMonth() + 1;
+  const y = today.getFullYear();
+  if (m === 9 || m === 10) return { year: y + 1, kind: 'interim' }; // March to August, due by 31 October
+  return { year: m >= 11 ? y + 1 : y, kind: 'annual' }; // the year ending in February, due by 31 May
 }
