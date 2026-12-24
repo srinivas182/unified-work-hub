@@ -102,6 +102,7 @@ describe('SARS', () => {
       cost_minor: 5085424,
       finalised_at: null,
       people: 2,
+      approval: null,
       lines: [],
       issues: [],
     };

@@ -27,6 +27,7 @@ use Illuminate\Support\Str;
  * @property string|null $suburb
  * @property string|null $city
  * @property string|null $postal_code
+ * @property bool $needs_approval
  */
 final class PaySettings extends Model
 {
@@ -36,11 +37,11 @@ final class PaySettings extends Model
     protected $table = 'pay_settings';
 
     protected $fillable = ['company_id', 'pay_day', 'paye_reference', 'uif_reference', 'sdl_reference', 'sdl', 'contact_name', 'contact_phone', 'contact_email', 'sic7',
-        'street', 'suburb', 'city', 'postal_code'];
+        'street', 'suburb', 'city', 'postal_code', 'needs_approval'];
 
     protected function casts(): array
     {
-        return ['pay_day' => 'integer'];
+        return ['pay_day' => 'integer', 'needs_approval' => 'boolean'];
     }
 
     public function newUniqueId(): string

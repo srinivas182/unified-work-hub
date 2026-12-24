@@ -33,7 +33,7 @@ final class PayCalculator
     /**
      * @param  list<array{item: PayItem, amount_minor: int|null, percent_bp: int|null}>  $regular  the person's regular earnings and deductions
      * @param  list<array{item: PayItem, amount_minor: int}>  $extras  once-off amounts this period
-     * @param  array{hours?: int|null, overtime_hours?: float, double_hours?: float}  $time  hours worked (hourly pay) and overtime
+     * @param  array{hours?: int|float|null, overtime_hours?: float, double_hours?: float, unpaid_days?: float}  $time  hours worked (hourly pay) and overtime
      * @return Payslip
      */
     public function calculate(Employee $e, PayItem $basicItem, ?PayItem $overtimeItem, array $regular, array $extras, array $time, string $payDate, bool $sdlLiable): array
@@ -44,6 +44,12 @@ final class PayCalculator
         $normalHours = $e->hours_per_week * 52 / $periods;
         $basic = $e->basis === 'salary' ? intdiv((int) $e->salary_minor * 12, $periods) : (int) round($hourly * (float) ($time['hours'] ?? $normalHours));
         $notes = [];
+        $unpaid = (float) ($time['unpaid_days'] ?? 0);
+        if ($e->basis === 'salary' && $unpaid > 0) {
+            $cut = min($basic, (int) round((int) $e->salary_minor * 12 / 260 * $unpaid)); // a day's pay on a five-day week
+            $basic -= $cut;
+            $notes[] = 'Less '.rtrim(rtrim(number_format($unpaid, 1, '.', ''), '0'), '.').' '.($unpaid === 1.0 ? 'day' : 'days').' of unpaid leave (R '.number_format($cut / 100, 2, '.', ' ').').';
+        }
 
         $earnings = [self::line($basicItem, $basic)];
         $deductions = $employer = [];

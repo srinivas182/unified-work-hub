@@ -8,8 +8,10 @@ use App\Modules\Approvals\Events\ApprovalDecided;
 use App\Modules\Billing\Events\InvoiceDeleted;
 use App\Modules\Purchasing\Events\SupplierInvoiceConfirmed;
 use App\Modules\Site\Events\VariationApproved;
+use App\Modules\Time\Contracts\ApprovedTime;
 use App\Modules\Time\Contracts\JobHours;
 use App\Modules\Time\Listeners\GrowBudgetForVariation;
+use App\Modules\Time\Services\ApprovedTimeLookup;
 use App\Modules\Time\Services\Costing;
 use App\Modules\Time\Services\JobHoursLookup;
 use App\Modules\Time\Services\Timesheets;
@@ -21,6 +23,7 @@ final class TimeServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(JobHours::class, JobHoursLookup::class);
+        $this->app->bind(ApprovedTime::class, ApprovedTimeLookup::class);
     }
 
     public function boot(): void

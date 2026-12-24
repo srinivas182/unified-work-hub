@@ -49,12 +49,12 @@ final readonly class PayrollSetup
                 PayItem::query()->firstOrCreate(['company_id' => $companyId, 'key' => $item['key']], $item);
             }
 
-            return PaySettings::query()->firstOrCreate(['company_id' => $companyId], ['pay_day' => 25, 'sdl' => 'auto']);
+            return PaySettings::query()->firstOrCreate(['company_id' => $companyId], ['pay_day' => 25, 'sdl' => 'auto', 'needs_approval' => false]);
         });
     }
 
     /**
-     * @param  array{pay_day: int, paye_reference: string|null, uif_reference: string|null, sdl_reference: string|null, sdl: string, contact_name: string|null, contact_phone: string|null, contact_email: string|null, sic7: string|null, street: string|null, suburb: string|null, city: string|null, postal_code: string|null}  $data
+     * @param  array{pay_day: int, paye_reference: string|null, uif_reference: string|null, sdl_reference: string|null, sdl: string, contact_name: string|null, contact_phone: string|null, contact_email: string|null, sic7: string|null, street: string|null, suburb: string|null, city: string|null, postal_code: string|null, needs_approval: bool}  $data
      */
     public function update(string $companyId, array $data): PaySettings
     {

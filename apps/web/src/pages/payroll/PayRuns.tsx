@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Trash2,
   TriangleAlert,
+  UserCheck,
   Users,
 } from 'lucide-react';
 import { longDate } from '../../lib/accounting';
@@ -26,6 +27,7 @@ import {
   nextPayDay,
   payslipFileName,
   sortIssues,
+  timeSummary,
   toMinor,
   usePayEmployees,
   usePayItems,
@@ -80,7 +82,7 @@ function RunList({ companyId, onOpen }: { companyId: string; onOpen: (id: string
                       {r.people === 1 ? 'person' : 'people'}
                     </span>
                   </span>
-                  <StatusChip status={r.status} number={r.number} />
+                  <StatusChip status={r.status} number={r.number} approval={r.approval} />
                   <span className="w-32 text-right tabular-nums">
                     <span className="block font-semibold">{money(r.net_minor)}</span>
                     <span className="block text-xs text-text-muted">take-home</span>
@@ -95,7 +97,27 @@ function RunList({ companyId, onOpen }: { companyId: string; onOpen: (id: string
   );
 }
 
-function StatusChip({ status, number }: { status: 'draft' | 'finalised'; number: number | null }) {
+function StatusChip({
+  status,
+  number,
+  approval = null,
+}: {
+  status: 'draft' | 'finalised';
+  number: number | null;
+  approval?: PayRun['approval'];
+}) {
+  if (status === 'draft' && approval) {
+    const look = {
+      waiting: ['bg-sky-100 text-sky-900', 'Waiting for approval'],
+      approved: ['bg-emerald-100 text-emerald-900', 'Approved'],
+      declined: ['bg-red-100 text-red-900', 'Not approved'],
+    }[approval];
+    return (
+      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${look[0]}`}>
+        {look[1]}
+      </span>
+    );
+  }
   return status === 'draft' ? (
     <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
       Draft
@@ -252,6 +274,7 @@ function RunDetail({ runId, onBack }: { runId: string; onBack: () => void }) {
   const issues = sortIssues(r.issues);
   const blocking = issues.some((i) => i.blocking);
   const forSars = r.paye_minor + r.uif_minor + r.sdl_minor;
+  const needsApproval = Boolean(r.needs_approval);
 
   async function act(path: string, method: 'POST' | 'DELETE' = 'POST') {
     const res = await form.run(() => sendJson<{ data: PayRun } | null>(method, path, {}));
@@ -274,7 +297,7 @@ function RunDetail({ runId, onBack }: { runId: string; onBack: () => void }) {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold">
-            {r.label} <StatusChip status={r.status} number={r.number} />
+            {r.label} <StatusChip status={r.status} number={r.number} approval={r.approval} />
           </h2>
           <p className="text-sm text-text-muted">
             {frequencyLabels[r.frequency]} · {longDate(r.period_start)} to {longDate(r.period_end)}{' '}
@@ -283,28 +306,61 @@ function RunDetail({ runId, onBack }: { runId: string; onBack: () => void }) {
         </div>
         {draft ? (
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => void act(`payroll/runs/${runId}/refresh`)}
-              disabled={form.busy}
-              className="flex min-h-10 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-background"
-            >
-              <RefreshCw aria-hidden className="h-4 w-4" /> Work out again
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirming(true)}
-              disabled={form.busy || blocking}
-              title={blocking ? 'Sort out the items marked first' : undefined}
-              className="flex min-h-10 items-center gap-1.5 rounded-md bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              <Lock aria-hidden className="h-4 w-4" /> Finalise
-            </button>
+            {r.approval !== 'waiting' ? (
+              <button
+                type="button"
+                onClick={() => void act(`payroll/runs/${runId}/refresh`)}
+                disabled={form.busy}
+                className="flex min-h-10 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-background"
+              >
+                <RefreshCw aria-hidden className="h-4 w-4" /> Work out again
+              </button>
+            ) : null}
+            {r.approval === 'waiting' ? (
+              <button
+                type="button"
+                onClick={() => void act(`payroll/runs/${runId}/approval`, 'DELETE')}
+                disabled={form.busy}
+                className="flex min-h-10 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-background"
+              >
+                Take back the request
+              </button>
+            ) : r.approval !== 'approved' ? (
+              <button
+                type="button"
+                onClick={() => void act(`payroll/runs/${runId}/approval`)}
+                disabled={form.busy || blocking}
+                className={`flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm ${needsApproval ? 'bg-brand font-semibold text-white disabled:opacity-50' : 'border border-border hover:bg-background'}`}
+              >
+                <UserCheck aria-hidden className="h-4 w-4" /> Ask for approval
+              </button>
+            ) : null}
+            {!needsApproval || r.approval === 'approved' ? (
+              <button
+                type="button"
+                onClick={() => setConfirming(true)}
+                disabled={form.busy || blocking || r.approval === 'waiting'}
+                title={blocking ? 'Sort out the items marked first' : undefined}
+                className="flex min-h-10 items-center gap-1.5 rounded-md bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                <Lock aria-hidden className="h-4 w-4" /> Finalise
+              </button>
+            ) : null}
           </div>
         ) : null}
       </header>
 
-      <Steps draft={draft} />
+      <Steps draft={draft} approval={needsApproval ? (r.approval ?? 'none') : null} />
+      {draft && r.approval === 'waiting' ? (
+        <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-950">
+          Sent for approval under your approval rules. Payslips can’t change while it waits; take
+          the request back to change something.
+        </p>
+      ) : draft && r.approval === 'declined' ? (
+        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-950">
+          Not approved. Check the reason under Approvals, change what’s needed, and ask again.
+        </p>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile
@@ -451,9 +507,24 @@ function RunDetail({ runId, onBack }: { runId: string; onBack: () => void }) {
   );
 }
 
-function Steps({ draft }: { draft: boolean }) {
-  const steps = ['Check each payslip', 'Finalise', 'Pay the bank and SARS'];
-  const at = draft ? 0 : 2;
+function Steps({
+  draft,
+  approval,
+}: {
+  draft: boolean;
+  approval: 'none' | 'waiting' | 'approved' | 'declined' | null;
+}) {
+  const steps =
+    approval === null
+      ? ['Check each payslip', 'Finalise', 'Pay the bank and SARS']
+      : ['Check each payslip', 'Approve', 'Finalise', 'Pay the bank and SARS'];
+  const at = !draft
+    ? steps.length - 1
+    : approval === 'waiting'
+      ? 1
+      : approval === 'approved'
+        ? 2
+        : 0;
   return (
     <ol className="flex flex-wrap gap-2 text-sm" aria-label="Steps">
       {steps.map((s, i) => (
@@ -541,6 +612,11 @@ function LineRow({
             {line.employee_number}
             {moved ? ` · ${moved}` : ''}
           </span>
+          {timeSummary(line.inputs.from_time) ? (
+            <span className="block text-xs text-text-muted">
+              {timeSummary(line.inputs.from_time)}
+            </span>
+          ) : null}
         </span>
         <span className="hidden text-right tabular-nums md:block">{money(s.gross_minor)}</span>
         <span className="hidden text-right tabular-nums md:block">
@@ -584,8 +660,13 @@ function LineInputs({ line, run }: { line: PayRunLine; run: PayRun }) {
   const hourly =
     people.data?.employees.find((p) => p.id === line.employee_id)?.basis === 'hourly' ||
     line.inputs.hours != null;
-  const [hours, setHours] = useState(line.inputs.hours?.toString() ?? '');
-  const [overtime, setOvertime] = useState(line.inputs.overtime_hours?.toString() ?? '');
+  const auto = line.inputs.from_time;
+  const [hours, setHours] = useState(
+    (line.inputs.hours ?? (auto?.linked ? auto.hours : null))?.toString() ?? '',
+  );
+  const [overtime, setOvertime] = useState(
+    (line.inputs.overtime_hours || auto?.overtime_hours || '').toString(),
+  );
   const [sunday, setSunday] = useState(line.inputs.double_hours?.toString() ?? '');
   const first = line.inputs.extras?.[0];
   const [extraItem, setExtraItem] = useState(first?.item_id ?? '');

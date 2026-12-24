@@ -130,6 +130,19 @@ function SettingsForm({ companyId, initial }: { companyId: string; initial: PayS
           </label>
         ))}
       </fieldset>
+      <label className="mt-4 flex min-h-10 items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={Boolean(s.needs_approval)}
+          onChange={(e) => setS({ ...s, needs_approval: e.target.checked })}
+        />
+        <span>
+          <span className="font-semibold">Pay runs need approval before they’re final</span>
+          <span className="block text-xs text-text-muted">
+            Someone else approves under your approval rules (Settings, Approvals).
+          </span>
+        </span>
+      </label>
       <div className="mt-4 flex items-center gap-3">
         <button
           type="submit"

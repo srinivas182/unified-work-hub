@@ -2085,6 +2085,7 @@
                                             "leave",
                                             "contract",
                                             "timesheet",
+                                            "payroll",
                                             "other"
                                         ]
                                     },
@@ -2581,6 +2582,7 @@
                                 "leave",
                                 "contract",
                                 "timesheet",
+                                "payroll",
                                 "other"
                             ]
                         }
@@ -35716,6 +35718,12 @@
                                                         }
                                                     ]
                                                 },
+                                                "approval": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "lines": {
                                                     "type": "array",
                                                     "items": {}
@@ -35812,6 +35820,53 @@
                                                                         "type": "boolean"
                                                                     },
                                                                     "message": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No approved hours this period. Type their hours, or approve their timesheets."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
                                                                         "type": "string",
                                                                         "const": "No tax number yet: SARS needs it on their IRP5."
                                                                     }
@@ -35825,6 +35880,9 @@
                                                             }
                                                         ]
                                                     }
+                                                },
+                                                "needs_approval": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
@@ -35847,8 +35905,10 @@
                                                 "cost_minor",
                                                 "finalised_at",
                                                 "people",
+                                                "approval",
                                                 "lines",
-                                                "issues"
+                                                "issues",
+                                                "needs_approval"
                                             ]
                                         }
                                     },
@@ -35985,6 +36045,12 @@
                                                         }
                                                     ]
                                                 },
+                                                "approval": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "lines": {
                                                     "type": "array",
                                                     "items": {}
@@ -36081,6 +36147,53 @@
                                                                         "type": "boolean"
                                                                     },
                                                                     "message": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No approved hours this period. Type their hours, or approve their timesheets."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
                                                                         "type": "string",
                                                                         "const": "No tax number yet: SARS needs it on their IRP5."
                                                                     }
@@ -36094,6 +36207,9 @@
                                                             }
                                                         ]
                                                     }
+                                                },
+                                                "needs_approval": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
@@ -36116,8 +36232,10 @@
                                                 "cost_minor",
                                                 "finalised_at",
                                                 "people",
+                                                "approval",
                                                 "lines",
-                                                "issues"
+                                                "issues",
+                                                "needs_approval"
                                             ]
                                         }
                                     },
@@ -36256,6 +36374,12 @@
                                                         }
                                                     ]
                                                 },
+                                                "approval": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "lines": {
                                                     "type": "array",
                                                     "items": {}
@@ -36352,6 +36476,53 @@
                                                                         "type": "boolean"
                                                                     },
                                                                     "message": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No approved hours this period. Type their hours, or approve their timesheets."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
                                                                         "type": "string",
                                                                         "const": "No tax number yet: SARS needs it on their IRP5."
                                                                     }
@@ -36365,6 +36536,9 @@
                                                             }
                                                         ]
                                                     }
+                                                },
+                                                "needs_approval": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
@@ -36387,8 +36561,10 @@
                                                 "cost_minor",
                                                 "finalised_at",
                                                 "people",
+                                                "approval",
                                                 "lines",
-                                                "issues"
+                                                "issues",
+                                                "needs_approval"
                                             ]
                                         }
                                     },
@@ -36503,6 +36679,12 @@
                                                         }
                                                     ]
                                                 },
+                                                "approval": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "lines": {
                                                     "type": "array",
                                                     "items": {}
@@ -36599,6 +36781,53 @@
                                                                         "type": "boolean"
                                                                     },
                                                                     "message": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No approved hours this period. Type their hours, or approve their timesheets."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
                                                                         "type": "string",
                                                                         "const": "No tax number yet: SARS needs it on their IRP5."
                                                                     }
@@ -36612,6 +36841,9 @@
                                                             }
                                                         ]
                                                     }
+                                                },
+                                                "needs_approval": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
@@ -36634,8 +36866,618 @@
                                                 "cost_minor",
                                                 "finalised_at",
                                                 "people",
+                                                "approval",
                                                 "lines",
-                                                "issues"
+                                                "issues",
+                                                "needs_approval"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/runs/{run}/approval": {
+            "post": {
+                "operationId": "v1.payroll.runs.approval",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "run",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "frequency": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "period_start": {
+                                                    "type": "string"
+                                                },
+                                                "period_end": {
+                                                    "type": "string"
+                                                },
+                                                "pay_date": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "number": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "paye_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "uif_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "sdl_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "deductions_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "employer_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "cost_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "finalised_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "people": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer"
+                                                        },
+                                                        {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    ]
+                                                },
+                                                "approval": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "lines": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "issues": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "Take-home is up more than a quarter on last time. Check it\u2019s meant to be.",
+                                                                            "Take-home is down more than a quarter on last time. Check it\u2019s meant to be."
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "Deductions are more than the pay."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No bank account: pay them another way, or add it under People."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No approved hours this period. Type their hours, or approve their timesheets."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No tax number yet: SARS needs it on their IRP5."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                "needs_approval": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "frequency",
+                                                "label",
+                                                "period_start",
+                                                "period_end",
+                                                "pay_date",
+                                                "status",
+                                                "number",
+                                                "gross_minor",
+                                                "paye_minor",
+                                                "uif_minor",
+                                                "sdl_minor",
+                                                "deductions_minor",
+                                                "employer_minor",
+                                                "net_minor",
+                                                "cost_minor",
+                                                "finalised_at",
+                                                "people",
+                                                "approval",
+                                                "lines",
+                                                "issues",
+                                                "needs_approval"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.payroll.runs.approval.withdraw",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "run",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "frequency": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "period_start": {
+                                                    "type": "string"
+                                                },
+                                                "period_end": {
+                                                    "type": "string"
+                                                },
+                                                "pay_date": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "number": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "gross_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "paye_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "uif_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "sdl_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "deductions_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "employer_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "net_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "cost_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "finalised_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "people": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer"
+                                                        },
+                                                        {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    ]
+                                                },
+                                                "approval": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "lines": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "issues": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "Take-home is up more than a quarter on last time. Check it\u2019s meant to be.",
+                                                                            "Take-home is down more than a quarter on last time. Check it\u2019s meant to be."
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "Deductions are more than the pay."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No bank account: pay them another way, or add it under People."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No approved hours this period. Type their hours, or approve their timesheets."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No tax number yet: SARS needs it on their IRP5."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                "needs_approval": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "frequency",
+                                                "label",
+                                                "period_start",
+                                                "period_end",
+                                                "pay_date",
+                                                "status",
+                                                "number",
+                                                "gross_minor",
+                                                "paye_minor",
+                                                "uif_minor",
+                                                "sdl_minor",
+                                                "deductions_minor",
+                                                "employer_minor",
+                                                "net_minor",
+                                                "cost_minor",
+                                                "finalised_at",
+                                                "people",
+                                                "approval",
+                                                "lines",
+                                                "issues",
+                                                "needs_approval"
                                             ]
                                         }
                                     },
@@ -36810,6 +37652,12 @@
                                                         }
                                                     ]
                                                 },
+                                                "approval": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "lines": {
                                                     "type": "array",
                                                     "items": {}
@@ -36906,6 +37754,53 @@
                                                                         "type": "boolean"
                                                                     },
                                                                     "message": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
+                                                                        "type": "string",
+                                                                        "const": "No approved hours this period. Type their hours, or approve their timesheets."
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "line_id",
+                                                                    "name",
+                                                                    "blocking",
+                                                                    "message"
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "line_id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "blocking": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "message": {
                                                                         "type": "string",
                                                                         "const": "No tax number yet: SARS needs it on their IRP5."
                                                                     }
@@ -36919,6 +37814,9 @@
                                                             }
                                                         ]
                                                     }
+                                                },
+                                                "needs_approval": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
@@ -36941,8 +37839,10 @@
                                                 "cost_minor",
                                                 "finalised_at",
                                                 "people",
+                                                "approval",
                                                 "lines",
-                                                "issues"
+                                                "issues",
+                                                "needs_approval"
                                             ]
                                         }
                                     },
@@ -38030,6 +38930,9 @@
                                                         "string",
                                                         "null"
                                                     ]
+                                                },
+                                                "needs_approval": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
@@ -38040,7 +38943,8 @@
                                                 "street",
                                                 "suburb",
                                                 "city",
-                                                "postal_code"
+                                                "postal_code",
+                                                "needs_approval"
                                             ]
                                         }
                                     },
@@ -38158,6 +39062,9 @@
                                             "null"
                                         ],
                                         "pattern": "^(?!0000)\\d{4}$"
+                                    },
+                                    "needs_approval": {
+                                        "type": "boolean"
                                     }
                                 },
                                 "required": [
@@ -38223,6 +39130,9 @@
                                                         "string",
                                                         "null"
                                                     ]
+                                                },
+                                                "needs_approval": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
@@ -38233,7 +39143,8 @@
                                                 "street",
                                                 "suburb",
                                                 "city",
-                                                "postal_code"
+                                                "postal_code",
+                                                "needs_approval"
                                             ]
                                         }
                                     },

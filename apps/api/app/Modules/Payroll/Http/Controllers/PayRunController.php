@@ -67,6 +67,16 @@ final readonly class PayRunController
         return response()->json(['data' => $this->runs->show($this->runs->finalise($this->runs->find($run)))]);
     }
 
+    public function askApproval(string $run): JsonResponse
+    {
+        return response()->json(['data' => $this->runs->show($this->runs->askApproval($this->runs->find($run)))]);
+    }
+
+    public function withdrawApproval(string $run): JsonResponse
+    {
+        return response()->json(['data' => $this->runs->show($this->runs->withdrawApproval($this->runs->find($run)))]);
+    }
+
     public function destroy(string $run): JsonResponse
     {
         $this->runs->remove($this->runs->find($run));
