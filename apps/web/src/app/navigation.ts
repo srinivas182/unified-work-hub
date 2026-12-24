@@ -38,6 +38,7 @@ import {
   TrendingUp,
   Truck,
   Users,
+  Wallet,
   Wand2,
   Workflow,
   type LucideIcon,
@@ -233,6 +234,13 @@ export const navGroups: NavGroup[] = [
         permission: 'organisation.group.manage',
         keywords:
           'package plan subscription billing pay card debit order invoice upgrade price trial',
+      },
+      {
+        to: '/settings/credits',
+        label: 'WhatsApp credit',
+        icon: Wallet,
+        permission: 'credits.wallet.view',
+        keywords: 'whatsapp credit wallet top up balance broadcast cost messages meta statement',
       },
       {
         to: '/settings/modules',

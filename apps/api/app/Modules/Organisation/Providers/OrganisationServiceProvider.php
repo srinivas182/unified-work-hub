@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Organisation\Providers;
 
 use App\Modules\Organisation\Contracts\CompanyWording;
+use App\Modules\Organisation\Contracts\CreditTopUps;
 use App\Modules\Organisation\Contracts\Entitlements;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Organisation\Events\GroupCreated;
@@ -13,6 +14,7 @@ use App\Modules\Organisation\Services\CompanyModules;
 use App\Modules\Organisation\Services\DomainTenantResolver;
 use App\Modules\Organisation\Services\OrganisationService;
 use App\Modules\Organisation\Services\PackageEntitlements;
+use App\Modules\Organisation\Services\Subscription;
 use App\Modules\Organisation\Services\WordingForModules;
 use App\Support\Modules\ModuleSwitches;
 use App\Support\Tenancy\TenantResolver;
@@ -30,6 +32,7 @@ final class OrganisationServiceProvider extends ServiceProvider
         $this->app->bind(CompanyWording::class, WordingForModules::class);
         $this->app->scoped(PackageEntitlements::class);
         $this->app->bind(Entitlements::class, PackageEntitlements::class);
+        $this->app->bind(CreditTopUps::class, Subscription::class);
         // Per request (rows are remembered), so a switch never leaks between requests or jobs.
         $this->app->scoped(CompanyModules::class);
         $this->app->scoped(ModuleSwitches::class, fn ($app): CompanyModules => $app->make(CompanyModules::class));

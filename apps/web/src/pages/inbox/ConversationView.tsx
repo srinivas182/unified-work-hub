@@ -406,6 +406,25 @@ function TemplateBox({
         .data,
   });
   const template = templates.data?.find((t) => `${t.name}|${t.language}` === picked);
+  // The cost from WhatsApp credit, before sending (Sprint 29D).
+  const category = (template?.category ?? '').toLowerCase();
+  const cost = useQuery({
+    queryKey: ['credit-estimate', c.company_id, category, c.contact.phone],
+    enabled: Boolean(template && c.contact.phone),
+    retry: false,
+    queryFn: async () =>
+      unwrap(
+        await api.POST('/credits/estimate', {
+          body: {
+            company_id: c.company_id,
+            category: ['marketing', 'utility', 'authentication'].includes(category)
+              ? category
+              : 'marketing',
+            phones: [c.contact.phone ?? ''],
+          } as never,
+        }),
+      ).data,
+  });
 
   async function send(e: FormEvent) {
     e.preventDefault();
@@ -471,6 +490,11 @@ function TemplateBox({
             />
           ))}
         </>
+      ) : null}
+      {cost.data ? (
+        <p className={`text-xs ${cost.data.enough ? 'text-text-muted' : 'text-amber-700'}`}>
+          {cost.data.sentence}
+        </p>
       ) : null}
       <FormMessage message={form.message} />
       <Button type="submit" disabled={!template} loading={form.busy}>

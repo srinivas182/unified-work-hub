@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
  * @property Carbon $period_end
  * @property list<array{description: string, quantity: int, unit_minor: int, amount_minor: int}> $lines
  * @property array{package_id: string, seats: int, new_period: bool}|null $change
+ * @property array<string, int>|null $credit WhatsApp credit to add, by wallet (company id or "group"), in cents before VAT
  * @property int $subtotal_minor
  * @property int $vat_minor
  * @property int $total_minor
@@ -39,11 +40,11 @@ final class HqInvoice extends Model
 
     protected $table = 'hq_invoices';
 
-    protected $fillable = ['number', 'group_id', 'kind', 'period_start', 'period_end', 'lines', 'change', 'subtotal_minor', 'vat_minor', 'total_minor', 'currency', 'status', 'method', 'attempts', 'next_attempt_on', 'failure', 'provider_ref', 'paid_at'];
+    protected $fillable = ['number', 'group_id', 'kind', 'period_start', 'period_end', 'lines', 'change', 'credit', 'subtotal_minor', 'vat_minor', 'total_minor', 'currency', 'status', 'method', 'attempts', 'next_attempt_on', 'failure', 'provider_ref', 'paid_at'];
 
     protected function casts(): array
     {
-        return ['period_start' => 'date', 'period_end' => 'date', 'lines' => 'array', 'change' => 'array', 'subtotal_minor' => 'integer', 'vat_minor' => 'integer',
+        return ['period_start' => 'date', 'period_end' => 'date', 'lines' => 'array', 'change' => 'array', 'credit' => 'array', 'subtotal_minor' => 'integer', 'vat_minor' => 'integer',
             'total_minor' => 'integer', 'attempts' => 'integer', 'next_attempt_on' => 'date', 'paid_at' => 'datetime'];
     }
 

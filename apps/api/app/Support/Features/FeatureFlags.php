@@ -19,12 +19,16 @@ final class FeatureFlags
     /** Sign in with Google or Microsoft (Sprint 20D, ADR-0039). */
     public const SOCIAL_SIGN_IN = 'social-sign-in';
 
-    public const ALL = [self::PASSKEYS, self::SOCIAL_SIGN_IN];
+    /** WhatsApp paid from Unified Work Hub credit instead of a card on Meta (Sprint 29D, ADR-0077). */
+    public const WHATSAPP_CREDITS = 'whatsapp-credits';
+
+    public const ALL = [self::PASSKEYS, self::SOCIAL_SIGN_IN, self::WHATSAPP_CREDITS];
 
     /** Plain-language descriptions, shown in the HQ console (ADR-0021). */
     public const DESCRIPTIONS = [
         self::PASSKEYS => 'Sign in with a passkey (fingerprint, face or device PIN).',
         self::SOCIAL_SIGN_IN => 'Sign in with a Google or Microsoft account.',
+        self::WHATSAPP_CREDITS => 'WhatsApp messages paid from credit bought here, instead of a card on Meta.',
     ];
 
     public static function define(): void

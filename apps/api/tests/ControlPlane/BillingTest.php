@@ -265,3 +265,24 @@ it('takes live card payments through Paystack, checked with Paystack and its sig
     expect($invoice->refresh()->status)->toBe('paid')
         ->and(BillingAccount::query()->find($this->group)->card_label)->toBe('Visa •••• 4081, expires 11/28');
 });
+
+it('sells WhatsApp credit with VAT on the invoice and adds it in the cell, split between companies (Sprint 29D)', function (): void {
+    $a = (string) Str::uuid7();
+    $b = (string) Str::uuid7();
+    $back = 'https://gatsheni.uwh.test/settings/credits';
+    billingCall('POST', '/topup', ['split' => [$a => 30000], 'automatic' => false, 'return_url' => $back])->assertStatus(409); // no billing details yet
+
+    subscribeByCard($this->details);
+    $this->cellCalls = [];
+    billingCall('POST', '/topup', ['split' => [$a => 30000, $b => 20000], 'automatic' => false, 'return_url' => $back])->assertOk()
+        ->assertJsonPath('data.done', true)->assertJsonPath('data.message', 'Added R 500.00 of WhatsApp credit. The invoice is on its way to muzi@example.co.za.');
+    $invoice = HqInvoice::query()->where('kind', 'credit')->sole();
+    expect($invoice)->toMatchArray(['status' => 'paid', 'subtotal_minor' => 50000, 'vat_minor' => 7500, 'total_minor' => 57500]);
+    $push = collect($this->cellCalls)->first(fn ($c) => str_contains($c->url(), '/credits/topups/'));
+    expect($push->url())->toEndWith("/credits/topups/{$invoice->id}")->and($push['split'])->toBe([$a => 30000, $b => 20000]);
+
+    // An automatic top-up never sends anyone to a payment page.
+    BillingAccount::query()->find($this->group)->forceFill(['card_token' => 'test-card-decline'])->save();
+    billingCall('POST', '/topup', ['split' => [$a => 20000], 'automatic' => true, 'return_url' => $back])->assertOk()->assertJsonPath('data.failed', true);
+    expect(HqInvoice::query()->where('kind', 'credit')->latest('seq')->first()->status)->toBe('void');
+});

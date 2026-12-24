@@ -119,6 +119,25 @@ final class PlatformKeys
                     ['key' => 'mode', 'label' => 'Payments', 'kind' => 'text', 'default' => 'test', 'pattern' => '^(test|live)$', 'pattern_hint' => 'Type test or live.', 'help' => 'test: no money moves. live: real card payments through Paystack.'],
                 ],
             ],
+            'whatsapp_prices' => [
+                'name' => 'WhatsApp prices',
+                'used_for' => 'What one delivered WhatsApp message costs from a customer’s credit, before VAT',
+                'console_url' => 'https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing',
+                'steps' => [
+                    'Meta charges per delivered message by category and country, and updates its rate card each quarter.',
+                    'Set rand per message here, with your margin. Service replies are free for the first 1,000 a month on each number.',
+                ],
+                'fields' => [
+                    ['key' => 'za_marketing', 'label' => 'South African numbers: marketing', 'kind' => 'text', 'default' => '0.85', 'pattern' => '^\\d+(\\.\\d{1,2})?$', 'pattern_hint' => 'Rand per message, like 0.85.'],
+                    ['key' => 'za_utility', 'label' => 'South African numbers: utility', 'kind' => 'text', 'default' => '0.22', 'pattern' => '^\\d+(\\.\\d{1,2})?$', 'pattern_hint' => 'Rand per message, like 0.85.'],
+                    ['key' => 'za_authentication', 'label' => 'South African numbers: authentication', 'kind' => 'text', 'default' => '0.22', 'pattern' => '^\\d+(\\.\\d{1,2})?$', 'pattern_hint' => 'Rand per message, like 0.85.'],
+                    ['key' => 'za_service', 'label' => 'South African numbers: service', 'kind' => 'text', 'default' => '0.22', 'pattern' => '^\\d+(\\.\\d{1,2})?$', 'pattern_hint' => 'Rand per message, like 0.85.'],
+                    ['key' => 'other_marketing', 'label' => 'Other countries: marketing', 'kind' => 'text', 'default' => '1.30', 'pattern' => '^\\d+(\\.\\d{1,2})?$', 'pattern_hint' => 'Rand per message, like 0.85.'],
+                    ['key' => 'other_utility', 'label' => 'Other countries: utility', 'kind' => 'text', 'default' => '0.35', 'pattern' => '^\\d+(\\.\\d{1,2})?$', 'pattern_hint' => 'Rand per message, like 0.85.'],
+                    ['key' => 'other_authentication', 'label' => 'Other countries: authentication', 'kind' => 'text', 'default' => '0.35', 'pattern' => '^\\d+(\\.\\d{1,2})?$', 'pattern_hint' => 'Rand per message, like 0.85.'],
+                    ['key' => 'other_service', 'label' => 'Other countries: service', 'kind' => 'text', 'default' => '0.35', 'pattern' => '^\\d+(\\.\\d{1,2})?$', 'pattern_hint' => 'Rand per message, like 0.85.'],
+                ],
+            ],
             'expo' => [
                 'name' => 'Phone notifications',
                 'used_for' => 'Push notifications to the phone app',

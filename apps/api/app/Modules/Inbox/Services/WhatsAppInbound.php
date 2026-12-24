@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inbox\Services;
 
+use App\Modules\Credits\Contracts\WhatsAppCredits;
 use App\Modules\Identity\Contracts\People;
 use App\Modules\Inbox\Broadcasts\InboxChanged;
 use App\Modules\Inbox\Events\MessageReceived;
@@ -31,6 +32,7 @@ final readonly class WhatsAppInbound
         private People $people,
         private InboxLinks $links,
         private Organisations $organisations,
+        private WhatsAppCredits $credits,
     ) {}
 
     /** @param array<string, mixed> $payload */
@@ -178,6 +180,12 @@ final readonly class WhatsAppInbound
     /** @param array<string, mixed> $s */
     private function status(Mailbox $mailbox, array $s): void
     {
+        // Meta's own pricing on the status: charged once per message, by the category Meta bills (Sprint 29D).
+        $pricing = is_array($s['pricing'] ?? null) ? $s['pricing'] : null;
+        if ($pricing !== null && in_array($s['status'] ?? '', ['sent', 'delivered'], true)) {
+            $this->credits->charge($mailbox->company_id, (string) $mailbox->external_id, (string) ($s['id'] ?? ''), strtolower((string) ($pricing['category'] ?? 'marketing')),
+                ($pricing['billable'] ?? true) !== false, (string) ($s['recipient_id'] ?? ''));
+        }
         $message = Message::query()->where('mailbox_id', $mailbox->id)->where('external_id', (string) ($s['id'] ?? ''))->first();
         $status = (string) ($s['status'] ?? '');
         if ($message === null) {

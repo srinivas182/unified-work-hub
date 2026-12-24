@@ -108,6 +108,12 @@ final readonly class CustomerDirectory implements Customers
         $this->cells->put($group->cell ?? throw new \LogicException('Group without a cell.'), "groups/{$groupId}/entitlements", $entitlements);
     }
 
+    public function pushCredit(string $groupId, string $reference, array $split): void
+    {
+        $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);
+        $this->cells->put($group->cell ?? throw new \LogicException('Group without a cell.'), "groups/{$groupId}/credits/topups/{$reference}", ['split' => $split]);
+    }
+
     public function pushFeedback(string $groupId, string $itemId, string $status, ?string $reply): void
     {
         $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);

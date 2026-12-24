@@ -445,6 +445,17 @@ return [
         'grace_days' => 14,
     ],
 
+    // WhatsApp credit (Sprint 29D, ADR-0077): rand per delivered message before VAT, set in HQ.
+    'credits' => [
+        'prices' => [
+            'za' => ['marketing' => '0.85', 'utility' => '0.22', 'authentication' => '0.22', 'service' => '0.22'],
+            'other' => ['marketing' => '1.30', 'utility' => '0.35', 'authentication' => '0.35', 'service' => '0.35'],
+        ],
+        // Meta's free service replies a month for each business number.
+        'free_service_per_number' => 1000,
+        'min_topup_minor' => 10000,
+    ],
+
     'sign_up' => [
         'trial' => env('UWH_SIGN_UP_TRIAL', 'off'),
         'trial_days' => env('UWH_SIGN_UP_TRIAL_DAYS', '14'),

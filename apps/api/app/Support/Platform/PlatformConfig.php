@@ -39,6 +39,15 @@ final readonly class PlatformConfig
         // Sprint 29B: new sign-ups get a free trial and the quick sign-up (set on HQ's Sign-ups page).
         'signup.trial' => ['uwh.sign_up.trial'],
         'signup.trial_days' => ['uwh.sign_up.trial_days'],
+        // Sprint 29D: what a WhatsApp message costs from credit (rand, before VAT).
+        'whatsapp_prices.za_marketing' => ['uwh.credits.prices.za.marketing'],
+        'whatsapp_prices.za_utility' => ['uwh.credits.prices.za.utility'],
+        'whatsapp_prices.za_authentication' => ['uwh.credits.prices.za.authentication'],
+        'whatsapp_prices.za_service' => ['uwh.credits.prices.za.service'],
+        'whatsapp_prices.other_marketing' => ['uwh.credits.prices.other.marketing'],
+        'whatsapp_prices.other_utility' => ['uwh.credits.prices.other.utility'],
+        'whatsapp_prices.other_authentication' => ['uwh.credits.prices.other.authentication'],
+        'whatsapp_prices.other_service' => ['uwh.credits.prices.other.service'],
     ];
 
     public function __construct(private Cache $cache, private Config $config, private Encrypter $encrypter) {}

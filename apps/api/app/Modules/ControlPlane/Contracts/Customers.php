@@ -58,6 +58,13 @@ interface Customers
      */
     public function pushEntitlements(string $groupId, array $entitlements): void;
 
+    /**
+     * Adds paid WhatsApp credit in the customer's cell (Sprint 29D).
+     *
+     * @param  array<string, int>  $split  wallet (company id or "group") => cents
+     */
+    public function pushCredit(string $groupId, string $reference, array $split): void;
+
     /** Sends HQ's answer to an idea or issue back to the customer's cell. */
     public function pushFeedback(string $groupId, string $itemId, string $status, ?string $reply): void;
 }

@@ -73,6 +73,25 @@ final readonly class CellBillingController
         return response()->json(['data' => ['url' => $this->billing->paymentMethod($group, (string) $data['method'], (string) $data['return_url'])]]);
     }
 
+    /** WhatsApp credit (Sprint 29D). */
+    public function topUp(Request $request, string $group): JsonResponse
+    {
+        $host = $this->assertCell($request, $group);
+        $data = $request->validate([
+            'split' => ['required', 'array', 'min:1', 'max:100'], 'split.*' => ['integer', 'min:1', 'max:10000000'],
+            'automatic' => ['required', 'boolean'], 'return_url' => ['required', 'url:https,http', 'max:500'],
+        ]);
+        $this->assertReturn((string) $data['return_url'], $host);
+        $split = [];
+        foreach ((array) $data['split'] as $key => $amount) {
+            if (is_string($key) && ($key === 'group' || preg_match('/^[0-9a-f-]{36}$/', $key) === 1)) {
+                $split[$key] = (int) $amount;
+            }
+        }
+
+        return response()->json(['data' => $this->billing->topUp($group, $split, (bool) $data['automatic'], (string) $data['return_url'])]);
+    }
+
     public function cancel(Request $request, string $group): JsonResponse
     {
         $this->assertCell($request, $group);
