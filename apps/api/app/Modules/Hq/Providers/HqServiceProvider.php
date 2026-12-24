@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hq\Providers;
 
 use App\Modules\ControlPlane\Events\CustomerAdded;
+use App\Modules\Hq\Console\CheckCells;
 use App\Modules\Hq\Console\CreateHqStaff;
 use App\Modules\Hq\Console\EndSignUpTrials;
 use App\Modules\Hq\Console\PurgeWebsiteRecords;
@@ -28,7 +29,7 @@ final class HqServiceProvider extends ServiceProvider
 
         Event::listen(CustomerAdded::class, StartSignUpTrial::class);
         if ($this->app->runningInConsole()) {
-            $this->commands([CreateHqStaff::class, EndSignUpTrials::class, RunBilling::class, PurgeWebsiteRecords::class]);
+            $this->commands([CreateHqStaff::class, EndSignUpTrials::class, RunBilling::class, PurgeWebsiteRecords::class, CheckCells::class]);
         }
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             // Before anyone opens their hub, so the package is right for the day (Sprint 29B).
@@ -36,6 +37,8 @@ final class HqServiceProvider extends ServiceProvider
             // Monthly charges and retries early in the morning, after the night's bank runs (Sprint 29C).
             $schedule->command('hq:billing')->dailyAt('06:05')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
             // POPIA retention for website demo bookings and questions (Sprint 30E).
+            // The public status page: every cell checked each minute (Sprint 31B).
+            $schedule->command('hq:check-cells')->everyMinute()->onOneServer()->withoutOverlapping();
             $schedule->command('hq:purge-website')->dailyAt('02:40')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
         });
     }

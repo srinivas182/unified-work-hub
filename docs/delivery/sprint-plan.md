@@ -622,7 +622,8 @@ Five full industry packs, packages and billing, website and feedback portal, bui
 
 - [x] Internal penetration test and fixes ([report](../security/pen-test-2026-12.md), [ADR-0082](../adr/0082-security-guards-in-ci.md))
 - [ ] Independent penetration test by an outside firm, before launch (brief: the internal report)
-- [ ] Load test to launch targets; disaster recovery drill
+- [x] Disaster-recovery drill, single-group restore and public status page ([runbook](../operations/disaster-recovery.md), [ADR-0083](../adr/0083-recovery-drill-group-restore-and-status-page.md))
+- [ ] Load test to launch targets on staging (script fixed and smoke-tested in Sprint 31B; the 200-person run needs staging)
 - [ ] Quarantine tool for any group
 - [ ] POPIA review
 
@@ -961,7 +962,8 @@ Open to South African businesses.
 
 - [x] Internal penetration test and fixes ([report](../security/pen-test-2026-12.md), [ADR-0082](../adr/0082-security-guards-in-ci.md))
 - [ ] Independent penetration test by an outside firm, before launch (brief: the internal report)
-- [ ] Load test to launch targets; disaster recovery drill
+- [x] Disaster-recovery drill, single-group restore and public status page ([runbook](../operations/disaster-recovery.md), [ADR-0083](../adr/0083-recovery-drill-group-restore-and-status-page.md))
+- [ ] Load test to launch targets on staging (script fixed and smoke-tested in Sprint 31B; the 200-person run needs staging)
 - [ ] POPIA review; help centre; support processes
 - [ ] Founding businesses confirm each of the 15 industries fits
 

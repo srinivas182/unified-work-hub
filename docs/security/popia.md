@@ -239,6 +239,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 31B: Recovery and status
+
+- Backups are read by a read-only role and encrypted to a key only HQ holds; every restore goes into a new database first, never over live data.
+- Putting one group back touches only that group's rows; other customers' data isn't read or changed.
+- The status page shows regions and incidents only, never customer names or data.
+
 ## Sprint 31A: Penetration test
 
 - Automated checks prove on every change that one customer, or one company, can't read another's records, and that every tenant table has row-level security.

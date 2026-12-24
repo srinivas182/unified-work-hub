@@ -4,7 +4,7 @@ Three layers, from fastest to most independent ([ADR-0021](../adr/0021-hq-consol
 
 1. **Point-in-time recovery** (DigitalOcean managed PostgreSQL, 7 days): restore to any minute. Recovery point ≤ 5 minutes.
 2. **Provider daily backups** (7 days).
-3. **Our nightly copy** (`uwh-db-backup` CronJob, 02:15 SAST): `pg_dump --format=custom`, encrypted with `age` to the HQ public key, uploaded to the backups bucket in **another region** (`ams3`), kept **35 days** (bucket lifecycle). Only HQ holds the private key, so a leaked bucket reveals nothing.
+3. **Our nightly copy** (`uwh-db-backup` CronJob, 02:15 SAST): `pg_dump --format=custom` as `uwh_backup` (read-only, `BYPASSRLS`: forced row-level security stops any other role reading the tables, which the Sprint 31B drill found), checked with `pg_restore --list` before upload, encrypted with `age` to the HQ public key, uploaded to the backups bucket in **another region** (`ams3`), kept **35 days** (bucket lifecycle). Only HQ holds the private key, so a leaked bucket reveals nothing.
 
 Files (Spaces) have versioning on; logos are rebuilt from the database if needed.
 
@@ -19,6 +19,10 @@ pg_restore --no-owner --role=uwh_owner --dbname "$RESTORE_DATABASE_URL" restore.
 ```
 
 Then run the application role script (`infra/docker/postgres/init/01-roles.sh` equivalent), point a staging deployment at it, and check sign-in, the audit log and row-level security (`php artisan test --filter=Isolation` against it).
+
+If the provider won't create a role with `BYPASSRLS`, ask their support. Until then, run the backup as the provider's admin role. Never run it as `uwh_owner` or `uwh_app`: the dump fails on the first protected table.
+
+For putting one customer group back, and the drill, see [disaster-recovery.md](disaster-recovery.md).
 
 ## Monthly restore test
 

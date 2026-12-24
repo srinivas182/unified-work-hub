@@ -12,9 +12,19 @@
 
 ## Results
 
-| Date | Build | Cell size | People (VUs) | Requests/s | p95 read | p95 sign-in | Errors | Notes                                                               |
-| ---- | ----- | --------- | ------------ | ---------- | -------- | ----------- | ------ | ------------------------------------------------------------------- |
-| —    | —     | —         | —            | —          | —        | —           | —      | First run when staging is applied (needs the DigitalOcean account). |
+| Date       | Build      | Cell size                                                                       | People (VUs) | Requests/s   | p95 read            | p95 sign-in | Errors | Notes                                                                             |
+| ---------- | ---------- | ------------------------------------------------------------------------------- | ------------ | ------------ | ------------------- | ----------- | ------ | --------------------------------------------------------------------------------- |
+| 2026-12-24 | Sprint 31B | Sandbox: 2 cores, PHP built-in server (4 workers), no OPcache tuning, no Octane | 20           | 4.7          | 131 ms (p99 313 ms) | included    | 0%     | `infra/load/workday.js` with a shorter ramp. A smoke run, not a launch number.    |
+| 2026-12-24 | Sprint 31B | Same sandbox, no pauses (16 people)                                             | 16           | 32 (ceiling) | 612 ms              | —           | 0%     | Throughput ceiling of the sandbox, not of a cell.                                 |
+| —          | —          | —                                                                               | 200          | —            | —                   | —           | —      | Launch target run on staging, when it's applied (needs the DigitalOcean account). |
+
+The first real run (Sprint 31B) found that `workday.js` couldn't have passed on staging, for three reasons:
+
+- it fetched the CSRF cookie from the wrong path, which returned 404;
+- every virtual person shared one account, which trips the per-account sign-in limit;
+- k6 cleared cookies between iterations, so everyone was signed out.
+
+All three are fixed. Each virtual person now has their own account, signs in once, and stays signed in.
 
 ## Held in CI meanwhile
 

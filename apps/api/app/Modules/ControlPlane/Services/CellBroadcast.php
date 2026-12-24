@@ -27,4 +27,10 @@ final readonly class CellBroadcast implements Cells
 
         return ['reached' => $reached, 'failed' => $failed];
     }
+
+    public function serving(): array
+    {
+        return array_values(Cell::query()->whereIn('status', ['active', 'draining'])->orderBy('key')->get()
+            ->map(fn (Cell $c): array => ['key' => $c->key, 'region' => $c->region, 'origin_url' => $c->origin_url])->all());
+    }
 }

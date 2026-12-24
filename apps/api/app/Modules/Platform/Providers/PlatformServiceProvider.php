@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Platform\Providers;
 
+use App\Modules\Platform\Console\RestoreGroup;
 use App\Modules\Platform\Services\HealthCheck;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Broadcast;
@@ -17,6 +18,10 @@ final class PlatformServiceProvider extends ServiceProvider
         // Live updates (Sprint 9): POST /api/v1/broadcasting/auth signs private
         // and presence channels for the signed-in member. Each module defines
         // who may join its channels in its routes/channels.php.
+        if ($this->app->runningInConsole()) {
+            $this->commands([RestoreGroup::class]); // Sprint 31B: one group back from a backup
+        }
+
         Broadcast::routes(['prefix' => 'api/v1', 'middleware' => ['api', 'tenant', 'auth:sanctum', 'member'], 'as' => 'api.v1.']);
 
         // A heartbeat each minute proves the scheduler runs (see HealthCheck::background).

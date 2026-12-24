@@ -107,6 +107,7 @@ const PurchasingSettingsPage = lazyPage(
 );
 const WebsiteHome = lazyPage(() => import('./pages/website/WebsitePages'), 'WebsiteHome');
 const BuildPage = lazyPage(() => import('./pages/website/WebsitePages'), 'BuildPage');
+const StatusPage = lazyPage(() => import('./pages/website/StatusPage'), 'StatusPage');
 const PlanPage = lazyPage(() => import('./pages/settings/PlanPage'), 'PlanPage');
 const CreditsPage = lazyPage(() => import('./pages/settings/CreditsPage'), 'CreditsPage');
 const BillingSettingsPage = lazyPage(
@@ -177,6 +178,7 @@ const InboxSettingsPage = lazyPage(
 export const sharedRoutes: RouteObject[] = [
   { path: '/', element: <WebsiteHome /> },
   { path: '/build', element: <BuildPage /> },
+  { path: '/status', element: <StatusPage /> },
   { path: '/sign-up', element: <SignUpPage /> },
   { path: '/sign-up/confirm', element: <ConfirmSignUpPage /> },
   { path: '/find-workspace', element: <FindWorkspacePage /> },

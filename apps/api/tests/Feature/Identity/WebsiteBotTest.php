@@ -93,3 +93,8 @@ it('books a demo on a working day without an account and emails the visitor', fu
     test()->postJson(sharedUrl('website/demo-request'), ['name' => 'Thabo', 'email' => 'thabo@example.co.za', 'day' => '2027-03-06', 'part' => 'morning', 'website' => ''])->assertUnprocessable();
     test()->postJson(sharedUrl('website/demo-request'), ['name' => 'Thabo', 'day' => '2027-03-09', 'part' => 'morning', 'website' => ''])->assertUnprocessable();
 });
+
+it('shows the status page HQ published (Sprint 31B)', function (): void {
+    config(['uwh.website.status' => json_encode(['state' => 'ok', 'regions' => [['name' => 'South Africa (Johannesburg)', 'state' => 'ok']], 'incidents' => []])]);
+    test()->getJson(sharedUrl('website/status'))->assertOk()->assertJsonPath('data.regions.0.state', 'ok');
+});

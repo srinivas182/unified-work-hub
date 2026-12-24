@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PragmaRX\Google2FA\Google2FA;
@@ -542,4 +543,35 @@ it('collects the website bot’s unanswered questions, turns them into answers f
     Carbon::setTestNow(Carbon::parse('2027-06-10 03:00', 'Africa/Johannesburg'));
     $this->artisan('hq:purge-website')->expectsOutput('Deleted 1 demo bookings and 0 old questions.');
     Carbon::setTestNow();
+});
+
+it('checks every cell each minute, shows incidents in plain words, and publishes the status page to separate storage (Sprint 31B)', function (): void {
+    Storage::fake('status');
+    config(['uwh.status.disk' => 'status']);
+    $this->cellDown = true;
+    foreach ([1, 2] as $_) {
+        $this->artisan('hq:check-cells')->expectsOutput('0 cells answered.');
+    }
+    hqSignIn(hqStaff('support'))->assertOk();
+    expect(hq('GET', 'status')->assertOk()->json('data'))->toMatchArray(['state' => 'slow']); // two misses: a blip, not down yet
+    $this->artisan('hq:check-cells');
+    expect(hq('GET', 'status')->json('data.state'))->toBe('down');
+    $this->cellDown = false;
+    Http::fake(['za-1.example/api/v1/health' => Http::response(['status' => 'ok'])]);
+    $this->artisan('hq:check-cells')->expectsOutput('1 cells answered.');
+    expect(hq('GET', 'status')->json('data.state'))->toBe('ok');
+
+    $id = hq('POST', 'status/incidents', ['title' => 'Inbox & WhatsApp <script>x</script>', 'impact' => 'minor', 'cells' => ['za-1'], 'message' => 'Meta is delaying messages; we’re watching it.'])
+        ->assertCreated()->assertJsonPath('data.state', 'slow')->json('data.incidents.0.id');
+    $page = Storage::disk('status')->get('index.html');
+    expect($page)->toContain('Some problems')->toContain('Inbox &amp; WhatsApp x')->not->toContain('<script>')
+        ->and(json_decode((string) Storage::disk('status')->get('status.json'), true)['incidents'][0]['status'])->toBe('investigating');
+    hq('PUT', "status/incidents/{$id}", ['status' => 'resolved', 'message' => 'Messages are flowing again.'])->assertOk()->assertJsonPath('data.state', 'ok')
+        ->assertJsonPath('data.incidents.0.updates.0.message', 'Messages are flowing again.');
+    hq('PUT', "status/incidents/{$id}", ['status' => 'monitoring', 'message' => 'Again?'])->assertStatus(409);
+    hq('POST', 'status/incidents', ['title' => 'Bad cell', 'impact' => 'minor', 'cells' => ['nope'], 'message' => 'x x x x'])->assertStatus(422);
+
+    hqSignIn(hqStaff('finance'))->assertOk();
+    hq('GET', 'status')->assertOk();
+    hq('POST', 'status/incidents', ['title' => 'Nope nope', 'impact' => 'minor', 'cells' => [], 'message' => 'nope nope'])->assertForbidden();
 });

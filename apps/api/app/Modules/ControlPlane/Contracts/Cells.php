@@ -15,4 +15,11 @@ interface Cells
      * @return array{reached: int, failed: list<string>}
      */
     public function putToAll(string $path, array $body): array;
+
+    /**
+     * Cells serving customers, with where to reach them (Sprint 31B: the status page checks each).
+     *
+     * @return list<array{key: string, region: string, origin_url: string}>
+     */
+    public function serving(): array;
 }
