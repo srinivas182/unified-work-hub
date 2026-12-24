@@ -42,6 +42,7 @@ import {
   Wand2,
   Workflow,
   type LucideIcon,
+  Landmark,
 } from 'lucide-react';
 import { t } from '@uwh/i18n';
 
@@ -204,6 +205,15 @@ export const navGroups: NavGroup[] = [
         icon: ShoppingCart,
         permission: 'purchasing.request.create',
         keywords: 'buy purchase request purchase order po supplier goods received delivery',
+      },
+      {
+        to: '/accounting',
+        module: 'accounting',
+        label: 'Accounting',
+        icon: Landmark,
+        permission: 'accounting.books.view',
+        keywords:
+          'accounting books ledger chart of accounts journal trial balance month end close accountant',
       },
       {
         to: '/leave',

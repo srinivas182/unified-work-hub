@@ -1,0 +1,97 @@
+import { useState } from 'react';
+import { Landmark } from 'lucide-react';
+import { useMe } from '../../lib/api';
+import { useBooks } from '../../lib/accounting';
+import { companiesWhere } from '../../lib/permissions';
+import { ChartOfAccounts } from './ChartOfAccounts';
+import { Months } from './Months';
+import { SetUpBooks } from './SetUpBooks';
+
+type Tab = 'accounts' | 'months';
+
+/**
+ * Accounting (Sprint 32): each company's books. Before set-up it's one
+ * friendly step; after, the chart of accounts and the months of the year.
+ */
+export function AccountingPage() {
+  const me = useMe();
+  const ids = companiesWhere(me.data, 'accounting.books.view');
+  const companies = (me.data?.workspace?.companies ?? []).filter((c) => ids.includes(c.id));
+  const [companyId, setCompanyId] = useState<string>();
+  const company = companyId ?? companies[0]?.id;
+  const view = useBooks(company);
+  const [tab, setTab] = useState<Tab>('accounts');
+  const books = view.data?.books;
+  const tabs: { key: Tab; label: string }[] = [
+    { key: 'accounts', label: 'Chart of accounts' },
+    { key: 'months', label: 'Months' },
+  ];
+
+  return (
+    <div className="flex max-w-5xl flex-col gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold">
+            <Landmark aria-hidden className="h-6 w-6 text-brand" /> Accounting
+          </h1>
+          <p className="text-sm text-text-muted">
+            {books
+              ? `${books.industry_name} books · year ends in ${new Date(2000, books.year_end_month - 1, 1).toLocaleString('en-ZA', { month: 'long' })}`
+              : 'Your books, kept as you work: invoices, payments and supplier bills post themselves.'}
+          </p>
+        </div>
+        {companies.length > 1 ? (
+          <select
+            aria-label="Company"
+            value={company}
+            onChange={(e) => setCompanyId(e.target.value)}
+            className="min-h-10 rounded-md border border-border bg-surface px-2 text-sm"
+          >
+            {companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
+      </header>
+
+      {!company ? (
+        <p className="text-sm text-text-muted">
+          Only finance people, admins and owners see the books.
+        </p>
+      ) : null}
+      {view.isLoading ? <p className="text-sm text-text-muted">Opening the books…</p> : null}
+
+      {view.data && !books && company ? <SetUpBooks companyId={company} view={view.data} /> : null}
+
+      {books && company && view.data ? (
+        <>
+          <div
+            role="tablist"
+            aria-label="Show"
+            className="flex flex-wrap gap-1 self-start rounded-lg border border-border bg-surface p-1"
+          >
+            {tabs.map((t) => (
+              <button
+                key={t.key}
+                role="tab"
+                type="button"
+                aria-selected={tab === t.key}
+                onClick={() => setTab(t.key)}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm ${tab === t.key ? 'bg-brand font-semibold text-white' : 'hover:bg-background'}`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          {tab === 'accounts' ? (
+            <ChartOfAccounts companyId={company} canManage={view.data.can_manage} />
+          ) : (
+            <Months companyId={company} view={view.data} />
+          )}
+        </>
+      ) : null}
+    </div>
+  );
+}

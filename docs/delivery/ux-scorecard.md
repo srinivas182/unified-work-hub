@@ -95,6 +95,7 @@ From Sprint 21 every sub-sprint gets a leader review and a rating (ease of use /
 | 31B        | One customer back in one command after a preview; backups proven to restore on every change; status page in plain words that outlives an outage                               | 10 / 10 | 200-person staging run and production-size drill timings                                                                                             |
 | 31C        | Freeze a workspace read-only with a second person's approval; customers keep seeing their work, lose nothing, and are told why                                                | 10 / 10 | Auto-expiry for unapproved requests                                                                                                                  |
 | 31D        | Your data in one tap; deletion asked in one form and answered in two taps, naming what the law keeps; breaches as a checklist that can't close early                          | 10 / 10 | Independent POPIA review; auto-deletion after cancellation                                                                                           |
+| 32A        | Books set up in one step from your industry; accounts grouped as what you own, owe, earn and spend; months closed in one press, reopened only by owners with a reason         | 10 / 10 | Journals and the ledger (32B)                                                                                                                        |
 
 ## Final rating after 20G
 
