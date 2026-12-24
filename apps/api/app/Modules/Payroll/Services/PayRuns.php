@@ -171,7 +171,7 @@ final readonly class PayRuns
             $uifEe = (int) $lines->sum(fn (PayRunLine $l): int => (int) $l->payslip['uif_employee_minor']);
             $uifEr = (int) $lines->sum(fn (PayRunLine $l): int => (int) $l->payslip['uif_employer_minor']);
             $group = (string) $this->tenancy->current()?->groupId;
-            DB::afterCommit(fn () => $this->tellPeople($run, $lines->pluck('employee_id')->all()));
+            DB::afterCommit(fn () => $this->tellPeople($run, array_values($lines->map(fn (PayRunLine $l): string => $l->employee_id)->all())));
             DB::afterCommit(fn () => PayRunFinalised::dispatch($group, $run->company_id, $run->id, $run->label, $run->pay_date->toDateString(), $run->gross_minor, $run->paye_minor,
                 $uifEe, $uifEr, $run->sdl_minor, $run->deductions_minor, $run->employer_minor, $run->net_minor));
         });
