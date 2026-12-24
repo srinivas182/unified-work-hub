@@ -9,6 +9,7 @@ use App\Modules\Billing\Contracts\SalesDocuments;
 use App\Modules\Billing\Events\InvoiceIssued;
 use App\Modules\Billing\Events\PaymentReceived;
 use App\Modules\Billing\Events\PaymentRemoved;
+use App\Modules\Payroll\Events\PayRunFinalised;
 use App\Modules\Purchasing\Contracts\PurchaseDocuments;
 use App\Modules\Purchasing\Events\SupplierInvoiceConfirmed;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
@@ -32,6 +33,13 @@ final readonly class PostToLedger implements ShouldHandleEventsAfterCommit
     public function paymentRemoved(PaymentRemoved $e): void
     {
         $this->posting->paymentRemoved($e->companyId, $e->paymentId);
+    }
+
+    public function payRunFinalised(PayRunFinalised $e): void
+    {
+        $this->posting->payRun($e->companyId, $e->runId, ['label' => $e->label, 'pay_date' => $e->payDate, 'gross' => $e->grossMinor, 'paye' => $e->payeMinor,
+            'uif_employee' => $e->uifEmployeeMinor, 'uif_employer' => $e->uifEmployerMinor, 'sdl' => $e->sdlMinor, 'deductions' => $e->deductionsMinor,
+            'employer' => $e->employerMinor, 'net' => $e->netMinor]);
     }
 
     public function supplierInvoiceConfirmed(SupplierInvoiceConfirmed $e): void

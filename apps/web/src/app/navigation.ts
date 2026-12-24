@@ -39,6 +39,7 @@ import {
   Truck,
   Users,
   Wallet,
+  ReceiptText,
   Wand2,
   Workflow,
   type LucideIcon,
@@ -222,6 +223,13 @@ export const navGroups: NavGroup[] = [
         icon: Wallet,
         permission: 'payroll.pay.manage',
         keywords: 'payroll salary wages pay paye uif sdl payslip tax employees irp5 emp201',
+      },
+      {
+        to: '/my-payslips',
+        module: 'payroll',
+        label: 'My payslips',
+        icon: ReceiptText,
+        keywords: 'my payslip salary slip pay slip tax pdf loan proof of income irp5',
       },
       {
         to: '/leave',

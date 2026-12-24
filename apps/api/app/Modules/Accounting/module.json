@@ -102,7 +102,8 @@
     "App\\Modules\\Billing\\Events\\InvoiceIssued",
     "App\\Modules\\Billing\\Events\\PaymentReceived",
     "App\\Modules\\Billing\\Events\\PaymentRemoved",
-    "App\\Modules\\Purchasing\\Events\\SupplierInvoiceConfirmed"
+    "App\\Modules\\Purchasing\\Events\\SupplierInvoiceConfirmed",
+    "App\\Modules\\Payroll\\Events\\PayRunFinalised"
   ],
   "actions": [
     {

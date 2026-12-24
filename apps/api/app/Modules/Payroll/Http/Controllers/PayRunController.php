@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Payroll\Http\Controllers;
+
+use App\Modules\Payroll\Services\PayRuns;
+use App\Modules\Payroll\Services\Payslips;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
+
+/** Pay runs and payslips (Sprint 37C, ADR-0104). */
+final readonly class PayRunController
+{
+    public function __construct(private PayRuns $runs, private Payslips $payslips) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        $company = (string) $request->validate(['company_id' => ['required', 'uuid']])['company_id'];
+
+        return response()->json(['data' => array_map(PayRuns::summary(...), $this->runs->list($company))]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate(['company_id' => ['required', 'uuid'], 'frequency' => ['required', Rule::in(['monthly', 'fortnightly', 'weekly'])], 'pay_date' => ['required', 'date_format:Y-m-d']]);
+        $run = $this->runs->create((string) $data['company_id'], (string) $data['frequency'], (string) $data['pay_date']);
+
+        return response()->json(['data' => $this->runs->show($run)], 201);
+    }
+
+    public function show(string $run): JsonResponse
+    {
+        return response()->json(['data' => $this->runs->show($this->runs->find($run))]);
+    }
+
+    public function updateLine(Request $request, string $line): JsonResponse
+    {
+        $data = $request->validate([
+            'hours' => ['nullable', 'integer', 'between:0,400'], 'overtime_hours' => ['nullable', 'numeric', 'between:0,200'], 'double_hours' => ['nullable', 'numeric', 'between:0,200'],
+            'extras' => ['nullable', 'array', 'max:20'], 'extras.*.item_id' => ['required', 'uuid'], 'extras.*.amount_minor' => ['required', 'integer', 'min:1', 'max:100000000000'],
+        ]);
+        $inputs = array_filter(['hours' => isset($data['hours']) ? (int) $data['hours'] : null, 'overtime_hours' => (float) ($data['overtime_hours'] ?? 0), 'double_hours' => (float) ($data['double_hours'] ?? 0),
+            'extras' => array_map(static fn (array $x): array => ['item_id' => (string) $x['item_id'], 'amount_minor' => (int) $x['amount_minor']], array_values((array) ($data['extras'] ?? [])))],
+            static fn ($v): bool => $v !== null);
+        $run = $this->runs->updateLine($this->runs->line($line), $inputs);
+
+        return response()->json(['data' => $this->runs->show($run)]);
+    }
+
+    public function refresh(string $run): JsonResponse
+    {
+        return response()->json(['data' => $this->runs->show($this->runs->refresh($this->runs->find($run)))]);
+    }
+
+    public function finalise(string $run): JsonResponse
+    {
+        return response()->json(['data' => $this->runs->show($this->runs->finalise($this->runs->find($run)))]);
+    }
+
+    public function destroy(string $run): JsonResponse
+    {
+        $this->runs->remove($this->runs->find($run));
+
+        return response()->json(null, 204);
+    }
+
+    public function mine(): JsonResponse
+    {
+        return response()->json(['data' => $this->payslips->mine()]);
+    }
+
+    public function payslip(string $line): JsonResponse
+    {
+        return response()->json(['data' => $this->payslips->show($this->runs->line($line))]);
+    }
+
+    public function pdf(string $line): Response
+    {
+        [$bytes, $name] = $this->payslips->pdf($this->runs->line($line));
+
+        return response($bytes, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.str_replace(['"', '/', '\\'], '', $name).'"',
+            'Cache-Control' => 'private, no-store']);
+    }
+}

@@ -55,5 +55,6 @@ export function routeFor(data: Record<string, unknown> | undefined): string | nu
   if (job) return `/jobs/${job[1]}`;
   const inbox = /\/inbox\/([0-9a-f-]{36})/.exec(url);
   if (inbox) return `/inbox/${inbox[1]}`;
+  if (data.type === 'payslip' && /\/my-payslips$/.test(url)) return '/payslips';
   return null;
 }

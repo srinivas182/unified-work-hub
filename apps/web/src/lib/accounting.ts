@@ -148,6 +148,7 @@ export type EntryKind =
   | 'payment'
   | 'supplier_invoice'
   | 'supplier_payment'
+  | 'payroll'
   | 'bank'
   | 'transfer'
   | 'reversal';
@@ -224,6 +225,7 @@ export const kindLabels: Record<EntryKind, string> = {
   payment: 'Payment',
   supplier_invoice: 'Supplier invoice',
   supplier_payment: 'Supplier payment',
+  payroll: 'Pay run',
   bank: 'Bank',
   transfer: 'Transfer',
   reversal: 'Reversal',
@@ -280,6 +282,7 @@ export function sourceLink(type: string | null, id: string | null): string | nul
   if (!type || !id) return null;
   if (type === 'invoice') return `/invoices/${id}`;
   if (type === 'supplier_invoice') return `/purchases/invoices/${id}`;
+  if (type === 'pay_run') return `/payroll?run=${id}`;
   return null;
 }
 

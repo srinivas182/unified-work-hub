@@ -97,6 +97,45 @@ final readonly class AutoPosting
     }
 
     /**
+     * A finalised pay run (Sprint 37C, ADR-0104). Salaries carry the whole
+     * cost (gross, the company's contributions, its UIF and SDL); what's
+     * held for SARS, for the funds and for staff waits in its own account
+     * until it's paid.
+     *
+     * @param  array{label: string, pay_date: string, gross: int, paye: int, uif_employee: int, uif_employer: int, sdl: int, deductions: int, employer: int, net: int}  $run
+     */
+    public function payRun(string $companyId, string $runId, array $run): void
+    {
+        $this->attempt($companyId, 'pay_run', $runId, function (Book $book) use ($companyId, $runId, $run): ?string {
+            $cost = $run['gross'] + $run['employer'] + $run['uif_employer'] + $run['sdl'];
+            $lines = [
+                $this->line($this->accounts->system($companyId, 'salaries')->id, $cost, 'Gross pay and the company’s contributions'),
+                $this->line($this->accounts->system($companyId, 'payroll_taxes')->id, -($run['paye'] + $run['uif_employee'] + $run['uif_employer'] + $run['sdl']), 'PAYE, UIF and SDL for SARS'),
+                $this->line($this->deductionsAccount($companyId), -($run['deductions'] + $run['employer']), 'Owed to funds'),
+                $this->line($this->accounts->system($companyId, 'salaries_payable')->id, -$run['net'], 'Net pay owed to staff'),
+            ];
+
+            return $this->post($book, $run['pay_date'], 'payroll', 'Pay run · '.$run['label'], $lines, 'pay_run', $runId);
+        }, fn () => 'Pay run '.$run['label']);
+    }
+
+    /** Books set up before payroll came don't have the deductions account yet: add it the first time it's needed. */
+    private function deductionsAccount(string $companyId): string
+    {
+        $found = Account::query()->where('company_id', $companyId)->where('system_key', 'payroll_deductions')->value('id');
+        if (is_string($found)) {
+            return $found;
+        }
+        $code = '2360';
+        while (Account::query()->where('company_id', $companyId)->where('code', $code)->exists()) {
+            $code = (string) ((int) $code + 1);
+        }
+
+        return Account::query()->create(['company_id' => $companyId, 'code' => $code, 'name' => 'Payroll deductions owed', 'type' => 'liability', 'subtype' => 'payroll',
+            'system_key' => 'payroll_deductions', 'description' => 'Pension, medical aid and other amounts taken from pay, owed to the funds until paid.', 'intercompany' => false])->id;
+    }
+
+    /**
      * Post everything since the books started that isn't posted yet: run when
      * the books are set up, and from "Post what’s missing".
      *

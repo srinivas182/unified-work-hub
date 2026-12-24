@@ -50,6 +50,7 @@ final class ChartTemplates
         ['2250', 'VAT owed to SARS', 'liability', 'vat', 'vat_control', 'VAT returns move the balance here until it’s paid.'],
         ['2300', 'PAYE, UIF and SDL owed', 'liability', 'payroll', 'payroll_taxes', 'Payroll taxes held for SARS until the EMP201 is paid.'],
         ['2350', 'Salaries owed', 'liability', 'payroll', 'salaries_payable', 'Net pay owed to staff until it is paid.'],
+        ['2360', 'Payroll deductions owed', 'liability', 'payroll', 'payroll_deductions', 'Pension, medical aid and other amounts taken from pay, owed to the funds until paid.'],
         ['2400', 'Accruals', 'liability', 'current_liability', null, 'Costs you’ve had but not been billed for yet.'],
         ['2500', 'Loans', 'liability', 'non_current_liability', null, null],
         ['2600', 'Loans from group companies', 'liability', 'non_current_liability', 'intercompany_payable', 'Money this company owes other companies in your group.'],

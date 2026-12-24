@@ -23,6 +23,7 @@ const filters: { key: EntryKind | ''; label: string }[] = [
   { key: 'invoice', label: 'Invoices' },
   { key: 'payment', label: 'Payments' },
   { key: 'supplier_invoice', label: 'Supplier invoices' },
+  { key: 'payroll', label: 'Pay runs' },
   { key: 'opening', label: 'Opening balances' },
   { key: 'reversal', label: 'Reversals' },
 ];

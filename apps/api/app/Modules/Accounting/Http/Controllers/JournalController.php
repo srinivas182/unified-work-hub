@@ -26,7 +26,7 @@ final readonly class JournalController
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'company_id' => ['required', 'uuid'], 'kind' => ['sometimes', 'nullable', 'in:manual,opening,invoice,credit_note,payment,supplier_invoice,reversal'],
+            'company_id' => ['required', 'uuid'], 'kind' => ['sometimes', 'nullable', 'in:manual,opening,invoice,credit_note,payment,supplier_invoice,payroll,reversal'],
             'from' => ['sometimes', 'nullable', 'date'], 'to' => ['sometimes', 'nullable', 'date'], 'q' => ['sometimes', 'nullable', 'string', 'max:60'],
             'before' => ['sometimes', 'nullable', 'string', 'max:20'],
         ]);
@@ -123,7 +123,7 @@ final readonly class JournalController
     {
         return match ($kind) {
             'manual' => 'a journal', 'opening' => 'opening balances', 'invoice' => 'an invoice', 'credit_note' => 'a credit note',
-            'payment' => 'a payment', 'supplier_invoice' => 'a supplier invoice', 'reversal' => 'a reversal', default => $kind,
+            'payment' => 'a payment', 'supplier_invoice' => 'a supplier invoice', 'payroll' => 'a pay run', 'reversal' => 'a reversal', default => $kind,
         };
     }
 

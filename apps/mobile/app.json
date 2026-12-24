@@ -24,7 +24,13 @@
       "favicon": "./assets/favicon.png"
     },
     "scheme": "unifiedworkhub",
-    "plugins": ["expo-router", "expo-secure-store", "expo-notifications", "expo-web-browser"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-notifications",
+      "expo-web-browser",
+      "expo-sharing"
+    ],
     "experiments": {
       "typedRoutes": true
     },

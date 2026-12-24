@@ -756,14 +756,14 @@ Build accounting and payroll into the platform, with optional sync to Sage, Xero
 
 - [x] Employees, pay structures, deductions and overtime
 - [x] PAYE, UIF and SDL with current tax tables
-- [ ] Payslips on web and phone
+- [x] Payslips on web and phone
 - [ ] Checked by a payroll specialist
 
 **Sub-sprints** (each with a leader review and a rating; see the definition of done)
 
 - [x] 37A: Employees, pay structures, earnings and deductions ([ADR-0102](../adr/0102-payroll-foundations.md))
 - [x] 37B: PAYE, UIF and SDL with the 2026/27 SARS tables, and overtime ([ADR-0103](../adr/0103-paye-uif-sdl.md))
-- [ ] 37C: Pay runs, and payslips on web and phone
+- [x] 37C: Pay runs, and payslips on web and phone ([ADR-0104](../adr/0104-pay-runs-and-payslips.md))
 
 **Done when:** A test payroll matches the payroll specialist's calculations.
 
