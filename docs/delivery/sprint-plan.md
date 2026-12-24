@@ -759,6 +759,12 @@ Build accounting and payroll into the platform, with optional sync to Sage, Xero
 - [ ] Payslips on web and phone
 - [ ] Checked by a payroll specialist
 
+**Sub-sprints** (each with a leader review and a rating; see the definition of done)
+
+- [x] 37A: Employees, pay structures, earnings and deductions ([ADR-0102](../adr/0102-payroll-foundations.md))
+- [ ] 37B: PAYE, UIF and SDL with the 2026/27 SARS tables, and overtime
+- [ ] 37C: Pay runs, and payslips on web and phone
+
 **Done when:** A test payroll matches the payroll specialist's calculations.
 
 ### Sprint 38: Payroll submissions and links

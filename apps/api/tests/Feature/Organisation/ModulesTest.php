@@ -33,13 +33,13 @@ it('shows each module in plain words: what it does, what it keeps, what it needs
         ->and($mods['work'])->toMatchArray(['core' => true, 'can_switch_off' => false, 'on' => true])
         ->and($mods['leave'])->toMatchArray(['core' => false, 'can_switch_off' => true, 'on' => true, 'icon' => 'palmtree'])
         ->and($mods['leave']['needs'])->toBe([['key' => 'staff', 'name' => 'Staff', 'on' => true]])
-        ->and($mods['staff']['needed_by'])->toBe(['Leave'])
+        ->and($mods['staff']['needed_by'])->toBe(['Leave', 'Payroll'])
         ->and($mods['leave']['can_do'][0]['label'])->toBe('Set up leave and see everyone’s balances')
         ->and(collect($mods['leave']['stores'])->firstWhere('what', 'Sick notes (private)')['personal'])->toBeTrue()
         ->and($mods['leave']['settings'][0])->toMatchArray(['key' => 'whos_away', 'type' => 'choice'])
         ->and($mods['leave']['values'])->toBe(['whos_away' => 'everyone']);
     // Optional modules come first (the ones an owner chooses), each group sorted by name.
-    expect($mods->values()->takeWhile(fn (array $m): bool => ! $m['core'])->pluck('key')->all())->toBe(['accounting', 'devices', 'site', 'delivery', 'documents', 'leave', 'property', 'purchasing', 'billing', 'sales', 'desk', 'staff', 'time']);
+    expect($mods->values()->takeWhile(fn (array $m): bool => ! $m['core'])->pluck('key')->all())->toBe(['accounting', 'devices', 'site', 'delivery', 'documents', 'leave', 'payroll', 'property', 'purchasing', 'billing', 'sales', 'desk', 'staff', 'time']);
 });
 
 it('switches a module off for one company, keeps its data, and switches what it needs back on', function (): void {
@@ -47,13 +47,14 @@ it('switches a module off for one company, keeps its data, and switches what it 
     leaveRecord($this, $this->thabo->id, 'Thabo Khumalo', '2025-03-01', $this->manager->id);
     api('POST', 'leave/closed-days', ['company_id' => $this->ekasi, 'date' => '2027-12-24', 'name' => 'Office closed'])->assertCreated();
 
-    api('PUT', "companies/{$this->ekasi}/modules/staff", ['on' => false])->assertStatus(409)->assertJsonPath('title', 'Leave needs Staff');
+    api('PUT', "companies/{$this->ekasi}/modules/staff", ['on' => false])->assertStatus(409)->assertJsonPath('title', 'Leave and Payroll need Staff');
     api('PUT', "companies/{$this->ekasi}/modules/work", ['on' => false])->assertStatus(409)->assertJsonPath('title', 'Jobs and tasks is always on');
     api('PUT', "companies/{$this->ekasi}/modules/leave", ['on' => false])->assertOk()->assertJsonPath('data.module.on', false);
+    api('PUT', "companies/{$this->ekasi}/modules/payroll", ['on' => false])->assertOk();
     api('PUT', "companies/{$this->ekasi}/modules/staff", ['on' => false])->assertOk();
 
     // Hidden and blocked in Ekasi, still fine in Julocode.
-    expect(api('GET', 'me')->json('data.modules_off')[$this->ekasi])->toBe(['delivery', 'devices', 'leave', 'property', 'site', 'staff']);
+    expect(api('GET', 'me')->json('data.modules_off')[$this->ekasi])->toBe(['delivery', 'devices', 'leave', 'payroll', 'property', 'site', 'staff']);
     api('GET', "leave/settings?company_id={$this->ekasi}")->assertForbidden()->assertJsonPath('title', 'Leave is switched off');
     actAs($this->ws, $this->thabo);
     api('GET', 'leave/me')->assertForbidden()->assertJsonPath('detail', 'An owner can switch Leave on in Settings → Modules.');
@@ -64,7 +65,7 @@ it('switches a module off for one company, keeps its data, and switches what it 
     actAs($this->ws, $this->owner);
     api('PUT', "companies/{$this->ekasi}/modules/leave", ['on' => true])->assertOk()->assertJsonPath('data.also_on', ['Staff']);
     expect(api('GET', "leave/settings?company_id={$this->ekasi}")->assertOk()->json('data.closed_days.0.name'))->toBe('Office closed');
-    expect(api('GET', 'me')->json('data.modules_off')[$this->ekasi])->toBe(['delivery', 'devices', 'property', 'site']);
+    expect(api('GET', 'me')->json('data.modules_off')[$this->ekasi])->toBe(['delivery', 'devices', 'payroll', 'property', 'site']); // Payroll stays off until switched on again
     expect(collect(api('GET', "audit-events?company_id={$this->ekasi}")->json('data'))->pluck('action')->all())
         ->toContain('organisation.module.switched_off', 'organisation.module.switched_on');
 });

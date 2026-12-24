@@ -1,0 +1,68 @@
+{
+  "manifest": 1,
+  "key": "payroll",
+  "name": "Payroll",
+  "description": "Employees' pay, earnings and deductions, PAYE, UIF and SDL with the current SARS tables, pay runs, payslips on the web and phone (ADR-0102 to ADR-0104).",
+  "summary": "Pay your people: South African PAYE, UIF and SDL, pay runs and payslips.",
+  "icon": "wallet",
+  "version": "0.1.0",
+  "core": false,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Payroll\\Providers\\PayrollServiceProvider"
+  ],
+  "permissions": [
+    "payroll.pay.manage"
+  ],
+  "permission_details": {
+    "payroll.pay.manage": {
+      "label": "Set up pay and see everyone's salaries",
+      "scope": "company",
+      "sensitive": true
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_finance": [
+      "*"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "finance": [
+      "payroll.pay.manage"
+    ]
+  },
+  "audit_events": {
+    "payroll.settings.changed": "Changed payroll settings",
+    "payroll.item.created": "Added an earning or deduction",
+    "payroll.item.changed": "Changed an earning or deduction",
+    "payroll.employee.added": "Added someone to payroll",
+    "payroll.employee.changed": "Changed someone's pay details",
+    "payroll.employee.items_changed": "Changed someone's regular earnings and deductions"
+  },
+  "publishes": [],
+  "consumes": [],
+  "actions": [],
+  "depends_on": [
+    "staff"
+  ],
+  "stores": [
+    {
+      "what": "Salaries, earnings and deductions",
+      "personal": true
+    },
+    {
+      "what": "Tax numbers, ID numbers, dates of birth and bank details (encrypted)",
+      "personal": true
+    }
+  ],
+  "uses": [
+    "Staff records"
+  ],
+  "settings": []
+}

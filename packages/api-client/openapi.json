@@ -35550,6 +35550,1165 @@
                 "security": []
             }
         },
+        "/payroll/settings": {
+            "get": {
+                "operationId": "v1.payroll.settings.show",
+                "tags": [
+                    "Payroll"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "pay_day": {
+                                                    "type": "integer"
+                                                },
+                                                "paye_reference": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "uif_reference": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sdl_reference": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sdl": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "pay_day",
+                                                "paye_reference",
+                                                "uif_reference",
+                                                "sdl_reference",
+                                                "sdl"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.payroll.settings.update",
+                "tags": [
+                    "Payroll"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "pay_day": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 31
+                                    },
+                                    "paye_reference": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 10
+                                    },
+                                    "uif_reference": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 10
+                                    },
+                                    "sdl_reference": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 10
+                                    },
+                                    "sdl": {
+                                        "type": "string",
+                                        "enum": [
+                                            "auto",
+                                            "yes",
+                                            "no"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "pay_day",
+                                    "sdl"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "pay_day": {
+                                                    "type": "integer"
+                                                },
+                                                "paye_reference": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "uif_reference": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sdl_reference": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sdl": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "pay_day",
+                                                "paye_reference",
+                                                "uif_reference",
+                                                "sdl_reference",
+                                                "sdl"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/items": {
+            "get": {
+                "operationId": "v1.payroll.items.index",
+                "tags": [
+                    "Payroll"
+                ],
+                "parameters": [
+                    {
+                        "name": "archived",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.payroll.items.store",
+                "tags": [
+                    "Payroll"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "key": {
+                                                    "type": "string"
+                                                },
+                                                "kind": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "sars_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "taxable_bp": {
+                                                    "type": "integer"
+                                                },
+                                                "uif": {
+                                                    "type": "boolean"
+                                                },
+                                                "reduces_tax": {
+                                                    "type": "boolean"
+                                                },
+                                                "calc": {
+                                                    "type": "string"
+                                                },
+                                                "system": {
+                                                    "type": "boolean"
+                                                },
+                                                "archived": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "key",
+                                                "kind",
+                                                "name",
+                                                "sars_code",
+                                                "taxable_bp",
+                                                "uif",
+                                                "reduces_tax",
+                                                "calc",
+                                                "system",
+                                                "archived"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/items/{item}": {
+            "put": {
+                "operationId": "v1.payroll.items.update",
+                "tags": [
+                    "Payroll"
+                ],
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "archived": {
+                                        "type": "boolean",
+                                        "default": false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "key": {
+                                                    "type": "string"
+                                                },
+                                                "kind": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "sars_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "taxable_bp": {
+                                                    "type": "integer"
+                                                },
+                                                "uif": {
+                                                    "type": "boolean"
+                                                },
+                                                "reduces_tax": {
+                                                    "type": "boolean"
+                                                },
+                                                "calc": {
+                                                    "type": "string"
+                                                },
+                                                "system": {
+                                                    "type": "boolean"
+                                                },
+                                                "archived": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "key",
+                                                "kind",
+                                                "name",
+                                                "sars_code",
+                                                "taxable_bp",
+                                                "uif",
+                                                "reduces_tax",
+                                                "calc",
+                                                "system",
+                                                "archived"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/employees": {
+            "get": {
+                "operationId": "v1.payroll.employees.index",
+                "tags": [
+                    "Payroll"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "employees": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "not_on_payroll": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "employees",
+                                                "not_on_payroll"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.payroll.employees.store",
+                "tags": [
+                    "Payroll"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "staff_record_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                },
+                                "required": [
+                                    "staff_record_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "staff_record_id": {
+                                                    "type": "string"
+                                                },
+                                                "employee_number": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "job_title": {
+                                                    "type": "string"
+                                                },
+                                                "basis": {
+                                                    "type": "string"
+                                                },
+                                                "frequency": {
+                                                    "type": "string"
+                                                },
+                                                "salary_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hourly_rate_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hours_per_week": {
+                                                    "type": "integer"
+                                                },
+                                                "has_tax_number": {
+                                                    "type": "boolean"
+                                                },
+                                                "id_last4": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "date_of_birth": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "medical_members": {
+                                                    "type": "integer"
+                                                },
+                                                "bank": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_name": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_last4": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_branch": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_account_type": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "missing": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "staff_record_id",
+                                                "employee_number",
+                                                "name",
+                                                "job_title",
+                                                "basis",
+                                                "frequency",
+                                                "salary_minor",
+                                                "hourly_rate_minor",
+                                                "hours_per_week",
+                                                "has_tax_number",
+                                                "id_last4",
+                                                "date_of_birth",
+                                                "medical_members",
+                                                "bank",
+                                                "bank_name",
+                                                "bank_last4",
+                                                "bank_branch",
+                                                "bank_account_type",
+                                                "status",
+                                                "missing",
+                                                "items"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/employees/{employee}": {
+            "get": {
+                "operationId": "v1.payroll.employees.show",
+                "tags": [
+                    "Payroll"
+                ],
+                "parameters": [
+                    {
+                        "name": "employee",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "staff_record_id": {
+                                                    "type": "string"
+                                                },
+                                                "employee_number": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "job_title": {
+                                                    "type": "string"
+                                                },
+                                                "basis": {
+                                                    "type": "string"
+                                                },
+                                                "frequency": {
+                                                    "type": "string"
+                                                },
+                                                "salary_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hourly_rate_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hours_per_week": {
+                                                    "type": "integer"
+                                                },
+                                                "has_tax_number": {
+                                                    "type": "boolean"
+                                                },
+                                                "id_last4": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "date_of_birth": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "medical_members": {
+                                                    "type": "integer"
+                                                },
+                                                "bank": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_name": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_last4": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_branch": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_account_type": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "missing": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "staff_record_id",
+                                                "employee_number",
+                                                "name",
+                                                "job_title",
+                                                "basis",
+                                                "frequency",
+                                                "salary_minor",
+                                                "hourly_rate_minor",
+                                                "hours_per_week",
+                                                "has_tax_number",
+                                                "id_last4",
+                                                "date_of_birth",
+                                                "medical_members",
+                                                "bank",
+                                                "bank_name",
+                                                "bank_last4",
+                                                "bank_branch",
+                                                "bank_account_type",
+                                                "status",
+                                                "missing",
+                                                "items"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.payroll.employees.update",
+                "tags": [
+                    "Payroll"
+                ],
+                "parameters": [
+                    {
+                        "name": "employee",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "staff_record_id": {
+                                                    "type": "string"
+                                                },
+                                                "employee_number": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "job_title": {
+                                                    "type": "string"
+                                                },
+                                                "basis": {
+                                                    "type": "string"
+                                                },
+                                                "frequency": {
+                                                    "type": "string"
+                                                },
+                                                "salary_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hourly_rate_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hours_per_week": {
+                                                    "type": "integer"
+                                                },
+                                                "has_tax_number": {
+                                                    "type": "boolean"
+                                                },
+                                                "id_last4": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "date_of_birth": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "medical_members": {
+                                                    "type": "integer"
+                                                },
+                                                "bank": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_name": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_last4": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_branch": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_account_type": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "missing": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "staff_record_id",
+                                                "employee_number",
+                                                "name",
+                                                "job_title",
+                                                "basis",
+                                                "frequency",
+                                                "salary_minor",
+                                                "hourly_rate_minor",
+                                                "hours_per_week",
+                                                "has_tax_number",
+                                                "id_last4",
+                                                "date_of_birth",
+                                                "medical_members",
+                                                "bank",
+                                                "bank_name",
+                                                "bank_last4",
+                                                "bank_branch",
+                                                "bank_account_type",
+                                                "status",
+                                                "missing",
+                                                "items"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/employees/{employee}/items": {
+            "put": {
+                "operationId": "v1.payroll.employees.items",
+                "tags": [
+                    "Payroll"
+                ],
+                "parameters": [
+                    {
+                        "name": "employee",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "items": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "item_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "amount_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0,
+                                                    "maximum": 100000000000
+                                                },
+                                                "percent_bp": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0,
+                                                    "maximum": 10000
+                                                }
+                                            },
+                                            "required": [
+                                                "item_id"
+                                            ]
+                                        },
+                                        "maxItems": 40
+                                    }
+                                },
+                                "required": [
+                                    "items"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "staff_record_id": {
+                                                    "type": "string"
+                                                },
+                                                "employee_number": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "job_title": {
+                                                    "type": "string"
+                                                },
+                                                "basis": {
+                                                    "type": "string"
+                                                },
+                                                "frequency": {
+                                                    "type": "string"
+                                                },
+                                                "salary_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hourly_rate_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hours_per_week": {
+                                                    "type": "integer"
+                                                },
+                                                "has_tax_number": {
+                                                    "type": "boolean"
+                                                },
+                                                "id_last4": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "date_of_birth": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "medical_members": {
+                                                    "type": "integer"
+                                                },
+                                                "bank": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_name": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_last4": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_branch": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_account_type": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "missing": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "staff_record_id",
+                                                "employee_number",
+                                                "name",
+                                                "job_title",
+                                                "basis",
+                                                "frequency",
+                                                "salary_minor",
+                                                "hourly_rate_minor",
+                                                "hours_per_week",
+                                                "has_tax_number",
+                                                "id_last4",
+                                                "date_of_birth",
+                                                "medical_members",
+                                                "bank",
+                                                "bank_name",
+                                                "bank_last4",
+                                                "bank_branch",
+                                                "bank_account_type",
+                                                "status",
+                                                "missing",
+                                                "items"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/people": {
             "get": {
                 "operationId": "v1.people.index",
