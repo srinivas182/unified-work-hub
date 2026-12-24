@@ -16,6 +16,7 @@ import { ReportsView } from './ReportsView';
 import { TrialBalanceView } from './TrialBalanceView';
 import { VatView } from './VatView';
 import { SetUpBooks } from './SetUpBooks';
+import { SyncView } from './SyncView';
 
 type Tab =
   | 'bank'
@@ -29,6 +30,7 @@ type Tab =
   | 'land'
   | 'opening'
   | 'months'
+  | 'sync'
   | 'group';
 
 /**
@@ -42,7 +44,10 @@ export function AccountingPage() {
   const [companyId, setCompanyId] = useState<string>();
   const company = companyId ?? companies[0]?.id;
   const view = useBooks(company);
-  const [tab, setTab] = useState<Tab>('journals');
+  // ?tab=sync opens a tab directly (the return from signing in to Xero).
+  const [tab, setTab] = useState<Tab>(() =>
+    new URLSearchParams(window.location.search).get('tab') === 'sync' ? 'sync' : 'journals',
+  );
   const [posted, setPosted] = useState<number | null>(null);
   const books = view.data?.books;
   const canPost = company ? can(me.data, 'accounting.journals.post', company) : false;
@@ -57,12 +62,13 @@ export function AccountingPage() {
     { key: 'accounts', label: 'Set-up' },
     ...(companies.length > 1 ? [{ key: 'group' as Tab, label: 'Group' }] : []),
   ];
-  // Set-up groups the things you change rarely: the chart, where things land, opening balances, months.
+  // Set-up groups the things you change rarely: the chart, where things land, opening balances, months, sync.
   const setup: { key: Tab; label: string }[] = [
     { key: 'accounts', label: 'Chart of accounts' },
     { key: 'land', label: 'Where it lands' },
     { key: 'opening', label: 'Opening balances' },
     { key: 'months', label: 'Months' },
+    { key: 'sync', label: 'Sync' },
   ];
   const inSetup = setup.some((x) => x.key === tab);
 
@@ -174,6 +180,8 @@ export function AccountingPage() {
             <WhereThingsLand companyId={company} canManage={view.data.can_manage} />
           ) : tab === 'opening' ? (
             <OpeningBalances companyId={company} books={books} canPost={canPost} />
+          ) : tab === 'sync' ? (
+            <SyncView companyId={company} canManage={view.data.can_manage} />
           ) : tab === 'group' ? (
             <ConsolidatedView
               onOpen={(id) => {

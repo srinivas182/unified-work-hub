@@ -90,7 +90,10 @@
     "accounting.vat_return.submitted": "Marked a VAT return as submitted",
     "accounting.vat_return.reopened": "Took back a submitted VAT return",
     "accounting.budget.created": "Made a budget",
-    "accounting.budget.removed": "Removed a budget"
+    "accounting.budget.removed": "Removed a budget",
+    "accounting.sync.connected": "Connected another accounting system",
+    "accounting.sync.configured": "Changed what syncs with another accounting system",
+    "accounting.sync.disconnected": "Disconnected another accounting system"
   },
   "publishes": [],
   "consumes": [
@@ -151,6 +154,10 @@
     },
     {
       "what": "Bank statement lines (dates, descriptions, amounts) — descriptions can hold names of people paid",
+      "personal": true
+    },
+    {
+      "what": "Links between records here and in Xero, Sage or QuickBooks (ids and numbers), and customer names sent to them",
       "personal": true
     }
   ],

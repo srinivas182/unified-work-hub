@@ -525,6 +525,1139 @@
                 }
             }
         },
+        "/accounting/sync": {
+            "get": {
+                "operationId": "v1.accounting.sync.show",
+                "tags": [
+                    "AccountingSync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "available": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "connection": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "provider": {
+                                                            "type": "string"
+                                                        },
+                                                        "provider_name": {
+                                                            "type": "string"
+                                                        },
+                                                        "organisation": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "status": {
+                                                            "type": "string"
+                                                        },
+                                                        "start_on": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "send": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "bring": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "sales_account": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "bank_account": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "bank_account_name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "last_synced_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "last_error": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "next_sync_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "provider",
+                                                        "provider_name",
+                                                        "organisation",
+                                                        "status",
+                                                        "start_on",
+                                                        "send",
+                                                        "bring",
+                                                        "sales_account",
+                                                        "bank_account",
+                                                        "bank_account_name",
+                                                        "last_synced_at",
+                                                        "last_error",
+                                                        "next_sync_at"
+                                                    ]
+                                                },
+                                                "counts": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "sent_invoices": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "sent_payments": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "brought_invoices": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "brought_payments": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "matched": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "sent_invoices",
+                                                        "sent_payments",
+                                                        "brought_invoices",
+                                                        "brought_payments",
+                                                        "matched"
+                                                    ]
+                                                },
+                                                "activity": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "issues": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "available",
+                                                "connection",
+                                                "counts",
+                                                "activity",
+                                                "issues"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.accounting.sync.disconnect",
+                "tags": [
+                    "AccountingSync"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/accounting/sync/connect": {
+            "post": {
+                "operationId": "v1.accounting.sync.connect",
+                "tags": [
+                    "AccountingSync"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "provider": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    },
+                                    "redirect_uri": {
+                                        "type": "string",
+                                        "format": "uri",
+                                        "maxLength": 300
+                                    }
+                                },
+                                "required": [
+                                    "provider",
+                                    "redirect_uri"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "url": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "url"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/accounting/sync/complete": {
+            "post": {
+                "operationId": "v1.accounting.sync.complete",
+                "tags": [
+                    "AccountingSync"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "maxLength": 2000
+                                    },
+                                    "state": {
+                                        "type": "string",
+                                        "minLength": 40,
+                                        "maxLength": 40
+                                    }
+                                },
+                                "required": [
+                                    "code",
+                                    "state"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "organisations": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "name"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "company_id",
+                                                "status",
+                                                "organisations"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/accounting/sync/organisations": {
+            "get": {
+                "operationId": "v1.accounting.sync.organisations",
+                "tags": [
+                    "AccountingSync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/accounting/sync/organisation": {
+            "put": {
+                "operationId": "v1.accounting.sync.choose",
+                "tags": [
+                    "AccountingSync"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "organisation_id": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    }
+                                },
+                                "required": [
+                                    "organisation_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "available": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "connection": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "provider": {
+                                                            "type": "string"
+                                                        },
+                                                        "provider_name": {
+                                                            "type": "string"
+                                                        },
+                                                        "organisation": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "status": {
+                                                            "type": "string"
+                                                        },
+                                                        "start_on": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "send": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "bring": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "sales_account": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "bank_account": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "bank_account_name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "last_synced_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "last_error": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "next_sync_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "provider",
+                                                        "provider_name",
+                                                        "organisation",
+                                                        "status",
+                                                        "start_on",
+                                                        "send",
+                                                        "bring",
+                                                        "sales_account",
+                                                        "bank_account",
+                                                        "bank_account_name",
+                                                        "last_synced_at",
+                                                        "last_error",
+                                                        "next_sync_at"
+                                                    ]
+                                                },
+                                                "counts": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "sent_invoices": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "sent_payments": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "brought_invoices": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "brought_payments": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "matched": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "sent_invoices",
+                                                        "sent_payments",
+                                                        "brought_invoices",
+                                                        "brought_payments",
+                                                        "matched"
+                                                    ]
+                                                },
+                                                "activity": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "issues": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "available",
+                                                "connection",
+                                                "counts",
+                                                "activity",
+                                                "issues"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/accounting/sync/accounts": {
+            "get": {
+                "operationId": "v1.accounting.sync.accounts",
+                "tags": [
+                    "AccountingSync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sales": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "code": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "code",
+                                                            "name"
+                                                        ]
+                                                    }
+                                                },
+                                                "bank": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "name"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "sales",
+                                                "bank"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/accounting/sync/settings": {
+            "put": {
+                "operationId": "v1.accounting.sync.configure",
+                "tags": [
+                    "AccountingSync"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "start_on": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "send": {
+                                        "type": "boolean"
+                                    },
+                                    "bring": {
+                                        "type": "boolean"
+                                    },
+                                    "sales_account": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 100
+                                    },
+                                    "bank_account": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 100
+                                    },
+                                    "bank_account_name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200
+                                    }
+                                },
+                                "required": [
+                                    "start_on",
+                                    "send",
+                                    "bring"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "available": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "connection": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "provider": {
+                                                            "type": "string"
+                                                        },
+                                                        "provider_name": {
+                                                            "type": "string"
+                                                        },
+                                                        "organisation": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "status": {
+                                                            "type": "string"
+                                                        },
+                                                        "start_on": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "send": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "bring": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "sales_account": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "bank_account": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "bank_account_name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "last_synced_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "last_error": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "next_sync_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "provider",
+                                                        "provider_name",
+                                                        "organisation",
+                                                        "status",
+                                                        "start_on",
+                                                        "send",
+                                                        "bring",
+                                                        "sales_account",
+                                                        "bank_account",
+                                                        "bank_account_name",
+                                                        "last_synced_at",
+                                                        "last_error",
+                                                        "next_sync_at"
+                                                    ]
+                                                },
+                                                "counts": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "sent_invoices": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "sent_payments": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "brought_invoices": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "brought_payments": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "matched": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "sent_invoices",
+                                                        "sent_payments",
+                                                        "brought_invoices",
+                                                        "brought_payments",
+                                                        "matched"
+                                                    ]
+                                                },
+                                                "activity": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "issues": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "available",
+                                                "connection",
+                                                "counts",
+                                                "activity",
+                                                "issues"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/accounting/sync/run": {
+            "post": {
+                "operationId": "v1.accounting.sync.run",
+                "tags": [
+                    "AccountingSync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "result": {
+                                                    "type": "object"
+                                                },
+                                                "available": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "connection": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "provider": {
+                                                            "type": "string"
+                                                        },
+                                                        "provider_name": {
+                                                            "type": "string"
+                                                        },
+                                                        "organisation": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "status": {
+                                                            "type": "string"
+                                                        },
+                                                        "start_on": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "send": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "bring": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "sales_account": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "bank_account": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "bank_account_name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "last_synced_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "last_error": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "next_sync_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "provider",
+                                                        "provider_name",
+                                                        "organisation",
+                                                        "status",
+                                                        "start_on",
+                                                        "send",
+                                                        "bring",
+                                                        "sales_account",
+                                                        "bank_account",
+                                                        "bank_account_name",
+                                                        "last_synced_at",
+                                                        "last_error",
+                                                        "next_sync_at"
+                                                    ]
+                                                },
+                                                "counts": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "sent_invoices": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "sent_payments": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "brought_invoices": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "brought_payments": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "matched": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "sent_invoices",
+                                                        "sent_payments",
+                                                        "brought_invoices",
+                                                        "brought_payments",
+                                                        "matched"
+                                                    ]
+                                                },
+                                                "activity": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "issues": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "result",
+                                                "available",
+                                                "connection",
+                                                "counts",
+                                                "activity",
+                                                "issues"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/accounting/sync/issues/{issue}": {
+            "delete": {
+                "operationId": "v1.accounting.sync.dismiss",
+                "tags": [
+                    "AccountingSync"
+                ],
+                "parameters": [
+                    {
+                        "name": "issue",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/accounting/ageing/{side}": {
             "get": {
                 "operationId": "v1.accounting.ageing",

@@ -14,7 +14,7 @@ use App\Support\Http\ProblemException;
 /** Issued documents and payments as the books need them (Sprint 32C). Row-level security keeps it to the workspace. */
 final class SalesDocumentsService implements SalesDocuments
 {
-    public function __construct(private readonly Payments $payments) {}
+    public function __construct(private readonly Payments $payments, private readonly ImportedInvoices $imported) {}
 
     public function document(string $invoiceId): ?array
     {
@@ -27,7 +27,7 @@ final class SalesDocumentsService implements SalesDocuments
 
         return [
             'id' => $invoice->id, 'company_id' => $invoice->company_id, 'kind' => $invoice->kind, 'number' => $invoice->number,
-            'issued_on' => $invoice->issued_on->toDateString(), 'client_id' => $invoice->client_id,
+            'issued_on' => $invoice->issued_on->toDateString(), 'due_on' => $invoice->due_on?->toDateString(), 'client_id' => $invoice->client_id,
             'client' => isset($invoice->bill_to['name']) && is_string($invoice->bill_to['name']) ? $invoice->bill_to['name'] : null,
             'net_minor' => $sign * $invoice->subtotal_minor, 'vat_minor' => $sign * $invoice->vat_minor, 'total_minor' => $sign * $invoice->total_minor,
             'lines' => array_values($lines->map(static fn (InvoiceLine $l): array => [
@@ -157,5 +157,35 @@ final class SalesDocumentsService implements SalesDocuments
         }
 
         return $out;
+    }
+
+    public function importInvoice(string $companyId, array $doc): string
+    {
+        return $this->imported->import($companyId, $doc);
+    }
+
+    public function issuedWithNumber(string $companyId, string $number, int $totalMinor): ?string
+    {
+        $id = Invoice::query()->where('company_id', $companyId)->where('kind', Invoice::INVOICE)->where('status', Invoice::ISSUED)
+            ->where('number', $number)->where('total_minor', $totalMinor)->value('id');
+
+        return is_string($id) ? $id : null;
+    }
+
+    public function recordSyncedPayment(string $invoiceId, int $amountMinor, string $receivedOn, ?string $reference, string $source): ?string
+    {
+        $invoice = Invoice::query()->find($invoiceId);
+        if (! $invoice instanceof Invoice) {
+            return null;
+        }
+
+        return $this->payments->recordFromSync($invoice, $amountMinor, $receivedOn, $reference, 'Recorded in '.$source);
+    }
+
+    public function owed(string $invoiceId): int
+    {
+        $invoice = Invoice::query()->find($invoiceId);
+
+        return $invoice instanceof Invoice ? Payments::balance($invoice) : 0;
     }
 }

@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 36A: Sync with Xero
+
+Customer names and invoice and payment details are sent to the company’s own Xero organisation only when someone who manages the books connects it and chooses to send. Only the refresh token is kept, encrypted. Disconnecting stops all sending; links (ids and numbers) are kept so nothing is copied twice.
+
 ## Sprint 35C: Group consolidation
 
 Group statements combine account totals from companies the person can already see; no personal information is added and nothing leaves the platform.

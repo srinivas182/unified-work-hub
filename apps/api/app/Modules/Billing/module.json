@@ -85,7 +85,8 @@
     "billing.quote.answered": "Answered a client’s question on a quote",
     "billing.statement.sent": "Sent a client statement",
     "billing.statements.sent": "Sent statements to clients who owe",
-    "billing.statements.scheduled": "Changed when statements go out"
+    "billing.statements.scheduled": "Changed when statements go out",
+    "billing.invoice.imported": "Brought in an invoice from another accounting system"
   },
   "actions": [
     {

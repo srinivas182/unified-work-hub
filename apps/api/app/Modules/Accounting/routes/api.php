@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Accounting\Http\Controllers\AccountController;
+use App\Modules\Accounting\Http\Controllers\AccountingSyncController;
 use App\Modules\Accounting\Http\Controllers\AgeingController;
 use App\Modules\Accounting\Http\Controllers\BankController;
 use App\Modules\Accounting\Http\Controllers\BankMatchController;
@@ -67,6 +68,16 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::post('accounting/bank-accounts/{bankAccount}/feed/connect', [BankReconcileController::class, 'connect'])->whereUuid('bankAccount')->middleware('throttle:10,1')->name('accounting.bank-accounts.feed.connect');
     Route::post('accounting/bank-accounts/{bankAccount}/feed/sync', [BankReconcileController::class, 'sync'])->whereUuid('bankAccount')->middleware('throttle:jobs')->name('accounting.bank-accounts.feed.sync');
     Route::delete('accounting/bank-accounts/{bankAccount}/feed', [BankReconcileController::class, 'disconnect'])->whereUuid('bankAccount')->name('accounting.bank-accounts.feed.disconnect');
+    Route::get('accounting/sync', [AccountingSyncController::class, 'show'])->name('accounting.sync.show');
+    Route::post('accounting/sync/connect', [AccountingSyncController::class, 'connect'])->middleware('throttle:10,1')->name('accounting.sync.connect');
+    Route::post('accounting/sync/complete', [AccountingSyncController::class, 'complete'])->middleware('throttle:10,1')->name('accounting.sync.complete');
+    Route::get('accounting/sync/organisations', [AccountingSyncController::class, 'organisations'])->name('accounting.sync.organisations');
+    Route::put('accounting/sync/organisation', [AccountingSyncController::class, 'choose'])->name('accounting.sync.choose');
+    Route::get('accounting/sync/accounts', [AccountingSyncController::class, 'accounts'])->name('accounting.sync.accounts');
+    Route::put('accounting/sync/settings', [AccountingSyncController::class, 'configure'])->name('accounting.sync.configure');
+    Route::post('accounting/sync/run', [AccountingSyncController::class, 'run'])->middleware('throttle:jobs')->name('accounting.sync.run');
+    Route::delete('accounting/sync/issues/{issue}', [AccountingSyncController::class, 'dismiss'])->whereUuid('issue')->name('accounting.sync.dismiss');
+    Route::delete('accounting/sync', [AccountingSyncController::class, 'disconnect'])->name('accounting.sync.disconnect');
     Route::post('accounting/bank-feed/complete', [BankReconcileController::class, 'complete'])->middleware('throttle:10,1')->name('accounting.bank-feed.complete');
     Route::get('accounting/ageing/{side}', [AgeingController::class, 'report'])->whereIn('side', ['debtors', 'creditors'])->name('accounting.ageing');
     Route::get('accounting/ageing/{side}/{contact}', [AgeingController::class, 'account'])->whereIn('side', ['debtors', 'creditors'])->whereUuid('contact')->name('accounting.ageing.account');
