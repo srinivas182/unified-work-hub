@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 35A: Financial statements
+
+Financial statements show account totals only, no personal information, to people who can see the company’s books.
+
 ## Sprint 34C: Statements
 
 A statement goes only to the address on the client’s invoices or one typed by staff, through the company’s email connection. It shows the client’s own invoices and payments. Each send is audited with the address it went to.

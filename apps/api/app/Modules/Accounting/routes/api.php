@@ -11,6 +11,7 @@ use App\Modules\Accounting\Http\Controllers\BooksController;
 use App\Modules\Accounting\Http\Controllers\JournalController;
 use App\Modules\Accounting\Http\Controllers\LedgerController;
 use App\Modules\Accounting\Http\Controllers\PostingController;
+use App\Modules\Accounting\Http\Controllers\ReportController;
 use App\Modules\Accounting\Http\Controllers\VatController;
 use Illuminate\Support\Facades\Route;
 
@@ -72,5 +73,6 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::get('accounting/vat/{to}', [VatController::class, 'show'])->where('to', '[0-9]{4}-[0-9]{2}-[0-9]{2}')->name('accounting.vat.show');
     Route::post('accounting/vat/{to}/submit', [VatController::class, 'submit'])->where('to', '[0-9]{4}-[0-9]{2}-[0-9]{2}')->name('accounting.vat.submit');
     Route::post('accounting/vat/{to}/undo', [VatController::class, 'undo'])->where('to', '[0-9]{4}-[0-9]{2}-[0-9]{2}')->name('accounting.vat.undo');
+    Route::get('accounting/reports/{report}', [ReportController::class, 'show'])->whereIn('report', ['profit-and-loss', 'balance-sheet', 'cash-flow'])->name('accounting.reports.show');
     Route::post('accounting/catch-up', [PostingController::class, 'catchUp'])->middleware('throttle:10,1')->name('accounting.catch-up');
 });

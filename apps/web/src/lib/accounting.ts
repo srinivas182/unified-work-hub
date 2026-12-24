@@ -711,3 +711,53 @@ export function useVat(companyId: string | undefined) {
     enabled: Boolean(companyId),
   });
 }
+
+/* Financial statements (Sprint 35A, ADR-0096). */
+
+export interface ReportRow {
+  account_id: string;
+  code: string;
+  name: string;
+  amount_minor: number;
+  compare_minor: number | null;
+}
+export interface ReportSection {
+  key: string;
+  label: string;
+  rows: ReportRow[];
+  total_minor: number;
+  compare_minor: number | null;
+}
+export interface ProfitAndLoss {
+  from: string;
+  to: string;
+  compare_from: string | null;
+  compare_to: string | null;
+  sections: ReportSection[];
+  gross_profit_minor: number;
+  net_profit_minor: number;
+  compare_gross_minor: number | null;
+  compare_net_minor: number | null;
+}
+export interface BalanceSheet {
+  as_at: string;
+  year_from: string;
+  sections: ReportSection[];
+  assets_minor: number;
+  liabilities_minor: number;
+  equity_minor: number;
+  balanced: boolean;
+  profit_this_year_minor: number;
+}
+export interface CashFlow {
+  from: string;
+  to: string;
+  lines: { key: string; label: string; amount_minor: number }[];
+  operating_minor: number;
+  investing_minor: number;
+  financing_minor: number;
+  net_change_minor: number;
+  cash_start_minor: number;
+  cash_end_minor: number;
+  agrees: boolean;
+}

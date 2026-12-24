@@ -97,7 +97,7 @@ describe('Accounting', () => {
     await userEvent.click(await screen.findByText('Construction and trades'));
     expect(screen.getByRole('combobox', { name: /financial year end/ })).toHaveValue('2');
     await userEvent.click(screen.getByRole('button', { name: 'Set up the books' }));
-    expect(await screen.findByRole('tab', { name: 'Chart of accounts' })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Set-up' })).toBeInTheDocument();
     const post = calls.find((r) => r.method === 'POST');
     expect(await post?.clone().json()).toMatchObject({
       company_id: 'c1',
@@ -125,6 +125,7 @@ describe('Accounting', () => {
         }),
     });
     renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Set-up' }));
     await userEvent.click(await screen.findByRole('tab', { name: 'Chart of accounts' }));
     expect(await screen.findByText('What you own')).toBeInTheDocument();
     const bank = (await screen.findAllByText('Bank'))
@@ -147,6 +148,7 @@ describe('Accounting', () => {
         json({ data: { books: books.books, years: books.years } }),
     });
     renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Set-up' }));
     await userEvent.click(await screen.findByRole('tab', { name: 'Months' }));
     expect(screen.getByText(/closed up to/)).toHaveTextContent('30 April 2025');
     await userEvent.click(screen.getByRole('button', { name: /Close May 2025/ }));
@@ -358,6 +360,7 @@ describe('Accounting', () => {
         }),
     });
     renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Set-up' }));
     await userEvent.click(await screen.findByRole('tab', { name: 'Where it lands' }));
     const rectron = await screen.findByRole('combobox', { name: 'Where Rectron lands' });
     expect(
