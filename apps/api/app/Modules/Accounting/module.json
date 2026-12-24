@@ -93,7 +93,9 @@
     "accounting.budget.removed": "Removed a budget",
     "accounting.sync.connected": "Connected another accounting system",
     "accounting.sync.configured": "Changed what syncs with another accounting system",
-    "accounting.sync.disconnected": "Disconnected another accounting system"
+    "accounting.sync.disconnected": "Disconnected another accounting system",
+    "accounting.move_over.customers": "Brought customers over from another accounting system",
+    "accounting.move_over.invoices": "Brought unpaid invoices over from another accounting system"
   },
   "publishes": [],
   "consumes": [
@@ -163,7 +165,8 @@
   ],
   "uses": [
     "Quotes and invoices",
-    "Purchasing"
+    "Purchasing",
+    "Clients"
   ],
   "settings": []
 }

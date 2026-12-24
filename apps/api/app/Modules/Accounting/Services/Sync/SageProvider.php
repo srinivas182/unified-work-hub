@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Http;
  * @phpstan-import-type Keys from AccountingProvider
  * @phpstan-import-type Line from AccountingProvider
  * @phpstan-import-type Setup from AccountingProvider
+ * @phpstan-import-type RemoteInvoice from AccountingProvider
  */
 final class SageProvider implements AccountingProvider
 {
@@ -173,28 +174,9 @@ final class SageProvider implements AccountingProvider
             'includeCustomerDetails' => 'true', '$orderby' => 'Modified', '$skip' => (string) (($page - 1) * self::PAGE), '$top' => (string) self::PAGE]))));
         $out = [];
         foreach ($rows as $i) {
-            if (! isset($i['ID'])) {
-                continue;
+            if (isset($i['ID'])) {
+                $out[] = $this->invoiceFrom($i);
             }
-            $inclusive = ($i['Inclusive'] ?? false) === true;
-            $lines = [];
-            foreach ((array) ($i['Lines'] ?? []) as $l) {
-                if (! is_array($l)) {
-                    continue;
-                }
-                $vat = XeroProvider::minor($l['Tax'] ?? 0);
-                $net = isset($l['Exclusive']) ? XeroProvider::minor($l['Exclusive']) : XeroProvider::minor($l['Total'] ?? 0) - ($inclusive ? $vat : 0);
-                $lines[] = ['description' => mb_substr((string) ($l['Description'] ?? ''), 0, 500), 'net_minor' => $net, 'vat_minor' => $vat, 'vat_code' => $vat !== 0 ? 'standard' : 'zero'];
-            }
-            $total = XeroProvider::minor($i['Total'] ?? 0);
-            $out[] = [
-                'id' => (string) $i['ID'], 'number' => (string) ($i['DocumentNumber'] ?? ''),
-                'status' => ($i['Status'] ?? '') === 'Cancelled' ? 'void' : (XeroProvider::minor($i['AmountDue'] ?? $total) === 0 ? 'paid' : 'open'),
-                'date' => XeroProvider::date($i['Date'] ?? null) ?? CarbonImmutable::today()->toDateString(), 'due_date' => XeroProvider::date($i['DueDate'] ?? null),
-                'contact_name' => (string) ($i['CustomerName'] ?? $i['Customer']['Name'] ?? 'Customer'),
-                'contact_email' => is_string($i['Customer']['Email'] ?? null) && $i['Customer']['Email'] !== '' ? $i['Customer']['Email'] : null,
-                'reference' => is_string($i['Reference'] ?? null) && $i['Reference'] !== '' ? $i['Reference'] : null, 'total_minor' => $total, 'lines' => $lines,
-            ];
         }
 
         return $out;
@@ -227,6 +209,71 @@ final class SageProvider implements AccountingProvider
         }
 
         return $out;
+    }
+
+    /**
+     * @param  array<string, mixed>  $i
+     * @return RemoteInvoice
+     */
+    private function invoiceFrom(array $i): array
+    {
+        $inclusive = ($i['Inclusive'] ?? false) === true;
+        $lines = [];
+        foreach ((array) ($i['Lines'] ?? []) as $l) {
+            if (! is_array($l)) {
+                continue;
+            }
+            $vat = XeroProvider::minor($l['Tax'] ?? 0);
+            $net = isset($l['Exclusive']) ? XeroProvider::minor($l['Exclusive']) : XeroProvider::minor($l['Total'] ?? 0) - ($inclusive ? $vat : 0);
+            $lines[] = ['description' => mb_substr((string) ($l['Description'] ?? ''), 0, 500), 'net_minor' => $net, 'vat_minor' => $vat, 'vat_code' => $vat !== 0 ? 'standard' : 'zero'];
+        }
+        $total = XeroProvider::minor($i['Total'] ?? 0);
+
+        return [
+            'id' => (string) $i['ID'], 'number' => (string) ($i['DocumentNumber'] ?? ''),
+            'status' => ($i['Status'] ?? '') === 'Cancelled' ? 'void' : (XeroProvider::minor($i['AmountDue'] ?? $total) === 0 ? 'paid' : 'open'),
+            'date' => XeroProvider::date($i['Date'] ?? null) ?? CarbonImmutable::today()->toDateString(), 'due_date' => XeroProvider::date($i['DueDate'] ?? null),
+            'contact_name' => (string) ($i['CustomerName'] ?? $i['Customer']['Name'] ?? 'Customer'),
+            'contact_email' => is_string($i['Customer']['Email'] ?? null) && $i['Customer']['Email'] !== '' ? $i['Customer']['Email'] : null,
+            'reference' => is_string($i['Reference'] ?? null) && $i['Reference'] !== '' ? $i['Reference'] : null, 'total_minor' => $total, 'lines' => $lines,
+        ];
+    }
+
+    public function customers(SyncSession $session, int $page): array
+    {
+        $rows = $this->results($this->send(fn () => $this->api($session)->get(self::API.'Customer/Get', $this->query($session, ['$skip' => (string) (($page - 1) * self::PAGE), '$top' => (string) self::PAGE]))));
+
+        return array_values(array_map(static fn (array $c): array => ['name' => trim((string) ($c['Name'] ?? '')), 'email' => is_string($c['Email'] ?? null) && $c['Email'] !== '' ? $c['Email'] : null],
+            array_filter($rows, static fn (array $c): bool => trim((string) ($c['Name'] ?? '')) !== '')));
+    }
+
+    public function openInvoices(SyncSession $session, string $before, int $page): array
+    {
+        $rows = $this->results($this->send(fn () => $this->api($session)->get(self::API.'TaxInvoice/Get', $this->query($session, ['$filter' => "AmountDue gt 0 and Date lt datetime'".$before."T00:00:00'",
+            'includeDetail' => 'true', 'includeCustomerDetails' => 'true', '$skip' => (string) (($page - 1) * self::PAGE), '$top' => (string) self::PAGE]))));
+        $out = [];
+        foreach ($rows as $i) {
+            if (isset($i['ID']) && XeroProvider::minor($i['AmountDue'] ?? 0) > 0) {
+                $out[] = [...$this->invoiceFrom($i), 'due_minor' => XeroProvider::minor($i['AmountDue'])];
+            }
+        }
+
+        return $out;
+    }
+
+    public function invoicesBetween(SyncSession $session, string $from, string $to, int $page): array
+    {
+        $rows = $this->results($this->send(fn () => $this->api($session)->get(self::API.'TaxInvoice/Get', $this->query($session, ['$filter' => "Date ge datetime'".$from."T00:00:00' and Date le datetime'".$to."T00:00:00'",
+            '$skip' => (string) (($page - 1) * self::PAGE), '$top' => (string) self::PAGE]))));
+
+        return array_values(array_map(static fn (array $i): array => ['id' => (string) $i['ID'], 'number' => (string) ($i['DocumentNumber'] ?? ''), 'date' => XeroProvider::date($i['Date'] ?? null) ?? $from,
+            'total_minor' => XeroProvider::minor($i['Total'] ?? 0)], array_filter($rows, static fn (array $i): bool => isset($i['ID']) && ($i['Status'] ?? '') !== 'Cancelled')));
+    }
+
+    /** Sage (South Africa) has no trial balance in its API that we rely on: bring a file instead. */
+    public function trialBalance(SyncSession $session, string $asAt): ?array
+    {
+        return null;
     }
 
     /**

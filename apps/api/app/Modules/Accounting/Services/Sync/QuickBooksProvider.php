@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Http;
  * @phpstan-import-type Line from AccountingProvider
  * @phpstan-import-type Outgoing from AccountingProvider
  * @phpstan-import-type Setup from AccountingProvider
+ * @phpstan-import-type RemoteInvoice from AccountingProvider
  */
 final class QuickBooksProvider implements AccountingProvider
 {
@@ -180,34 +181,9 @@ final class QuickBooksProvider implements AccountingProvider
         $rows = $this->query($session, 'select * from Invoice'.$where.' orderby MetaData.LastUpdatedTime startposition '.(($page - 1) * self::PAGE + 1).' maxresults '.self::PAGE, 'Invoice');
         $out = [];
         foreach ($rows as $i) {
-            if (! isset($i['Id'])) {
-                continue;
+            if (isset($i['Id'])) {
+                $out[] = $this->invoiceFrom($i);
             }
-            $lines = [];
-            foreach ((array) ($i['Line'] ?? []) as $l) {
-                if (is_array($l) && ($l['DetailType'] ?? '') === 'SalesItemLineDetail') {
-                    $lines[] = ['description' => mb_substr((string) ($l['Description'] ?? ''), 0, 500), 'net_minor' => XeroProvider::minor($l['Amount'] ?? 0), 'vat_minor' => 0, 'vat_code' => 'exempt'];
-                }
-            }
-            // QuickBooks gives the VAT for the whole invoice: share it over the lines by amount, the last line taking what's left.
-            $tax = XeroProvider::minor($i['TxnTaxDetail']['TotalTax'] ?? 0);
-            $net = array_sum(array_column($lines, 'net_minor'));
-            $left = $tax;
-            foreach ($lines as $n => $line) {
-                $share = $n === array_key_last($lines) ? $left : ($net !== 0 ? intdiv($tax * $line['net_minor'], $net) : 0);
-                $left -= $share;
-                $lines[$n]['vat_minor'] = $share;
-                $lines[$n]['vat_code'] = $share !== 0 ? 'standard' : 'zero';
-            }
-            $total = XeroProvider::minor($i['TotalAmt'] ?? 0);
-            $voided = $total === 0 && str_contains(mb_strtolower((string) ($i['PrivateNote'] ?? '')), 'voided');
-            $out[] = [
-                'id' => (string) $i['Id'], 'number' => (string) ($i['DocNumber'] ?? ''), 'status' => $voided ? 'void' : (XeroProvider::minor($i['Balance'] ?? 0) === 0 ? 'paid' : 'open'),
-                'date' => XeroProvider::date($i['TxnDate'] ?? null) ?? CarbonImmutable::today()->toDateString(), 'due_date' => XeroProvider::date($i['DueDate'] ?? null),
-                'contact_name' => (string) ($i['CustomerRef']['name'] ?? 'Customer'),
-                'contact_email' => is_string($i['BillEmail']['Address'] ?? null) ? $i['BillEmail']['Address'] : null,
-                'reference' => null, 'total_minor' => $total, 'lines' => $lines,
-            ];
         }
 
         return $out;
@@ -229,6 +205,102 @@ final class QuickBooksProvider implements AccountingProvider
                     }
                 }
             }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<string, mixed>  $i
+     * @return RemoteInvoice
+     */
+    private function invoiceFrom(array $i): array
+    {
+        $lines = [];
+        foreach ((array) ($i['Line'] ?? []) as $l) {
+            if (is_array($l) && ($l['DetailType'] ?? '') === 'SalesItemLineDetail') {
+                $lines[] = ['description' => mb_substr((string) ($l['Description'] ?? ''), 0, 500), 'net_minor' => XeroProvider::minor($l['Amount'] ?? 0), 'vat_minor' => 0, 'vat_code' => 'exempt'];
+            }
+        }
+        // QuickBooks gives the VAT for the whole invoice: share it over the lines by amount, the last line taking what's left.
+        $tax = XeroProvider::minor($i['TxnTaxDetail']['TotalTax'] ?? 0);
+        $net = array_sum(array_column($lines, 'net_minor'));
+        $left = $tax;
+        foreach ($lines as $n => $line) {
+            $share = $n === array_key_last($lines) ? $left : ($net !== 0 ? intdiv($tax * $line['net_minor'], $net) : 0);
+            $left -= $share;
+            $lines[$n]['vat_minor'] = $share;
+            $lines[$n]['vat_code'] = $share !== 0 ? 'standard' : 'zero';
+        }
+        $total = XeroProvider::minor($i['TotalAmt'] ?? 0);
+        $voided = $total === 0 && str_contains(mb_strtolower((string) ($i['PrivateNote'] ?? '')), 'voided');
+
+        return [
+            'id' => (string) $i['Id'], 'number' => (string) ($i['DocNumber'] ?? ''), 'status' => $voided ? 'void' : (XeroProvider::minor($i['Balance'] ?? 0) === 0 ? 'paid' : 'open'),
+            'date' => XeroProvider::date($i['TxnDate'] ?? null) ?? CarbonImmutable::today()->toDateString(), 'due_date' => XeroProvider::date($i['DueDate'] ?? null),
+            'contact_name' => (string) ($i['CustomerRef']['name'] ?? 'Customer'),
+            'contact_email' => is_string($i['BillEmail']['Address'] ?? null) ? $i['BillEmail']['Address'] : null,
+            'reference' => null, 'total_minor' => $total, 'lines' => $lines,
+        ];
+    }
+
+    public function customers(SyncSession $session, int $page): array
+    {
+        $rows = $this->query($session, 'select * from Customer where Active = true startposition '.(($page - 1) * self::PAGE + 1).' maxresults '.self::PAGE, 'Customer');
+
+        return array_values(array_map(static fn (array $c): array => ['name' => trim((string) ($c['DisplayName'] ?? '')),
+            'email' => is_string($c['PrimaryEmailAddr']['Address'] ?? null) ? $c['PrimaryEmailAddr']['Address'] : null],
+            array_filter($rows, static fn (array $c): bool => trim((string) ($c['DisplayName'] ?? '')) !== '')));
+    }
+
+    public function openInvoices(SyncSession $session, string $before, int $page): array
+    {
+        $rows = $this->query($session, "select * from Invoice where Balance > '0' and TxnDate < '".$before."' startposition ".(($page - 1) * self::PAGE + 1).' maxresults '.self::PAGE, 'Invoice');
+        $out = [];
+        foreach ($rows as $i) {
+            if (isset($i['Id']) && XeroProvider::minor($i['Balance'] ?? 0) > 0) {
+                $out[] = [...$this->invoiceFrom($i), 'due_minor' => XeroProvider::minor($i['Balance'])];
+            }
+        }
+
+        return $out;
+    }
+
+    public function invoicesBetween(SyncSession $session, string $from, string $to, int $page): array
+    {
+        $rows = $this->query($session, "select * from Invoice where TxnDate >= '".$from."' and TxnDate <= '".$to."' startposition ".(($page - 1) * self::PAGE + 1).' maxresults '.self::PAGE, 'Invoice');
+        $out = [];
+        foreach ($rows as $i) {
+            $total = XeroProvider::minor($i['TotalAmt'] ?? 0);
+            if (isset($i['Id']) && $total !== 0) {
+                $out[] = ['id' => (string) $i['Id'], 'number' => (string) ($i['DocNumber'] ?? ''), 'date' => XeroProvider::date($i['TxnDate'] ?? null) ?? $from, 'total_minor' => $total];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * QuickBooks' trial balance report: each account's debit or credit (QuickBooks has no account codes unless numbers are switched on).
+     *
+     * @return list<array{code: string, name: string, amount_minor: int}>
+     */
+    public function trialBalance(SyncSession $session, string $asAt): array
+    {
+        $response = $this->send(fn () => $this->api($session)->get(self::API.rawurlencode($session->tenantId).'/reports/TrialBalance', ['end_date' => $asAt, 'minorversion' => self::MINOR_VERSION]));
+        $out = [];
+        foreach ((array) ($response->json('Rows.Row') ?? []) as $row) {
+            $cols = is_array($row) ? ($row['ColData'] ?? null) : null;
+            if (! is_array($cols) || count($cols) < 3 || ($row['type'] ?? 'Data') === 'Section') {
+                continue;
+            }
+            $label = trim((string) ($cols[0]['value'] ?? ''));
+            $amount = XeroProvider::minor($cols[1]['value'] ?? 0) - XeroProvider::minor($cols[2]['value'] ?? 0);
+            if ($label === '' || $amount === 0) {
+                continue;
+            }
+            $code = preg_match('/^(\d{3,})\s+(.*)$/', $label, $m) === 1 ? $m[1] : '';
+            $out[] = ['code' => $code, 'name' => $code !== '' ? trim($m[2]) : $label, 'amount_minor' => $amount];
         }
 
         return $out;

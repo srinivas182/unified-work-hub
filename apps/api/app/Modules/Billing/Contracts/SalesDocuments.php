@@ -90,4 +90,11 @@ interface SalesDocuments
 
     /** How much is still owed on an issued invoice. */
     public function owed(string $invoiceId): int;
+
+    /**
+     * Issued invoices (not credit notes) dated in a period, for comparing with another system (Sprint 36C).
+     *
+     * @return list<array{id: string, number: string, issued_on: string, total_minor: int}>
+     */
+    public function invoicesBetween(string $companyId, string $from, string $to): array;
 }

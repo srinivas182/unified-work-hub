@@ -22,6 +22,7 @@ import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import { money, sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { MoveOver, SideBySideCheck } from './MoveOver';
 
 const marks: Record<string, { initials: string; color: string }> = {
   xero: { initials: 'X', color: '#13B5EA' },
@@ -46,14 +47,37 @@ function Mark({ provider }: { provider: string }) {
  * Accounting → Set-up → Sync (Sprint 36A): keep Xero in step with the
  * invoices and payments here, both ways, without capturing anything twice.
  */
-export function SyncView({ companyId, canManage }: { companyId: string; canManage: boolean }) {
+export function SyncView({
+  companyId,
+  canManage,
+  canPost,
+  startsOn,
+}: {
+  companyId: string;
+  canManage: boolean;
+  canPost: boolean;
+  startsOn: string;
+}) {
   const status = useSyncStatus(companyId);
+  const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const s = status.data;
   if (!s) return <p className="text-sm text-text-muted">Checking the sync…</p>;
   const c = s.connection;
 
-  if (!c) return <Start companyId={companyId} status={s} canManage={canManage} />;
+  if (!c)
+    return (
+      <div className="flex flex-col gap-4">
+        <Start companyId={companyId} status={s} canManage={canManage} />
+        <MoveOver
+          companyId={companyId}
+          name={null}
+          startsOn={startsOn}
+          connected={false}
+          canPost={canPost}
+        />
+      </div>
+    );
   if (c.status === 'choose')
     return <ChooseOrganisation companyId={companyId} name={c.provider_name} />;
   if (c.status === 'setup' || editing)
@@ -72,7 +96,37 @@ export function SyncView({ companyId, canManage }: { companyId: string; canManag
       status={s}
       canManage={canManage}
       onEdit={() => setEditing(true)}
-    />
+    >
+      {c.status === 'connected' ? (
+        <>
+          <SideBySideCheck
+            companyId={companyId}
+            name={c.provider_name}
+            bringing={c.bring}
+            canManage={canManage}
+            onSwitch={async () => {
+              await sendJson('PUT', 'accounting/sync/settings', {
+                company_id: companyId,
+                start_on: c.start_on,
+                send: c.send,
+                bring: false,
+                sales_account: c.sales_account,
+                bank_account: c.bank_account,
+                bank_account_name: c.bank_account_name,
+              });
+              await queryClient.invalidateQueries({ queryKey: ['accounting-sync'] });
+            }}
+          />
+          <MoveOver
+            companyId={companyId}
+            name={c.provider_name}
+            startsOn={startsOn}
+            connected
+            canPost={canPost}
+          />
+        </>
+      ) : null}
+    </Connected>
   );
 }
 
@@ -483,11 +537,13 @@ function Connected({
   status,
   canManage,
   onEdit,
+  children,
 }: {
   companyId: string;
   status: SyncStatus;
   canManage: boolean;
   onEdit: () => void;
+  children?: React.ReactNode;
 }) {
   const c = status.connection!;
   const name = c.provider_name;
@@ -702,6 +758,8 @@ function Connected({
           </ul>
         )}
       </section>
+
+      {children}
 
       {canManage ? (
         <div className="text-sm">

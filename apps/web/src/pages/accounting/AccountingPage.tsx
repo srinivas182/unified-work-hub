@@ -181,7 +181,12 @@ export function AccountingPage() {
           ) : tab === 'opening' ? (
             <OpeningBalances companyId={company} books={books} canPost={canPost} />
           ) : tab === 'sync' ? (
-            <SyncView companyId={company} canManage={view.data.can_manage} />
+            <SyncView
+              companyId={company}
+              canManage={view.data.can_manage}
+              canPost={canPost}
+              startsOn={books.starts_on}
+            />
           ) : tab === 'group' ? (
             <ConsolidatedView
               onOpen={(id) => {

@@ -16,6 +16,9 @@ namespace App\Modules\Accounting\Services\Sync;
  * @phpstan-type Outgoing array{number: string, date: string, due_date: string|null, contact_id: string, reference: string|null, lines: list<Line>}
  * @phpstan-type TaxCodes array{standard: string, zero: string, exempt: string}
  * @phpstan-type Setup array{sales_account: string, tax_codes: TaxCodes}
+ * @phpstan-type OpenInvoice array{id: string, number: string, status: string, date: string, due_date: string|null, contact_name: string, contact_email: string|null, reference: string|null, total_minor: int, lines: list<Line>, due_minor: int}
+ * @phpstan-type Summary array{id: string, number: string, date: string, total_minor: int}
+ * @phpstan-type BalanceRow array{code: string, name: string, amount_minor: int}
  */
 interface AccountingProvider
 {
@@ -99,4 +102,34 @@ interface AccountingProvider
      * @return list<RemotePayment>
      */
     public function payments(SyncSession $session, ?\DateTimeInterface $since, int $page): array;
+
+    /* Moving over (Sprint 36C). */
+
+    /**
+     * Customers, one page at a time; an empty page means the end.
+     *
+     * @return list<array{name: string, email: string|null}>
+     */
+    public function customers(SyncSession $session, int $page): array;
+
+    /**
+     * Sales invoices dated before a day that still have something owed, one page at a time.
+     *
+     * @return list<OpenInvoice>
+     */
+    public function openInvoices(SyncSession $session, string $before, int $page): array;
+
+    /**
+     * Issued sales invoices dated in a period (not drafts or voided), one page at a time.
+     *
+     * @return list<Summary>
+     */
+    public function invoicesBetween(SyncSession $session, string $from, string $to, int $page): array;
+
+    /**
+     * Each account's balance at the end of a day, debit positive; null when the system can't give it (bring a file instead).
+     *
+     * @return list<BalanceRow>|null
+     */
+    public function trialBalance(SyncSession $session, string $asAt): ?array;
 }

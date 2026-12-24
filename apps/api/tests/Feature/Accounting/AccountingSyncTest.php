@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 use App\Modules\Accounting\Models\SyncConnection;
 use App\Modules\Accounting\Models\SyncLink;
+use App\Modules\Accounting\Services\Sync\MoveOver;
 use App\Modules\Audit\Models\AuditEvent;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Tests\Support\Workspace;
 
 /*
@@ -74,12 +77,23 @@ function fakeXero(Request $r)
         return Http::response(['Message' => 'wrong tenant'], 403);
     }
     $endpoint = basename($path);
+    if ($endpoint === 'TrialBalance') {
+        $row = fn (string $label, float $dr, float $cr) => ['RowType' => 'Row', 'Cells' => [['Value' => $label], ['Value' => '0.00'], ['Value' => '0.00'], ['Value' => number_format($dr, 2, '.', '')], ['Value' => number_format($cr, 2, '.', '')]]];
+
+        return Http::response(['Reports' => [['ReportID' => 'TrialBalance', 'Rows' => [['RowType' => 'Header'], ['RowType' => 'Section', 'Title' => 'Revenue', 'Rows' => [$row('Sales (200)', 0, 90000)]],
+            ['RowType' => 'Section', 'Title' => 'Assets', 'Rows' => [$row('Business Bank Account (090)', 60000, 0), $row('Accounts Receivable (610)', 25000, 0), $row('Office Equipment (720)', 15000, 0)]],
+            ['RowType' => 'Section', 'Title' => 'Expenses', 'Rows' => [$row('Rent (469)', 20000, 0)]],
+            ['RowType' => 'Section', 'Title' => 'Liabilities', 'Rows' => [$row('Accounts Payable (800)', 0, 30000), $row('Total', 120000, 120000)]]]]]]);
+    }
     if ($r->method() === 'GET' && $endpoint === 'Accounts') {
         return Http::response(['Accounts' => [['AccountID' => 'acc-200', 'Code' => '200', 'Name' => 'Sales', 'Type' => 'REVENUE'], ['AccountID' => 'acc-fnb', 'Code' => '', 'Name' => 'FNB Business', 'Type' => 'BANK'],
             ['AccountID' => 'acc-400', 'Code' => '400', 'Name' => 'Advertising', 'Type' => 'EXPENSE']]]);
     }
     if ($endpoint === 'Contacts') {
         if ($r->method() === 'GET') {
+            if (str_contains((string) ($q['where'] ?? ''), 'IsCustomer')) {
+                return Http::response(['Contacts' => (int) ($q['page'] ?? 1) > 1 ? [] : $x['contacts']]);
+            }
             preg_match('/Name=="(.*)"/', (string) ($q['where'] ?? ''), $m);
 
             return Http::response(['Contacts' => array_values(array_filter($x['contacts'], fn ($c) => $c['Name'] === ($m[1] ?? null)))]);
@@ -92,7 +106,11 @@ function fakeXero(Request $r)
     if ($endpoint === 'Invoices' || $endpoint === 'CreditNotes') {
         $key = $endpoint === 'Invoices' ? 'invoices' : 'credit_notes';
         if ($r->method() === 'GET') {
-            $list = array_values(array_filter($x[$key], fn ($i) => (! isset($q['InvoiceNumbers']) || $i['InvoiceNumber'] === $q['InvoiceNumbers']) && ($since === null || $i['_updated'] >= $since)));
+            $where = (string) ($q['where'] ?? '');
+            $day = fn (string $op) => preg_match('/Date'.preg_quote($op, '/').'DateTime\((\d+),(\d+),(\d+)\)/', $where, $d) === 1 ? sprintf('%04d-%02d-%02d', $d[1], $d[2], $d[3]) : null;
+            $list = array_values(array_filter($x[$key], fn ($i) => (! isset($q['InvoiceNumbers']) || $i['InvoiceNumber'] === $q['InvoiceNumbers']) && ($since === null || $i['_updated'] >= $since)
+                && ($day('<') === null || (substr($i['DateString'], 0, 10) < $day('<') && $i['Status'] === 'AUTHORISED' && $i['AmountDue'] > 0))
+                && ($day('>=') === null || (substr($i['DateString'], 0, 10) >= $day('>=') && substr($i['DateString'], 0, 10) <= $day('<=') && in_array($i['Status'], ['AUTHORISED', 'PAID'], true)))));
 
             return Http::response(['Invoices' => (int) ($q['page'] ?? 1) > 1 ? [] : $list]);
         }
@@ -331,4 +349,72 @@ it('syncs by itself on schedule, and keeps each company’s sync to itself', fun
     expect($other->within(fn () => SyncConnection::query()->count()))->toBe(0)
         ->and($other->within(fn () => SyncLink::query()->count()))->toBe(0)
         ->and($other->within(fn () => DB::table('acc_sync_issues')->count()))->toBe(0);
+});
+
+it('moves a company over from Xero: customers, unpaid invoices from before the start, opening balances, and a month side by side', function (): void {
+    connectXero($this);
+    AccountingSyncFakeXero::$x['contacts'] = [['ContactID' => 'xc-1', 'Name' => 'Sizwe Builders', 'EmailAddress' => 'accounts@sizwe.co.za'], ['ContactID' => 'xc-2', 'Name' => 'Thando Plumbing']];
+    // The books here start on 1 March 2026; Xero has an invoice from February still half owed, and a paid one.
+    $feb = madeInXero('INV-0090', 1000, '2026-02-20');
+    foreach (AccountingSyncFakeXero::$x['invoices'] as $n => $i) {
+        if ($i['InvoiceID'] === $feb) {
+            AccountingSyncFakeXero::$x['invoices'][$n]['AmountDue'] = 575.0;
+        }
+    }
+    $paid = madeInXero('INV-0091', 500, '2026-02-25');
+    foreach (AccountingSyncFakeXero::$x['invoices'] as $n => $i) {
+        if ($i['InvoiceID'] === $paid) {
+            AccountingSyncFakeXero::$x['invoices'][$n]['AmountDue'] = 0.0;
+            AccountingSyncFakeXero::$x['invoices'][$n]['Status'] = 'PAID';
+        }
+    }
+
+    expect(api('POST', 'accounting/move-over/customers', ['company_id' => $this->ekasi])->assertOk()->json('data.brought'))->toBe(2);
+    expect(api('POST', 'accounting/move-over/invoices', ['company_id' => $this->ekasi])->assertOk()->json('data'))->toBe(['brought' => 1, 'owed_minor' => 57500]);
+    $inv = $this->ws->within(fn () => Invoice::query()->where('number', 'INV-0090')->first());
+    expect($inv?->total_minor)->toBe(115000)->and((int) $this->ws->within(fn () => Payment::query()->where('invoice_id', $inv?->id)->sum('amount_minor')))->toBe(57500)
+        // Before the books start: covered by the opening balances, not posted again.
+        ->and($this->ws->within(fn () => DB::table('acc_entries')->where('memo', 'like', '%INV-0090%')->count()))->toBe(0);
+    expect(api('POST', 'accounting/move-over/invoices', ['company_id' => $this->ekasi])->json('data.brought'))->toBe(0); // only once
+
+    // Opening balances from Xero's trial balance on 28 February, matched by name; last year's income and costs go to retained earnings.
+    $p = api('GET', 'accounting/move-over/opening-balances?company_id='.$this->ekasi)->assertOk()->json('data');
+    expect($p['as_at'])->toBe('2026-02-28')->and($p['debits_minor'])->toBe($p['credits_minor'])->and(count($p['rows']))->toBe(6);
+    $sales = collect($p['rows'])->firstWhere('name', 'Sales');
+    expect($sales)->toMatchArray(['code' => '200', 'amount_minor' => -9000000, 'folds' => true]);
+    $acc = fn (string $code): string => (string) $this->ws->within(fn () => DB::table('acc_accounts')->where('company_id', $this->ekasi)->where('code', $code)->value('id'));
+    $rows = [['account_id' => $acc('4000'), 'amount_minor' => -9000000], ['account_id' => $acc('1000'), 'amount_minor' => 6000000], ['account_id' => $acc('1100'), 'amount_minor' => 2500000],
+        ['account_id' => $acc('1500'), 'amount_minor' => 1500000], ['account_id' => $acc('6500'), 'amount_minor' => 2000000], ['account_id' => $acc('2000'), 'amount_minor' => -3000000]];
+    api('PUT', 'accounting/move-over/opening-balances', ['company_id' => $this->ekasi, 'rows' => $rows])->assertOk();
+    $opening = api('GET', 'accounting/opening-balances?company_id='.$this->ekasi)->assertOk()->json('data');
+    $by = collect($opening['lines'])->keyBy('account_id');
+    $retained = (string) $this->ws->within(fn () => DB::table('acc_accounts')->where('company_id', $this->ekasi)->where('system_key', 'retained_earnings')->value('id'));
+    expect($by[$acc('1000')]['debit_minor'])->toBe(6000000)->and($by[$acc('2000')]['credit_minor'])->toBe(3000000)
+        ->and($by[$retained]['credit_minor'])->toBe(7000000)->and($by->has($acc('4000')))->toBeFalse();
+
+    // December side by side: one in both, one only here, one only in Xero.
+    $here = issueHere($this, 1000, '2026-12-05');
+    madeInXero($here['number'], 1000, '2026-12-05', 'Orlando Clinic');
+    madeInXero('X-2001', 400, '2026-12-15');
+    issueHere($this, 200, '2026-12-18');
+    $this->travelTo('2026-12-24 10:00:00');
+    $cmp = api('GET', 'accounting/move-over/compare?company_id='.$this->ekasi.'&month=2026-12')->assertOk()->json('data');
+    expect($cmp)->toMatchArray(['month' => 'December 2026', 'matched' => 1, 'in_step' => false])
+        ->and($cmp['here'])->toBe(['count' => 2, 'total_minor' => 138000])
+        ->and(array_column($cmp['only_there'], 'number'))->toBe(['X-2001'])
+        ->and(count($cmp['only_here']))->toBe(1);
+});
+
+it('reads a trial balance file from any system and keeps the move-over to people who may', function (): void {
+    $csv = "Account Code,Account Name,Debit,Credit\n1000,Bank,\"60,000.00\",\n2000,Trade creditors,,30000\n9999,Something else,,30000\nTotal,,60000,60000\n";
+    $p = $this->post($this->ws->url('accounting/move-over/opening-balances/file'), ['company_id' => $this->ekasi, 'file' => UploadedFile::fake()->createWithContent('tb.csv', $csv)],
+        ['Origin' => $this->origin, 'Accept' => 'application/json'])->assertOk()->json('data');
+    expect(array_column($p['rows'], 'amount_minor'))->toBe([6000000, -3000000, -3000000])->and($p['unmatched'])->toBe(1)
+        ->and(collect($p['rows'])->firstWhere('code', '1000')['matched_by'])->toBe('code');
+    expect(MoveOver::parseTrialBalance("Account;Balance\nSales (200);-1 500,00\n"))->toBe([['code' => '200', 'name' => 'Sales', 'amount_minor' => -150000]]);
+
+    $staff = $this->ws->addMember('staff', 'Ekasi iT Solutions');
+    actAs($this->ws, $staff);
+    api('PUT', 'accounting/move-over/opening-balances', ['company_id' => $this->ekasi, 'rows' => [['account_id' => (string) Str::uuid(), 'amount_minor' => 1]]])->assertForbidden();
+    api('POST', 'accounting/move-over/customers', ['company_id' => $this->ekasi])->assertForbidden();
 });

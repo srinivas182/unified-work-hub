@@ -25,6 +25,9 @@ use Illuminate\Support\Facades\Http;
  * @phpstan-import-type Outgoing from AccountingProvider
  * @phpstan-import-type TaxCodes from AccountingProvider
  * @phpstan-import-type Setup from AccountingProvider
+ * @phpstan-import-type OpenInvoice from AccountingProvider
+ * @phpstan-import-type Summary from AccountingProvider
+ * @phpstan-import-type BalanceRow from AccountingProvider
  */
 final class XeroProvider implements AccountingProvider
 {
@@ -36,7 +39,7 @@ final class XeroProvider implements AccountingProvider
 
     public const API = 'https://api.xero.com/api.xro/2.0/';
 
-    public const SCOPES = 'openid profile email offline_access accounting.contacts accounting.settings.read accounting.invoices accounting.payments';
+    public const SCOPES = 'openid profile email offline_access accounting.contacts accounting.settings.read accounting.invoices accounting.payments accounting.reports.trialbalance.read';
 
     public function key(): string
     {
@@ -182,30 +185,9 @@ final class XeroProvider implements AccountingProvider
         $response = $this->send(fn () => $request->get(self::API.'Invoices', ['where' => 'Type=="ACCREC"', 'page' => $page, 'order' => 'UpdatedDateUTC ASC']));
         $out = [];
         foreach ((array) $response->json('Invoices') as $i) {
-            if (! is_array($i) || ! is_string($i['InvoiceID'] ?? null)) {
-                continue;
+            if (is_array($i) && is_string($i['InvoiceID'] ?? null)) {
+                $out[] = $this->invoiceFrom($i);
             }
-            $inclusive = ($i['LineAmountTypes'] ?? 'Exclusive') === 'Inclusive';
-            $lines = [];
-            foreach ((array) ($i['LineItems'] ?? []) as $l) {
-                if (! is_array($l)) {
-                    continue;
-                }
-                $vat = self::minor($l['TaxAmount'] ?? 0);
-                $amount = self::minor($l['LineAmount'] ?? 0);
-                $tax = (string) ($l['TaxType'] ?? '');
-                $lines[] = ['description' => mb_substr((string) ($l['Description'] ?? ''), 0, 500), 'net_minor' => $inclusive ? $amount - $vat : $amount, 'vat_minor' => $vat,
-                    'vat_code' => $vat !== 0 ? 'standard' : (str_contains($tax, 'ZERO') ? 'zero' : 'exempt')];
-            }
-            $out[] = [
-                'id' => $i['InvoiceID'], 'number' => (string) ($i['InvoiceNumber'] ?? ''), 'status' => self::status((string) ($i['Status'] ?? '')),
-                'date' => self::date($i['DateString'] ?? $i['Date'] ?? null) ?? CarbonImmutable::today()->toDateString(),
-                'due_date' => self::date($i['DueDateString'] ?? $i['DueDate'] ?? null),
-                'contact_name' => is_array($i['Contact'] ?? null) ? (string) ($i['Contact']['Name'] ?? 'Customer') : 'Customer',
-                'contact_email' => is_array($i['Contact'] ?? null) && is_string($i['Contact']['EmailAddress'] ?? null) && $i['Contact']['EmailAddress'] !== '' ? $i['Contact']['EmailAddress'] : null,
-                'reference' => is_string($i['Reference'] ?? null) && $i['Reference'] !== '' ? $i['Reference'] : null,
-                'total_minor' => self::minor($i['Total'] ?? 0), 'lines' => $lines,
-            ];
         }
 
         return $out;
@@ -229,6 +211,110 @@ final class XeroProvider implements AccountingProvider
         }
 
         return $out;
+    }
+
+    public function customers(SyncSession $session, int $page): array
+    {
+        $response = $this->send(fn () => $this->api($session)->get(self::API.'Contacts', ['where' => 'IsCustomer==true', 'page' => $page]));
+        $out = [];
+        foreach ((array) $response->json('Contacts') as $c) {
+            if (is_array($c) && is_string($c['Name'] ?? null) && trim($c['Name']) !== '') {
+                $out[] = ['name' => trim($c['Name']), 'email' => is_string($c['EmailAddress'] ?? null) && $c['EmailAddress'] !== '' ? $c['EmailAddress'] : null];
+            }
+        }
+
+        return $out;
+    }
+
+    public function openInvoices(SyncSession $session, string $before, int $page): array
+    {
+        $response = $this->send(fn () => $this->api($session)->get(self::API.'Invoices', ['where' => 'Type=="ACCREC" AND Status=="AUTHORISED" AND Date<'.self::xeroDate($before), 'page' => $page]));
+        $out = [];
+        foreach ((array) $response->json('Invoices') as $i) {
+            if (is_array($i) && is_string($i['InvoiceID'] ?? null) && self::minor($i['AmountDue'] ?? 0) > 0) {
+                $out[] = [...$this->invoiceFrom($i), 'due_minor' => self::minor($i['AmountDue'])];
+            }
+        }
+
+        return $out;
+    }
+
+    public function invoicesBetween(SyncSession $session, string $from, string $to, int $page): array
+    {
+        $where = 'Type=="ACCREC" AND (Status=="AUTHORISED" OR Status=="PAID") AND Date>='.self::xeroDate($from).' AND Date<='.self::xeroDate($to);
+        $response = $this->send(fn () => $this->api($session)->get(self::API.'Invoices', ['where' => $where, 'page' => $page, 'summaryOnly' => 'true']));
+        $out = [];
+        foreach ((array) $response->json('Invoices') as $i) {
+            if (is_array($i) && is_string($i['InvoiceID'] ?? null)) {
+                $out[] = ['id' => $i['InvoiceID'], 'number' => (string) ($i['InvoiceNumber'] ?? ''), 'date' => self::date($i['DateString'] ?? $i['Date'] ?? null) ?? $from, 'total_minor' => self::minor($i['Total'] ?? 0)];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Xero's trial balance: each account's year-to-date debit or credit, its code from "Name (code)".
+     *
+     * @return list<array{code: string, name: string, amount_minor: int}>
+     */
+    public function trialBalance(SyncSession $session, string $asAt): array
+    {
+        $response = $this->send(fn () => $this->api($session)->get(self::API.'Reports/TrialBalance', ['date' => $asAt]));
+        $out = [];
+        foreach ((array) $response->json('Reports.0.Rows') as $section) {
+            foreach ((array) (is_array($section) ? ($section['Rows'] ?? []) : []) as $row) {
+                if (! is_array($row) || ($row['RowType'] ?? '') !== 'Row' || ! is_array($row['Cells'] ?? null) || count($row['Cells']) < 5) {
+                    continue;
+                }
+                $label = (string) ($row['Cells'][0]['Value'] ?? '');
+                $code = preg_match('/\(([^()]+)\)\s*$/', $label, $m) === 1 ? trim($m[1]) : '';
+                $name = trim((string) preg_replace('/\s*\([^()]+\)\s*$/', '', $label));
+                $amount = self::minor($row['Cells'][3]['Value'] ?? 0) - self::minor($row['Cells'][4]['Value'] ?? 0);
+                if ($name !== '' && $amount !== 0) {
+                    $out[] = ['code' => $code, 'name' => $name, 'amount_minor' => $amount];
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    private static function xeroDate(string $date): string
+    {
+        [$y, $m, $d] = explode('-', $date);
+
+        return 'DateTime('.(int) $y.','.(int) $m.','.(int) $d.')';
+    }
+
+    /**
+     * @param  array<string, mixed>  $i
+     * @return RemoteInvoice
+     */
+    private function invoiceFrom(array $i): array
+    {
+        $inclusive = ($i['LineAmountTypes'] ?? 'Exclusive') === 'Inclusive';
+        $lines = [];
+        foreach ((array) ($i['LineItems'] ?? []) as $l) {
+            if (! is_array($l)) {
+                continue;
+            }
+            $vat = self::minor($l['TaxAmount'] ?? 0);
+            $amount = self::minor($l['LineAmount'] ?? 0);
+            $tax = (string) ($l['TaxType'] ?? '');
+            $lines[] = ['description' => mb_substr((string) ($l['Description'] ?? ''), 0, 500), 'net_minor' => $inclusive ? $amount - $vat : $amount, 'vat_minor' => $vat,
+                'vat_code' => $vat !== 0 ? 'standard' : (str_contains($tax, 'ZERO') ? 'zero' : 'exempt')];
+        }
+
+        return [
+            'id' => (string) $i['InvoiceID'], 'number' => (string) ($i['InvoiceNumber'] ?? ''), 'status' => self::status((string) ($i['Status'] ?? '')),
+            'date' => self::date($i['DateString'] ?? $i['Date'] ?? null) ?? CarbonImmutable::today()->toDateString(),
+            'due_date' => self::date($i['DueDateString'] ?? $i['DueDate'] ?? null),
+            'contact_name' => is_array($i['Contact'] ?? null) ? (string) ($i['Contact']['Name'] ?? 'Customer') : 'Customer',
+            'contact_email' => is_array($i['Contact'] ?? null) && is_string($i['Contact']['EmailAddress'] ?? null) && $i['Contact']['EmailAddress'] !== '' ? $i['Contact']['EmailAddress'] : null,
+            'reference' => is_string($i['Reference'] ?? null) && $i['Reference'] !== '' ? $i['Reference'] : null,
+            'total_minor' => self::minor($i['Total'] ?? 0), 'lines' => $lines,
+        ];
     }
 
     /**
