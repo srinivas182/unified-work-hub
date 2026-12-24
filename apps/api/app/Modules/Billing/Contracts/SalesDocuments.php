@@ -37,4 +37,20 @@ interface SalesDocuments
      * @return list<array{id: string, name: string}>
      */
     public function items(string $companyId): array;
+
+    /**
+     * Issued invoices with something still owed, oldest first (Sprint 33B: matching bank lines).
+     *
+     * @return list<array{id: string, number: string, client: string|null, issued_on: string, owed_minor: int}>
+     */
+    public function openInvoices(string $companyId): array;
+
+    /**
+     * Record money received by EFT against an issued invoice, as the person signed in; returns the payment id.
+     * Refused (problem details) if the person can't record payments or it's more than is owed.
+     */
+    public function recordPayment(string $invoiceId, int $amountMinor, string $receivedOn, ?string $reference): string;
+
+    /** Remove a payment recorded by hand (undoing a bank match). */
+    public function removePayment(string $paymentId): void;
 }

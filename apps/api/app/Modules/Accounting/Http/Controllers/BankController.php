@@ -11,6 +11,7 @@ use App\Modules\Accounting\Permissions;
 use App\Modules\Accounting\Services\AccountingAccess;
 use App\Modules\Accounting\Services\Accounts;
 use App\Modules\Accounting\Services\Banking\BankStatements;
+use App\Modules\Accounting\Services\Banking\Matcher;
 use App\Modules\Accounting\Services\Books;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ use Illuminate\Validation\Rule;
 /** Bank accounts and statement import (Sprint 33A). */
 final readonly class BankController
 {
-    public function __construct(private BankStatements $bank, private Books $books, private Accounts $accounts, private AccountingAccess $access) {}
+    public function __construct(private BankStatements $bank, private Books $books, private Accounts $accounts, private AccountingAccess $access, private Matcher $matcher) {}
 
     /** @response array{data: list<array<string, mixed>>} */
     public function index(Request $request): JsonResponse
@@ -73,11 +74,13 @@ final readonly class BankController
     {
         [$model, $file, $mapping] = $this->upload($request, $bankAccount);
         $import = $this->bank->import($model, (string) $file->get(), $file->getClientOriginalName(), $mapping, $this->access->userId());
+        // Amounts already in the books and rules set to match by themselves are matched straight away.
+        $auto = $this->matcher->autoMatch($model, array_values(BankLine::query()->where('import_id', $import->id)->where('status', 'new')->orderBy('date')->get()->all()));
 
-        return response()->json(['data' => self::presentImport($import)], 201);
+        return response()->json(['data' => [...self::presentImport($import), 'auto_matched' => $auto]], 201);
     }
 
-    /** @response array{data: list<array<string, mixed>>, meta: array{total: int}} */
+    /** @response array{data: list<array<string, mixed>>, meta: array{total: int, sure: int}} */
     public function lines(Request $request, string $bankAccount): JsonResponse
     {
         $model = $this->bank->find($bankAccount);
@@ -87,7 +90,15 @@ final readonly class BankController
         $result = $this->bank->lines($model, isset($data['status']) ? (string) $data['status'] : null, isset($data['search']) ? (string) $data['search'] : null,
             (int) ($data['limit'] ?? 50), (int) ($data['offset'] ?? 0));
 
-        return response()->json(['data' => array_map(self::presentLine(...), $result['lines']), 'meta' => ['total' => $result['total']]]);
+        // Each open line comes with its best suggestion; the count of sure ones drives "Match the sure ones".
+        $suggestions = $this->matcher->suggest($model, $result['lines']);
+        $open = array_values(BankLine::query()->where('bank_account_id', $model->id)->where('status', 'new')->orderBy('date')->limit(500)->get()->all());
+        $sure = count(array_filter($this->matcher->suggest($model, $open), static fn (array $s): bool => ($s[0]['sure'] ?? false) === true));
+
+        return response()->json([
+            'data' => array_map(static fn (BankLine $l): array => [...self::presentLine($l), 'best' => $suggestions[$l->id][0] ?? null], $result['lines']),
+            'meta' => ['total' => $result['total'], 'sure' => $sure],
+        ]);
     }
 
     /** @response array{data: list<array<string, mixed>>} */
@@ -162,7 +173,7 @@ final readonly class BankController
     private static function presentLine(BankLine $l): array
     {
         return ['id' => $l->id, 'date' => $l->date->toDateString(), 'description' => $l->description, 'reference' => $l->reference, 'amount_minor' => $l->amount_minor,
-            'balance_minor' => $l->balance_minor, 'status' => $l->status, 'entry_id' => $l->entry_id, 'note' => $l->note];
+            'balance_minor' => $l->balance_minor, 'status' => $l->status, 'entry_id' => $l->entry_id, 'note' => $l->note, 'match_type' => $l->match_type];
     }
 
     /** @return array<string, mixed> */

@@ -77,7 +77,12 @@
     "accounting.bank_account.added": "Added a bank account",
     "accounting.bank_statement.imported": "Brought in a bank statement",
     "accounting.bank_statement.removed": "Removed a bank statement",
-    "accounting.bank_line.ignored": "Left a bank line out of matching"
+    "accounting.bank_line.ignored": "Left a bank line out of matching",
+    "accounting.bank_line.matched": "Matched a bank line",
+    "accounting.bank_line.unmatched": "Undid a bank match",
+    "accounting.bank_rule.created": "Added a bank rule",
+    "accounting.bank_rule.changed": "Changed a bank rule",
+    "accounting.bank_rule.removed": "Removed a bank rule"
   },
   "publishes": [],
   "consumes": [

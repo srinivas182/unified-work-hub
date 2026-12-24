@@ -1,19 +1,23 @@
 import { Fragment, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Building2, FileUp, Search, Undo2 } from 'lucide-react';
+import { Building2, CheckCheck, FileUp, Search, Sparkles, Undo2 } from 'lucide-react';
 import { Button, Card, EmptyState } from '../../components/ui';
 import {
   bankNames,
   longDate,
   useBankAccounts,
   useBankLines,
+  matchLabels,
   type BankAccountView,
+  type BankLine,
   type BankKey,
   type BankLineStatus,
 } from '../../lib/accounting';
 import { useSubmit } from '../../lib/forms';
 import { money, sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { MatchPanel } from './MatchPanel';
+import { BankRules } from './BankRules';
 import { StatementImport } from './StatementImport';
 
 const filters: { key: BankLineStatus | 'all'; label: string }[] = [
@@ -31,6 +35,7 @@ export function Bank({ companyId, canManage }: { companyId: string; canManage: b
   const accounts = useBankAccounts(companyId);
   const [selected, setSelected] = useState<string>();
   const [adding, setAdding] = useState(false);
+  const [rules, setRules] = useState(false);
   const list = accounts.data ?? [];
   const current = list.find((a) => a.id === selected) ?? list[0];
 
@@ -75,7 +80,17 @@ export function Bank({ companyId, canManage }: { companyId: string; canManage: b
             + Add a bank account
           </button>
         ) : null}
+        <button
+          type="button"
+          onClick={() => setRules(true)}
+          className="ml-auto self-end text-sm underline"
+        >
+          Bank rules
+        </button>
       </div>
+      {rules ? (
+        <BankRules companyId={companyId} canManage={canManage} onClose={() => setRules(false)} />
+      ) : null}
       {current ? <BankLines account={current} canManage={canManage} /> : null}
     </div>
   );
@@ -155,9 +170,15 @@ function BankLines({ account, canManage }: { account: BankAccountView; canManage
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<BankLineStatus | 'all'>('new');
   const [search, setSearch] = useState('');
-  const [leaving, setLeaving] = useState<string | null>(null);
+  const [open, setOpen] = useState<BankLine | null>(null);
   const [importing, setImporting] = useState(false);
-  const [done, setDone] = useState<{ id: string; added: number; duplicates: number } | null>(null);
+  const [done, setDone] = useState<{
+    id: string;
+    added: number;
+    duplicates: number;
+    auto: number;
+  } | null>(null);
+  const [sureDone, setSureDone] = useState<number | null>(null);
   const lines = useBankLines(account.id, filter, search);
   const form = useSubmit();
   const s = account.summary;
@@ -168,6 +189,22 @@ function BankLines({ account, canManage }: { account: BankAccountView; canManage
   }
   async function act(path: string, body?: unknown) {
     if (await form.run(() => sendJson('POST', path, body))) refresh();
+  }
+  async function matchBest(l: BankLine) {
+    if (!l.best) return;
+    await act(`accounting/bank-lines/${l.id}/match`, { type: l.best.type, ref: l.best.ref });
+  }
+  async function matchSure() {
+    const r = await form.run(() =>
+      sendJson<{ data: { matched: number } }>(
+        'POST',
+        `accounting/bank-accounts/${account.id}/match-sure`,
+      ),
+    );
+    if (r) {
+      setSureDone(r.data.matched);
+      refresh();
+    }
   }
   async function undo() {
     if (!done) return;
@@ -202,7 +239,7 @@ function BankLines({ account, canManage }: { account: BankAccountView; canManage
           <span>
             {done.added === 0
               ? 'Everything in that statement was already here. Nothing was added twice.'
-              : `${done.added} new transaction${done.added === 1 ? '' : 's'} brought in${done.duplicates > 0 ? `; ${done.duplicates} already here were skipped` : ''}.`}
+              : `${done.added} new transaction${done.added === 1 ? '' : 's'} brought in${done.duplicates > 0 ? `; ${done.duplicates} already here were skipped` : ''}${done.auto > 0 ? `. ${done.auto} matched by themselves` : ''}.`}
           </span>
           {done.added > 0 ? (
             <button
@@ -216,6 +253,28 @@ function BankLines({ account, canManage }: { account: BankAccountView; canManage
         </div>
       ) : null}
       <FormMessage message={form.message} />
+      {sureDone !== null ? (
+        <p
+          role="status"
+          className="mb-3 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
+        >
+          {sureDone} line{sureDone === 1 ? '' : 's'} matched. Anything that could be two things is
+          left for you.
+        </p>
+      ) : null}
+      {canManage && filter === 'new' && (lines.data?.meta.sure ?? 0) > 0 ? (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand/30 bg-brand/5 px-4 py-3">
+          <p className="text-sm">
+            <span className="font-semibold">{lines.data?.meta.sure} lines</span> can only be one
+            thing: the document number is in the line, a rule fits, or the amount is already in the
+            books.
+          </p>
+          <Button onClick={() => void matchSure()} loading={form.busy}>
+            <CheckCheck aria-hidden className="h-4 w-4" /> Match the {lines.data?.meta.sure} sure
+            ones
+          </Button>
+        </div>
+      ) : null}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div role="tablist" aria-label="Show lines" className="flex flex-wrap gap-1">
           {filters.map((f) => (
@@ -282,8 +341,21 @@ function BankLines({ account, canManage }: { account: BankAccountView; canManage
                         <span className="block text-xs text-text-muted">Left out: {l.note}</span>
                       ) : null}
                       {l.status === 'matched' ? (
-                        <span className="ml-2 rounded-full bg-emerald-100 px-2 text-xs text-emerald-900">
-                          Matched
+                        <span className="ml-2 whitespace-nowrap rounded-full bg-emerald-100 px-2 text-xs text-emerald-900">
+                          Matched{l.match_type ? ` · ${matchLabels[l.match_type]}` : ''}
+                        </span>
+                      ) : null}
+                      {l.status === 'new' && l.best ? (
+                        <span
+                          className={`mt-1 flex items-center gap-1 text-xs ${l.best.sure ? 'text-emerald-800' : 'text-text-muted'}`}
+                        >
+                          {l.best.sure ? (
+                            <CheckCheck aria-hidden className="h-3.5 w-3.5" />
+                          ) : (
+                            <Sparkles aria-hidden className="h-3.5 w-3.5" />
+                          )}
+                          <span className="font-semibold">{l.best.sure ? 'Sure:' : 'Maybe:'}</span>{' '}
+                          {l.best.label}
                         </span>
                       ) : null}
                     </td>
@@ -295,13 +367,33 @@ function BankLines({ account, canManage }: { account: BankAccountView; canManage
                     </td>
                     <td className="whitespace-nowrap pl-3 text-right">
                       {canManage && l.status === 'new' ? (
+                        <span className="inline-flex items-center gap-2">
+                          {l.best ? (
+                            <button
+                              type="button"
+                              onClick={() => void matchBest(l)}
+                              aria-label={`Match: ${l.best.label}`}
+                              disabled={form.busy}
+                              className={`min-h-8 rounded-md px-3 text-sm font-semibold disabled:opacity-50 ${l.best.sure ? 'bg-brand text-brand-contrast hover:opacity-90' : 'border border-border hover:bg-background'}`}
+                            >
+                              Match
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            className="text-xs underline"
+                            onClick={() => setOpen(l)}
+                          >
+                            {l.best ? 'Something else' : 'Find a match'}
+                          </button>
+                        </span>
+                      ) : canManage && l.status === 'matched' ? (
                         <button
                           type="button"
                           className="text-xs text-text-muted underline hover:text-text"
-                          onClick={() => setLeaving(leaving === l.id ? null : l.id)}
-                          aria-expanded={leaving === l.id}
+                          onClick={() => void act(`accounting/bank-lines/${l.id}/unmatch`)}
                         >
-                          Leave out
+                          Undo match
                         </button>
                       ) : canManage && l.status === 'ignored' ? (
                         <button
@@ -314,19 +406,6 @@ function BankLines({ account, canManage }: { account: BankAccountView; canManage
                       ) : null}
                     </td>
                   </tr>
-                  {leaving === l.id ? (
-                    <tr key={`${l.id}-leave`} className="bg-background">
-                      <td colSpan={5} className="px-3 py-2">
-                        <LeaveOut
-                          onCancel={() => setLeaving(null)}
-                          onSave={(note) => {
-                            setLeaving(null);
-                            void act(`accounting/bank-lines/${l.id}/ignore`, { note });
-                          }}
-                        />
-                      </td>
-                    </tr>
-                  ) : null}
                 </Fragment>
               ))}
             </tbody>
@@ -340,6 +419,17 @@ function BankLines({ account, canManage }: { account: BankAccountView; canManage
         </div>
       )}
 
+      {open ? (
+        <MatchPanel
+          account={account}
+          line={open}
+          onClose={() => setOpen(null)}
+          onDone={() => {
+            setOpen(null);
+            refresh();
+          }}
+        />
+      ) : null}
       {importing ? (
         <StatementImport
           account={account}
@@ -347,6 +437,7 @@ function BankLines({ account, canManage }: { account: BankAccountView; canManage
           onDone={(r) => {
             setImporting(false);
             setDone(r);
+            setSureDone(null);
             setFilter('new');
             refresh();
           }}
@@ -458,47 +549,5 @@ function AddBankAccount({
         </div>
       </form>
     </Card>
-  );
-}
-
-const reasons = ['Transfer between our own accounts', 'Already in the books', 'Not business money'];
-
-/** Leave a line out of matching, with a reason in one tap. */
-function LeaveOut({
-  onSave,
-  onCancel,
-}: {
-  onSave: (note: string | null) => void;
-  onCancel: () => void;
-}) {
-  const [note, setNote] = useState('');
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="font-semibold">Why leave it out?</span>
-      {reasons.map((r) => (
-        <button
-          key={r}
-          type="button"
-          onClick={() => onSave(r)}
-          className="min-h-9 rounded-full border border-border bg-surface px-3 hover:border-brand"
-        >
-          {r}
-        </button>
-      ))}
-      <input
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        maxLength={200}
-        placeholder="Or say why"
-        aria-label="Reason"
-        className="min-h-9 w-44 rounded-md border border-border bg-surface px-2"
-      />
-      <Button variant="secondary" className="min-h-9" onClick={() => onSave(note.trim() || null)}>
-        Leave out
-      </Button>
-      <Button variant="ghost" className="min-h-9" onClick={onCancel}>
-        Cancel
-      </Button>
-    </div>
   );
 }
