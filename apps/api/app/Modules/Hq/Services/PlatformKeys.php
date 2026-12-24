@@ -134,6 +134,22 @@ final class PlatformKeys
                     ['key' => 'demo_email', 'label' => 'Email for demo bookings', 'kind' => 'text', 'optional' => true, 'pattern' => '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$', 'pattern_hint' => 'Like sales@example.co.za.', 'help' => 'Told when someone books a demo on the website (Sprint 30E).'],
                 ],
             ],
+            'privacy' => [
+                'name' => 'Information Officer',
+                'used_for' => 'Who answers privacy questions for us, shown on the website’s privacy page and in our PAIA manual (POPIA s55, Sprint 31D)',
+                'console_url' => 'https://eservices.inforegulator.org.za/',
+                'steps' => [
+                    'By law the head of the company is the Information Officer unless they appoint someone else. Register them, and any deputy, on the Information Regulator’s eServices portal.',
+                    'Put the registration number here once you have it. Security compromises are reported on the same portal.',
+                ],
+                'fields' => [
+                    ['key' => 'officer_name', 'label' => 'Information Officer', 'kind' => 'text', 'optional' => true],
+                    ['key' => 'officer_email', 'label' => 'Their email for privacy questions', 'kind' => 'text', 'optional' => true, 'pattern' => '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$', 'pattern_hint' => 'Like privacy@example.co.za.'],
+                    ['key' => 'deputy_name', 'label' => 'Deputy Information Officer', 'kind' => 'text', 'optional' => true],
+                    ['key' => 'registration', 'label' => 'Regulator registration number', 'kind' => 'text', 'optional' => true],
+                    ['key' => 'address', 'label' => 'Postal or street address', 'kind' => 'text', 'optional' => true],
+                ],
+            ],
             'rewards' => [
                 'name' => 'Rewards',
                 'used_for' => 'Credit customers earn for accepted ideas and confirmed bugs, taken off their next invoice (Sprint 30D)',

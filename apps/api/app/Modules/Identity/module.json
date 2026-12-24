@@ -20,7 +20,8 @@
     "identity.invitation.view",
     "identity.invitation.create",
     "identity.role.manage",
-    "identity.policy.update"
+    "identity.policy.update",
+    "identity.privacy.manage"
   ],
   "publishes": [
     "App\\Modules\\Identity\\Events\\InvitationAccepted",
@@ -59,6 +60,11 @@
     "identity.policy.update": {
       "label": "Change sign-in rules for the group",
       "scope": "group"
+    },
+    "identity.privacy.manage": {
+      "label": "Handle people’s requests to delete their data",
+      "scope": "group",
+      "sensitive": true
     }
   },
   "role_defaults": {
@@ -68,7 +74,8 @@
       "identity.person.manage",
       "identity.invitation.view",
       "identity.invitation.create",
-      "identity.role.manage"
+      "identity.role.manage",
+      "identity.privacy.manage"
     ],
     "group_finance": [
       "identity.person.view"
@@ -143,7 +150,12 @@
     "identity.role.created": "Created a role",
     "identity.role.updated": "Changed a role",
     "identity.role.deleted": "Deleted a role",
-    "identity.policy.updated": "Changed sign-in rules"
+    "identity.policy.updated": "Changed sign-in rules",
+    "identity.privacy.export_requested": "Asked for a copy of their data",
+    "identity.privacy.deletion_requested": "Asked for their data to be deleted",
+    "identity.privacy.deletion_done": "Deleted a person’s data on request",
+    "identity.privacy.deletion_declined": "Declined a request to delete data",
+    "identity.privacy.security_notice": "Told about a security problem by us"
   },
   "depends_on": [],
   "stores": [

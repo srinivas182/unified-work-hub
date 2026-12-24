@@ -13,6 +13,7 @@ use App\Modules\Identity\Http\Controllers\MobileAuthController;
 use App\Modules\Identity\Http\Controllers\PasskeyController;
 use App\Modules\Identity\Http\Controllers\PasswordResetController;
 use App\Modules\Identity\Http\Controllers\PeopleController;
+use App\Modules\Identity\Http\Controllers\PrivacyController;
 use App\Modules\Identity\Http\Controllers\PushTokenController;
 use App\Modules\Identity\Http\Controllers\RoleController;
 use App\Modules\Identity\Http\Controllers\SignInController;
@@ -32,6 +33,7 @@ Route::middleware(['shared.host'])->group(function (): void {
     // Sprint 30E: the website bot and demo booking.
     Route::post('website/ask', [WebsiteBotController::class, 'ask'])->middleware('throttle:website-bot')->name('website.ask');
     Route::get('website/demo-days', [WebsiteBotController::class, 'demoDays'])->name('website.demo-days');
+    Route::get('website/privacy', [WebsiteBotController::class, 'privacy'])->middleware('throttle:60,1')->name('website.privacy');
     Route::get('website/status', [WebsiteBotController::class, 'status'])->middleware('throttle:60,1')->name('website.status');
     Route::post('website/demo-request', [WebsiteBotController::class, 'bookDemo'])->middleware('throttle:demo')->name('website.demo-request');
     Route::post('sign-up/social/{provider}/start', [SignUpController::class, 'socialStart'])->whereIn('provider', SocialSignIn::PROVIDERS)->middleware('throttle:sign-up')->name('sign-up.social.start');
@@ -70,7 +72,16 @@ Route::middleware(['tenant'])->group(function (): void {
     Route::get('invitations/open/{token}', [InvitationController::class, 'show'])->middleware('throttle:invitation-open')->name('invitations.open');
     Route::post('invitations/open/{token}/accept', [InvitationController::class, 'acceptAsNew'])->middleware('throttle:invitation-open')->name('invitations.accept-new');
 
+    Route::get('privacy/copies/{privacyRequest}/file', [PrivacyController::class, 'file'])->whereUuid('privacyRequest')->middleware(['signed', 'throttle:20,1'])->name('privacy.file');
+
     Route::middleware(['auth:sanctum', 'member'])->group(function (): void {
+        Route::get('me/privacy', [PrivacyController::class, 'mine'])->name('me.privacy.show');
+        Route::post('me/privacy/export', [PrivacyController::class, 'export'])->middleware('throttle:3,60')->name('me.privacy.export');
+        Route::post('me/privacy/delete', [PrivacyController::class, 'askToDelete'])->middleware('throttle:3,60')->name('me.privacy.delete');
+        Route::get('privacy-requests', [PrivacyController::class, 'index'])->name('privacy-requests.index');
+        Route::post('privacy-requests/{privacyRequest}/approve', [PrivacyController::class, 'approve'])->whereUuid('privacyRequest')->name('privacy-requests.approve');
+        Route::post('privacy-requests/{privacyRequest}/decline', [PrivacyController::class, 'decline'])->whereUuid('privacyRequest')->name('privacy-requests.decline');
+
         Route::post('auth/sign-out', [SignInController::class, 'destroy'])->name('auth.sign-out');
         Route::post('auth/mobile/sign-out', [MobileAuthController::class, 'signOut'])->name('auth.mobile.sign-out');
 

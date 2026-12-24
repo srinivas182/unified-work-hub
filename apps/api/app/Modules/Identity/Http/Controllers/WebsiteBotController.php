@@ -48,6 +48,20 @@ final readonly class WebsiteBotController
     }
 
     /**
+     * Who our Information Officer is, for the privacy page (Sprint 31D).
+     *
+     * @response array{data: array{officer: string|null, email: string|null, deputy: string|null, registration: string|null, address: string|null}}
+     */
+    public function privacy(): JsonResponse
+    {
+        $v = static fn (string $key): ?string => ($value = trim((string) config("uwh.privacy.{$key}", ''))) !== '' ? $value : null;
+
+        return response()->json(['data' => [
+            'officer' => $v('officer_name'), 'email' => $v('officer_email'), 'deputy' => $v('deputy_name'), 'registration' => $v('registration'), 'address' => $v('address'),
+        ]]);
+    }
+
+    /**
      * The next working days we take demos on, mornings and afternoons.
      *
      * @response array{data: list<array{day: string, label: string}>}

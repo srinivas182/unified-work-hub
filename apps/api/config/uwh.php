@@ -466,6 +466,16 @@ return [
     'changelog' => '[]',
 
     // The public website (Sprint 30A): prices come from HQ with the platform keys.
+    // Sprint 31D (ADR-0085): "download my data" copies, and our Information Officer (set in HQ).
+    'privacy' => [
+        'disk' => env('UWH_PRIVACY_DISK', 'local'),
+        'officer_name' => '',
+        'officer_email' => '',
+        'deputy_name' => '',
+        'registration' => '',
+        'address' => '',
+    ],
+
     'website' => [
         'packages' => '[]',
         // Sprint 30E: what the website bot may say, written in HQ (JSON list of {id, question, answer}).

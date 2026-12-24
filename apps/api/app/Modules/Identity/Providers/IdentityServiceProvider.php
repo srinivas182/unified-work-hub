@@ -6,6 +6,7 @@ namespace App\Modules\Identity\Providers;
 
 use App\Modules\Identity\Console\CreateAcceptanceWorkspace;
 use App\Modules\Identity\Console\CreateLoadTestWorkspace;
+use App\Modules\Identity\Console\PurgePrivacyExports;
 use App\Modules\Identity\Contracts\Access;
 use App\Modules\Identity\Contracts\AccessGrants;
 use App\Modules\Identity\Contracts\Invitations;
@@ -16,6 +17,7 @@ use App\Modules\Identity\Jobs\ReportUsage;
 use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Notifications\Channels\ExpoPushChannel;
+use App\Modules\Identity\Privacy\IdentityPersonalData;
 use App\Modules\Identity\Roles\PermissionResolver;
 use App\Modules\Identity\Roles\RoleCatalogue;
 use App\Modules\Identity\Services\AccessGrantService;
@@ -24,8 +26,10 @@ use App\Modules\Identity\Services\GuestInviter;
 use App\Modules\Identity\Services\PeopleDirectory;
 use App\Modules\Identity\Services\TwoFactorPolicy;
 use App\Support\Modules\ModuleRegistry;
+use App\Support\Privacy\PersonalDataSources;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Routing\Router;
@@ -38,6 +42,7 @@ final class IdentityServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([IdentityPersonalData::class], PersonalDataSources::TAG);
         $this->app->singleton(RoleCatalogue::class);
         // Once per request or job; Octane and queue workers reset scoped bindings.
         $this->app->scoped(PermissionResolver::class);
@@ -66,8 +71,11 @@ final class IdentityServiceProvider extends ServiceProvider
         Membership::deleted($report);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([CreateLoadTestWorkspace::class, CreateAcceptanceWorkspace::class]);
+            $this->commands([CreateLoadTestWorkspace::class, CreateAcceptanceWorkspace::class, PurgePrivacyExports::class]);
         }
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('identity:purge-privacy-exports')->dailyAt('02:50')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
+        });
 
         RateLimiter::for('sign-up', fn (Request $r): Limit => Limit::perHour(5)->by('sign-up:'.$r->ip()));
         RateLimiter::for('demo', fn (Request $r): Limit => Limit::perHour(5)->by('demo:'.$r->ip()));
