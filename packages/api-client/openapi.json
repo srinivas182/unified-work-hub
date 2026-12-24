@@ -36497,6 +36497,119 @@
                 }
             }
         },
+        "/payroll/employees/{employee}/preview": {
+            "post": {
+                "operationId": "v1.payroll.employees.preview",
+                "summary": "What someone would get on a pay date, with overtime and once-off amounts (Sprint 37B)",
+                "tags": [
+                    "Payroll"
+                ],
+                "parameters": [
+                    {
+                        "name": "employee",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "pay_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "hours": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 400
+                                    },
+                                    "overtime_hours": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 200
+                                    },
+                                    "double_hours": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 200
+                                    },
+                                    "extras": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "item_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "amount_minor": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 100000000000
+                                                }
+                                            },
+                                            "required": [
+                                                "item_id",
+                                                "amount_minor"
+                                            ]
+                                        },
+                                        "maxItems": 20
+                                    }
+                                },
+                                "required": [
+                                    "pay_date"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/payroll/employees/{employee}/items": {
             "put": {
                 "operationId": "v1.payroll.employees.items",

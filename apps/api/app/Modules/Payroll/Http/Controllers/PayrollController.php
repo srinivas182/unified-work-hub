@@ -8,6 +8,7 @@ use App\Modules\Payroll\Models\PayItem;
 use App\Modules\Payroll\Permissions;
 use App\Modules\Payroll\Services\Employees;
 use App\Modules\Payroll\Services\PayItems;
+use App\Modules\Payroll\Services\PayPreview;
 use App\Modules\Payroll\Services\PayrollAccess;
 use App\Modules\Payroll\Services\PayrollSetup;
 use Illuminate\Http\JsonResponse;
@@ -17,7 +18,7 @@ use Illuminate\Validation\Rule;
 /** Payroll set-up: settings, earnings and deductions, and people's pay (Sprint 37A, ADR-0102). */
 final readonly class PayrollController
 {
-    public function __construct(private PayrollSetup $setup, private PayItems $items, private Employees $employees, private PayrollAccess $access) {}
+    public function __construct(private PayrollSetup $setup, private PayItems $items, private Employees $employees, private PayrollAccess $access, private PayPreview $preview) {}
 
     public function settings(Request $request): JsonResponse
     {
@@ -98,6 +99,22 @@ final readonly class PayrollController
             'amount_minor' => isset($r['amount_minor']) ? (int) $r['amount_minor'] : null, 'percent_bp' => isset($r['percent_bp']) ? (int) $r['percent_bp'] : null], array_values((array) $data['items'])));
 
         return response()->json(['data' => $this->employees->show($model)]);
+    }
+
+    /** What someone would get on a pay date, with overtime and once-off amounts (Sprint 37B). */
+    public function preview(Request $request, string $employee): JsonResponse
+    {
+        $model = $this->employees->find($employee);
+        $data = $request->validate([
+            'pay_date' => ['required', 'date_format:Y-m-d'], 'hours' => ['nullable', 'integer', 'between:0,400'],
+            'overtime_hours' => ['nullable', 'numeric', 'between:0,200'], 'double_hours' => ['nullable', 'numeric', 'between:0,200'],
+            'extras' => ['nullable', 'array', 'max:20'], 'extras.*.item_id' => ['required', 'uuid'], 'extras.*.amount_minor' => ['required', 'integer', 'min:1', 'max:100000000000'],
+        ]);
+        $extras = array_map(static fn (array $x): array => ['item_id' => (string) $x['item_id'], 'amount_minor' => (int) $x['amount_minor']], array_values((array) ($data['extras'] ?? [])));
+        $time = array_filter(['hours' => isset($data['hours']) ? (int) $data['hours'] : null, 'overtime_hours' => (float) ($data['overtime_hours'] ?? 0),
+            'double_hours' => (float) ($data['double_hours'] ?? 0)], static fn ($v): bool => $v !== null);
+
+        return response()->json(['data' => $this->preview->preview($model, (string) $data['pay_date'], $extras, $time)]);
     }
 
     /** @return array<string, mixed> */
