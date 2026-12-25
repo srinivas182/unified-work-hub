@@ -44,6 +44,10 @@ const AssetPage = lazyPage(() => import('./pages/assets/AssetPage'), 'AssetPage'
 const FieldBoardPage = lazyPage(() => import('./pages/field/FieldBoardPage'), 'FieldBoardPage');
 const CardsPage = lazyPage(() => import('./pages/field/CardsPage'), 'CardsPage');
 const BookingsPage = lazyPage(() => import('./pages/bookings/BookingsPage'), 'BookingsPage');
+const CompliancePage = lazyPage(
+  () => import('./pages/compliance/CompliancePage'),
+  'CompliancePage',
+);
 const ExpensesPage = lazyPage(() => import('./pages/expenses/ExpensesPage'), 'ExpensesPage');
 const ClaimPage = lazyPage(() => import('./pages/expenses/ClaimPage'), 'ClaimPage');
 const ContractsPage = lazyPage(() => import('./pages/contracts/ContractsPage'), 'ContractsPage');
@@ -306,6 +310,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'visits', element: <FieldBoardPage /> },
           { path: 'visits/cards', element: <CardsPage /> },
           { path: 'bookings', element: <BookingsPage /> },
+          { path: 'compliance', element: <CompliancePage /> },
           { path: 'expenses', element: <ExpensesPage /> },
           { path: 'expenses/:id', element: <ClaimPage /> },
           { path: 'contracts', element: <ContractsPage /> },

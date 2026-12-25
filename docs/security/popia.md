@@ -241,6 +241,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 44A: Compliance checks
+
+- **What we collect:** check answers, notes and photos of the premises, who did the check and when, and certificates with their copies. People aren't the subject; photos are of equipment and rooms.
+- **Who sees it:** people with `compliance.record.view` or `.manage`. People who only do checks see the checks due, not the record.
+- **Files:** photos and copies on the private disk in the group's folder, opened only through 30-minute signed links.
+
 ## Sprint 43C: Expense claims
 
 - **What we collect:** the amount, date, place, category, an optional note and job, and the photo of the slip. Kilometre claims also hold where the person drove, which they write themselves.

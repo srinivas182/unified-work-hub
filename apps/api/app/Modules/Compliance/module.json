@@ -1,0 +1,101 @@
+{
+  "manifest": 1,
+  "key": "compliance",
+  "name": "Compliance",
+  "description": "Checks that repeat (fridge temperatures, fire equipment, machine guards) done on a phone, with a job to fix each thing that fails and a note when a check is missed; ready-made checks to start from; certificates and licences with a job before they expire (ADR-0124).",
+  "summary": "Checks done on time, fixes followed up, certificates never lapse.",
+  "icon": "shield-check",
+  "version": "0.1.0",
+  "core": false,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Compliance\\Providers\\ComplianceServiceProvider"
+  ],
+  "permissions": [
+    "compliance.check.do",
+    "compliance.record.view",
+    "compliance.record.manage"
+  ],
+  "permission_details": {
+    "compliance.check.do": {
+      "label": "Do the checks that are due",
+      "scope": "company"
+    },
+    "compliance.record.view": {
+      "label": "See checks, records and certificates",
+      "scope": "company"
+    },
+    "compliance.record.manage": {
+      "label": "Set up checks and keep certificates",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_executive": [
+      "compliance.record.view"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "compliance.check.do",
+      "compliance.record.view"
+    ],
+    "job_lead": [
+      "compliance.check.do"
+    ],
+    "staff": [
+      "compliance.check.do"
+    ],
+    "hr": [
+      "compliance.record.view"
+    ],
+    "auditor": [
+      "compliance.record.view"
+    ]
+  },
+  "audit_events": {
+    "compliance.checklist.added": "Added a check",
+    "compliance.checklist.changed": "Changed a check",
+    "compliance.check.done": "Did a check",
+    "compliance.certificate.added": "Added a certificate",
+    "compliance.certificate.changed": "Changed a certificate",
+    "compliance.certificate.file": "Added a certificate's copy"
+  },
+  "publishes": [],
+  "consumes": [],
+  "actions": [
+    {
+      "key": "compliance.due",
+      "label": "Show the checks due now",
+      "route": "api.v1.compliance.due",
+      "permission": "compliance.check.do"
+    },
+    {
+      "key": "compliance.overview",
+      "label": "Show how compliance stands",
+      "route": "api.v1.compliance.overview",
+      "permission": "compliance.record.view"
+    }
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Check results with photos, certificates and their copies",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Jobs",
+    "People"
+  ],
+  "default_on": false
+}

@@ -8,6 +8,7 @@ import {
   outbox,
   saveSiteLog,
   saveInspection,
+  saveCheck,
   saveStopProof,
   myRunOffline,
   inspectionTemplate,
@@ -319,5 +320,40 @@ describe('proof at a stop offline (Sprint 28B)', () => {
     online = true;
     expect(await flush(api)).toEqual({ sent: 1, refused: [], left: 0 });
     expect(posted).toEqual(['/stops/s1/done:Zodwa:M1 1 L5 5']);
+  });
+});
+
+describe('compliance checks offline (Sprint 44A)', () => {
+  it('keeps a check with its photo when there is no signal and sends it once, photo first', async () => {
+    useStore(memory());
+    const calls: string[] = [];
+    let online = false;
+    const api = {
+      POST: async (path: string) => {
+        if (!online) throw new Error('offline');
+        calls.push(path);
+        return path === '/compliance/photos'
+          ? { response: { ok: true, status: 201 }, data: { data: { photo: 'p1.jpg' } } }
+          : { response: { ok: true, status: 201 }, data: { data: { failed: 1 } } };
+      },
+    } as unknown as ApiClient;
+    const r = await saveCheck(
+      api,
+      { id: 'k1', company_id: 'c1', name: 'Fridge temperatures' },
+      {
+        answers: {
+          fridge: {
+            answer: 9,
+            note: 'Door open',
+            photo: { uri: 'file://a.jpg', name: 'a.jpg', type: 'image/jpeg' },
+          },
+        },
+      },
+    );
+    expect(r.queued).toBe(true);
+    expect((await outbox())[0]).toMatchObject({ kind: 'check', label: 'Fridge temperatures' });
+    online = true;
+    expect(await flush(api)).toEqual({ sent: 1, refused: [], left: 0 });
+    expect(calls).toEqual(['/compliance/photos', '/compliance/checklists/k1/runs']);
   });
 });

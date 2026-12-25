@@ -165,6 +165,15 @@ export const navGroups: NavGroup[] = [
         keywords: 'units tenants leases owners inspections rentals',
       },
       {
+        to: '/compliance',
+        label: 'Compliance',
+        icon: ShieldCheck,
+        permission: 'compliance.check.do',
+        module: 'compliance',
+        keywords:
+          'compliance checks inspections checklist safety fire first aid food hygiene temperature certificate licence coc audit ohs',
+      },
+      {
         to: '/key-dates',
         label: 'Key dates',
         icon: CalendarClock,
