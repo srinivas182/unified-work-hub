@@ -86,6 +86,11 @@ export async function handle(
     return problem(404, 'Not found', 'We could not find what you were looking for.');
   }
 
+  // Where to report security problems, on every address (RFC 9116; ADR-0132).
+  if (path === '/.well-known/security.txt' || path === '/security.txt') {
+    return securityTxt(env.PLATFORM_DOMAIN, now());
+  }
+
   if (!isApiPath(path)) {
     return fetch(forward(request, env.WEB_ORIGIN, host));
   }
@@ -96,7 +101,8 @@ export async function handle(
   }
 
   if (host === `app.${env.PLATFORM_DOMAIN}`) {
-    if (path.startsWith('/api/v1/workspaces/')) {
+    // The workspace finder and the security bug bounty live on the control plane (ADR-0132).
+    if (path.startsWith('/api/v1/workspaces/') || path.startsWith('/api/v1/security/')) {
       return fetch(forward(request, env.CONTROL_PLANE_ORIGIN, host));
     }
     const origin = cellOrigin(env, env.DEFAULT_CELL);
@@ -126,4 +132,26 @@ export async function handle(
   );
 
   return fetch(forward(request, origin, host, { 'X-UWH-Tenant': header }));
+}
+
+/** RFC 9116 security.txt pointing at the bug bounty page; Expires stays about 6 months ahead. */
+export function securityTxt(domain: string, nowMs: number): Response {
+  const page = `https://app.${domain}/security`;
+  const expires = new Date(nowMs + 180 * 24 * 3600 * 1000).toISOString();
+  const body = [
+    `Contact: ${page}`,
+    `Contact: mailto:security@${domain}`,
+    `Expires: ${expires}`,
+    `Policy: ${page}`,
+    `Acknowledgments: ${page}#hall`,
+    'Preferred-Languages: en',
+    `Canonical: https://app.${domain}/.well-known/security.txt`,
+    '',
+  ].join('\n');
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'public, max-age=86400',
+    },
+  });
 }

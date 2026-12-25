@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Award,
   Bug,
   CalendarCheck,
   CheckCircle2,
@@ -20,7 +21,12 @@ import { api, unwrap } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
-import { statusName, type FeedbackItem, type SimilarItem } from '../../lib/feedback';
+import {
+  statusName,
+  type Contributions,
+  type FeedbackItem,
+  type SimilarItem,
+} from '../../lib/feedback';
 import { useDebounced } from '../../lib/useDebounced';
 import { rand } from '../../lib/plan';
 
@@ -103,6 +109,7 @@ export function IdeasPage() {
           </button>
         ))}
       </div>
+      <YourContributions />
       {suggesting ? (
         <div className="max-w-2xl">
           <FeedbackForm kind={kind} onDone={reload} />
@@ -285,6 +292,8 @@ export function FeedbackForm({
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
   const [sent, setSent] = useState(false);
+  // Sprint 46B: thank me by name in What's new when it ships. Off unless they tick it.
+  const [creditMe, setCreditMe] = useState(false);
   const [voted, setVoted] = useState<string>();
   // Ideas like this one, while you type (Sprint 30C): vote instead of asking twice.
   const query = useDebounced(title.trim(), 350);
@@ -311,6 +320,7 @@ export function FeedbackForm({
             details: details || null,
             page: page ?? location.pathname,
             different,
+            credit_me: creditMe,
           } as never,
         }),
       ),
@@ -394,6 +404,20 @@ export function FeedbackForm({
             </ul>
           </div>
         ) : null}
+        <label className="flex items-start gap-2 text-text-muted">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4"
+            checked={creditMe}
+            onChange={(e) => setCreditMe(e.target.checked)}
+          />
+          <span>
+            Thank me by name in What’s new when it ships.{' '}
+            <span className="text-xs">
+              Only your first name and your workspace’s name are shown.
+            </span>
+          </span>
+        </label>
         {sent ? (
           <p role="status" className="text-success">
             Thank you. {kind === 'idea' ? 'Your idea is on the board.' : 'We’ll look at it.'} You’ll
@@ -421,5 +445,60 @@ export function FeedbackForm({
         </Button>
       </div>
     </Card>
+  );
+}
+
+/**
+ * What you've given and got back (Sprint 46B): counts, the money off you
+ * earned, and badges. Earned ones are bright; the rest say how to earn them.
+ */
+function YourContributions() {
+  const mine = useQuery({
+    queryKey: ['feedback', 'mine'],
+    queryFn: () => getJson<{ data: Contributions }>('feedback/mine'),
+  });
+  const c = mine.data?.data;
+  if (!c || c.counts.shared === 0) return null;
+  const earned = c.badges.filter((b) => b.earned).length;
+  return (
+    <section
+      aria-label="Your contributions"
+      className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 text-sm md:flex-row md:items-center"
+    >
+      <dl className="grid shrink-0 grid-cols-4 gap-3 text-center md:w-96">
+        {[
+          ['Shared', c.counts.shared],
+          ['Taken on', c.counts.taken_on],
+          ['Shipped', c.counts.shipped],
+          ['Earned', rand(c.rewards_minor)],
+        ].map(([label, value]) => (
+          <div key={label} className="flex flex-col">
+            <dt className="text-xs text-text-muted">{label}</dt>
+            <dd className="text-lg font-bold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="min-w-0 flex-1">
+        <p className="mb-1.5 text-xs text-text-muted">
+          Your badges · {earned} of {c.badges.length}
+          {c.credited > 0
+            ? ` · thanked by name in What’s new ${c.credited === 1 ? 'once' : `${c.credited} times`}`
+            : ''}
+        </p>
+        <ul className="flex flex-wrap gap-1.5">
+          {c.badges.map((b) => (
+            <li
+              key={b.key}
+              title={b.why}
+              className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${b.earned ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-100' : 'border border-dashed border-border text-text-muted'}`}
+            >
+              <Award aria-hidden className="h-3.5 w-3.5" />
+              {b.name}
+              <span className="sr-only">{b.earned ? ', earned' : `, not yet: ${b.why}`}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }

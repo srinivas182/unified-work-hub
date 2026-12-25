@@ -4210,6 +4210,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/feedback/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your ideas and issues, the rewards they earned and your badges (Sprint 46B) */
+        get: operations["v1.feedback.mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/changelog": {
         parameters: {
             query?: never;
@@ -25747,6 +25764,8 @@ export interface operations {
                     page?: string | null;
                     /** @description "Mine is different" after we showed the ones like it (Sprint 30C). */
                     different?: boolean;
+                    /** @description Sprint 46B: "Thank me by name in What's new". */
+                    credit_me?: boolean;
                 };
             };
         };
@@ -25820,6 +25839,38 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "v1.feedback.mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            counts: {
+                                shared: number;
+                                taken_on: number;
+                                shipped: number;
+                            };
+                            rewards_minor: number;
+                            badges: unknown[];
+                            credited: number;
+                            items: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "v1.changelog": {

@@ -27,6 +27,10 @@
     {
       "what": "Partners (business name, contact name and email) and the customers they referred",
       "personal": true
+    },
+    {
+      "what": "Security reports: the researcher’s name and email, the finding, and their reward",
+      "personal": true
     }
   ],
   "uses": []

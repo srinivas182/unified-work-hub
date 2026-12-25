@@ -39,6 +39,16 @@ export interface ChangelogEntry {
   title: string;
   body: string;
   published_on: string;
+  /** People who chose to be thanked by name for the ideas and issues this shipped (Sprint 46B). */
+  thanks?: string[];
+}
+
+/** Your ideas and issues, rewards and badges (Sprint 46B). */
+export interface Contributions {
+  counts: { shared: number; taken_on: number; shipped: number };
+  rewards_minor: number;
+  credited: number;
+  badges: { key: string; name: string; why: string; earned: boolean }[];
 }
 
 const SEEN_KEY = 'uwh.whats-new.seen';

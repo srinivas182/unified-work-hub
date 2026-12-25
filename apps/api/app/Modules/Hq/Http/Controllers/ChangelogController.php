@@ -6,6 +6,7 @@ namespace App\Modules\Hq\Http\Controllers;
 
 use App\Modules\ControlPlane\Contracts\Cells;
 use App\Modules\Hq\Models\HqChangelog;
+use App\Modules\Hq\Models\HqFeedback;
 use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Services\HqAccess;
 use App\Modules\Hq\Services\HqAudit;
@@ -31,8 +32,14 @@ final readonly class ChangelogController
     {
         $staff = self::staff();
         HqAccess::authorize($staff, HqAccess::FEATURES_MANAGE);
-        $data = $request->validate(['title' => ['required', 'string', 'min:3', 'max:120'], 'body' => ['required', 'string', 'max:2000'], 'published_on' => ['required', 'date']]);
-        $entry = HqChangelog::create(['title' => trim(strip_tags((string) $data['title'])), 'body' => trim(strip_tags((string) $data['body'])), 'published_on' => $data['published_on'], 'created_by' => $staff->id]);
+        $data = $request->validate(['title' => ['required', 'string', 'min:3', 'max:120'], 'body' => ['required', 'string', 'max:2000'], 'published_on' => ['required', 'date'],
+            'feedback_ids' => ['sometimes', 'array', 'max:50'], 'feedback_ids.*' => ['uuid']]);
+        // Sprint 46B: thank, by name, the people behind the ideas and issues this ships (only those who chose to be named).
+        $ids = array_values(array_unique(array_map(strval(...), $data['feedback_ids'] ?? [])));
+        $thanks = array_values(array_unique(array_filter(HqFeedback::query()->whereIn('id', $ids)->pluck('credit')->all(), fn (mixed $c): bool => is_string($c) && $c !== '')));
+        sort($thanks);
+        $entry = HqChangelog::create(['title' => trim(strip_tags((string) $data['title'])), 'body' => trim(strip_tags((string) $data['body'])), 'published_on' => $data['published_on'], 'created_by' => $staff->id,
+            'feedback_ids' => $ids, 'thanks' => $thanks]);
         $this->audit->record('hq.changelog.published', 'changelog', $entry->id, ['after' => ['title' => $entry->title]], $staff);
         $cells = $this->cells->putToAll('platform/settings', ['settings' => $this->platform->feed()]);
 

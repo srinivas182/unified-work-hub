@@ -133,6 +133,7 @@
 | 0129 | [OneDrive and Google Drive; company sign-in (single sign-on)](0129-drives-and-single-sign-on.md)                                        | Accepted                         |
 | 0130 | [SARS e-invoicing: readiness now, sending when the rules are final](0130-sars-e-invoicing-readiness.md)                                 | Accepted                         |
 | 0131 | [Partner programme and referral tracking](0131-partner-programme.md)                                                                    | Accepted                         |
+| 0132 | [Rewards v2 (badges, thanks by name) and the security bug bounty](0132-rewards-v2-and-bug-bounty.md)                                    | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

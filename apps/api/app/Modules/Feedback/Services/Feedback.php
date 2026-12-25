@@ -64,7 +64,7 @@ final readonly class Feedback
         return array_slice($out, 0, 5);
     }
 
-    public function submit(string $kind, string $title, ?string $details, ?string $page, bool $different = false): FeedbackItem
+    public function submit(string $kind, string $title, ?string $details, ?string $page, bool $different = false, bool $creditMe = false): FeedbackItem
     {
         $alike = $this->similar($kind, $title);
         if ($alike !== [] && ! $different) {
@@ -77,6 +77,8 @@ final readonly class Feedback
             'page' => $page !== null ? mb_substr(strip_tags($page), 0, 200) : null,
             'created_by' => $this->me(),
             'votes' => $kind === 'idea' ? 1 : 0,
+            // Sprint 46B: named in What's new only if they chose it: first name and company, nothing else.
+            'credit_name' => $creditMe ? $this->creditName() : null,
         ]);
         if ($kind === 'idea') {
             FeedbackVote::query()->create(['item_id' => $item->id, 'user_id' => $this->me()]);
@@ -152,6 +154,17 @@ final readonly class Feedback
     public function names(Collection $items): array
     {
         return $this->people->names(array_values(array_unique($items->pluck('created_by')->map(strval(...))->all())));
+    }
+
+    /** "Thandi at Ekasi iT Solutions": the first name and the workspace's name. */
+    private function creditName(): string
+    {
+        $user = $this->auth->guard()->user();
+        $name = $user !== null ? (string) $user->getAttribute('name') : '';
+        $first = trim(explode(' ', trim($name))[0] ?? '') ?: 'Someone';
+        $group = $this->organisations->currentGroup()->name ?? null;
+
+        return mb_substr($group !== null ? "{$first} at {$group}" : $first, 0, 120);
     }
 
     private function me(): string

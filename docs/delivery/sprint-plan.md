@@ -953,13 +953,13 @@ Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners
 
 - [x] Partner portal for IT resellers, starting with Ekasi
 - [x] Referral tracking
-- [ ] Rewards v2: badges and credit by name in the changelog
-- [ ] Security bug bounty
+- [x] Rewards v2: badges and credit by name in the changelog
+- [x] Security bug bounty
 
 **Sub-sprints** (each with a leader review and a rating; see the definition of done)
 
 - [x] 46A: Partner portal and referral tracking ([ADR-0131](../adr/0131-partner-programme.md))
-- [ ] 46B: Rewards v2 (badges, credit by name in the changelog) and the security bug bounty
+- [x] 46B: Rewards v2 (badges, credit by name in the changelog) and the security bug bounty ([ADR-0132](../adr/0132-rewards-v2-and-bug-bounty.md))
 
 **Done when:** A partner onboards a customer and is credited; contributors see their rewards.
 

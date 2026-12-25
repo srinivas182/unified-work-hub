@@ -44,6 +44,7 @@ final class SendFeedbackToHq implements ShouldQueue
             'page' => $item->page,
             'votes' => $item->votes,
             'status' => $item->status,
+            'credit' => $item->credit_name,
         ]);
         $tenancy->run(new TenantContext($this->groupId), fn () => $item->forceFill(['sent_to_hq_at' => now()])->save());
     }
