@@ -17,16 +17,21 @@ import { JobCardForm } from '@/components/JobCardForm';
 import { clientFor, session } from '@/lib/api';
 import {
   clock,
-  myVisits,
   stepWords,
   todayIso,
-  visitCard,
   type Card,
   type CardDraft,
   type MyVisit,
   type VisitStatus,
 } from '@/lib/field';
-import { sendReport, sendStep, waitingForVisit, type VisitStep } from '@/lib/offline';
+import {
+  cardOffline,
+  sendReport,
+  sendStep,
+  visitsOffline,
+  waitingForVisit,
+  type VisitStep,
+} from '@/lib/offline';
 import { resolveTheme } from '@/lib/theme';
 import { useMode } from '@/lib/useMode';
 
@@ -60,20 +65,18 @@ export default function VisitScreen() {
     if (!host || !id) return;
     const api = clientFor(host);
     const [today, tomorrow, cardData, waiting] = await Promise.all([
-      myVisits(api, todayIso()),
-      myVisits(api, todayIso(1)),
-      visitCard(api, id),
+      visitsOffline(api, todayIso()),
+      visitsOffline(api, todayIso(1)),
+      cardOffline(api, id),
       waitingForVisit(id),
     ]);
-    const found = [...(today ?? []), ...(tomorrow ?? [])].find((x) => x.id === id) ?? null;
+    const found = [...today.visits, ...tomorrow.visits].find((x) => x.id === id) ?? null;
     if (found) {
       const last = waiting.steps[waiting.steps.length - 1];
       setV(last ? { ...found, status: after[last] } : found);
     }
-    if (cardData) {
-      setCard(cardData.card);
-      setSent(cardData.report !== null || waiting.report);
-    } else setSent(waiting.report);
+    setCard(cardData.card);
+    setSent(cardData.sent || waiting.report);
   }, [id]);
   useFocusEffect(
     useCallback(() => {

@@ -3,6 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { t } from '@uwh/i18n';
 import { resolveTheme } from '@/lib/theme';
 import { useMode } from '@/lib/useMode';
+import { useOutboxSync } from '@/lib/sync';
 import { useWaiting } from '@/lib/waiting';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -27,6 +28,7 @@ const tabs: { name: string; title: string; icon: IconName; iconOn: IconName }[] 
 export default function TabsLayout() {
   const theme = resolveTheme(undefined, useMode().mode);
   const waiting = useWaiting();
+  useOutboxSync(); // sends what was done with no signal, wherever the person is in the app
   return (
     <Tabs
       screenOptions={{

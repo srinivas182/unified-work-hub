@@ -11,7 +11,9 @@ import {
   View,
 } from 'react-native';
 import { clientFor, session } from '@/lib/api';
-import { clock, myVisits, stepWords, todayIso, type MyVisit } from '@/lib/field';
+import { clock, stepWords, todayIso, type MyVisit } from '@/lib/field';
+import { visitsOffline } from '@/lib/offline';
+import { useOutboxSync } from '@/lib/sync';
 import { resolveTheme } from '@/lib/theme';
 import { useMode } from '@/lib/useMode';
 
@@ -30,12 +32,20 @@ export default function MyVisitsScreen() {
   const [day, setDay] = useState(0);
   const [rows, setRows] = useState<MyVisit[]>([]);
   const [loading, setLoading] = useState(true);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const sync = useOutboxSync();
+  const { sendNow } = sync;
   const load = useCallback(async () => {
     setLoading(true);
     const host = await session.workspaceHost();
-    if (host) setRows((await myVisits(clientFor(host), todayIso(day))) ?? []);
+    if (host) {
+      await sendNow();
+      const r = await visitsOffline(clientFor(host), todayIso(day));
+      setRows(r.visits);
+      setSavedAt(r.offline ? r.savedAt : null);
+    }
     setLoading(false);
-  }, [day]);
+  }, [day, sendNow]);
   useFocusEffect(
     useCallback(() => {
       void load();
@@ -51,6 +61,38 @@ export default function MyVisitsScreen() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}
     >
       <Stack.Screen options={{ title: 'My visits' }} />
+      {savedAt !== null ? (
+        <View style={[css.banner, { backgroundColor: '#fef3c7', borderColor: '#f59e0b' }]}>
+          <Ionicons name="cloud-offline-outline" size={18} color="#92400e" />
+          <Text style={{ color: '#92400e', flex: 1 }}>
+            No signal. Showing your visits as of {clock(savedAt)}; everything you do is kept and
+            sent later.
+          </Text>
+        </View>
+      ) : null}
+      {sync.waiting > 0 ? (
+        <View style={[css.banner, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <Ionicons name="time-outline" size={18} color={c.textMuted} />
+          <Text style={{ color: c.text, flex: 1 }}>
+            {sync.waiting} {sync.waiting === 1 ? 'change waits' : 'changes wait'} to be sent.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={sync.sending}
+            onPress={() => void sync.sendNow()}
+            hitSlop={8}
+          >
+            <Text style={{ color: c.brand, fontWeight: '700' }}>
+              {sync.sending ? 'Sending…' : 'Send now'}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {sync.message ? (
+        <Text accessibilityRole="alert" style={{ color: c.text }}>
+          {sync.message}
+        </Text>
+      ) : null}
       <View style={css.toggle}>
         {[0, 1].map((d) => (
           <Pressable
@@ -156,6 +198,14 @@ export default function MyVisitsScreen() {
 const css = StyleSheet.create({
   page: { padding: 16, gap: 10 },
   toggle: { flexDirection: 'row', gap: 8 },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 10,
+  },
   tab: {
     flex: 1,
     minHeight: 44,
