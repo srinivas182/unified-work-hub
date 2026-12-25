@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { CalendarClock, Plus, Search, TriangleAlert, Truck, Wrench } from 'lucide-react';
+import { CalendarClock, Plus, QrCode, Search, TriangleAlert, Truck, Wrench } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
 import { companiesWhere } from '../../lib/permissions';
@@ -82,6 +82,14 @@ export function AssetsPage() {
               </option>
             ))}
           </select>
+        ) : null}
+        {company && !empty ? (
+          <a
+            href={`/api/v1/assets/labels?${new URLSearchParams({ company_id: company }).toString()}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-semibold"
+          >
+            <QrCode aria-hidden className="h-4 w-4" /> Print labels
+          </a>
         ) : null}
         {manages ? (
           <Button onClick={() => setAdding(true)}>

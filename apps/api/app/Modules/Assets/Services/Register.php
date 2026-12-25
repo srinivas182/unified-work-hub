@@ -12,6 +12,7 @@ use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Identity\Contracts\People;
 use App\Support\Http\ProblemException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -43,11 +44,7 @@ final readonly class Register
         $rows = [];
         $summary = ['assets' => 0, 'value_minor' => 0, 'due' => 0, 'overdue' => 0, 'in_repair' => 0];
         foreach ($assets as $a) {
-            $states = ($plans[$a->id] ?? collect())->map(fn (Plan $p): array => $this->maintenance->state($p, $a))
-                ->concat(array_map(fn (array $p): array => ['plan_id' => $p['key'], 'name' => $p['label'], 'state' => $p['state'], 'due_on' => $p['expires_on'],
-                    'due_meter' => null, 'left_days' => $p['left_days'], 'left_meter' => null, 'paper' => true], Fleet::papers($a)));
-            $worst = $states->contains('state', 'overdue') ? 'overdue' : ($states->contains('state', 'due') ? 'due' : 'ok');
-            $next = $states->filter(fn (array $s): bool => $s['due_on'] !== null)->sortBy('due_on')->first();
+            [$worst, $next] = $this->standing($a, $plans[$a->id] ?? collect());
             $rows[] = [...$this->row($a, $holders), 'maintenance' => $worst, 'next' => $next];
             $summary['assets']++;
             $summary['value_minor'] += (int) ($a->cost_minor ?? 0);
@@ -57,6 +54,63 @@ final readonly class Register
         }
 
         return ['assets' => $rows, 'summary' => [...$summary, 'vans_to_move' => $this->fleet->vansToMove($companyId)]];
+    }
+
+    /**
+     * What this person has (a van, a laptop, a drill), across their companies, for the phone (Sprint 41C).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function mine(): array
+    {
+        $assets = Asset::query()->whereIn('company_id', $this->access->visibleCompanies())->where('holder_id', $this->access->userId())
+            ->where('status', '<>', 'retired')->orderByRaw("kind = 'vehicle' desc")->orderBy('name')->limit(100)->get();
+        $plans = Plan::query()->whereIn('asset_id', $assets->modelKeys())->where('active', true)->get()->groupBy('asset_id');
+        $names = $this->people->names([$this->access->userId()]);
+
+        return array_values($assets->map(function (Asset $a) use ($plans, $names): array {
+            [$worst, $next] = $this->standing($a, $plans[$a->id] ?? collect());
+
+            return [...$this->row($a, $names), 'maintenance' => $worst, 'next' => $next];
+        })->all());
+    }
+
+    /**
+     * Finds the asset in a scanned label, a typed tag or a registration.
+     *
+     * @return array{id: string, name: string, tag: string}
+     */
+    public function lookup(string $code): array
+    {
+        $companies = $this->access->visibleCompanies();
+        $id = Labels::idIn($code);
+        $plain = self::registration($code);
+        $a = $id !== null
+            ? Asset::query()->whereIn('company_id', $companies)->find($id)
+            : Asset::query()->whereIn('company_id', $companies)->where(fn ($q) => $q->where('tag', $plain)->orWhere('registration', $plain))->orderBy('created_at')->first();
+        if (! $a instanceof Asset) {
+            throw new ProblemException(404, 'not_found', 'Not found', 'Nothing here matches that label. Check the tag, or ask an admin to print a new label.');
+        }
+
+        return ['id' => $a->id, 'name' => $a->name, 'tag' => $a->tag];
+    }
+
+    /**
+     * The worst state across an asset's plans and papers, and what's next.
+     *
+     * @param  Collection<int, Plan>  $plans
+     * @return array{0: string, 1: array<string, mixed>|null}
+     */
+    private function standing(Asset $a, Collection $plans): array
+    {
+        $states = $plans->map(fn (Plan $p): array => $this->maintenance->state($p, $a))
+            ->concat(array_map(fn (array $p): array => ['plan_id' => $p['key'], 'name' => $p['label'], 'state' => $p['state'], 'due_on' => $p['expires_on'],
+                'due_meter' => null, 'left_days' => $p['left_days'], 'left_meter' => null, 'paper' => true], Fleet::papers($a)));
+        $worst = $states->contains('state', 'overdue') ? 'overdue' : ($states->contains('state', 'due') ? 'due' : 'ok');
+        /** @var array<string, mixed>|null $next */
+        $next = $states->sortBy(fn (array $s): array => [['overdue' => 0, 'due' => 1, 'ok' => 2][$s['state']] ?? 3, $s['due_on'] ?? '9999'])->first();
+
+        return [$worst, $next];
     }
 
     /** @return array<string, mixed> */

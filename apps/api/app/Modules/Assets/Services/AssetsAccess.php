@@ -45,6 +45,21 @@ final readonly class AssetsAccess
         return false;
     }
 
+    /**
+     * The companies whose equipment this person can see.
+     *
+     * @return list<string>
+     */
+    public function visibleCompanies(): array
+    {
+        $ids = [];
+        foreach ([Permissions::VIEW, Permissions::REPORT, Permissions::MANAGE, Permissions::MAINTAIN] as $p) {
+            $ids = [...$ids, ...$this->access->companiesWhere($p)];
+        }
+
+        return array_values(array_filter(array_unique($ids), fn (string $c): bool => ! $this->access->isGuestIn($c)));
+    }
+
     public function assert(string $permission, string $companyId, string $message): void
     {
         if (! $this->can($permission, $companyId)) {

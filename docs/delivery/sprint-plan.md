@@ -853,7 +853,7 @@ Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners
 
 - [x] 41A: Equipment register and planned maintenance ([ADR-0115](../adr/0115-assets-and-planned-maintenance.md))
 - [x] 41B: Vehicles, reminders and the trip logbook ([ADR-0116](../adr/0116-vehicles-papers-and-trip-logbook.md))
-- [ ] 41C: Assets on the phone, labels and the SARS logbook
+- [x] 41C: Assets on the phone, labels and the SARS logbook ([ADR-0117](../adr/0117-assets-on-the-phone-labels-and-sars-logbook.md))
 
 **Done when:** A vehicle's service is due and the job is created automatically.
 

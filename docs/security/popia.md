@@ -241,6 +241,13 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 41C: Logbook, labels and the phone
+
+- **The logbook:** shows business trips in full. Private trips show kilometres only; no places, as SARS needs none.
+- **Who can download it:** only the driver who has the vehicle and the people who look after vehicles. Each download is audited.
+- **Labels:** carry only the asset's link, tag, name, registration and company. The link opens nothing without signing in.
+- **Trips waiting on the phone:** removed when the person signs out, like everything else waiting in the outbox.
+
 ## Sprint 41B: Vehicles and trips
 
 - **What is kept:** a trip logbook of who drove, where, why, and the odometer readings. Vehicle papers hold dates and the insurer only; no policy numbers.
