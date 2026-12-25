@@ -10,6 +10,8 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\Workspace;
 
 /*
+ * Checks filter by group: in CI the owner is a superuser, which row-level security doesn't limit.
+ *
  * Sprint 47A-2 (ADR-0134): a cell's side of moving a workspace. One test
  * database stands in for both cells: the workspace leaves (export), its data
  * is cleared as if it had never been here, then it arrives (import).
@@ -59,7 +61,7 @@ it('freezes, exports, arrives intact elsewhere and clears the old copy, without 
 
     // "Another cell": the workspace isn't here at all.
     app(GroupMove::class)->discard($group);
-    $this->ws->within(fn () => expect([DB::table('groups')->count(), DB::table('companies')->count(), DB::table('domains')->where('group_id', $group)->count()])->toBe([0, 0, 0]));
+    $this->ws->within(fn () => expect([DB::table('groups')->where('id', $group)->count(), DB::table('companies')->where('group_id', $group)->count(), DB::table('domains')->where('group_id', $group)->count()])->toBe([0, 0, 0]));
 
     moveCall('import', ['group_id' => $group, 'sha256' => str_repeat('0', 64), 'expected' => $out['tables'], 'archive' => base64_encode((string) $archive)])->assertStatus(422);
     $in = moveCall('import', ['group_id' => $group, 'sha256' => $out['sha256'], 'expected' => $out['tables'], 'archive' => base64_encode((string) $archive)])->assertOk()->json('data.tables');
@@ -68,14 +70,14 @@ it('freezes, exports, arrives intact elsewhere and clears the old copy, without 
     moveCall('import', ['group_id' => $group, 'sha256' => $out['sha256'], 'expected' => $out['tables'], 'archive' => base64_encode((string) $archive)])->assertStatus(409);
 
     // Arrived: back to normal, and sessions still work after everyone signs in.
-    $this->ws->within(fn () => expect(DB::table('groups')->value('move_state'))->toBeNull());
+    $this->ws->within(fn () => expect(DB::table('groups')->where('id', $group)->value('move_state'))->toBeNull());
     actAs($this->ws, $this->clerk);
     api('GET', 'me')->assertOk();
 
     // On the old cell, after the switch: only what tells a stale visitor to reload is kept.
     moveCall('finish', ['group_id' => $group, 'outcome' => 'moved'])->assertOk();
-    $this->ws->within(fn () => expect(DB::table('companies')->count())->toBe(0)->and(DB::table('domains')->where('group_id', $group)->count())->toBeGreaterThan(0)
-        ->and(DB::table('groups')->value('move_state'))->toBe('moved'));
+    $this->ws->within(fn () => expect(DB::table('companies')->where('group_id', $group)->count())->toBe(0)->and(DB::table('domains')->where('group_id', $group)->count())->toBeGreaterThan(0)
+        ->and(DB::table('groups')->where('id', $group)->value('move_state'))->toBe('moved'));
     $this->withHeader('Origin', $this->origin)->getJson($this->ws->url('me'))->assertStatus(503)->assertJsonPath('type', fn ($t) => str_contains((string) $t, 'workspace-moved'));
 
     expect($restore->export($this->owner, $this->other->group->id))->toEqual($otherBefore);
