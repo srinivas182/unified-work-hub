@@ -110,6 +110,7 @@
 | 0106 | [EMP501 and tax certificates](0106-emp501-and-tax-certificates.md)                                                                      | Accepted                         |
 | 0107 | [Timesheets, leave and approval in pay runs](0107-time-leave-and-approval-in-pay-runs.md)                                               | Accepted                         |
 | 0108 | [Payroll from elsewhere into the books](0108-payroll-from-elsewhere.md)                                                                 | Accepted                         |
+| 0109 | [The finance dashboard](0109-finance-dashboard.md)                                                                                      | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

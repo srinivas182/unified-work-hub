@@ -17,9 +17,11 @@ import { TrialBalanceView } from './TrialBalanceView';
 import { VatView } from './VatView';
 import { SetUpBooks } from './SetUpBooks';
 import { SyncView } from './SyncView';
+import { FinanceOverview } from './FinanceOverview';
 import { PayrollJournalsView } from './PayrollJournalsView';
 
 type Tab =
+  | 'overview'
   | 'bank'
   | 'debtors'
   | 'creditors'
@@ -48,12 +50,13 @@ export function AccountingPage() {
   const view = useBooks(company);
   // ?tab=sync opens a tab directly (the return from signing in to Xero).
   const [tab, setTab] = useState<Tab>(() =>
-    new URLSearchParams(window.location.search).get('tab') === 'sync' ? 'sync' : 'journals',
+    new URLSearchParams(window.location.search).get('tab') === 'sync' ? 'sync' : 'overview',
   );
   const [posted, setPosted] = useState<number | null>(null);
   const books = view.data?.books;
   const canPost = company ? can(me.data, 'accounting.journals.post', company) : false;
   const tabs: { key: Tab; label: string }[] = [
+    { key: 'overview', label: 'Overview' },
     { key: 'bank', label: 'Bank' },
     { key: 'debtors', label: 'Customers' },
     { key: 'creditors', label: 'Suppliers' },
@@ -190,6 +193,8 @@ export function AccountingPage() {
               canPost={canPost}
               startsOn={books.starts_on}
             />
+          ) : tab === 'overview' ? (
+            <FinanceOverview companyId={company} onOpen={setTab} />
           ) : tab === 'payroll' ? (
             <PayrollJournalsView companyId={company} canPost={canPost} />
           ) : tab === 'group' ? (

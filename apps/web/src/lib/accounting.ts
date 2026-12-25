@@ -985,3 +985,53 @@ export function usePayrollJournals(companyId: string) {
       ).data,
   });
 }
+
+/* The finance dashboard (Sprint 39A, ADR-0109). */
+
+export interface FinanceDashboard {
+  as_at: string;
+  cash: {
+    total_minor: number;
+    accounts: { name: string; balance_minor: number }[];
+    months_covered: number | null;
+  };
+  owed_to_you: {
+    total_minor: number;
+    overdue_minor: number;
+    over_60_minor: number;
+    top: { name: string; total_minor: number; oldest_days: number }[];
+  };
+  you_owe: { total_minor: number; overdue_minor: number };
+  sars: { payroll_minor: number; payroll_due: string; vat_minor: number };
+  staff: { salaries_owed_minor: number; deductions_owed_minor: number };
+  months: {
+    month: string;
+    label: string;
+    income_minor: number;
+    costs_minor: number;
+    profit_minor: number;
+    payroll_minor: number;
+  }[];
+  year: { from: string; profit_minor: number };
+  issues: number;
+}
+
+export function useFinanceDashboard(companyId: string | undefined) {
+  return useQuery({
+    queryKey: ['finance-dashboard', companyId],
+    queryFn: async () =>
+      (await getJson<{ data: FinanceDashboard }>(`accounting/dashboard?company_id=${companyId}`))
+        .data,
+    enabled: Boolean(companyId),
+  });
+}
+
+/** R 1 250 000 → "R1.3m", R 48 000 → "R48k": short rands for chart axes. */
+export function shortRands(minor: number): string {
+  const r = minor / 100;
+  const sign = r < 0 ? '-' : '';
+  const a = Math.abs(r);
+  if (a >= 1_000_000) return `${sign}R${(a / 1_000_000).toFixed(a >= 10_000_000 ? 0 : 1)}m`;
+  if (a >= 1_000) return `${sign}R${Math.round(a / 1_000)}k`;
+  return `${sign}R${Math.round(a)}`;
+}
