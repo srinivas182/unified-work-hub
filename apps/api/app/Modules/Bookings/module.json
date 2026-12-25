@@ -1,0 +1,95 @@
+{
+  "manifest": 1,
+  "key": "bookings",
+  "name": "Online bookings",
+  "description": "A booking page where clients pick a service and an open time, with times worked out from opening hours, notice, each person's calendar and leave; a job and a calendar entry for every booking; a private link for the client to move or cancel; and a reminder the day before (ADR-0121).",
+  "summary": "Let clients book a time online, with reminders and their own link to move or cancel.",
+  "icon": "calendar-check",
+  "version": "0.1.0",
+  "core": false,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Bookings\\Providers\\BookingsServiceProvider"
+  ],
+  "permissions": [
+    "bookings.booking.view",
+    "bookings.page.manage"
+  ],
+  "permission_details": {
+    "bookings.booking.view": {
+      "label": "See bookings and book clients in",
+      "scope": "company"
+    },
+    "bookings.page.manage": {
+      "label": "Set up the booking page and what can be booked",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_coordinator": [
+      "bookings.booking.view"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "*"
+    ],
+    "job_lead": [
+      "bookings.booking.view"
+    ],
+    "staff": [
+      "bookings.booking.view"
+    ]
+  },
+  "audit_events": {
+    "bookings.page.saved": "Changed the booking page",
+    "bookings.service.saved": "Changed something that can be booked",
+    "bookings.booking.made": "A booking was made",
+    "bookings.booking.cancelled": "A booking was cancelled"
+  },
+  "publishes": [],
+  "consumes": [],
+  "actions": [
+    {
+      "key": "bookings.list",
+      "label": "Show the bookings for the next two weeks",
+      "route": "api.v1.bookings.index",
+      "permission": "bookings.booking.view"
+    },
+    {
+      "key": "bookings.book",
+      "label": "Book a client in at an open time",
+      "route": "api.v1.bookings.store",
+      "permission": "bookings.booking.view"
+    }
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Bookings: who booked, when, their contact details and note",
+      "personal": true
+    },
+    {
+      "what": "The booking page and what can be booked",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Jobs",
+    "ClientDirectory",
+    "VisitTime",
+    "BusyTimes",
+    "AwayDays",
+    "CompanyMail"
+  ],
+  "default_on": false
+}

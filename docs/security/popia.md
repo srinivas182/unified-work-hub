@@ -241,6 +241,13 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 43A: Online bookings
+
+- **What we collect:** a name, a cell number or email, an address only when we go to the client, and an optional note. That is all a booking needs.
+- **What the page shows:** staff by first name only, when the company lets clients choose who they see. Calendars give only busy times, never titles.
+- **The client's link:** a long random token, stored as a hash. It shows only that booking.
+- **Spam protection:** a hidden field for robots and rate limits.
+
 ## Sprint 42C: Offline field work
 
 - **Kept on the phone:** the day's visits and their job cards, so they open with no signal. They are cleared on signing out.

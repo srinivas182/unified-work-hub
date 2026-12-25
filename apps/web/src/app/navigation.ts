@@ -1,5 +1,6 @@
 import {
   Boxes,
+  CalendarCheck,
   MapPin,
   Wrench,
   BadgeCheck,
@@ -120,6 +121,14 @@ export const navGroups: NavGroup[] = [
         icon: CalendarDays,
         permission: 'calendar.event.view',
         keywords: 'schedule visits meetings',
+      },
+      {
+        to: '/bookings',
+        label: 'Bookings',
+        icon: CalendarCheck,
+        permission: 'bookings.booking.view',
+        module: 'bookings',
+        keywords: 'online booking appointments slots reservations calendar link clients book',
       },
       {
         to: '/visits',

@@ -12,8 +12,8 @@ namespace App\Modules\Calendar\Contracts;
  */
 interface VisitTime
 {
-    /** Puts the visit on the calendar, or moves the entry it already has. Returns the entry's id. */
-    public function book(?string $eventId, string $companyId, string $userId, string $title, \DateTimeInterface $startsAt, \DateTimeInterface $endsAt, ?string $location, string $jobId): string;
+    /** Puts the visit on the calendar, or moves the entry it already has. Returns the entry's id. `kind` is site_visit or meeting (an appointment at the office, Sprint 43A). */
+    public function book(?string $eventId, string $companyId, string $userId, string $title, \DateTimeInterface $startsAt, \DateTimeInterface $endsAt, ?string $location, string $jobId, string $kind = 'site_visit'): string;
 
     public function cancel(string $eventId): void;
 }
