@@ -60,7 +60,9 @@
     "field.visit.on_site": "Arrived at a visit",
     "field.visit.done": "Finished a visit",
     "field.visit.not_done": "Couldn't do a visit",
-    "field.route.ordered": "Put a day in route order"
+    "field.route.ordered": "Put a day in route order",
+    "field.card.saved": "Changed a job card",
+    "field.card.sent": "Sent a visit's job card"
   },
   "publishes": [],
   "consumes": [],
@@ -82,6 +84,12 @@
       "label": "Show my visits for today",
       "route": "api.v1.field.mine",
       "permission": "field.visit.work"
+    },
+    {
+      "key": "field.card",
+      "label": "Show the job card to fill in for a visit",
+      "route": "api.v1.field.card",
+      "permission": "field.visit.work"
     }
   ],
   "depends_on": [],
@@ -89,6 +97,10 @@
     {
       "what": "Visits: where, when, who went and what happened",
       "personal": false
+    },
+    {
+      "what": "Job cards: answers, photos of the work, and the client's signature and name",
+      "personal": true
     }
   ],
   "uses": [

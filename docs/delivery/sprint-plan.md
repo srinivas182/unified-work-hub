@@ -867,13 +867,13 @@ Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners
 **Deliverables**
 
 - [x] Dispatch board and routes
-- [ ] Mobile forms, photos and signatures
+- [x] Mobile forms, photos and signatures
 - [ ] Full offline working with sync
 
 **Sub-sprints** (each with a leader review and a rating; see the definition of done)
 
 - [x] 42A: Field visits and the dispatch board ([ADR-0118](../adr/0118-field-visits-and-dispatch-board.md))
-- [ ] 42B: My visits on the phone, job cards, photos and signatures
+- [x] 42B: My visits on the phone, job cards, photos and signatures ([ADR-0119](../adr/0119-job-cards-photos-signatures.md))
 - [ ] 42C: Finishing a job with no signal, and sync
 
 **Done when:** A technician completes a job with no signal; it syncs when back online.

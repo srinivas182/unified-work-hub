@@ -1,7 +1,15 @@
 import { useState, type DragEvent } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, ListOrdered, MapPin, TriangleAlert, UserX } from 'lucide-react';
+import {
+  ChevronLeft,
+  ClipboardList,
+  ChevronRight,
+  ListOrdered,
+  MapPin,
+  TriangleAlert,
+  UserX,
+} from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
 import { todayIso } from '../../lib/delivery';
@@ -134,6 +142,12 @@ export function FieldBoardPage() {
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="flex-1 text-2xl font-semibold">Visits</h1>
+        <Link
+          to="/visits/cards"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-border bg-surface px-3 text-sm font-semibold"
+        >
+          <ClipboardList aria-hidden className="h-4 w-4" /> Job cards
+        </Link>
         {companies.length > 1 ? (
           <select
             aria-label="Company"

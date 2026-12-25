@@ -14,10 +14,12 @@ export function SignaturePad({
   value,
   onChange,
   color = '#0f172a',
+  label = 'Signature box: the receiver signs here with a finger',
 }: {
   value: string;
   onChange: (path: string) => void;
   color?: string;
+  label?: string;
 }) {
   const size = useRef({ w: W, h: H });
   const point = (e: GestureResponderEvent) =>
@@ -26,7 +28,7 @@ export function SignaturePad({
     <View style={{ gap: 6 }}>
       <View
         accessible
-        accessibilityLabel="Signature box: the receiver signs here with a finger"
+        accessibilityLabel={label}
         onLayout={(e) => {
           size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height };
         }}

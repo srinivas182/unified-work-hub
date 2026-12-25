@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ApiClient } from '@uwh/api-client';
+import type { CardDraft } from './field';
+import { reportForm } from './field';
 import type { Job, JobDetail, JobTask, Status } from './jobs';
 
 /**
@@ -60,7 +62,27 @@ export type OutboxItem =
       lines: { item_id: string; name: string; quantity_milli: number }[];
       at: string;
     }
-  | { id: string; kind: 'trip'; assetId: string; label: string; trip: TripDraft; at: string };
+  | { id: string; kind: 'trip'; assetId: string; label: string; trip: TripDraft; at: string }
+  | {
+      id: string;
+      kind: 'visit_step';
+      visitId: string;
+      label: string;
+      step: VisitStep;
+      outcome: string | null;
+      at: string;
+    }
+  | {
+      id: string;
+      kind: 'visit_report';
+      visitId: string;
+      label: string;
+      report: CardDraft;
+      at: string;
+    };
+
+/** A step on a field visit (Sprint 42B). */
+export type VisitStep = 'on_the_way' | 'arrived' | 'done' | 'not_done';
 
 /** A trip in a company vehicle (Sprint 41C), logged on the phone and sent now or when there's signal. */
 export interface TripDraft {
@@ -595,12 +617,22 @@ export async function flush(
                     )
                   : item.kind === 'trip'
                     ? await reached(() => postTrip(api, item.assetId, item.trip, item.id))
-                    : await reached(() =>
-                        api.POST('/jobs/{job}/comments', {
-                          params: { path: { job: item.jobId } },
-                          body: { body: item.body, internal: false, client_ref: item.id } as never,
-                        }),
-                      );
+                    : item.kind === 'visit_step'
+                      ? await reached(() =>
+                          postStep(api, item.visitId, item.step, item.outcome, item.at),
+                        )
+                      : item.kind === 'visit_report'
+                        ? await reached(() => postReport(api, item.visitId, item.id, item.report))
+                        : await reached(() =>
+                            api.POST('/jobs/{job}/comments', {
+                              params: { path: { job: item.jobId } },
+                              body: {
+                                body: item.body,
+                                internal: false,
+                                client_ref: item.id,
+                              } as never,
+                            }),
+                          );
     if (!result.ok) break;
     const response = (result.value as { response?: { ok: boolean; status: number } }).response;
     if (response && !response.ok && response.status >= 500) break; // server trouble: try again later
@@ -620,7 +652,11 @@ export async function flush(
                     ? `Parts (${item.lines.map((l) => l.name).join(', ')}) weren’t saved.`
                     : item.kind === 'trip'
                       ? `The trip to ${item.trip.to_place} in ${item.label} wasn’t saved.`
-                      : 'A comment wasn’t saved.',
+                      : item.kind === 'visit_step'
+                        ? `“${item.step === 'done' ? 'Done' : item.step === 'arrived' ? 'Arrived' : item.step === 'on_the_way' ? 'On my way' : 'Couldn’t do it'}” for ${item.label} wasn’t saved.`
+                        : item.kind === 'visit_report'
+                          ? `The job card for ${item.label} wasn’t saved.`
+                          : 'A comment wasn’t saved.',
       );
     else sent++;
   }
@@ -705,6 +741,112 @@ export async function waitingTrips(assetId: string): Promise<TripDraft[]> {
   return (await outbox()).flatMap((i) =>
     i.kind === 'trip' && i.assetId === assetId ? [i.trip] : [],
   );
+}
+
+function postStep(
+  api: ApiClient,
+  visitId: string,
+  step: VisitStep,
+  outcome: string | null,
+  at: string,
+) {
+  return api.POST('/visits/{visit}/step', {
+    params: { path: { visit: visitId } },
+    body: { step, outcome, at } as never,
+  });
+}
+
+function postReport(api: ApiClient, visitId: string, clientRef: string, report: CardDraft) {
+  return api.POST(
+    `/visits/${visitId}/report` as never,
+    {
+      body: reportForm(clientRef, report) as never,
+      bodySerializer: (b: unknown) => b as FormData,
+    } as never,
+  );
+}
+
+function problemOf(value: unknown): string | undefined {
+  const r = value as {
+    response?: { ok: boolean; status: number };
+    error?: { detail?: string; errors?: Record<string, string[]> };
+  };
+  if (r.response && !r.response.ok && r.response.status < 500)
+    return (
+      Object.values(r.error?.errors ?? {})[0]?.[0] ??
+      r.error?.detail ??
+      'That wasn’t saved. Try again.'
+    );
+  if (r.error && !r.response) return Object.values(r.error.errors ?? {})[0]?.[0] ?? r.error.detail;
+  return undefined;
+}
+
+/**
+ * A step on a visit, now or when there's signal. The phone's time goes with it, so a step sent
+ * later still shows when it happened. Steps for a visit wait behind anything already waiting for it.
+ */
+export async function sendStep(
+  api: ApiClient,
+  visitId: string,
+  label: string,
+  step: VisitStep,
+  outcome: string | null = null,
+): Promise<{ queued: boolean; error?: string }> {
+  const at = new Date().toISOString();
+  const id = newId();
+  const waiting = (await outbox()).some(
+    (i) => (i.kind === 'visit_step' || i.kind === 'visit_report') && i.visitId === visitId,
+  );
+  if (!waiting) {
+    const sent = await reached(() => postStep(api, visitId, step, outcome, at));
+    if (sent.ok) {
+      const error = problemOf(sent.value);
+      return error ? { queued: false, error } : { queued: false };
+    }
+  }
+  await write(K.outbox, [
+    ...(await outbox()),
+    { id, kind: 'visit_step', visitId, label, step, outcome, at },
+  ]);
+  return { queued: true };
+}
+
+/** The job card, now or when there's signal, with its photos kept on the phone until then. */
+export async function sendReport(
+  api: ApiClient,
+  visitId: string,
+  label: string,
+  report: CardDraft,
+): Promise<{ queued: boolean; error?: string }> {
+  const id = newId();
+  const waiting = (await outbox()).some(
+    (i) => (i.kind === 'visit_step' || i.kind === 'visit_report') && i.visitId === visitId,
+  );
+  if (!waiting) {
+    const sent = await reached(() => postReport(api, visitId, id, report));
+    if (sent.ok) {
+      const error = problemOf(sent.value);
+      return error ? { queued: false, error } : { queued: false };
+    }
+  }
+  await write(K.outbox, [
+    ...(await outbox()),
+    { id, kind: 'visit_report', visitId, label, report, at: new Date().toISOString() },
+  ]);
+  return { queued: true };
+}
+
+/** What's waiting on this phone for a visit, so its screen shows where it really is. */
+export async function waitingForVisit(
+  visitId: string,
+): Promise<{ steps: VisitStep[]; report: boolean }> {
+  const items = (await outbox()).filter(
+    (i) => (i.kind === 'visit_step' || i.kind === 'visit_report') && i.visitId === visitId,
+  );
+  return {
+    steps: items.flatMap((i) => (i.kind === 'visit_step' ? [i.step] : [])),
+    report: items.some((i) => i.kind === 'visit_report'),
+  };
 }
 
 /** Forget everything saved for offline use (on sign-out): jobs and anything not yet sent. */
