@@ -25,6 +25,8 @@ export interface PurchaseLine {
   net_minor: number;
   vat_minor: number;
   total_minor: number;
+  /** The stock item this line buys (Sprint 40B): its delivery goes into stock. */
+  stock_item_id?: string | null;
 }
 
 export interface PurchaseTotals {
@@ -184,6 +186,7 @@ export interface DraftLine {
   quantity_milli: number;
   unit_price_minor: number;
   vat_code: VatCode;
+  stock_item_id?: string | null;
 }
 
 export type RequestShow = 'mine' | 'all' | 'to_order';
@@ -381,6 +384,7 @@ export function toDraftLine(l: PurchaseLine): DraftLine {
     quantity_milli: l.quantity_milli,
     unit_price_minor: l.unit_price_minor,
     vat_code: (l.vat_code === 'none' ? 'standard' : l.vat_code) as VatCode,
+    stock_item_id: l.stock_item_id ?? null,
   };
 }
 

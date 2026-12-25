@@ -21,4 +21,8 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::post('stock/receive', [StockController::class, 'receive'])->name('stock.receive');
     Route::post('stock/move', [StockController::class, 'move'])->name('stock.move');
     Route::post('stock/counts', [StockController::class, 'count'])->name('stock.counts');
+
+    Route::get('stock/reorders', [StockController::class, 'reorders'])->name('stock.reorders.index');
+    Route::post('stock/reorders/request', [StockController::class, 'requestReorders'])->middleware('throttle:30,1')->name('stock.reorders.request');
+    Route::post('stock/reorders/{reorder}/dismiss', [StockController::class, 'dismissReorder'])->whereUuid('reorder')->name('stock.reorders.dismiss');
 });

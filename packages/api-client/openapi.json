@@ -60062,6 +60062,9 @@
                                     },
                                     "archived": {
                                         "type": "boolean"
+                                    },
+                                    "receives_deliveries": {
+                                        "type": "boolean"
                                     }
                                 }
                             }
@@ -60431,6 +60434,491 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/stock/reorders": {
+            "get": {
+                "operationId": "v1.stock.reorders.index",
+                "tags": [
+                    "Stock"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "buy": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "kind": {
+                                                                "type": "string"
+                                                            },
+                                                            "state": {
+                                                                "type": "string"
+                                                            },
+                                                            "item_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "sku": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "unit": {
+                                                                "type": "string"
+                                                            },
+                                                            "place": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "location_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "on_hand_milli": {
+                                                                "type": "string"
+                                                            },
+                                                            "suggested_milli": {
+                                                                "type": "string"
+                                                            },
+                                                            "cost_minor": {
+                                                                "type": "string"
+                                                            },
+                                                            "supplier_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "supplier": {
+                                                                "type": "string"
+                                                            },
+                                                            "in_store_milli": {
+                                                                "type": "integer"
+                                                            },
+                                                            "request_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "request_number": {
+                                                                "type": "string"
+                                                            },
+                                                            "raised_at": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "kind",
+                                                            "state",
+                                                            "item_id",
+                                                            "sku",
+                                                            "name",
+                                                            "unit",
+                                                            "place",
+                                                            "location_id",
+                                                            "on_hand_milli",
+                                                            "suggested_milli",
+                                                            "cost_minor",
+                                                            "supplier_id",
+                                                            "supplier",
+                                                            "in_store_milli",
+                                                            "request_id",
+                                                            "request_number",
+                                                            "raised_at"
+                                                        ]
+                                                    }
+                                                },
+                                                "fill": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "kind": {
+                                                                "type": "string"
+                                                            },
+                                                            "state": {
+                                                                "type": "string"
+                                                            },
+                                                            "item_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "sku": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "unit": {
+                                                                "type": "string"
+                                                            },
+                                                            "place": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "location_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "on_hand_milli": {
+                                                                "type": "string"
+                                                            },
+                                                            "suggested_milli": {
+                                                                "type": "string"
+                                                            },
+                                                            "cost_minor": {
+                                                                "type": "string"
+                                                            },
+                                                            "supplier_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "supplier": {
+                                                                "type": "string"
+                                                            },
+                                                            "in_store_milli": {
+                                                                "type": "integer"
+                                                            },
+                                                            "request_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "request_number": {
+                                                                "type": "string"
+                                                            },
+                                                            "raised_at": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "kind",
+                                                            "state",
+                                                            "item_id",
+                                                            "sku",
+                                                            "name",
+                                                            "unit",
+                                                            "place",
+                                                            "location_id",
+                                                            "on_hand_milli",
+                                                            "suggested_milli",
+                                                            "cost_minor",
+                                                            "supplier_id",
+                                                            "supplier",
+                                                            "in_store_milli",
+                                                            "request_id",
+                                                            "request_number",
+                                                            "raised_at"
+                                                        ]
+                                                    }
+                                                },
+                                                "requested": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "kind": {
+                                                                "type": "string"
+                                                            },
+                                                            "state": {
+                                                                "type": "string"
+                                                            },
+                                                            "item_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "sku": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "unit": {
+                                                                "type": "string"
+                                                            },
+                                                            "place": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "location_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "on_hand_milli": {
+                                                                "type": "string"
+                                                            },
+                                                            "suggested_milli": {
+                                                                "type": "string"
+                                                            },
+                                                            "cost_minor": {
+                                                                "type": "string"
+                                                            },
+                                                            "supplier_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "supplier": {
+                                                                "type": "string"
+                                                            },
+                                                            "in_store_milli": {
+                                                                "type": "integer"
+                                                            },
+                                                            "request_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "request_number": {
+                                                                "type": "string"
+                                                            },
+                                                            "raised_at": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "kind",
+                                                            "state",
+                                                            "item_id",
+                                                            "sku",
+                                                            "name",
+                                                            "unit",
+                                                            "place",
+                                                            "location_id",
+                                                            "on_hand_milli",
+                                                            "suggested_milli",
+                                                            "cost_minor",
+                                                            "supplier_id",
+                                                            "supplier",
+                                                            "in_store_milli",
+                                                            "request_id",
+                                                            "request_number",
+                                                            "raised_at"
+                                                        ]
+                                                    }
+                                                },
+                                                "from_place": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "name"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "buy",
+                                                "fill",
+                                                "requested",
+                                                "from_place"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/stock/reorders/request": {
+            "post": {
+                "operationId": "v1.stock.reorders.request",
+                "tags": [
+                    "Stock"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "send": {
+                                        "type": "boolean"
+                                    },
+                                    "lines": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "reorder_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "quantity_milli": {
+                                                    "type": "integer",
+                                                    "minimum": -1000000000000,
+                                                    "maximum": 1000000000000
+                                                }
+                                            },
+                                            "required": [
+                                                "reorder_id",
+                                                "quantity_milli"
+                                            ]
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 200
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "lines"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "status": {
+                                                        "type": "string"
+                                                    },
+                                                    "total_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "supplier": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "lines": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "status",
+                                                    "total_minor",
+                                                    "supplier",
+                                                    "lines"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/stock/reorders/{reorder}/dismiss": {
+            "post": {
+                "operationId": "v1.stock.reorders.dismiss",
+                "tags": [
+                    "Stock"
+                ],
+                "parameters": [
+                    {
+                        "name": "reorder",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -73709,6 +74197,13 @@
                                         "zero",
                                         "exempt"
                                     ]
+                                },
+                                "stock_item_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "uuid"
                                 }
                             },
                             "required": [
@@ -73824,6 +74319,13 @@
                                         "zero",
                                         "exempt"
                                     ]
+                                },
+                                "stock_item_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "uuid"
                                 }
                             },
                             "required": [

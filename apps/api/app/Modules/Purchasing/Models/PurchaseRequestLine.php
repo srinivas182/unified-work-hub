@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $net_minor
  * @property int $vat_minor
  * @property int $total_minor
+ * @property string|null $stock_item_id
  * @property string $request_id
  */
 final class PurchaseRequestLine extends Model
@@ -37,7 +38,7 @@ final class PurchaseRequestLine extends Model
 
     protected $table = 'purchasing_request_lines';
 
-    protected $fillable = ['company_id', 'position', 'description', 'quantity_milli', 'unit', 'unit_price_minor', 'vat_code', 'vat_rate_bp', 'net_minor', 'vat_minor', 'total_minor', 'request_id'];
+    protected $fillable = ['company_id', 'position', 'description', 'quantity_milli', 'unit', 'unit_price_minor', 'vat_code', 'vat_rate_bp', 'net_minor', 'vat_minor', 'total_minor', 'request_id', 'stock_item_id'];
 
     protected function casts(): array
     {

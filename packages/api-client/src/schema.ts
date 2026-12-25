@@ -8444,6 +8444,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stock/reorders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.stock.reorders.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/reorders/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.stock.reorders.request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/reorders/{reorder}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.stock.reorders.dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/subscription": {
         parameters: {
             query?: never;
@@ -10664,6 +10712,8 @@ export interface components {
                 unit_price_minor: number;
                 /** @enum {string} */
                 vat_code?: "standard" | "zero" | "exempt";
+                /** Format: uuid */
+                stock_item_id?: string | null;
             }[];
         };
         /**
@@ -10692,6 +10742,8 @@ export interface components {
                 unit_price_minor: number;
                 /** @enum {string} */
                 vat_code?: "standard" | "zero" | "exempt";
+                /** Format: uuid */
+                stock_item_id?: string | null;
             }[];
             photo_ids?: string[];
         };
@@ -34947,6 +34999,7 @@ export interface operations {
                     /** Format: uuid */
                     holder_id?: string | null;
                     archived?: boolean;
+                    receives_deliveries?: boolean;
                 };
             };
         };
@@ -35098,6 +35151,172 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.stock.reorders.index": {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            buy: {
+                                id: string;
+                                kind: string;
+                                state: string;
+                                item_id: string;
+                                sku: string;
+                                name: string;
+                                unit: string;
+                                place: string | null;
+                                location_id: string;
+                                on_hand_milli: string;
+                                suggested_milli: string;
+                                cost_minor: string;
+                                supplier_id: string;
+                                supplier: string;
+                                in_store_milli: number;
+                                request_id: string;
+                                request_number: string;
+                                raised_at: string;
+                            }[];
+                            fill: {
+                                id: string;
+                                kind: string;
+                                state: string;
+                                item_id: string;
+                                sku: string;
+                                name: string;
+                                unit: string;
+                                place: string | null;
+                                location_id: string;
+                                on_hand_milli: string;
+                                suggested_milli: string;
+                                cost_minor: string;
+                                supplier_id: string;
+                                supplier: string;
+                                in_store_milli: number;
+                                request_id: string;
+                                request_number: string;
+                                raised_at: string;
+                            }[];
+                            requested: {
+                                id: string;
+                                kind: string;
+                                state: string;
+                                item_id: string;
+                                sku: string;
+                                name: string;
+                                unit: string;
+                                place: string | null;
+                                location_id: string;
+                                on_hand_milli: string;
+                                suggested_milli: string;
+                                cost_minor: string;
+                                supplier_id: string;
+                                supplier: string;
+                                in_store_milli: number;
+                                request_id: string;
+                                request_number: string;
+                                raised_at: string;
+                            }[];
+                            from_place: {
+                                id: string;
+                                name: string;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.stock.reorders.request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    send?: boolean;
+                    lines: {
+                        /** Format: uuid */
+                        reorder_id: string;
+                        quantity_milli: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            number: string;
+                            status: string;
+                            total_minor: number;
+                            supplier: string | null;
+                            lines: number;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.stock.reorders.dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reorder: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "v1.subscription.show": {

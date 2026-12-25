@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeftRight,
   Boxes,
@@ -12,9 +13,17 @@ import {
 import { Button, EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
 import { companiesWhere } from '../../lib/permissions';
-import { money } from '../../lib/quotes';
-import { kindLabel, qty, useStock, useStockPlaces, type StockItem } from '../../lib/stock';
+import { money, sendJson } from '../../lib/quotes';
+import {
+  kindLabel,
+  qty,
+  useReorders,
+  useStock,
+  useStockPlaces,
+  type StockItem,
+} from '../../lib/stock';
 import { placeIcon } from './placeIcon';
+import { ReorderView } from './ReorderView';
 import {
   AddItemDialog,
   AddPlaceDialog,
@@ -44,7 +53,13 @@ export function StockPage() {
   const moves = company
     ? manages || companiesWhere(me.data, 'stock.movement.record').includes(company)
     : false;
-  const [view, setView] = useState<'items' | 'places'>('items');
+  const [params] = useSearchParams();
+  const [view, setView] = useState<'items' | 'places' | 'reorder'>(() =>
+    params.get('view') === 'reorder' ? 'reorder' : 'items',
+  );
+  const reorders = useReorders(company);
+  const toReorder = (reorders.data?.buy.length ?? 0) + (reorders.data?.fill.length ?? 0);
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [place, setPlace] = useState('');
   const [low, setLow] = useState(false);
@@ -134,15 +149,17 @@ export function StockPage() {
               value={s ? String(s.low) : '…'}
               warn={(s?.low ?? 0) > 0}
               action={
-                (s?.low ?? 0) > 0
-                  ? [
-                      'Show them',
-                      () => {
-                        setLow(true);
-                        setView('items');
-                      },
-                    ]
-                  : undefined
+                toReorder > 0
+                  ? ['See what to reorder', () => setView('reorder')]
+                  : (s?.low ?? 0) > 0
+                    ? [
+                        'Show them',
+                        () => {
+                          setLow(true);
+                          setView('items');
+                        },
+                      ]
+                    : undefined
               }
             />
             <Tile
@@ -163,16 +180,23 @@ export function StockPage() {
               aria-label="View"
               className="flex rounded-full border border-border bg-surface p-0.5"
             >
-              {(['items', 'places'] as const).map((v) => (
+              {(['items', 'places', 'reorder'] as const).map((v) => (
                 <button
                   key={v}
                   type="button"
                   role="tab"
                   aria-selected={view === v}
                   onClick={() => setView(v)}
-                  className={`min-h-9 rounded-full px-3 text-sm ${view === v ? 'bg-brand font-semibold text-brand-contrast' : ''}`}
+                  className={`flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm ${view === v ? 'bg-brand font-semibold text-brand-contrast' : ''}`}
                 >
-                  {v === 'items' ? 'Items' : 'Places'}
+                  {v === 'items' ? 'Items' : v === 'places' ? 'Places' : 'Reorder'}
+                  {v === 'reorder' && toReorder > 0 ? (
+                    <span
+                      className={`rounded-full px-1.5 text-xs font-semibold ${view === v ? 'bg-white/25' : 'bg-amber-100 text-amber-950'}`}
+                    >
+                      {toReorder}
+                    </span>
+                  ) : null}
                 </button>
               ))}
             </div>
@@ -210,14 +234,16 @@ export function StockPage() {
                   Running low
                 </button>
               </>
-            ) : manages ? (
+            ) : view === 'places' && manages ? (
               <Button variant="secondary" onClick={() => setOpen('place')}>
                 <Plus aria-hidden className="h-4 w-4" /> Add a place
               </Button>
             ) : null}
           </div>
 
-          {view === 'items' ? (
+          {view === 'reorder' && company ? (
+            <ReorderView companyId={company} canReorder={moves} canDismiss={manages} />
+          ) : view === 'items' ? (
             <ItemsTable
               items={items}
               here={!!place}
@@ -250,6 +276,11 @@ export function StockPage() {
                         </span>
                       ) : null}
                     </div>
+                    {p.receives_deliveries ? (
+                      <p className="text-xs font-semibold text-brand">
+                        Purchase order deliveries arrive here
+                      </p>
+                    ) : null}
                     <p className="text-sm">
                       <span className="text-lg font-semibold">{money(p.value_minor)}</span>{' '}
                       <span className="text-text-muted">
@@ -277,6 +308,19 @@ export function StockPage() {
                           }}
                         >
                           Count
+                        </Button>
+                      ) : null}
+                      {manages && p.kind === 'store' && !p.receives_deliveries ? (
+                        <Button
+                          variant="ghost"
+                          className="min-h-9 px-3"
+                          onClick={() =>
+                            void sendJson('PATCH', `stock/locations/${p.id}`, {
+                              receives_deliveries: true,
+                            }).then(() => queryClient.invalidateQueries({ queryKey: ['stock'] }))
+                          }
+                        >
+                          Deliveries arrive here
                         </Button>
                       ) : null}
                     </div>

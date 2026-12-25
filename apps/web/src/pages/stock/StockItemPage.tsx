@@ -14,6 +14,7 @@ import {
   type StockPlaceLevel,
 } from '../../lib/stock';
 import { FormMessage } from '../auth/AuthLayout';
+import { SupplierPicker } from '../purchases/SupplierPicker';
 import { Dialog, MoveDialog, ReceiveDialog } from './StockDialogs';
 import { placeIcon } from './placeIcon';
 
@@ -408,12 +409,18 @@ function CorrectDialog({
 function EditItem({ item, onClose }: { item: StockItemShow; onClose: () => void }) {
   const submit = useSubmit();
   const saved = useSaved(onClose);
+  const [supplier, setSupplier] = useState<{ name: string; id: string | null }>({
+    name: item.supplier_name ?? '',
+    id: item.supplier_id,
+  });
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const text = (k: string) => String(f.get(k) ?? '').trim();
     const r = await submit.run(() =>
       sendJson('PATCH', `stock/items/${item.id}`, {
+        supplier_id: supplier.id,
+        supplier_name: supplier.name.trim() || null,
         name: text('name'),
         sku: text('sku'),
         unit: text('unit') || 'each',
@@ -436,6 +443,15 @@ function EditItem({ item, onClose }: { item: StockItemShow; onClose: () => void 
         <Field label="Barcode" name="barcode" defaultValue={item.barcode ?? ''} error={e.barcode} />
         <Field label="Counted in" name="unit" defaultValue={item.unit} />
         <Field label="Group" name="category" defaultValue={item.category ?? ''} />
+        <div className="sm:col-span-2">
+          <SupplierPicker
+            label="Usual supplier"
+            name={supplier.name}
+            supplierId={supplier.id}
+            placeholder="Who you reorder from"
+            onChange={(name, found) => setSupplier({ name, id: found?.id ?? null })}
+          />
+        </div>
         <Field
           label="Reorder when down to"
           name="reorder"

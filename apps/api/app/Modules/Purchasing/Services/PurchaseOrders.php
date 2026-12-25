@@ -129,7 +129,8 @@ final readonly class PurchaseOrders
             foreach (PurchaseRequestLine::query()->where('request_id', $r->id)->orderBy('position')->get() as $l) {
                 PurchaseOrderLine::query()->create(['company_id' => $o->company_id, 'order_id' => $o->id, 'position' => $l->position, 'description' => $l->description,
                     'quantity_milli' => $l->quantity_milli, 'unit' => $l->unit, 'unit_price_minor' => $l->unit_price_minor, 'vat_code' => $l->vat_code,
-                    'vat_rate_bp' => $l->vat_rate_bp, 'net_minor' => $l->net_minor, 'vat_minor' => $l->vat_minor, 'total_minor' => $l->total_minor, 'received_milli' => 0]);
+                    'vat_rate_bp' => $l->vat_rate_bp, 'net_minor' => $l->net_minor, 'vat_minor' => $l->vat_minor, 'total_minor' => $l->total_minor, 'received_milli' => 0,
+                    'stock_item_id' => $l->stock_item_id]);
             }
             $locked->forceFill(['status' => PurchaseRequest::ORDERED, 'order_id' => $o->id, 'lock_version' => $locked->lock_version + 1])->save();
             PurchaseEvent::log($r->company_id, 'request', $r->id, 'ordered', ['order' => $o->number], $this->access->userId());
@@ -431,6 +432,6 @@ final readonly class PurchaseOrders
     {
         return array_values(PurchaseOrderLine::query()->where('order_id', $o->id)->orderBy('position')->get()
             ->map(fn (PurchaseOrderLine $l): array => ['description' => $l->description, 'quantity_milli' => $l->quantity_milli, 'unit' => $l->unit,
-                'unit_price_minor' => $l->unit_price_minor, 'vat_code' => $l->vat_code === 'none' ? 'standard' : $l->vat_code])->all());
+                'unit_price_minor' => $l->unit_price_minor, 'vat_code' => $l->vat_code === 'none' ? 'standard' : $l->vat_code, 'stock_item_id' => $l->stock_item_id])->all());
     }
 }

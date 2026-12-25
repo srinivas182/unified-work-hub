@@ -6,6 +6,7 @@ namespace App\Modules\Stock\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Identity\Contracts\People;
+use App\Modules\Stock\Events\StockChanged;
 use App\Modules\Stock\Models\Item;
 use App\Modules\Stock\Models\Level;
 use App\Modules\Stock\Models\Location;
@@ -138,6 +139,9 @@ final readonly class Catalogue
         if ($changed !== []) {
             $action = array_key_exists('archived', $changed) ? ($item->archived ? 'stock.item.archived' : 'stock.item.restored') : 'stock.item.changed';
             $this->audit->record($action, 'stock_item', $item->id, $item->company_id, ['before' => array_intersect_key($before, $changed), 'after' => $changed]);
+            if (array_intersect_key($changed, array_flip(['reorder_level_milli', 'reorder_to_milli', 'archived'])) !== []) {
+                StockChanged::dispatch($item->group_id, $item->company_id, [$item->id]);
+            }
         }
 
         return $this->show($item->id);
@@ -162,6 +166,7 @@ final readonly class Catalogue
             $level->fill(['min_milli' => $min, 'max_milli' => $max])->save();
             $this->audit->record('stock.levels.changed', 'stock_item', $item->id, $item->company_id, ['before' => $before, 'after' => ['location' => $place->name, 'min_milli' => $min, 'max_milli' => $max]]);
         });
+        StockChanged::dispatch($item->group_id, $item->company_id, [$item->id]);
 
         return $this->show($item->id);
     }
@@ -178,7 +183,7 @@ final readonly class Catalogue
             ->get()->keyBy('location_id');
         $names = $this->people->names(array_values(array_unique(array_filter($places->pluck('holder_id')->all(), 'is_string'))));
 
-        return array_values($places->map(fn (Location $l): array => ['id' => $l->id, 'name' => $l->name, 'kind' => $l->kind, 'holder_id' => $l->holder_id,
+        return array_values($places->map(fn (Location $l): array => ['id' => $l->id, 'name' => $l->name, 'kind' => $l->kind, 'holder_id' => $l->holder_id, 'receives_deliveries' => $l->receives_deliveries,
             'holder' => $l->holder_id !== null ? ($names[$l->holder_id] ?? null) : null, 'archived' => $l->archived,
             'lines' => (int) ($totals[$l->id]->lines ?? 0), 'value_minor' => (int) ($totals[$l->id]->value_minor ?? 0), 'low' => (int) ($totals[$l->id]->low ?? 0)])->all());
     }
@@ -194,14 +199,15 @@ final readonly class Catalogue
         if (Location::query()->where('company_id', $companyId)->whereRaw('lower(name) = lower(?)', [$name])->exists()) {
             throw new ProblemException(422, 'validation', 'Some details need fixing', 'There’s already a place with that name.', ['errors' => ['name' => ['There’s already a place with that name.']]]);
         }
-        $place = Location::query()->create(['company_id' => $companyId, 'name' => $name, 'kind' => $data['kind'], 'holder_id' => $data['holder_id'] ?? null]);
+        $first = $data['kind'] === 'store' && ! Location::query()->where('company_id', $companyId)->where('receives_deliveries', true)->exists();
+        $place = Location::query()->create(['company_id' => $companyId, 'name' => $name, 'kind' => $data['kind'], 'holder_id' => $data['holder_id'] ?? null, 'receives_deliveries' => $first]);
         $this->audit->record('stock.location.created', 'stock_location', $place->id, $companyId, ['after' => ['name' => $place->name, 'kind' => $place->kind]]);
 
         return collect($this->locations($companyId, true))->firstWhere('id', $place->id) ?? [];
     }
 
     /**
-     * @param  array{name?: string, kind?: string, holder_id?: string|null, archived?: bool}  $data
+     * @param  array{name?: string, kind?: string, holder_id?: string|null, archived?: bool, receives_deliveries?: bool}  $data
      * @return array<string, mixed>
      */
     public function updateLocation(string $locationId, array $data): array
@@ -211,8 +217,13 @@ final readonly class Catalogue
         if (($data['archived'] ?? false) === true && Level::query()->where('location_id', $place->id)->where('on_hand_milli', '<>', 0)->exists()) {
             throw new ProblemException(422, 'not_empty', 'Still holds stock', 'Move or count the stock out of '.$place->name.' before putting it away.');
         }
-        $before = $place->only(['name', 'kind', 'holder_id', 'archived']);
-        $place->fill(array_intersect_key($data, array_flip(['name', 'kind', 'holder_id', 'archived'])))->save();
+        $before = $place->only(['name', 'kind', 'holder_id', 'archived', 'receives_deliveries']);
+        DB::transaction(function () use ($place, $data): void {
+            if (($data['receives_deliveries'] ?? false) === true) {
+                Location::query()->where('company_id', $place->company_id)->whereKeyNot($place->id)->update(['receives_deliveries' => false]);
+            }
+            $place->fill(array_intersect_key($data, array_flip(['name', 'kind', 'holder_id', 'archived', 'receives_deliveries'])))->save();
+        });
         $this->audit->record('stock.location.changed', 'stock_location', $place->id, $place->company_id, ['before' => $before, 'after' => $place->only(['name', 'kind', 'holder_id', 'archived'])]);
 
         return collect($this->locations($place->company_id, true))->firstWhere('id', $place->id) ?? [];

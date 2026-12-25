@@ -328,7 +328,7 @@ final readonly class PurchaseRequests
     {
         $input = array_values(PurchaseRequestLine::query()->where('request_id', $r->id)->orderBy('position')->get()
             ->map(fn (PurchaseRequestLine $l): array => ['description' => $l->description, 'quantity_milli' => $l->quantity_milli, 'unit' => $l->unit,
-                'unit_price_minor' => $l->unit_price_minor, 'vat_code' => $l->vat_code === 'none' ? 'standard' : $l->vat_code])->all());
+                'unit_price_minor' => $l->unit_price_minor, 'vat_code' => $l->vat_code === 'none' ? 'standard' : $l->vat_code, 'stock_item_id' => $l->stock_item_id])->all());
         $worked = Lines::work($input, $r->vat_registered, $r->prices_include_vat);
         PurchaseRequestLine::query()->where('request_id', $r->id)->delete();
         foreach ($worked['lines'] as $l) {

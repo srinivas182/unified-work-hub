@@ -86,7 +86,9 @@
     "stock.received": "Received stock",
     "stock.moved": "Moved stock between places",
     "stock.adjusted": "Corrected stock",
-    "stock.counted": "Counted stock"
+    "stock.counted": "Counted stock",
+    "stock.reorder.requested": "Asked to buy stock that was running low",
+    "stock.reorder.dismissed": "Put off a reorder"
   },
   "actions": [
     {
@@ -124,12 +126,26 @@
       "label": "Count the stock in a place",
       "route": "api.v1.stock.counts",
       "permission": "stock.movement.record"
+    },
+    {
+      "key": "stock.reorders",
+      "label": "Show what to reorder: what to buy and vans to fill",
+      "route": "api.v1.stock.reorders.index",
+      "permission": "stock.item.view"
+    },
+    {
+      "key": "stock.reorder",
+      "label": "Ask to buy what's running low from each item's supplier",
+      "route": "api.v1.stock.reorders.request",
+      "permission": "stock.movement.record"
     }
   ],
   "publishes": [
     "App\\Modules\\Stock\\Events\\StockChanged"
   ],
-  "consumes": [],
+  "consumes": [
+    "App\\Modules\\Purchasing\\Events\\GoodsReceived"
+  ],
   "depends_on": [],
   "stores": [
     {
