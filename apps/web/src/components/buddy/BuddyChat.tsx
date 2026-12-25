@@ -5,6 +5,7 @@ import { Button } from '../ui';
 import { avatarIcons } from './icons';
 import { useSubmit } from '../../lib/forms';
 import { FormMessage } from '../../pages/auth/AuthLayout';
+import { useCompanies } from '../../lib/branding-context';
 import {
   buddyDecide,
   buddyInfo,
@@ -28,8 +29,12 @@ const starters = [
  * things up and drafts changes, and nothing changes until you press "Yes, do
  * it". It always shows that it's an AI.
  */
-export function BuddyChat({ companyId }: { companyId?: string }) {
+export function BuddyChat({ companyId: startIn }: { companyId?: string }) {
   const queryClient = useQueryClient();
+  // Sprint 47B-2: a company's assistant, or the whole group's; it hands over between companies by itself.
+  const companies = useCompanies().data?.data ?? [];
+  const [scope, setScope] = useState<string | undefined>(startIn);
+  const companyId = scope;
   const info = useQuery({
     queryKey: ['buddy', companyId],
     queryFn: () => buddyInfo(companyId),
@@ -60,7 +65,10 @@ export function BuddyChat({ companyId }: { companyId?: string }) {
     setText('');
     setHeard(undefined);
     const c = await form.run(() => buddySay(said, conversation?.id ?? null, companyId));
-    if (c) setConversation(c);
+    if (c) {
+      setConversation(c);
+      setScope(c.company_id ?? undefined);
+    }
   }
 
   async function decide(plan: BuddyPlan, yes: boolean) {
@@ -130,6 +138,26 @@ export function BuddyChat({ companyId }: { companyId?: string }) {
         ) : null}
       </div>
 
+      {companies.length > 1 ? (
+        <label className="flex items-center gap-2 text-xs text-text-muted">
+          Working in
+          <select
+            value={scope ?? ''}
+            onChange={(e) => {
+              setScope(e.target.value || undefined);
+              setConversation(null);
+            }}
+            className="min-h-8 flex-1 rounded-md border border-border bg-surface px-2 text-sm text-text"
+          >
+            {companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+            <option value="">The whole group</option>
+          </select>
+        </label>
+      ) : null}
       {setup && info.data ? (
         <BuddySetup info={info.data} companyId={companyId} onDone={() => setSetup(false)} />
       ) : null}

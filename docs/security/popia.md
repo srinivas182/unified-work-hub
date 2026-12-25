@@ -241,6 +241,11 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 47B-2: Company, group and HQ assistants
+
+- **Hand-over** uses only the companies the person already works in; nothing about other companies is sent.
+- **The HQ assistant** sees what HQ staff see (customer names, status, counts), never business data inside workspaces, and keeps no conversation on the server.
+
 ## Sprint 47B-1: My Buddy
 
 - **What it keeps:** the person's conversations, drafted plans and nickname for it, readable only by that person (own_only row-level security).

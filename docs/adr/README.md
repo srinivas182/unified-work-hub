@@ -138,6 +138,7 @@
 | 0134 | [Moving a workspace between cells](0134-moving-a-workspace-between-cells.md)                                                            | Accepted                         |
 | 0135 | [Cell capacity, sign-up placement and the scale test](0135-capacity-and-scale-test.md)                                                  | Accepted                         |
 | 0136 | [My Buddy, one assistant that drafts and the person confirms](0136-my-buddy.md)                                                         | Accepted                         |
+| 0137 | [Company, group and HQ assistants](0137-company-group-and-hq-assistants.md)                                                             | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 
