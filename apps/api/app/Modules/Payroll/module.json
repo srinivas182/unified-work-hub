@@ -74,6 +74,10 @@
     {
       "what": "Tax numbers, ID numbers, dates of birth and bank details (encrypted)",
       "personal": true
+    },
+    {
+      "what": "Home addresses for IRP5 certificates (street encrypted), pay runs, payslips and SARS declarations",
+      "personal": true
     }
   ],
   "uses": [

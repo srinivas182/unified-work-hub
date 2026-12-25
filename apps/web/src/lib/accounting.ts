@@ -149,6 +149,7 @@ export type EntryKind =
   | 'supplier_invoice'
   | 'supplier_payment'
   | 'payroll'
+  | 'payroll_import'
   | 'bank'
   | 'transfer'
   | 'reversal';
@@ -226,6 +227,7 @@ export const kindLabels: Record<EntryKind, string> = {
   supplier_invoice: 'Supplier invoice',
   supplier_payment: 'Supplier payment',
   payroll: 'Pay run',
+  payroll_import: 'Payroll from elsewhere',
   bank: 'Bank',
   transfer: 'Transfer',
   reversal: 'Reversal',
@@ -934,4 +936,52 @@ export interface SideBySide {
   only_there: { number: string; date: string; total_minor: number }[];
   different: { number: string; here_minor: number; there_minor: number }[];
   in_step: boolean;
+}
+
+/* Payroll from elsewhere (Sprint 38D, ADR-0108). */
+
+export interface PayrollJournalLine {
+  side: 'debit' | 'credit';
+  category: string;
+  label: string;
+  key: string;
+  amount_minor: number;
+  account_id: string;
+  account: string;
+  remembered: boolean;
+}
+
+export interface PayrollJournalPreview {
+  date: string;
+  memo: string;
+  lines: PayrollJournalLine[];
+  debits_minor: number;
+  credits_minor: number;
+  balanced: boolean;
+}
+
+export interface PayrollJournalStatus {
+  simplepay: boolean;
+  source: { id: string; name: string } | null;
+  clients: { id: string; name: string }[];
+  runs: {
+    id: string;
+    label: string;
+    period_end: string;
+    total_minor: number;
+    special: boolean;
+    entry_id: string | null;
+  }[];
+}
+
+export function usePayrollJournals(companyId: string) {
+  return useQuery({
+    queryKey: ['payroll-journals', companyId],
+    queryFn: async () =>
+      (
+        await getJson<{ data: PayrollJournalStatus }>(
+          `accounting/payroll-journals?company_id=${companyId}`,
+        )
+      ).data,
+  });
 }

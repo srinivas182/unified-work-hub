@@ -5578,6 +5578,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounting/payroll-journals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.accounting.payroll-journals.status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounting/payroll-journals/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.accounting.payroll-journals.source"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounting/payroll-journals/runs/{run}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.accounting.payroll-journals.preview"];
+        put?: never;
+        post: operations["v1.accounting.payroll-journals.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounting/payroll-journals/file/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.accounting.payroll-journals.file-preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounting/payroll-journals/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.accounting.payroll-journals.file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/people": {
         parameters: {
             query?: never;
@@ -21904,7 +21984,7 @@ export interface operations {
         parameters: {
             query: {
                 company_id: string;
-                kind?: "manual" | "opening" | "invoice" | "credit_note" | "payment" | "supplier_invoice" | "payroll" | "reversal" | null;
+                kind?: "manual" | "opening" | "invoice" | "credit_note" | "payment" | "supplier_invoice" | "payroll" | "payroll_import" | "reversal" | null;
                 from?: string | null;
                 to?: string | null;
                 q?: string | null;
@@ -26503,6 +26583,249 @@ export interface operations {
                             home_city: string | null;
                             home_postal_code: string | null;
                             items: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.accounting.payroll-journals.status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            simplepay: boolean;
+                            source: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            clients: unknown[];
+                            runs: unknown[];
+                        } | {
+                            simplepay: boolean;
+                            source: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            clients: unknown[];
+                            runs: string[];
+                        } | {
+                            simplepay: boolean;
+                            source: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            clients: string[];
+                            runs: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.accounting.payroll-journals.source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    client_id: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            simplepay: boolean;
+                            source: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            clients: unknown[];
+                            runs: unknown[];
+                        } | {
+                            simplepay: boolean;
+                            source: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            clients: unknown[];
+                            runs: string[];
+                        } | {
+                            simplepay: boolean;
+                            source: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            clients: string[];
+                            runs: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.accounting.payroll-journals.preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            date: string;
+                            memo: string;
+                            lines: ({
+                                key: string;
+                                account_id: string | null;
+                                account: string | "";
+                                remembered: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            debits_minor: number;
+                            credits_minor: number;
+                            balanced: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.accounting.payroll-journals.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    mappings?: string[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            entry_id: string;
+                            number: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.accounting.payroll-journals.file-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            date: string;
+                            memo: string;
+                            lines: ({
+                                key: string;
+                                account_id: string | null;
+                                account: string | "";
+                                remembered: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            debits_minor: number;
+                            credits_minor: number;
+                            balanced: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.accounting.payroll-journals.file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    mappings?: string[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            entry_id: string;
+                            number: string;
                         };
                     };
                 };

@@ -95,7 +95,9 @@
     "accounting.sync.configured": "Changed what syncs with another accounting system",
     "accounting.sync.disconnected": "Disconnected another accounting system",
     "accounting.move_over.customers": "Brought customers over from another accounting system",
-    "accounting.move_over.invoices": "Brought unpaid invoices over from another accounting system"
+    "accounting.move_over.invoices": "Brought unpaid invoices over from another accounting system",
+    "accounting.payroll_source.chosen": "Chose the SimplePay company for payroll journals",
+    "accounting.payroll_journal.imported": "Brought in a payroll journal"
   },
   "publishes": [],
   "consumes": [
@@ -162,6 +164,10 @@
     {
       "what": "Links between records here and in Xero, Sage or QuickBooks (ids and numbers), and customer names sent to them",
       "personal": true
+    },
+    {
+      "what": "Payroll journals brought in from SimplePay or a payroll file (totals per payroll line, not per person)",
+      "personal": false
     }
   ],
   "uses": [

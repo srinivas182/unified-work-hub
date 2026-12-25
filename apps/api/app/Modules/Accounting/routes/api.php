@@ -14,6 +14,7 @@ use App\Modules\Accounting\Http\Controllers\ConsolidationController;
 use App\Modules\Accounting\Http\Controllers\JournalController;
 use App\Modules\Accounting\Http\Controllers\LedgerController;
 use App\Modules\Accounting\Http\Controllers\MoveOverController;
+use App\Modules\Accounting\Http\Controllers\PayrollJournalController;
 use App\Modules\Accounting\Http\Controllers\PostingController;
 use App\Modules\Accounting\Http\Controllers\ReportController;
 use App\Modules\Accounting\Http\Controllers\VatController;
@@ -104,4 +105,10 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::get('accounting/group/profit-and-loss', [ConsolidationController::class, 'profitAndLoss'])->name('accounting.group.profit-and-loss');
     Route::get('accounting/group/balance-sheet', [ConsolidationController::class, 'balanceSheet'])->name('accounting.group.balance-sheet');
     Route::post('accounting/catch-up', [PostingController::class, 'catchUp'])->middleware('throttle:10,1')->name('accounting.catch-up');
+    Route::get('accounting/payroll-journals', [PayrollJournalController::class, 'status'])->name('accounting.payroll-journals.status');
+    Route::put('accounting/payroll-journals/source', [PayrollJournalController::class, 'choose'])->name('accounting.payroll-journals.source');
+    Route::get('accounting/payroll-journals/runs/{run}', [PayrollJournalController::class, 'preview'])->where('run', '[A-Za-z0-9_-]{1,40}')->name('accounting.payroll-journals.preview');
+    Route::post('accounting/payroll-journals/runs/{run}', [PayrollJournalController::class, 'import'])->where('run', '[A-Za-z0-9_-]{1,40}')->name('accounting.payroll-journals.import');
+    Route::post('accounting/payroll-journals/file/preview', [PayrollJournalController::class, 'previewFile'])->name('accounting.payroll-journals.file-preview');
+    Route::post('accounting/payroll-journals/file', [PayrollJournalController::class, 'importFile'])->name('accounting.payroll-journals.file');
 });

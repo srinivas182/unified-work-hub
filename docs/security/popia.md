@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 38D: Payroll from elsewhere
+
+SimplePay is read with a key kept encrypted on the Integrations page; only pay run accounting lines (totals per payroll item) are read, never employees’ personal details. Uploaded payroll journal files are read for their totals and not kept.
+
 ## Sprint 38C: Timesheets, leave and approval in pay runs
 
 Payroll reads only totals from timesheets (minutes per week) and leave (days by type in the period) through published interfaces; it stores those totals on the payslip so the pay can be explained later. Leave reasons and notes are not read. Approval requests carry the take-home total and the number of people, not anyone’s individual pay.

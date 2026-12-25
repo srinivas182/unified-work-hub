@@ -17,6 +17,7 @@ import { TrialBalanceView } from './TrialBalanceView';
 import { VatView } from './VatView';
 import { SetUpBooks } from './SetUpBooks';
 import { SyncView } from './SyncView';
+import { PayrollJournalsView } from './PayrollJournalsView';
 
 type Tab =
   | 'bank'
@@ -31,6 +32,7 @@ type Tab =
   | 'opening'
   | 'months'
   | 'sync'
+  | 'payroll'
   | 'group';
 
 /**
@@ -69,6 +71,7 @@ export function AccountingPage() {
     { key: 'opening', label: 'Opening balances' },
     { key: 'months', label: 'Months' },
     { key: 'sync', label: 'Sync' },
+    { key: 'payroll', label: 'Payroll journals' },
   ];
   const inSetup = setup.some((x) => x.key === tab);
 
@@ -187,6 +190,8 @@ export function AccountingPage() {
               canPost={canPost}
               startsOn={books.starts_on}
             />
+          ) : tab === 'payroll' ? (
+            <PayrollJournalsView companyId={company} canPost={canPost} />
           ) : tab === 'group' ? (
             <ConsolidatedView
               onOpen={(id) => {
