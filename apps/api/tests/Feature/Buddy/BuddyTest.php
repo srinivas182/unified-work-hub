@@ -162,3 +162,31 @@ it('says plainly when the AI isn’t set up', function (): void {
     actAs($this->ws, $this->tech);
     say('Hi')->assertStatus(503)->assertJsonPath('detail', fn ($d) => str_contains((string) $d, 'Platform keys'));
 });
+
+it('hands over to another company the person works in, and never to one they don’t (Sprint 47B-2)', function (): void {
+    $julocode = $this->ws->companyId('Julocode');
+    $both = $this->ws->addMember('staff', 'Ekasi iT Solutions');
+    $this->ws->addMember('staff', 'Julocode', $both);
+    actAs($this->ws, $both);
+    $this->model->replies = ['{"switch":"'.$julocode.'"}', '{"reply":"On it, in Julocode."}'];
+    $c = say('Log my hours on the Julocode app build')->assertOk()->json('data');
+    $texts = array_column($c['messages'], 'text');
+    expect($c['company_id'])->toBe($julocode)
+        ->and($texts)->toContain('That’s Julocode’s work, so I’ve switched to Julocode.')->toContain('On it, in Julocode.')
+        ->and($this->model->seen[0]['system'])->toContain('You are working in Ekasi iT Solutions')->toContain("Julocode ({$julocode})")
+        ->and($this->model->seen[1]['system'])->toContain('You are working in Julocode');
+
+    // Someone who only works in Ekasi isn't handed to Julocode, and doesn't even see it listed.
+    actAs($this->ws, $this->tech);
+    $this->model->replies = ['{"switch":"'.$julocode.'","reply":"I can only help with Ekasi here."}'];
+    $c = say('Do something in Julocode')->assertOk()->json('data');
+    expect($c['company_id'])->toBe($this->ekasi)
+        ->and(end($this->model->seen)['system'])->not->toContain($julocode);
+});
+
+it('works as the group’s assistant across companies when no company is chosen', function (): void {
+    actAs($this->ws, $this->ws->owner);
+    $this->model->replies = ['{"reply":"Across the group you have 1 open job."}'];
+    api('POST', 'buddy/messages', ['text' => 'How busy are we across the group?'])->assertOk();
+    expect($this->model->seen[0]['system'])->toContain('You are the group\'s assistant')->toContain('Ekasi iT Solutions (')->toContain('Julocode (');
+});

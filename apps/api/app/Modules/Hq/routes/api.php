@@ -7,6 +7,7 @@ use App\Modules\Hq\Http\Controllers\ChangelogController;
 use App\Modules\Hq\Http\Controllers\CustomerController;
 use App\Modules\Hq\Http\Controllers\FeedbackInboxController;
 use App\Modules\Hq\Http\Controllers\HqAuthController;
+use App\Modules\Hq\Http\Controllers\HqBuddyController;
 use App\Modules\Hq\Http\Controllers\IncidentController;
 use App\Modules\Hq\Http\Controllers\OverviewController;
 use App\Modules\Hq\Http\Controllers\PackageController;
@@ -40,6 +41,7 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('customers/{group}/pause', [CustomerController::class, 'pause'])->whereUuid('group')->name('customers.pause');
         Route::post('customers/{group}/resume', [CustomerController::class, 'resume'])->whereUuid('group')->name('customers.resume');
         Route::put('customers/{group}/subscription', [CustomerController::class, 'subscription'])->whereUuid('group')->name('customers.subscription');
+        Route::post('buddy', [HqBuddyController::class, 'ask'])->middleware('throttle:20,1')->name('buddy.ask');
         Route::get('cells', [CellsController::class, 'index'])->name('cells.index');
         Route::post('cells', [CellsController::class, 'store'])->middleware('throttle:10,1')->name('cells.store');
         Route::get('customers/{group}/moves', [CellsController::class, 'moves'])->whereUuid('group')->name('customers.moves');

@@ -25,6 +25,7 @@ import { field, useSubmit } from '../lib/forms';
 import { FormMessage } from '../pages/auth/AuthLayout';
 import { hq } from './client';
 import { useHqMe } from './hooks';
+import { HqBuddy } from './HqBuddy';
 
 function Centered({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -220,6 +221,7 @@ export function HqShell() {
       <main className="flex-1 p-6 md:p-10">
         <Outlet />
       </main>
+      {me.data?.data.abilities.includes('customers.view') ? <HqBuddy /> : null}
     </div>
   );
 }
