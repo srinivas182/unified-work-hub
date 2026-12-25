@@ -237,6 +237,9 @@ final readonly class SocialSignIn
         if ($user === null || ! $this->memberships->isMember($user->id)) {
             return $back('no-match');
         }
+        if (app(SingleSignOn::class)->blocks($user)) {
+            return $back('use-company-sign-in');
+        }
 
         $this->audit->record('identity.sign_in.social', 'person', $user->id, changes: ['provider' => $provider], actorId: $user->id, actorName: $user->name);
         $handoff = $this->handoffs->create($user, $context->groupId);

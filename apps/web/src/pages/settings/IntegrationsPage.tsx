@@ -18,6 +18,9 @@ import {
 } from 'lucide-react';
 import { Button } from '../../components/ui';
 import { SupplierRequestsBanner, SupplierSystems } from './SupplierSystems';
+import { DriveCopiesCard } from './DriveCopiesCard';
+import { moduleOn } from '../../lib/modules';
+import { companiesWhere } from '../../lib/permissions';
 import { api, unwrap, useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import {
@@ -122,6 +125,11 @@ export function IntegrationsPage() {
       </header>
 
       <SupplierRequestsBanner companyId={companyId} />
+      {companyId &&
+      moduleOn(me.data, 'drives', companyId) &&
+      companiesWhere(me.data, 'drives.copies.manage').includes(companyId) ? (
+        <DriveCopiesCard companyId={companyId} />
+      ) : null}
       {connected.length > 0 ? (
         <section aria-label="Connected" className="flex flex-wrap gap-2">
           {connected.map(({ entry, connection }) => (

@@ -69,6 +69,12 @@ final readonly class SignInService
 
         RateLimiter::clear($idKey);
 
+        // Sprint 45C: people in the company's sign-in domains use company sign-in (checked after the password, so nothing is revealed).
+        if (app(SingleSignOn::class)->blocks($user)) {
+            throw new ProblemException(403, 'use-company-sign-in', 'Use your company sign-in',
+                'Your company signs you in through its own account. Choose “'.(app(SingleSignOn::class)->buttonLabel() ?? 'Company sign-in').'” on the sign-in page.');
+        }
+
         if (Hash::needsRehash($user->password)) {
             $user->forceFill(['password' => $password])->save();
         }

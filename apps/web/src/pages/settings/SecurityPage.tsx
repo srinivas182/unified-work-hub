@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { CompanySignInCard } from './CompanySignInCard';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Field } from '../../components/ui';
@@ -161,6 +162,8 @@ export function SecurityPage() {
           </div>
         )}
       </Card>
+
+      {isOwner ? <CompanySignInCard /> : null}
 
       {isOwner ? (
         <Card title="Rules for everyone in the group">

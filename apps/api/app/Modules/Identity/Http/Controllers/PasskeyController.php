@@ -10,6 +10,7 @@ use App\Modules\Identity\Http\Requests\PasswordConfirmationInput;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\MembershipContext;
 use App\Modules\Identity\Services\PasskeyService;
+use App\Modules\Identity\Services\SingleSignOn;
 use App\Modules\Identity\Services\WebSession;
 use App\Support\Features\FeatureFlags;
 use App\Support\Http\ProblemException;
@@ -105,6 +106,10 @@ final readonly class PasskeyController
             RateLimiter::hit($key, 600);
 
             throw new ProblemException(422, 'sign-in-failed', 'Sign-in didn’t work', 'That passkey didn’t work for this workspace. Sign in with your email and password instead.');
+        }
+
+        if (app(SingleSignOn::class)->blocks($user)) {
+            throw new ProblemException(403, 'use-company-sign-in', 'Use your company sign-in', 'Your company signs you in through its own account. Choose company sign-in on the sign-in page.');
         }
 
         $session->login($request, $user, (string) $request->attributes->get('uwh.group_id'));

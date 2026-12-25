@@ -33,6 +33,8 @@ import { JobStops } from '../delivery/JobStops';
 import { FieldVisits } from '../field/FieldVisits';
 import { JobDevices } from '../devices/JobDevices';
 import { moduleOn } from '../../lib/modules';
+import { companiesWhere } from '../../lib/permissions';
+import { JobDriveFiles } from './JobDriveFiles';
 import { TicketPanel } from '../desk/TicketPanel';
 import { GanttChart } from 'lucide-react';
 import { JobChecklist } from './JobChecklist';
@@ -190,6 +192,12 @@ export function JobPage() {
         {moduleOn(me.data, 'delivery', j.company_id) ? <JobStops job={j} /> : null}
         {moduleOn(me.data, 'devices', j.company_id) ? <JobDevices job={j} /> : null}
         {moduleOn(me.data, 'stock', j.company_id) ? <JobParts job={j} /> : null}
+        {moduleOn(me.data, 'drives', j.company_id) ? (
+          <JobDriveFiles
+            jobId={j.id}
+            canManage={companiesWhere(me.data, 'drives.copies.manage').includes(j.company_id)}
+          />
+        ) : null}
         <JobCost job={j} />
         <JobFields
           jobId={j.id}

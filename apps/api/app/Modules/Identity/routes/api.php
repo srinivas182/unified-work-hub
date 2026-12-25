@@ -19,6 +19,7 @@ use App\Modules\Identity\Http\Controllers\RoleController;
 use App\Modules\Identity\Http\Controllers\SignInController;
 use App\Modules\Identity\Http\Controllers\SignUpController;
 use App\Modules\Identity\Http\Controllers\SocialSignInController;
+use App\Modules\Identity\Http\Controllers\SsoController;
 use App\Modules\Identity\Http\Controllers\TwoFactorController;
 use App\Modules\Identity\Http\Controllers\WebsiteBotController;
 use App\Modules\Identity\Services\SocialSignIn;
@@ -49,6 +50,9 @@ Route::middleware(['tenant'])->group(function (): void {
         Route::get('options', [SocialSignInController::class, 'options'])->middleware('throttle:60,1')->name('options');
         Route::post('social/{provider}/start', [SocialSignInController::class, 'start'])->whereIn('provider', SocialSignIn::PROVIDERS)->middleware('throttle:20,1')->name('social.start');
         Route::get('social/callback', [SocialSignInController::class, 'callback'])->middleware('throttle:30,1')->name('social.callback');
+        Route::post('sso/check', [SsoController::class, 'check'])->middleware('throttle:60,1')->name('sso.check');
+        Route::post('sso/start', [SsoController::class, 'start'])->middleware('throttle:20,1')->name('sso.start');
+        Route::get('sso/callback', [SsoController::class, 'callback'])->middleware('throttle:30,1')->name('sso.callback');
         Route::post('passkey/options', [PasskeyController::class, 'signInOptions'])->middleware('throttle:30,1')->name('passkey.options');
         Route::post('passkey', [PasskeyController::class, 'signIn'])->middleware('throttle:30,1')->name('passkey');
         Route::post('sign-in', [SignInController::class, 'store'])->name('sign-in');
@@ -132,6 +136,10 @@ Route::middleware(['tenant'])->group(function (): void {
         Route::delete('roles/{role}', [RoleController::class, 'destroy'])->whereUuid('role')->name('roles.destroy');
 
         Route::get('group/security', [GroupSecurityController::class, 'show'])->name('group.security.show');
+        Route::get('group/sso', [SsoController::class, 'show'])->name('group.sso.show');
+        Route::put('group/sso', [SsoController::class, 'update'])->middleware('throttle:20,1')->name('group.sso.update');
+        Route::post('group/sso/test', [SsoController::class, 'test'])->name('group.sso.test');
+        Route::delete('group/sso', [SsoController::class, 'destroy'])->name('group.sso.destroy');
         Route::put('group/security', [GroupSecurityController::class, 'update'])->name('group.security.update');
     });
 });
