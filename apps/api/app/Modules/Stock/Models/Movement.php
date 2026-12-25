@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $pair_id
  * @property string|null $reason
  * @property string|null $by_user
+ * @property string|null $client_ref
  * @property Carbon $occurred_at
  * @property Carbon $created_at
  */
@@ -43,7 +44,7 @@ final class Movement extends Model
     protected $table = 'stock_movements';
 
     protected $fillable = ['company_id', 'item_id', 'location_id', 'kind', 'quantity_milli', 'unit_cost_minor', 'value_minor', 'on_hand_after_milli',
-        'job_id', 'order_id', 'receipt_id', 'pair_id', 'reason', 'by_user', 'occurred_at'];
+        'job_id', 'order_id', 'receipt_id', 'pair_id', 'reason', 'by_user', 'occurred_at', 'client_ref'];
 
     protected function casts(): array
     {

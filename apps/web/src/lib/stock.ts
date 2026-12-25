@@ -193,3 +193,32 @@ export function useReorders(companyId: string | undefined) {
     enabled: !!companyId,
   });
 }
+
+export interface JobPartLine {
+  item_id: string;
+  name: string;
+  sku: string;
+  unit: string;
+  used_milli: number;
+  value_minor: number;
+  last_at: string | null;
+}
+
+export interface JobPartsData {
+  job_id: string;
+  company_id: string;
+  lines: JobPartLine[];
+  total_minor: number;
+  my_place: { id: string; name: string; kind: PlaceKind } | null;
+  places: { id: string; name: string; kind: PlaceKind }[];
+  can_use: boolean;
+}
+
+export function useJobParts(jobId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['stock', 'job', jobId],
+    queryFn: () => getJson<{ data: JobPartsData }>(`stock/jobs/${jobId}/parts`).then((r) => r.data),
+    enabled: !!jobId && enabled,
+    retry: false,
+  });
+}

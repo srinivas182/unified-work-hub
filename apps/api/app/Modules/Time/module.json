@@ -166,6 +166,7 @@
   ],
   "uses": [
     "Jobs",
-    "Approvals"
+    "Approvals",
+    "Stock"
   ]
 }

@@ -13,6 +13,8 @@ export interface JobCost {
   hours_percent: number | null;
   labour: { minutes: number; minor: number; missing_rates: boolean };
   purchases: { spent_minor: number; committed_minor: number };
+  /** Parts used from stock, at cost (Sprint 40C). */
+  parts?: { minor: number };
   total_minor: number;
   forecast_minor: number;
   billable: { minutes: number; minor: number; missing_rates: boolean };

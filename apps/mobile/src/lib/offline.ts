@@ -51,6 +51,14 @@ export type OutboxItem =
       title: string;
       done: boolean;
       at: string;
+    }
+  | {
+      id: string;
+      kind: 'parts';
+      jobId: string;
+      locationId: string | null;
+      lines: { item_id: string; name: string; quantity_milli: number }[];
+      at: string;
     };
 
 /** A daily site log (Sprint 27B): filled in on site, sent now or when there's signal. */
@@ -569,12 +577,16 @@ export async function flush(
                       body: { done: item.done } as never,
                     }),
                   )
-                : await reached(() =>
-                    api.POST('/jobs/{job}/comments', {
-                      params: { path: { job: item.jobId } },
-                      body: { body: item.body, internal: false, client_ref: item.id } as never,
-                    }),
-                  );
+                : item.kind === 'parts'
+                  ? await reached(() =>
+                      postParts(api, item.jobId, item.locationId, item.lines, item.id),
+                    )
+                  : await reached(() =>
+                      api.POST('/jobs/{job}/comments', {
+                        params: { path: { job: item.jobId } },
+                        body: { body: item.body, internal: false, client_ref: item.id } as never,
+                      }),
+                    );
     if (!result.ok) break;
     const response = (result.value as { response?: { ok: boolean; status: number } }).response;
     if (response && !response.ok && response.status >= 500) break; // server trouble: try again later
@@ -590,7 +602,9 @@ export async function flush(
                 ? `Status “${item.statusName}” wasn’t saved.`
                 : item.kind === 'task'
                   ? `Task “${item.title}” wasn’t saved.`
-                  : 'A comment wasn’t saved.',
+                  : item.kind === 'parts'
+                    ? `Parts (${item.lines.map((l) => l.name).join(', ')}) weren’t saved.`
+                    : 'A comment wasn’t saved.',
       );
     else sent++;
   }
@@ -598,6 +612,46 @@ export async function flush(
   if (left.length === 0) await store.removeItem(K.outbox);
   else await write(K.outbox, left);
   return { sent, refused, left: left.length };
+}
+
+function postParts(
+  api: ApiClient,
+  jobId: string,
+  locationId: string | null,
+  lines: { item_id: string; quantity_milli: number }[],
+  clientRef: string,
+) {
+  return api.POST('/stock/jobs/{job}/parts', {
+    params: { path: { job: jobId } },
+    body: {
+      location_id: locationId,
+      client_ref: clientRef,
+      lines: lines.map((l) => ({ item_id: l.item_id, quantity_milli: l.quantity_milli })),
+    } as never,
+  });
+}
+
+/**
+ * Parts used on a job (Sprint 40C): sent now if possible, otherwise queued with the
+ * phone's own reference, so sending again later takes them off the van only once.
+ */
+export async function sendParts(
+  api: ApiClient,
+  jobId: string,
+  locationId: string | null,
+  lines: { item_id: string; name: string; quantity_milli: number }[],
+): Promise<{ queued: boolean; error?: string }> {
+  const id = newId();
+  const sent = await reached(() => postParts(api, jobId, locationId, lines, id));
+  if (sent.ok) {
+    const error = (sent.value.error as { detail?: string } | undefined)?.detail;
+    return error ? { queued: false, error } : { queued: false };
+  }
+  await write(K.outbox, [
+    ...(await outbox()),
+    { id, kind: 'parts', jobId, locationId, lines, at: new Date().toISOString() },
+  ]);
+  return { queued: true };
 }
 
 /** Forget everything saved for offline use (on sign-out): jobs and anything not yet sent. */

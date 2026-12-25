@@ -6,6 +6,7 @@ namespace App\Modules\Stock\Http\Controllers;
 
 use App\Modules\Stock\Models\Location;
 use App\Modules\Stock\Services\Catalogue;
+use App\Modules\Stock\Services\JobParts;
 use App\Modules\Stock\Services\Moves;
 use App\Modules\Stock\Services\Reorders;
 use Illuminate\Http\JsonResponse;
@@ -17,7 +18,7 @@ final readonly class StockController
 {
     public const QTY = ['required', 'integer', 'min:-1000000000000', 'max:1000000000000'];
 
-    public function __construct(private Catalogue $catalogue, private Moves $moves, private Reorders $reorders) {}
+    public function __construct(private Catalogue $catalogue, private Moves $moves, private Reorders $reorders, private JobParts $parts) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -136,6 +137,36 @@ final readonly class StockController
         $this->reorders->dismiss($reorder);
 
         return response()->json(null, 204);
+    }
+
+    public function jobParts(string $job): JsonResponse
+    {
+        return response()->json(['data' => $this->parts->forJob($job)]);
+    }
+
+    public function useParts(Request $request, string $job): JsonResponse
+    {
+        [$place, $lines, $ref] = $this->partLines($request);
+
+        return response()->json(['data' => $this->parts->use($job, $place, $lines, $ref)], 201);
+    }
+
+    public function returnParts(Request $request, string $job): JsonResponse
+    {
+        [$place, $lines, $ref] = $this->partLines($request);
+
+        return response()->json(['data' => $this->parts->giveBack($job, $place, $lines, $ref)], 201);
+    }
+
+    /** @return array{0: string|null, 1: list<array{item_id: string, quantity_milli: int}>, 2: string|null} */
+    private function partLines(Request $request): array
+    {
+        $data = $request->validate(['location_id' => ['nullable', 'uuid'], 'client_ref' => ['nullable', 'uuid'],
+            'lines' => ['required', 'array', 'min:1', 'max:50'], 'lines.*.item_id' => ['required', 'uuid'], 'lines.*.quantity_milli' => self::QTY]);
+
+        return [isset($data['location_id']) ? (string) $data['location_id'] : null,
+            array_map(static fn (array $l): array => ['item_id' => (string) $l['item_id'], 'quantity_milli' => (int) $l['quantity_milli']], array_values((array) $data['lines'])),
+            isset($data['client_ref']) ? (string) $data['client_ref'] : null];
     }
 
     /** @return array<string, list<mixed>> */
