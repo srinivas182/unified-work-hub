@@ -11,6 +11,8 @@ export interface SetupJobType {
 export interface SetupPlan {
   description?: string;
   not_included?: string | null;
+  /** Sprint 44C: the ready-made compliance checks the pack adds. */
+  checks?: string[];
   pack: string;
   name: string;
   industry: string;

@@ -44,6 +44,7 @@ const plan: SetupPlan = {
   why: 'Your description mentions “wi-fi”, “printer”.',
   source: 'words',
   wording: { 'job.singular': 'ticket', 'job.plural': 'tickets' },
+  checks: ['Fire equipment', 'First aid box'],
   job_types: [
     {
       key: 'support-ticket',
@@ -121,6 +122,9 @@ describe('SetupPage', () => {
     await user.click(screen.getByRole('button', { name: 'Suggest a set-up' }));
     expect(await screen.findByText('2. We suggest: IT support and networks')).toBeInTheDocument();
     expect(screen.getByText(/job → ticket/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Compliance checks it adds: Fire equipment, First aid box/),
+    ).toBeInTheDocument();
     await user.click(screen.getByLabelText(/Project/));
     await user.click(screen.getByRole('button', { name: 'Set it up' }));
     expect(await screen.findByText('Ekasi iT Solutions is set up')).toBeInTheDocument();

@@ -89,6 +89,12 @@ return [
         'construction' => ['name' => 'Construction', 'terms' => ['job.singular' => 'project', 'job.plural' => 'projects', 'client.singular' => 'client', 'supplier.singular' => 'subcontractor', 'supplier.plural' => 'subcontractors']],
         'property' => ['name' => 'Property management', 'terms' => ['job.singular' => 'work order', 'job.plural' => 'work orders', 'client.singular' => 'tenant', 'client.plural' => 'tenants', 'visit.singular' => 'inspection', 'visit.plural' => 'inspections']],
         'logistics' => ['name' => 'Transport and logistics', 'terms' => ['job.singular' => 'load', 'job.plural' => 'loads', 'client.singular' => 'customer', 'client.plural' => 'customers', 'visit.singular' => 'collection', 'visit.plural' => 'collections']],
+        // Sprint 44C: five more industries.
+        'retail' => ['name' => 'Retail', 'terms' => ['job.singular' => 'task', 'job.plural' => 'tasks', 'client.singular' => 'customer', 'client.plural' => 'customers']],
+        'hospitality' => ['name' => 'Restaurants and hospitality', 'terms' => ['job.singular' => 'task', 'job.plural' => 'tasks', 'client.singular' => 'guest', 'client.plural' => 'guests', 'visit.singular' => 'booking', 'visit.plural' => 'bookings']],
+        'healthcare' => ['name' => 'Healthcare practices', 'terms' => ['client.singular' => 'patient', 'client.plural' => 'patients', 'visit.singular' => 'appointment', 'visit.plural' => 'appointments']],
+        'education' => ['name' => 'Schools and training', 'terms' => ['job.singular' => 'task', 'job.plural' => 'tasks', 'client.singular' => 'parent', 'client.plural' => 'parents', 'visit.singular' => 'meeting', 'visit.plural' => 'meetings']],
+        'manufacturing' => ['name' => 'Manufacturing', 'terms' => ['job.singular' => 'work order', 'job.plural' => 'work orders', 'client.singular' => 'customer', 'client.plural' => 'customers']],
     ],
 
     // Industry packs (ADR-0032): what a new company of each kind usually needs.
@@ -284,6 +290,171 @@ return [
             ],
             'dashboard' => 'company',
             'routing_words' => ['delivery', 'collection', 'courier', 'load'],
+        ],
+        // Sprint 44C (ADR-0126): starter templates batch 1. Each switches on what the industry
+        // uses and adds its ready-made compliance checks (keys from the Compliance library).
+        'retail' => [
+            'name' => 'Retail shops',
+            'industry' => 'Retail',
+            'description' => 'Stock, ordering from suppliers, store checks and the team on the floor.',
+            'words' => ['shop', 'shops', 'store', 'stores', 'retail', 'boutique', 'spaza', 'pharmacy', 'hardware', 'clothing', 'till', 'stock', 'branch', 'branches'],
+            'wording' => 'retail',
+            'job_types' => [
+                ['name' => 'Store task', 'statuses' => null, 'fields' => [
+                    ['key' => 'area', 'label' => 'Where in the store', 'type' => 'select', 'required' => false, 'options' => ['Shop floor', 'Storeroom', 'Tills', 'Outside']],
+                ]],
+                ['name' => 'Customer return', 'statuses' => null, 'fields' => [
+                    ['key' => 'slip', 'label' => 'Till slip number', 'type' => 'text', 'required' => false],
+                    ['key' => 'item', 'label' => 'What was returned', 'type' => 'text', 'required' => true],
+                    ['key' => 'customer_phone', 'label' => 'Customer cell number', 'type' => 'phone', 'required' => false],
+                ]],
+            ],
+            'workflows' => ['urgent-job', 'whatsapp-enquiry'],
+            'modules' => ['stock', 'purchasing', 'compliance'],
+            'checks' => ['store-opening', 'fire-equipment', 'first-aid'],
+            'not_included' => ['Selling at the till (keep your point-of-sale system)', 'Online shop'],
+            'first_steps' => [
+                ['action' => 'stock.item.created', 'label' => 'Add the items you sell', 'link' => '/stock'],
+                ['action' => 'purchasing.order.created', 'label' => 'Order from a supplier', 'link' => '/purchases'],
+                ['action' => 'compliance.check.done', 'label' => 'Do the store opening check', 'link' => '/compliance'],
+                ['action' => 'work.job.created', 'label' => 'Give someone a store task', 'link' => '/jobs'],
+            ],
+            'roles' => [
+                ['role' => 'supervisor', 'why' => 'Store managers'],
+                ['role' => 'staff', 'why' => 'The team on the floor'],
+            ],
+            'dashboard' => 'company',
+            'routing_words' => ['return', 'refund', 'stock', 'order'],
+        ],
+        'hospitality' => [
+            'name' => 'Restaurants and hospitality',
+            'industry' => 'Hospitality',
+            'description' => 'Bookings, kitchen hygiene checks, stock, functions and maintenance.',
+            'words' => ['restaurant', 'restaurants', 'cafe', 'coffee', 'kitchen', 'catering', 'guest house', 'guesthouse', 'lodge', 'hotel', 'b&b', 'bar', 'tavern', 'shisanyama', 'events', 'venue'],
+            'wording' => 'hospitality',
+            'job_types' => [
+                ['name' => 'Maintenance request', 'statuses' => null, 'fields' => [
+                    ['key' => 'area', 'label' => 'Room or area', 'type' => 'text', 'required' => true],
+                ]],
+                ['name' => 'Function or event', 'statuses' => 'quoted', 'fields' => [
+                    ['key' => 'event_date', 'label' => 'Date of the event', 'type' => 'date', 'required' => true],
+                    ['key' => 'guests', 'label' => 'Number of guests', 'type' => 'number', 'required' => true],
+                    ['key' => 'quote_amount', 'label' => 'Quote', 'type' => 'money', 'required' => false],
+                ]],
+            ],
+            'workflows' => ['urgent-job', 'whatsapp-enquiry', 'big-quote'],
+            'modules' => ['bookings', 'stock', 'compliance'],
+            'checks' => ['fridge-temps', 'kitchen-clean', 'fire-equipment', 'first-aid'],
+            'not_included' => ['Selling at the till or table (keep your point-of-sale system)', 'Room channel managers (Booking.com, Airbnb)'],
+            'first_steps' => [
+                ['action' => 'bookings.page.saved', 'label' => 'Open online bookings', 'link' => '/bookings'],
+                ['action' => 'compliance.check.done', 'label' => 'Do the first fridge temperature check', 'link' => '/compliance'],
+                ['action' => 'compliance.certificate.added', 'label' => 'Add your certificate of acceptability and liquor licence', 'link' => '/compliance'],
+                ['action' => 'stock.item.created', 'label' => 'Add the stock you buy in', 'link' => '/stock'],
+            ],
+            'roles' => [
+                ['role' => 'supervisor', 'why' => 'Managers and head chefs'],
+                ['role' => 'staff', 'why' => 'Kitchen and front-of-house staff'],
+            ],
+            'dashboard' => 'company',
+            'routing_words' => ['booking', 'table', 'function', 'event', 'menu'],
+        ],
+        'healthcare' => [
+            'name' => 'Healthcare practices',
+            'industry' => 'Healthcare',
+            'description' => 'Appointments, cold chain and infection control checks, registrations and POPIA.',
+            'words' => ['practice', 'clinic', 'doctor', 'gp', 'dentist', 'dental', 'physio', 'physiotherapy', 'optometrist', 'pharmacy', 'medical', 'health', 'patients', 'nurse', 'psychologist'],
+            'wording' => 'healthcare',
+            'job_types' => [
+                ['name' => 'Patient follow-up', 'statuses' => null, 'fields' => [
+                    ['key' => 'file_number', 'label' => 'File number', 'type' => 'text', 'required' => false],
+                    ['key' => 'patient_phone', 'label' => 'Patient cell number', 'type' => 'phone', 'required' => false],
+                ]],
+                ['name' => 'Equipment service', 'statuses' => null, 'fields' => [
+                    ['key' => 'equipment', 'label' => 'Equipment', 'type' => 'text', 'required' => true],
+                ]],
+            ],
+            'workflows' => ['urgent-job', 'whatsapp-enquiry'],
+            'modules' => ['bookings', 'compliance'],
+            'checks' => ['cold-chain', 'infection-control', 'fire-equipment', 'first-aid'],
+            'not_included' => ['Clinical notes and medical aid claims (keep your practice management system)'],
+            'first_steps' => [
+                ['action' => 'bookings.page.saved', 'label' => 'Open online appointments', 'link' => '/bookings'],
+                ['action' => 'compliance.check.done', 'label' => 'Do the first medicine fridge check', 'link' => '/compliance'],
+                ['action' => 'compliance.certificate.added', 'label' => 'Add each practitioner’s HPCSA registration', 'link' => '/compliance'],
+                ['action' => 'compliance.popia.activity_added', 'label' => 'Record how you keep patients’ health information (POPIA)', 'link' => '/compliance'],
+            ],
+            'roles' => [
+                ['role' => 'supervisor', 'why' => 'Practice managers'],
+                ['role' => 'staff', 'why' => 'Reception, nurses and practitioners'],
+            ],
+            'dashboard' => 'company',
+            'routing_words' => ['appointment', 'booking', 'prescription', 'results'],
+        ],
+        'education' => [
+            'name' => 'Schools, ECD centres and training',
+            'industry' => 'Education',
+            'description' => 'Parent queries, maintenance, grounds safety checks and POPIA for children.',
+            'words' => ['school', 'schools', 'creche', 'crèche', 'ecd', 'preschool', 'daycare', 'college', 'academy', 'training', 'tutoring', 'learners', 'teachers', 'education'],
+            'wording' => 'education',
+            'job_types' => [
+                ['name' => 'Parent query', 'statuses' => null, 'fields' => [
+                    ['key' => 'learner', 'label' => 'Learner', 'type' => 'text', 'required' => false],
+                    ['key' => 'grade', 'label' => 'Grade or class', 'type' => 'select', 'required' => false, 'options' => ['ECD', 'Grade R', 'Grade 1–3', 'Grade 4–7', 'Grade 8–9', 'Grade 10–12', 'Adult learners']],
+                ]],
+                ['name' => 'Maintenance request', 'statuses' => null, 'fields' => [
+                    ['key' => 'area', 'label' => 'Classroom or area', 'type' => 'text', 'required' => true],
+                ]],
+            ],
+            'workflows' => ['urgent-job', 'whatsapp-enquiry'],
+            'modules' => ['compliance', 'desk'],
+            'checks' => ['school-safety', 'fire-equipment', 'first-aid'],
+            'not_included' => ['Marks, reports and timetables (keep your school administration system)', 'Fee billing to parents'],
+            'first_steps' => [
+                ['action' => 'compliance.check.done', 'label' => 'Do the first grounds safety check', 'link' => '/compliance'],
+                ['action' => 'compliance.popia.activity_added', 'label' => 'Record how you keep learners’ information (POPIA)', 'link' => '/compliance'],
+                ['action' => 'compliance.certificate.added', 'label' => 'Add teachers’ SACE registrations', 'link' => '/compliance'],
+                ['action' => 'work.job.created', 'label' => 'Log a parent query', 'link' => '/jobs'],
+            ],
+            'roles' => [
+                ['role' => 'supervisor', 'why' => 'Principals and heads of department'],
+                ['role' => 'staff', 'why' => 'Teachers and support staff'],
+            ],
+            'dashboard' => 'company',
+            'routing_words' => ['parent', 'learner', 'class', 'homework', 'transport'],
+        ],
+        'manufacturing' => [
+            'name' => 'Manufacturing and workshops',
+            'industry' => 'Manufacturing',
+            'description' => 'Work orders, raw materials, machine maintenance and safety checks.',
+            'words' => ['manufacturing', 'factory', 'plant', 'production', 'workshop', 'fabrication', 'engineering', 'machining', 'assembly', 'packaging', 'printing', 'bakery', 'brewery', 'joinery'],
+            'wording' => 'manufacturing',
+            'job_types' => [
+                ['name' => 'Production order', 'statuses' => 'quoted', 'fields' => [
+                    ['key' => 'product', 'label' => 'Product', 'type' => 'text', 'required' => true],
+                    ['key' => 'quantity', 'label' => 'Quantity', 'type' => 'number', 'required' => true],
+                    ['key' => 'due', 'label' => 'Needed by', 'type' => 'date', 'required' => false],
+                ]],
+                ['name' => 'Machine breakdown', 'statuses' => null, 'fields' => [
+                    ['key' => 'machine', 'label' => 'Machine', 'type' => 'text', 'required' => true],
+                ]],
+            ],
+            'workflows' => ['urgent-job', 'big-quote'],
+            'modules' => ['stock', 'purchasing', 'assets', 'compliance'],
+            'checks' => ['machine-guards', 'forklift', 'ohs-walk', 'fire-equipment', 'first-aid'],
+            'not_included' => ['Bills of materials and production planning (MRP)'],
+            'first_steps' => [
+                ['action' => 'stock.item.created', 'label' => 'Add your raw materials', 'link' => '/stock'],
+                ['action' => 'assets.plan.created', 'label' => 'Set up a machine maintenance plan', 'link' => '/assets'],
+                ['action' => 'compliance.check.done', 'label' => 'Do the first machine guard check', 'link' => '/compliance'],
+                ['action' => 'work.job.created', 'label' => 'Open a production order', 'link' => '/jobs'],
+            ],
+            'roles' => [
+                ['role' => 'supervisor', 'why' => 'Production managers and foremen'],
+                ['role' => 'staff', 'why' => 'Operators and artisans'],
+            ],
+            'dashboard' => 'company',
+            'routing_words' => ['order', 'breakdown', 'machine', 'materials'],
         ],
         'general' => [
             'name' => 'General business',

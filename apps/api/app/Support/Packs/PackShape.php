@@ -79,6 +79,10 @@ final class PackShape
                 break;
             }
         }
+        $checks = $pack['checks'] ?? [];
+        if (! is_array($checks) || count($checks) > 12 || array_filter($checks, fn ($k): bool => ! is_string($k) || preg_match('/^[a-z][a-z0-9-]{0,39}$/', $k) !== 1) !== []) {
+            $problems[] = 'Checks must be up to 12 names of ready-made compliance checks.';
+        }
         if (isset($pack['dashboard']) && ! in_array($pack['dashboard'], self::DASHBOARDS, true)) {
             $problems[] = 'Dashboard must be company, team or me.';
         }

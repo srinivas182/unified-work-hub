@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Setup\Services;
 
+use App\Modules\Compliance\Contracts\ComplianceStarters;
 use App\Modules\Workflows\Contracts\WorkflowStarters;
 use App\Support\Ai\LanguageModel;
 use App\Support\Packs\PackShape;
@@ -20,7 +21,7 @@ use App\Support\Packs\PackShape;
  */
 final readonly class SetupAdvisor
 {
-    public function __construct(private PackCatalogue $packs, private LanguageModel $model, private WorkflowStarters $starters) {}
+    public function __construct(private PackCatalogue $packs, private LanguageModel $model, private WorkflowStarters $starters, private ComplianceStarters $compliance) {}
 
     /** @return array<string, mixed> */
     public function suggest(string $description, ?string $chosen = null): array
@@ -62,7 +63,10 @@ final readonly class SetupAdvisor
             'industry' => (string) ($pack['industry'] ?? ''),
             'description' => (string) ($pack['description'] ?? ''),
             // Sprint 27A: what the pack doesn't do, said up front so nobody expects it.
-            'not_included' => is_string($pack['not_included'] ?? null) ? $pack['not_included'] : null,
+            'not_included' => is_string($pack['not_included'] ?? null) ? $pack['not_included']
+                : (is_array($pack['not_included'] ?? null) && $pack['not_included'] !== [] ? implode('; ', array_map(strval(...), $pack['not_included'])) : null),
+            // Sprint 44C: the ready-made compliance checks it adds, named before anything happens.
+            'checks' => $this->compliance->starterNames(array_values(array_filter((array) ($pack['checks'] ?? []), 'is_string'))),
             'why' => $chosen !== null ? 'You chose this pack.' : $ai['why'] ?? ($byWords['matched'] !== [] ? 'Your description mentions '.implode(', ', array_map(fn (string $w): string => "“{$w}”", array_slice($byWords['matched'], 0, 5))).'.' : 'We couldn’t tell the industry, so this is a simple start you can build on.'),
             'source' => $chosen !== null ? 'chosen' : ($ai !== null ? 'ai' : 'words'),
             'wording' => $wording,

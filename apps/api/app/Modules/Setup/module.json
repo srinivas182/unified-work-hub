@@ -53,5 +53,7 @@
       "personal": true
     }
   ],
-  "uses": []
+  "uses": [
+    "ComplianceStarters"
+  ]
 }
