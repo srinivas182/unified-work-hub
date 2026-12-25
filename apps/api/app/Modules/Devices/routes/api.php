@@ -13,5 +13,5 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::get('jobs/{job}/devices', [DevicesController::class, 'forJob'])->whereUuid('job')->name('devices.job');
     Route::post('jobs/{job}/devices', [DevicesController::class, 'link'])->whereUuid('job')->name('devices.job.link');
     Route::post('clients/{client}/contracts', [DevicesController::class, 'addContract'])->whereUuid('client')->name('devices.contracts.store');
-    Route::patch('contracts/{contract}', [DevicesController::class, 'saveContract'])->whereUuid('contract')->name('devices.contracts.update');
+    Route::patch('support-contracts/{contract}', [DevicesController::class, 'saveContract'])->whereUuid('contract')->name('devices.contracts.update');
 });

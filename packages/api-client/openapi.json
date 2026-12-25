@@ -18549,6 +18549,1742 @@
                 }
             }
         },
+        "/contracts/file": {
+            "get": {
+                "operationId": "v1.contracts.file",
+                "tags": [
+                    "Contract"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
+        "/contracts": {
+            "get": {
+                "operationId": "v1.contracts.index",
+                "tags": [
+                    "Contract"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "client",
+                                "supplier",
+                                "other",
+                                null
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "summary": {
+                                            "type": "object",
+                                            "properties": {
+                                                "active": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "decide_90": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "overdue": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "yearly_minor": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "active",
+                                                "decide_90",
+                                                "overdue",
+                                                "yearly_minor"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "summary"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.contracts.store",
+                "tags": [
+                    "Contract"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "title": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 160
+                                    },
+                                    "party_kind": {
+                                        "type": "string",
+                                        "enum": [
+                                            "client",
+                                            "supplier",
+                                            "other"
+                                        ]
+                                    },
+                                    "client_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "party_name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 160
+                                    },
+                                    "reference": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 60
+                                    },
+                                    "starts_on": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "ends_on": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "notice_days": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 730
+                                    },
+                                    "alert_days": {
+                                        "type": "integer",
+                                        "enum": [
+                                            "14",
+                                            "30",
+                                            "60",
+                                            "90"
+                                        ]
+                                    },
+                                    "renewal": {
+                                        "type": "string",
+                                        "enum": [
+                                            "auto",
+                                            "manual",
+                                            "none"
+                                        ]
+                                    },
+                                    "renew_months": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 120
+                                    },
+                                    "value_minor": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 100000000000
+                                    },
+                                    "value_period": {
+                                        "type": "string",
+                                        "enum": [
+                                            "once",
+                                            "month",
+                                            "year"
+                                        ]
+                                    },
+                                    "owner_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "notes": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 4000
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "title",
+                                    "party_kind",
+                                    "party_name",
+                                    "starts_on"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "title": {
+                                                    "type": "string"
+                                                },
+                                                "party_kind": {
+                                                    "type": "string"
+                                                },
+                                                "client_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "party_name": {
+                                                    "type": "string"
+                                                },
+                                                "reference": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "starts_on": {
+                                                    "type": "string"
+                                                },
+                                                "ends_on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "notice_days": {
+                                                    "type": "integer"
+                                                },
+                                                "alert_days": {
+                                                    "type": "integer"
+                                                },
+                                                "decide_by": {
+                                                    "type": "null"
+                                                },
+                                                "decide_left": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "renewal": {
+                                                    "type": "string"
+                                                },
+                                                "renew_months": {
+                                                    "type": "integer"
+                                                },
+                                                "value_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "value_period": {
+                                                    "type": "string"
+                                                },
+                                                "yearly_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "owner_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "owner": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "job_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "has_file": {
+                                                    "type": "boolean"
+                                                },
+                                                "state": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "ended",
+                                                        "ending",
+                                                        "open",
+                                                        "overdue",
+                                                        "decide",
+                                                        "ok"
+                                                    ]
+                                                },
+                                                "notes": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "file": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "url": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "name",
+                                                        "url"
+                                                    ]
+                                                },
+                                                "events": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "can_manage": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "title",
+                                                "party_kind",
+                                                "client_id",
+                                                "party_name",
+                                                "reference",
+                                                "starts_on",
+                                                "ends_on",
+                                                "notice_days",
+                                                "alert_days",
+                                                "decide_by",
+                                                "decide_left",
+                                                "renewal",
+                                                "renew_months",
+                                                "value_minor",
+                                                "value_period",
+                                                "yearly_minor",
+                                                "owner_id",
+                                                "owner",
+                                                "status",
+                                                "job_id",
+                                                "has_file",
+                                                "state",
+                                                "notes",
+                                                "file",
+                                                "events",
+                                                "can_manage"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/contracts/{contract}": {
+            "get": {
+                "operationId": "v1.contracts.show",
+                "tags": [
+                    "Contract"
+                ],
+                "parameters": [
+                    {
+                        "name": "contract",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "title": {
+                                                    "type": "string"
+                                                },
+                                                "party_kind": {
+                                                    "type": "string"
+                                                },
+                                                "client_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "party_name": {
+                                                    "type": "string"
+                                                },
+                                                "reference": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "starts_on": {
+                                                    "type": "string"
+                                                },
+                                                "ends_on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "notice_days": {
+                                                    "type": "integer"
+                                                },
+                                                "alert_days": {
+                                                    "type": "integer"
+                                                },
+                                                "decide_by": {
+                                                    "type": "null"
+                                                },
+                                                "decide_left": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "renewal": {
+                                                    "type": "string"
+                                                },
+                                                "renew_months": {
+                                                    "type": "integer"
+                                                },
+                                                "value_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "value_period": {
+                                                    "type": "string"
+                                                },
+                                                "yearly_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "owner_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "owner": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "job_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "has_file": {
+                                                    "type": "boolean"
+                                                },
+                                                "state": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "ended",
+                                                        "ending",
+                                                        "open",
+                                                        "overdue",
+                                                        "decide",
+                                                        "ok"
+                                                    ]
+                                                },
+                                                "notes": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "file": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "url": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "name",
+                                                        "url"
+                                                    ]
+                                                },
+                                                "events": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "can_manage": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "title",
+                                                "party_kind",
+                                                "client_id",
+                                                "party_name",
+                                                "reference",
+                                                "starts_on",
+                                                "ends_on",
+                                                "notice_days",
+                                                "alert_days",
+                                                "decide_by",
+                                                "decide_left",
+                                                "renewal",
+                                                "renew_months",
+                                                "value_minor",
+                                                "value_period",
+                                                "yearly_minor",
+                                                "owner_id",
+                                                "owner",
+                                                "status",
+                                                "job_id",
+                                                "has_file",
+                                                "state",
+                                                "notes",
+                                                "file",
+                                                "events",
+                                                "can_manage"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "v1.contracts.update",
+                "tags": [
+                    "Contract"
+                ],
+                "parameters": [
+                    {
+                        "name": "contract",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "title": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 160
+                                    },
+                                    "party_kind": {
+                                        "type": "string",
+                                        "enum": [
+                                            "client",
+                                            "supplier",
+                                            "other"
+                                        ]
+                                    },
+                                    "client_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "party_name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 160
+                                    },
+                                    "reference": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 60
+                                    },
+                                    "starts_on": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "ends_on": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "notice_days": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 730
+                                    },
+                                    "alert_days": {
+                                        "type": "integer",
+                                        "enum": [
+                                            "14",
+                                            "30",
+                                            "60",
+                                            "90"
+                                        ]
+                                    },
+                                    "renewal": {
+                                        "type": "string",
+                                        "enum": [
+                                            "auto",
+                                            "manual",
+                                            "none"
+                                        ]
+                                    },
+                                    "renew_months": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 120
+                                    },
+                                    "value_minor": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 100000000000
+                                    },
+                                    "value_period": {
+                                        "type": "string",
+                                        "enum": [
+                                            "once",
+                                            "month",
+                                            "year"
+                                        ]
+                                    },
+                                    "owner_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "notes": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 4000
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "title": {
+                                                    "type": "string"
+                                                },
+                                                "party_kind": {
+                                                    "type": "string"
+                                                },
+                                                "client_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "party_name": {
+                                                    "type": "string"
+                                                },
+                                                "reference": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "starts_on": {
+                                                    "type": "string"
+                                                },
+                                                "ends_on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "notice_days": {
+                                                    "type": "integer"
+                                                },
+                                                "alert_days": {
+                                                    "type": "integer"
+                                                },
+                                                "decide_by": {
+                                                    "type": "null"
+                                                },
+                                                "decide_left": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "renewal": {
+                                                    "type": "string"
+                                                },
+                                                "renew_months": {
+                                                    "type": "integer"
+                                                },
+                                                "value_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "value_period": {
+                                                    "type": "string"
+                                                },
+                                                "yearly_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "owner_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "owner": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "job_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "has_file": {
+                                                    "type": "boolean"
+                                                },
+                                                "state": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "ended",
+                                                        "ending",
+                                                        "open",
+                                                        "overdue",
+                                                        "decide",
+                                                        "ok"
+                                                    ]
+                                                },
+                                                "notes": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "file": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "url": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "name",
+                                                        "url"
+                                                    ]
+                                                },
+                                                "events": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "can_manage": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "title",
+                                                "party_kind",
+                                                "client_id",
+                                                "party_name",
+                                                "reference",
+                                                "starts_on",
+                                                "ends_on",
+                                                "notice_days",
+                                                "alert_days",
+                                                "decide_by",
+                                                "decide_left",
+                                                "renewal",
+                                                "renew_months",
+                                                "value_minor",
+                                                "value_period",
+                                                "yearly_minor",
+                                                "owner_id",
+                                                "owner",
+                                                "status",
+                                                "job_id",
+                                                "has_file",
+                                                "state",
+                                                "notes",
+                                                "file",
+                                                "events",
+                                                "can_manage"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/contracts/{contract}/renew": {
+            "post": {
+                "operationId": "v1.contracts.renew",
+                "tags": [
+                    "Contract"
+                ],
+                "parameters": [
+                    {
+                        "name": "contract",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "until": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "title": {
+                                                    "type": "string"
+                                                },
+                                                "party_kind": {
+                                                    "type": "string"
+                                                },
+                                                "client_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "party_name": {
+                                                    "type": "string"
+                                                },
+                                                "reference": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "starts_on": {
+                                                    "type": "string"
+                                                },
+                                                "ends_on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "notice_days": {
+                                                    "type": "integer"
+                                                },
+                                                "alert_days": {
+                                                    "type": "integer"
+                                                },
+                                                "decide_by": {
+                                                    "type": "null"
+                                                },
+                                                "decide_left": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "renewal": {
+                                                    "type": "string"
+                                                },
+                                                "renew_months": {
+                                                    "type": "integer"
+                                                },
+                                                "value_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "value_period": {
+                                                    "type": "string"
+                                                },
+                                                "yearly_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "owner_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "owner": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "job_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "has_file": {
+                                                    "type": "boolean"
+                                                },
+                                                "state": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "ended",
+                                                        "ending",
+                                                        "open",
+                                                        "overdue",
+                                                        "decide",
+                                                        "ok"
+                                                    ]
+                                                },
+                                                "notes": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "file": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "url": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "name",
+                                                        "url"
+                                                    ]
+                                                },
+                                                "events": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "can_manage": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "title",
+                                                "party_kind",
+                                                "client_id",
+                                                "party_name",
+                                                "reference",
+                                                "starts_on",
+                                                "ends_on",
+                                                "notice_days",
+                                                "alert_days",
+                                                "decide_by",
+                                                "decide_left",
+                                                "renewal",
+                                                "renew_months",
+                                                "value_minor",
+                                                "value_period",
+                                                "yearly_minor",
+                                                "owner_id",
+                                                "owner",
+                                                "status",
+                                                "job_id",
+                                                "has_file",
+                                                "state",
+                                                "notes",
+                                                "file",
+                                                "events",
+                                                "can_manage"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/contracts/{contract}/end": {
+            "post": {
+                "operationId": "v1.contracts.end",
+                "tags": [
+                    "Contract"
+                ],
+                "parameters": [
+                    {
+                        "name": "contract",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "title": {
+                                                    "type": "string"
+                                                },
+                                                "party_kind": {
+                                                    "type": "string"
+                                                },
+                                                "client_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "party_name": {
+                                                    "type": "string"
+                                                },
+                                                "reference": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "starts_on": {
+                                                    "type": "string"
+                                                },
+                                                "ends_on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "notice_days": {
+                                                    "type": "integer"
+                                                },
+                                                "alert_days": {
+                                                    "type": "integer"
+                                                },
+                                                "decide_by": {
+                                                    "type": "null"
+                                                },
+                                                "decide_left": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "renewal": {
+                                                    "type": "string"
+                                                },
+                                                "renew_months": {
+                                                    "type": "integer"
+                                                },
+                                                "value_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "value_period": {
+                                                    "type": "string"
+                                                },
+                                                "yearly_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "owner_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "owner": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "job_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "has_file": {
+                                                    "type": "boolean"
+                                                },
+                                                "state": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "ended",
+                                                        "ending",
+                                                        "open",
+                                                        "overdue",
+                                                        "decide",
+                                                        "ok"
+                                                    ]
+                                                },
+                                                "notes": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "file": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "url": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "name",
+                                                        "url"
+                                                    ]
+                                                },
+                                                "events": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "can_manage": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "title",
+                                                "party_kind",
+                                                "client_id",
+                                                "party_name",
+                                                "reference",
+                                                "starts_on",
+                                                "ends_on",
+                                                "notice_days",
+                                                "alert_days",
+                                                "decide_by",
+                                                "decide_left",
+                                                "renewal",
+                                                "renew_months",
+                                                "value_minor",
+                                                "value_period",
+                                                "yearly_minor",
+                                                "owner_id",
+                                                "owner",
+                                                "status",
+                                                "job_id",
+                                                "has_file",
+                                                "state",
+                                                "notes",
+                                                "file",
+                                                "events",
+                                                "can_manage"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/contracts/{contract}/file": {
+            "post": {
+                "operationId": "v1.contracts.attach",
+                "tags": [
+                    "Contract"
+                ],
+                "parameters": [
+                    {
+                        "name": "contract",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 20480 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "title": {
+                                                    "type": "string"
+                                                },
+                                                "party_kind": {
+                                                    "type": "string"
+                                                },
+                                                "client_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "party_name": {
+                                                    "type": "string"
+                                                },
+                                                "reference": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "starts_on": {
+                                                    "type": "string"
+                                                },
+                                                "ends_on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "notice_days": {
+                                                    "type": "integer"
+                                                },
+                                                "alert_days": {
+                                                    "type": "integer"
+                                                },
+                                                "decide_by": {
+                                                    "type": "null"
+                                                },
+                                                "decide_left": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "renewal": {
+                                                    "type": "string"
+                                                },
+                                                "renew_months": {
+                                                    "type": "integer"
+                                                },
+                                                "value_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "value_period": {
+                                                    "type": "string"
+                                                },
+                                                "yearly_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "owner_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "owner": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "job_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "has_file": {
+                                                    "type": "boolean"
+                                                },
+                                                "state": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "ended",
+                                                        "ending",
+                                                        "open",
+                                                        "overdue",
+                                                        "decide",
+                                                        "ok"
+                                                    ]
+                                                },
+                                                "notes": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "file": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "url": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "name",
+                                                        "url"
+                                                    ]
+                                                },
+                                                "events": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "can_manage": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "title",
+                                                "party_kind",
+                                                "client_id",
+                                                "party_name",
+                                                "reference",
+                                                "starts_on",
+                                                "ends_on",
+                                                "notice_days",
+                                                "alert_days",
+                                                "decide_by",
+                                                "decide_left",
+                                                "renewal",
+                                                "renew_months",
+                                                "value_minor",
+                                                "value_period",
+                                                "yearly_minor",
+                                                "owner_id",
+                                                "owner",
+                                                "status",
+                                                "job_id",
+                                                "has_file",
+                                                "state",
+                                                "notes",
+                                                "file",
+                                                "events",
+                                                "can_manage"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/inbox/attachments/{attachment}/download": {
             "get": {
                 "operationId": "v1.inbox.attachments.download",
@@ -24434,7 +26170,7 @@
                 }
             }
         },
-        "/contracts/{contract}": {
+        "/support-contracts/{contract}": {
             "patch": {
                 "operationId": "v1.devices.contracts.update",
                 "tags": [

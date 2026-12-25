@@ -241,6 +241,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 43B: Contracts
+
+- **What we collect:** the other party's business name, an optional reference and notes, and the signed copy. No personal details are asked for; notes are free text, so the form doesn't suggest any.
+- **The signed copy:** on the private disk in the group's folder, opened only through a signed link that lasts 30 minutes, and never sent to an AI provider.
+- **Who sees it:** people with `contracts.contract.view` in that company. Changes need `contracts.contract.manage` and are recorded in the audit log.
+
 ## Sprint 43A: Online bookings
 
 - **What we collect:** a name, a cell number or email, an address only when we go to the client, and an optional note. That is all a booking needs.

@@ -1,0 +1,88 @@
+{
+  "manifest": 1,
+  "key": "contracts",
+  "name": "Contracts",
+  "description": "Contracts with clients and suppliers: when each ends, the last day to give notice, whether it renews on its own and what it's worth; a job to decide on renewal a month before the notice date, reminders, renewing on its own or closing on the end date, the signed copy and its history (ADR-0122).",
+  "summary": "Never miss a renewal: contracts with alerts before the notice date.",
+  "icon": "file-signature",
+  "version": "0.1.0",
+  "core": false,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Contracts\\Providers\\ContractsServiceProvider"
+  ],
+  "permissions": [
+    "contracts.contract.view",
+    "contracts.contract.manage"
+  ],
+  "permission_details": {
+    "contracts.contract.view": {
+      "label": "See the company's contracts",
+      "scope": "company"
+    },
+    "contracts.contract.manage": {
+      "label": "Add, renew and end contracts",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_executive": [
+      "contracts.contract.view"
+    ],
+    "group_finance": [
+      "contracts.contract.view"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "contracts.contract.view"
+    ],
+    "finance": [
+      "contracts.contract.view"
+    ]
+  },
+  "audit_events": {
+    "contracts.contract.added": "Added a contract",
+    "contracts.contract.changed": "Changed a contract",
+    "contracts.contract.renewed": "Renewed a contract",
+    "contracts.contract.ending": "Marked a contract as not renewing",
+    "contracts.contract.file": "Added a signed copy of a contract"
+  },
+  "publishes": [],
+  "consumes": [],
+  "actions": [
+    {
+      "key": "contracts.list",
+      "label": "Show contracts and what's up for renewal",
+      "route": "api.v1.contracts.index",
+      "permission": "contracts.contract.view"
+    },
+    {
+      "key": "contracts.add",
+      "label": "Add a contract with its end date and notice period",
+      "route": "api.v1.contracts.store",
+      "permission": "contracts.contract.manage"
+    }
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Contracts: parties, dates, value, notes and the signed copy",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Jobs",
+    "ClientDirectory"
+  ],
+  "default_on": false
+}
