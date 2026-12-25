@@ -1,5 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getJson } from './jobs';
+import { sendJson } from './quotes';
 
 /* Assets, maintenance and fleet (Sprint 41, ADR-0115 to ADR-0117). */
 
@@ -15,6 +16,30 @@ export interface PlanState {
   due_meter: number | null;
   left_days: number | null;
   left_meter: number | null;
+  /** A vehicle paper (licence disc, roadworthy, insurance) rather than a plan. */
+  paper?: boolean;
+}
+
+export interface Paper {
+  key: 'disc_expires_on' | 'roadworthy_expires_on' | 'insurance_expires_on';
+  label: string;
+  expires_on: string;
+  left_days: number;
+  state: DueState;
+}
+
+export interface Trip {
+  id: string;
+  on: string;
+  from: string;
+  to: string;
+  purpose: 'business' | 'private';
+  reason: string | null;
+  odometer_start: number;
+  odometer_end: number;
+  km: number;
+  job_id: string | null;
+  driver: string;
 }
 
 export interface Asset {
@@ -38,6 +63,13 @@ export interface Asset {
   meter_reading: number | null;
   meter_read_at: string | null;
   notes: string | null;
+  registration: string | null;
+  vin: string | null;
+  year: number | null;
+  disc_expires_on: string | null;
+  roadworthy_expires_on: string | null;
+  insurance_expires_on: string | null;
+  insurer: string | null;
   maintenance?: DueState;
   next?: PlanState | null;
 }
@@ -75,6 +107,7 @@ export interface AssetEvent {
 export interface AssetShow extends Asset {
   plans: Plan[];
   events: AssetEvent[];
+  papers: Paper[];
   can_manage: boolean;
   can_maintain: boolean;
   can_report: boolean;
@@ -86,6 +119,7 @@ export interface AssetSummary {
   due: number;
   overdue: number;
   in_repair: number;
+  vans_to_move: number;
 }
 
 export function useAssets(
@@ -121,6 +155,28 @@ export function useMaintenance(companyId: string | undefined) {
   });
 }
 
+export function useTrips(assetId: string | undefined, from: string, to: string) {
+  return useQuery({
+    queryKey: ['assets', 'trips', assetId, from, to],
+    queryFn: () =>
+      getJson<{ data: { trips: Trip[]; business_km: number; private_km: number } }>(
+        `assets/${assetId}/trips?from=${from}&to=${to}`,
+      ).then((r) => r.data),
+    enabled: !!assetId,
+  });
+}
+
+export function useMoveVans() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (companyId: string) =>
+      sendJson<{ data: { moved: number } }>('POST', 'assets/move-delivery-vans', {
+        company_id: companyId,
+      }).then((r) => r.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['assets'] }),
+  });
+}
+
 export const kindWords: Record<AssetKind, string> = {
   equipment: 'Equipment',
   vehicle: 'Vehicle',
@@ -140,6 +196,14 @@ export function meter(n: number, unit: string | null): string {
 
 /** "Service in 11 days", "Service 3 days late", "Service at 45 000 km (880 to go)". */
 export function dueWords(s: PlanState, unit: string | null): string {
+  if (s.paper && s.left_days !== null) {
+    const d = Math.abs(s.left_days);
+    return s.left_days < 0
+      ? `${s.name} ran out ${d} ${d === 1 ? 'day' : 'days'} ago`
+      : s.left_days === 0
+        ? `${s.name} runs out today`
+        : `${s.name} runs out in ${d} ${d === 1 ? 'day' : 'days'}`;
+  }
   const parts: string[] = [];
   if (s.left_days !== null) {
     parts.push(

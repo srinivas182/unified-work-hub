@@ -32,6 +32,14 @@ use Illuminate\Support\Carbon;
  * @property int|null $meter_reading
  * @property Carbon|null $meter_read_at
  * @property string|null $notes
+ * @property string|null $registration
+ * @property string|null $vin
+ * @property int|null $year
+ * @property Carbon|null $disc_expires_on
+ * @property Carbon|null $roadworthy_expires_on
+ * @property Carbon|null $insurance_expires_on
+ * @property string|null $insurer
+ * @property list<string> $papers_done
  * @property string|null $created_by
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -48,10 +56,12 @@ final class Asset extends Model
     protected $table = 'assets';
 
     protected $fillable = ['company_id', 'tag', 'name', 'kind', 'category', 'make', 'model', 'serial', 'location', 'holder_id', 'status', 'bought_on', 'cost_minor',
-        'warranty_until', 'meter_unit', 'meter_reading', 'meter_read_at', 'notes', 'created_by'];
+        'warranty_until', 'meter_unit', 'meter_reading', 'meter_read_at', 'notes', 'created_by',
+        'registration', 'vin', 'year', 'disc_expires_on', 'roadworthy_expires_on', 'insurance_expires_on', 'insurer', 'papers_done'];
 
     protected function casts(): array
     {
-        return ['bought_on' => 'date', 'warranty_until' => 'date', 'cost_minor' => 'integer', 'meter_reading' => 'integer', 'meter_read_at' => 'datetime'];
+        return ['bought_on' => 'date', 'warranty_until' => 'date', 'cost_minor' => 'integer', 'meter_reading' => 'integer', 'meter_read_at' => 'datetime',
+            'year' => 'integer', 'disc_expires_on' => 'date', 'roadworthy_expires_on' => 'date', 'insurance_expires_on' => 'date', 'papers_done' => 'array'];
     }
 }

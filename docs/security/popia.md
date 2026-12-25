@@ -241,6 +241,14 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 41B: Vehicles and trips
+
+- **What is kept:** a trip logbook of who drove, where, why, and the odometer readings. Vehicle papers hold dates and the insurer only; no policy numbers.
+- **Who can see it:** only people who can see the company's equipment.
+- **Download my data:** the person's trips are included.
+- **Erasure:** the places on private trips are removed. Business trips stay for five years (Tax Administration Act, section 29), and the person is told why.
+- **Delivery vans:** when they move to Equipment, only the van's own details and its driver go with them.
+
 ## Sprint 41A: Equipment and maintenance
 
 Assets record who has each one and who logged each event (user ids, shown as names to people who can see assets). No other personal data is kept. Fault notes are free text; the form asks what is wrong with the equipment, not about people.

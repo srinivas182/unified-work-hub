@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $roadworthy_expires_on
  * @property list<string> $reminded
  * @property Carbon|null $archived_at
+ * @property string|null $moved_to_asset_id
  */
 final class Vehicle extends Model
 {
@@ -33,7 +34,7 @@ final class Vehicle extends Model
 
     protected $table = 'delivery_vehicles';
 
-    protected $fillable = ['company_id', 'registration', 'description', 'driver_id', 'disc_expires_on', 'service_due_on', 'roadworthy_expires_on', 'reminded', 'archived_at'];
+    protected $fillable = ['company_id', 'registration', 'description', 'driver_id', 'disc_expires_on', 'service_due_on', 'roadworthy_expires_on', 'reminded', 'archived_at', 'moved_to_asset_id'];
 
     protected function casts(): array
     {

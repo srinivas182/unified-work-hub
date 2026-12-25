@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Assets\Http\Controllers;
 
 use App\Modules\Assets\Models\Asset;
+use App\Modules\Assets\Services\Fleet;
 use App\Modules\Assets\Services\Maintenance;
 use App\Modules\Assets\Services\Register;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +17,7 @@ final readonly class AssetController
 {
     public const METER = ['integer', 'min:0', 'max:100000000'];
 
-    public function __construct(private Register $register, private Maintenance $maintenance) {}
+    public function __construct(private Register $register, private Maintenance $maintenance, private Fleet $fleet) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -88,6 +89,32 @@ final readonly class AssetController
             isset($data['cost_minor']) ? (int) $data['cost_minor'] : null, (bool) ($data['make_job'] ?? false))], 201);
     }
 
+    public function trips(Request $request, string $asset): JsonResponse
+    {
+        $data = $request->validate(['from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from']]);
+        $to = $data['to'] ?? Maintenance::today()->toDateString();
+        $from = $data['from'] ?? Maintenance::today()->subDays(30)->toDateString();
+
+        return response()->json(['data' => $this->fleet->trips($asset, (string) $from, (string) $to)]);
+    }
+
+    public function logTrip(Request $request, string $asset): JsonResponse
+    {
+        $data = $request->validate(['trip_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'], 'from_place' => ['required', 'string', 'min:2', 'max:120'],
+            'to_place' => ['required', 'string', 'min:2', 'max:120'], 'purpose' => ['required', Rule::in(['business', 'private'])], 'reason' => ['nullable', 'string', 'max:200'],
+            'odometer_start' => ['nullable', ...self::METER], 'odometer_end' => ['required', ...self::METER], 'job_id' => ['nullable', 'uuid'], 'client_ref' => ['nullable', 'uuid']]);
+
+        return response()->json(['data' => $this->fleet->logTrip($asset, ['trip_on' => (string) $data['trip_on'], 'from_place' => (string) $data['from_place'],
+            'to_place' => (string) $data['to_place'], 'purpose' => (string) $data['purpose'], 'reason' => $data['reason'] ?? null,
+            'odometer_start' => isset($data['odometer_start']) ? (int) $data['odometer_start'] : null, 'odometer_end' => (int) $data['odometer_end'],
+            'job_id' => $data['job_id'] ?? null, 'client_ref' => $data['client_ref'] ?? null])], 201);
+    }
+
+    public function moveVans(Request $request): JsonResponse
+    {
+        return response()->json(['data' => $this->fleet->moveVans((string) $request->validate(['company_id' => ['required', 'uuid']])['company_id'])], 201);
+    }
+
     /** @return array<string, list<mixed>> */
     private function rules(bool $creating): array
     {
@@ -101,6 +128,10 @@ final readonly class AssetController
             'bought_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'], 'cost_minor' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000000000'],
             'warranty_until' => ['sometimes', 'nullable', 'date_format:Y-m-d'], 'meter_unit' => ['sometimes', 'nullable', Rule::in(['km', 'hours'])],
             'meter_reading' => ['sometimes', 'nullable', ...self::METER], 'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'registration' => ['sometimes', 'nullable', 'string', 'min:3', 'max:20', 'regex:/^[A-Za-z0-9 -]+$/'], 'vin' => ['sometimes', 'nullable', 'string', 'max:20', 'regex:/^[A-HJ-NPR-Za-hj-npr-z0-9]+$/'],
+            'year' => ['sometimes', 'nullable', 'integer', 'min:1950', 'max:2100'], 'disc_expires_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'roadworthy_expires_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'], 'insurance_expires_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'insurer' => ['sometimes', 'nullable', 'string', 'max:80'],
         ];
     }
 

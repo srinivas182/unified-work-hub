@@ -45,6 +45,8 @@ final readonly class Fleet
         $vehicles = Vehicle::query()->where('company_id', $companyId)->whereNull('archived_at')->orderBy('registration')->get();
 
         return [
+            // Vans moved into Equipment (Sprint 41B) are looked after there.
+            'moved_to_equipment' => Vehicle::query()->where('company_id', $companyId)->whereNotNull('moved_to_asset_id')->count(),
             'vehicles' => array_values($vehicles->map(fn (Vehicle $v): array => ['id' => $v->id, 'registration' => $v->registration, 'description' => $v->description,
                 'driver_id' => $v->driver_id, 'driver' => $v->driver_id !== null ? ($names[$v->driver_id] ?? null) : null,
                 'dates' => $this->dates(['disc_expires_on' => $v->disc_expires_on, 'service_due_on' => $v->service_due_on, 'roadworthy_expires_on' => $v->roadworthy_expires_on])])->all()),

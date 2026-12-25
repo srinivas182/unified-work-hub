@@ -199,6 +199,13 @@ final readonly class Maintenance
             $a = $assets[$p->asset_id];
             $rows[] = [...$this->present($p, $a), 'asset' => ['id' => $a->id, 'tag' => $a->tag, 'name' => $a->name, 'kind' => $a->kind]];
         }
+        foreach ($assets->where('kind', 'vehicle') as $a) {
+            foreach (Fleet::papers($a) as $paper) { // licence disc, roadworthy, insurance (Sprint 41B)
+                $rows[] = ['id' => "{$a->id}:{$paper['key']}", 'plan_id' => $paper['key'], 'name' => $paper['label'], 'state' => $paper['state'], 'due_on' => $paper['expires_on'],
+                    'due_meter' => null, 'left_days' => $paper['left_days'], 'left_meter' => null, 'paper' => true, 'job_id' => null, 'meter_unit' => null,
+                    'asset' => ['id' => $a->id, 'tag' => $a->tag, 'name' => $a->name, 'kind' => $a->kind]];
+            }
+        }
         $rank = ['overdue' => 0, 'due' => 1, 'ok' => 2];
         usort($rows, fn (array $x, array $y): int => [$rank[$x['state']], $x['left_days'] ?? PHP_INT_MAX, $x['left_meter'] ?? PHP_INT_MAX]
             <=> [$rank[$y['state']], $y['left_days'] ?? PHP_INT_MAX, $y['left_meter'] ?? PHP_INT_MAX]);

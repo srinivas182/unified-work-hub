@@ -4,7 +4,14 @@ import { Button, Field } from '../../components/ui';
 import { useSubmit } from '../../lib/forms';
 import { useAssignable } from '../../lib/jobs';
 import { sendJson } from '../../lib/quotes';
-import { kindWords, type Asset, type AssetKind, type AssetShow, type Plan } from '../../lib/assets';
+import {
+  kindWords,
+  meter,
+  type Asset,
+  type AssetKind,
+  type AssetShow,
+  type Plan,
+} from '../../lib/assets';
 import { toMinor } from '../../lib/stock';
 import { FormMessage } from '../auth/AuthLayout';
 import { Dialog } from '../stock/StockDialogs';
@@ -62,6 +69,17 @@ export function AssetForm({
       warranty_until: text(f.get('warranty_until')),
       meter_unit: unit || null,
     };
+    if (kind === 'vehicle') {
+      Object.assign(body, {
+        registration: text(f.get('registration')),
+        vin: text(f.get('vin')),
+        year: num(f.get('year')),
+        disc_expires_on: text(f.get('disc_expires_on')),
+        roadworthy_expires_on: text(f.get('roadworthy_expires_on')),
+        insurance_expires_on: text(f.get('insurance_expires_on')),
+        insurer: text(f.get('insurer')),
+      });
+    }
     if (!asset) body.meter_reading = unit ? num(f.get('meter_reading')) : null;
     const r = await submit.run(() =>
       asset
@@ -117,6 +135,62 @@ export function AssetForm({
             error={e.name}
           />
         </div>
+        {kind === 'vehicle' ? (
+          <fieldset className="grid gap-3 rounded-md border border-border p-3 sm:col-span-2 sm:grid-cols-3">
+            <legend className="px-1 text-sm font-semibold">Vehicle</legend>
+            <Field
+              label="Registration"
+              name="registration"
+              defaultValue={asset?.registration ?? ''}
+              placeholder="CA 123-456"
+              error={e.registration}
+            />
+            <Field
+              label="VIN"
+              name="vin"
+              defaultValue={asset?.vin ?? ''}
+              placeholder="On the licence disc"
+              error={e.vin}
+            />
+            <Field
+              label="Year"
+              name="year"
+              inputMode="numeric"
+              defaultValue={asset?.year ? String(asset.year) : ''}
+              error={e.year}
+            />
+            <Field
+              label="Licence disc runs out"
+              name="disc_expires_on"
+              type="date"
+              defaultValue={asset?.disc_expires_on ?? ''}
+            />
+            <Field
+              label="Roadworthy runs out"
+              name="roadworthy_expires_on"
+              type="date"
+              defaultValue={asset?.roadworthy_expires_on ?? ''}
+            />
+            <Field
+              label="Insurance renews"
+              name="insurance_expires_on"
+              type="date"
+              defaultValue={asset?.insurance_expires_on ?? ''}
+            />
+            <div className="sm:col-span-3">
+              <Field
+                label="Insurer"
+                name="insurer"
+                defaultValue={asset?.insurer ?? ''}
+                placeholder="Santam"
+              />
+            </div>
+            <p className="text-xs text-text-muted sm:col-span-3">
+              A renewal job is made a month before each date runs out, and the driver hears a week
+              before.
+            </p>
+          </fieldset>
+        ) : null}
         <Field label="Make" name="make" defaultValue={asset?.make ?? ''} placeholder="Honda" />
         <Field label="Model" name="model" defaultValue={asset?.model ?? ''} placeholder="EG6500" />
         <Field label="Serial number" name="serial" defaultValue={asset?.serial ?? ''} />
@@ -542,6 +616,124 @@ export function DoneForm({
             </Button>
             <Button type="submit" disabled={submit.busy}>
               Save
+            </Button>
+          </div>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+/** Log a trip for the logbook (Sprint 41B). The odometer moves, and services by kilometre follow. */
+export function TripForm({ asset, onClose }: { asset: AssetShow; onClose: () => void }) {
+  const submit = useSubmit();
+  const refresh = useRefresh();
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const [purpose, setPurpose] = useState<'business' | 'private'>('business');
+  const [start, setStart] = useState(
+    asset.meter_reading !== null ? String(asset.meter_reading) : '',
+  );
+  const [end, setEnd] = useState('');
+  const km = num(end) !== null && num(start) !== null ? (num(end) ?? 0) - (num(start) ?? 0) : null;
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const r = await submit.run(() =>
+      sendJson('POST', `assets/${asset.id}/trips`, {
+        trip_on: text(f.get('trip_on')),
+        from_place: text(f.get('from_place')),
+        to_place: text(f.get('to_place')),
+        purpose,
+        reason: text(f.get('reason')),
+        odometer_start: num(start),
+        odometer_end: num(end),
+        client_ref: crypto.randomUUID(),
+      }),
+    );
+    if (r) {
+      refresh();
+      onClose();
+    }
+  }
+  const e = submit.fieldErrors;
+  return (
+    <Dialog title="Log a trip" subtitle={asset.name} onClose={onClose}>
+      <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
+        <fieldset className="flex flex-col gap-1.5 sm:col-span-2">
+          <legend className="text-sm font-semibold">What was it for?</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(['business', 'private'] as const).map((p) => (
+              <label
+                key={p}
+                className={`flex min-h-11 cursor-pointer items-center justify-center rounded-md border text-sm ${purpose === p ? 'border-brand bg-brand/10 font-semibold' : 'border-border'}`}
+              >
+                <input
+                  type="radio"
+                  name="purpose"
+                  className="sr-only"
+                  checked={purpose === p}
+                  onChange={() => setPurpose(p)}
+                />
+                {p === 'business' ? 'Work' : 'Private'}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <Field label="Date" name="trip_on" type="date" required defaultValue={today} max={today} />
+        <span className="hidden sm:block" />
+        <Field
+          label="From"
+          name="from_place"
+          required
+          placeholder="Soweto office"
+          error={e.from_place}
+        />
+        <Field
+          label="To"
+          name="to_place"
+          required
+          placeholder="Client site, Midrand"
+          error={e.to_place}
+        />
+        {purpose === 'business' ? (
+          <div className="sm:col-span-2">
+            <Field
+              label="Why (for SARS)"
+              name="reason"
+              placeholder="Network install for Mokoena Attorneys"
+              error={e.reason}
+            />
+          </div>
+        ) : null}
+        <Field
+          label="Odometer at the start"
+          name="odometer_start"
+          inputMode="numeric"
+          value={start}
+          onChange={(ev) => setStart(ev.target.value)}
+          error={e.odometer_start}
+        />
+        <Field
+          label="Odometer at the end"
+          name="odometer_end"
+          inputMode="numeric"
+          required
+          value={end}
+          onChange={(ev) => setEnd(ev.target.value)}
+          error={e.odometer_end}
+        />
+        <p aria-live="polite" className="text-sm text-text-muted sm:col-span-2">
+          {km !== null && km > 0 ? `${meter(km, 'km')} trip` : '\u00a0'}
+        </p>
+        <div className="sm:col-span-2">
+          <FormMessage message={submit.message} />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={submit.busy}>
+              Log trip
             </Button>
           </div>
         </div>

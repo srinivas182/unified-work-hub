@@ -3506,6 +3506,48 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "registration": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "vin": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "year": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "disc_expires_on": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "roadworthy_expires_on": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "insurance_expires_on": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "insurer": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
                                                     "maintenance": {
                                                         "type": "string",
                                                         "enum": [
@@ -3514,68 +3556,7 @@
                                                             "ok"
                                                         ]
                                                     },
-                                                    "next": {
-                                                        "anyOf": [
-                                                            {
-                                                                "type": "string"
-                                                            },
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "plan_id": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "name": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "state": {
-                                                                        "type": "string",
-                                                                        "enum": [
-                                                                            "overdue",
-                                                                            "due",
-                                                                            "ok"
-                                                                        ]
-                                                                    },
-                                                                    "due_on": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "due_meter": {
-                                                                        "type": [
-                                                                            "integer",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "left_days": {
-                                                                        "type": [
-                                                                            "integer",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "left_meter": {
-                                                                        "type": [
-                                                                            "integer",
-                                                                            "null"
-                                                                        ]
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "plan_id",
-                                                                    "name",
-                                                                    "state",
-                                                                    "due_on",
-                                                                    "due_meter",
-                                                                    "left_days",
-                                                                    "left_meter"
-                                                                ]
-                                                            },
-                                                            {
-                                                                "type": "null"
-                                                            }
-                                                        ]
-                                                    }
+                                                    "next": {}
                                                 },
                                                 "required": [
                                                     "id",
@@ -3598,6 +3579,13 @@
                                                     "meter_reading",
                                                     "meter_read_at",
                                                     "notes",
+                                                    "registration",
+                                                    "vin",
+                                                    "year",
+                                                    "disc_expires_on",
+                                                    "roadworthy_expires_on",
+                                                    "insurance_expires_on",
+                                                    "insurer",
                                                     "maintenance",
                                                     "next"
                                                 ]
@@ -3625,6 +3613,9 @@
                                                 "in_repair": {
                                                     "type": "integer",
                                                     "const": 0
+                                                },
+                                                "vans_to_move": {
+                                                    "type": "integer"
                                                 }
                                             },
                                             "required": [
@@ -3632,7 +3623,8 @@
                                                 "value_minor",
                                                 "due",
                                                 "overdue",
-                                                "in_repair"
+                                                "in_repair",
+                                                "vans_to_move"
                                             ]
                                         }
                                     },
@@ -3788,6 +3780,59 @@
                                             "null"
                                         ],
                                         "maxLength": 2000
+                                    },
+                                    "registration": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^[A-Za-z0-9 -]+$",
+                                        "minLength": 3,
+                                        "maxLength": 20
+                                    },
+                                    "vin": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^[A-HJ-NPR-Za-hj-npr-z0-9]+$",
+                                        "maxLength": 20
+                                    },
+                                    "year": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1950,
+                                        "maximum": 2100
+                                    },
+                                    "disc_expires_on": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "roadworthy_expires_on": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "insurance_expires_on": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "insurer": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 80
                                     }
                                 },
                                 "required": [
@@ -3911,6 +3956,48 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "registration": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "vin": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "year": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "disc_expires_on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "roadworthy_expires_on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "insurance_expires_on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "insurer": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "plans": {
                                                     "type": "array",
                                                     "items": {}
@@ -3918,6 +4005,41 @@
                                                 "events": {
                                                     "type": "array",
                                                     "items": {}
+                                                },
+                                                "papers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string"
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "expires_on": {
+                                                                "type": "string"
+                                                            },
+                                                            "left_days": {
+                                                                "type": "integer"
+                                                            },
+                                                            "state": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "overdue",
+                                                                    "due",
+                                                                    "ok"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "key",
+                                                            "label",
+                                                            "expires_on",
+                                                            "left_days",
+                                                            "state"
+                                                        ]
+                                                    }
                                                 },
                                                 "can_manage": {
                                                     "type": "boolean"
@@ -3950,8 +4072,16 @@
                                                 "meter_reading",
                                                 "meter_read_at",
                                                 "notes",
+                                                "registration",
+                                                "vin",
+                                                "year",
+                                                "disc_expires_on",
+                                                "roadworthy_expires_on",
+                                                "insurance_expires_on",
+                                                "insurer",
                                                 "plans",
                                                 "events",
+                                                "papers",
                                                 "can_manage",
                                                 "can_maintain",
                                                 "can_report"
@@ -4021,166 +4151,245 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "plan_id": {
-                                                        "type": "string"
-                                                    },
-                                                    "name": {
-                                                        "type": "string"
-                                                    },
-                                                    "state": {
-                                                        "type": "string",
-                                                        "enum": [
-                                                            "overdue",
-                                                            "due",
-                                                            "ok"
-                                                        ]
-                                                    },
-                                                    "due_on": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "due_meter": {
-                                                        "type": [
-                                                            "integer",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "left_days": {
-                                                        "type": [
-                                                            "integer",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "left_meter": {
-                                                        "type": [
-                                                            "integer",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "id": {
-                                                        "type": "string"
-                                                    },
-                                                    "asset_id": {
-                                                        "type": "string"
-                                                    },
-                                                    "every_months": {
-                                                        "type": [
-                                                            "integer",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "every_meter": {
-                                                        "type": [
-                                                            "integer",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "every": {
-                                                        "type": "string"
-                                                    },
-                                                    "last_done_on": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "last_done_meter": {
-                                                        "type": [
-                                                            "integer",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "lead_days": {
-                                                        "type": "integer"
-                                                    },
-                                                    "lead_meter": {
-                                                        "type": [
-                                                            "integer",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "make_job": {
-                                                        "type": "boolean"
-                                                    },
-                                                    "owner_id": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "checklist": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "job_id": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "active": {
-                                                        "type": "boolean"
-                                                    },
-                                                    "meter_unit": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "asset": {
+                                                "anyOf": [
+                                                    {
                                                         "type": "object",
                                                         "properties": {
-                                                            "id": {
-                                                                "type": "string"
-                                                            },
-                                                            "tag": {
+                                                            "plan_id": {
                                                                 "type": "string"
                                                             },
                                                             "name": {
                                                                 "type": "string"
                                                             },
-                                                            "kind": {
+                                                            "state": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "overdue",
+                                                                    "due",
+                                                                    "ok"
+                                                                ]
+                                                            },
+                                                            "due_on": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "due_meter": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "left_days": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "left_meter": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "id": {
                                                                 "type": "string"
+                                                            },
+                                                            "asset_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "every_months": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "every_meter": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "every": {
+                                                                "type": "string"
+                                                            },
+                                                            "last_done_on": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "last_done_meter": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "lead_days": {
+                                                                "type": "integer"
+                                                            },
+                                                            "lead_meter": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "make_job": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "owner_id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "checklist": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "job_id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "active": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "meter_unit": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "asset": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "tag": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "kind": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "tag",
+                                                                    "name",
+                                                                    "kind"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "plan_id",
+                                                            "name",
+                                                            "state",
+                                                            "due_on",
+                                                            "due_meter",
+                                                            "left_days",
+                                                            "left_meter",
+                                                            "id",
+                                                            "asset_id",
+                                                            "every_months",
+                                                            "every_meter",
+                                                            "every",
+                                                            "last_done_on",
+                                                            "last_done_meter",
+                                                            "lead_days",
+                                                            "lead_meter",
+                                                            "make_job",
+                                                            "owner_id",
+                                                            "checklist",
+                                                            "job_id",
+                                                            "active",
+                                                            "meter_unit",
+                                                            "asset"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "plan_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "state": {
+                                                                "type": "string"
+                                                            },
+                                                            "due_on": {
+                                                                "type": "string"
+                                                            },
+                                                            "due_meter": {
+                                                                "type": "null"
+                                                            },
+                                                            "left_days": {
+                                                                "type": "string"
+                                                            },
+                                                            "left_meter": {
+                                                                "type": "null"
+                                                            },
+                                                            "paper": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "job_id": {
+                                                                "type": "null"
+                                                            },
+                                                            "meter_unit": {
+                                                                "type": "null"
+                                                            },
+                                                            "asset": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "tag": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "kind": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "tag",
+                                                                    "name",
+                                                                    "kind"
+                                                                ]
                                                             }
                                                         },
                                                         "required": [
                                                             "id",
-                                                            "tag",
+                                                            "plan_id",
                                                             "name",
-                                                            "kind"
+                                                            "state",
+                                                            "due_on",
+                                                            "due_meter",
+                                                            "left_days",
+                                                            "left_meter",
+                                                            "paper",
+                                                            "job_id",
+                                                            "meter_unit",
+                                                            "asset"
                                                         ]
                                                     }
-                                                },
-                                                "required": [
-                                                    "plan_id",
-                                                    "name",
-                                                    "state",
-                                                    "due_on",
-                                                    "due_meter",
-                                                    "left_days",
-                                                    "left_meter",
-                                                    "id",
-                                                    "asset_id",
-                                                    "every_months",
-                                                    "every_meter",
-                                                    "every",
-                                                    "last_done_on",
-                                                    "last_done_meter",
-                                                    "lead_days",
-                                                    "lead_meter",
-                                                    "make_job",
-                                                    "owner_id",
-                                                    "checklist",
-                                                    "job_id",
-                                                    "active",
-                                                    "meter_unit",
-                                                    "asset"
                                                 ]
                                             }
                                         }
@@ -4330,6 +4539,48 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "registration": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "vin": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "year": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "disc_expires_on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "roadworthy_expires_on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "insurance_expires_on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "insurer": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "plans": {
                                                     "type": "array",
                                                     "items": {}
@@ -4337,6 +4588,41 @@
                                                 "events": {
                                                     "type": "array",
                                                     "items": {}
+                                                },
+                                                "papers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string"
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "expires_on": {
+                                                                "type": "string"
+                                                            },
+                                                            "left_days": {
+                                                                "type": "integer"
+                                                            },
+                                                            "state": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "overdue",
+                                                                    "due",
+                                                                    "ok"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "key",
+                                                            "label",
+                                                            "expires_on",
+                                                            "left_days",
+                                                            "state"
+                                                        ]
+                                                    }
                                                 },
                                                 "can_manage": {
                                                     "type": "boolean"
@@ -4369,8 +4655,16 @@
                                                 "meter_reading",
                                                 "meter_read_at",
                                                 "notes",
+                                                "registration",
+                                                "vin",
+                                                "year",
+                                                "disc_expires_on",
+                                                "roadworthy_expires_on",
+                                                "insurance_expires_on",
+                                                "insurer",
                                                 "plans",
                                                 "events",
+                                                "papers",
                                                 "can_manage",
                                                 "can_maintain",
                                                 "can_report"
@@ -4530,6 +4824,59 @@
                                             "null"
                                         ],
                                         "maxLength": 2000
+                                    },
+                                    "registration": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^[A-Za-z0-9 -]+$",
+                                        "minLength": 3,
+                                        "maxLength": 20
+                                    },
+                                    "vin": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^[A-HJ-NPR-Za-hj-npr-z0-9]+$",
+                                        "maxLength": 20
+                                    },
+                                    "year": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1950,
+                                        "maximum": 2100
+                                    },
+                                    "disc_expires_on": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "roadworthy_expires_on": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "insurance_expires_on": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "insurer": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 80
                                     }
                                 }
                             }
@@ -4649,6 +4996,48 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "registration": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "vin": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "year": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "disc_expires_on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "roadworthy_expires_on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "insurance_expires_on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "insurer": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "plans": {
                                                     "type": "array",
                                                     "items": {}
@@ -4656,6 +5045,41 @@
                                                 "events": {
                                                     "type": "array",
                                                     "items": {}
+                                                },
+                                                "papers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string"
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "expires_on": {
+                                                                "type": "string"
+                                                            },
+                                                            "left_days": {
+                                                                "type": "integer"
+                                                            },
+                                                            "state": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "overdue",
+                                                                    "due",
+                                                                    "ok"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "key",
+                                                            "label",
+                                                            "expires_on",
+                                                            "left_days",
+                                                            "state"
+                                                        ]
+                                                    }
                                                 },
                                                 "can_manage": {
                                                     "type": "boolean"
@@ -4688,8 +5112,16 @@
                                                 "meter_reading",
                                                 "meter_read_at",
                                                 "notes",
+                                                "registration",
+                                                "vin",
+                                                "year",
+                                                "disc_expires_on",
+                                                "roadworthy_expires_on",
+                                                "insurance_expires_on",
+                                                "insurer",
                                                 "plans",
                                                 "events",
+                                                "papers",
                                                 "can_manage",
                                                 "can_maintain",
                                                 "can_report"
@@ -5194,6 +5626,430 @@
                                             "required": [
                                                 "id",
                                                 "job"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/assets/{asset}/trips": {
+            "get": {
+                "operationId": "v1.assets.trips",
+                "tags": [
+                    "Asset"
+                ],
+                "parameters": [
+                    {
+                        "name": "asset",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "trips": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "business_km": {
+                                                    "type": "integer"
+                                                },
+                                                "private_km": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "trips",
+                                                "business_km",
+                                                "private_km"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.assets.trips.store",
+                "tags": [
+                    "Asset"
+                ],
+                "parameters": [
+                    {
+                        "name": "asset",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "trip_on": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "from_place": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 120
+                                    },
+                                    "to_place": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 120
+                                    },
+                                    "purpose": {
+                                        "type": "string",
+                                        "enum": [
+                                            "business",
+                                            "private"
+                                        ]
+                                    },
+                                    "reason": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200
+                                    },
+                                    "odometer_start": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 100000000
+                                    },
+                                    "odometer_end": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 100000000
+                                    },
+                                    "job_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "client_ref": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    }
+                                },
+                                "required": [
+                                    "trip_on",
+                                    "from_place",
+                                    "to_place",
+                                    "purpose",
+                                    "odometer_end"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "on": {
+                                                            "type": "string"
+                                                        },
+                                                        "from": {
+                                                            "type": "string"
+                                                        },
+                                                        "to": {
+                                                            "type": "string"
+                                                        },
+                                                        "purpose": {
+                                                            "type": "string"
+                                                        },
+                                                        "reason": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "odometer_start": {
+                                                            "type": "integer"
+                                                        },
+                                                        "odometer_end": {
+                                                            "type": "integer"
+                                                        },
+                                                        "km": {
+                                                            "type": "integer"
+                                                        },
+                                                        "job_id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "driver": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "on",
+                                                        "from",
+                                                        "to",
+                                                        "purpose",
+                                                        "reason",
+                                                        "odometer_start",
+                                                        "odometer_end",
+                                                        "km",
+                                                        "job_id",
+                                                        "driver"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "on": {
+                                                            "type": "string"
+                                                        },
+                                                        "from": {
+                                                            "type": "string"
+                                                        },
+                                                        "to": {
+                                                            "type": "string"
+                                                        },
+                                                        "purpose": {
+                                                            "type": "string"
+                                                        },
+                                                        "reason": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "odometer_start": {
+                                                            "type": "integer"
+                                                        },
+                                                        "odometer_end": {
+                                                            "type": "integer"
+                                                        },
+                                                        "km": {
+                                                            "type": "integer"
+                                                        },
+                                                        "job_id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "driver": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "Someone"
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "on",
+                                                        "from",
+                                                        "to",
+                                                        "purpose",
+                                                        "reason",
+                                                        "odometer_start",
+                                                        "odometer_end",
+                                                        "km",
+                                                        "job_id",
+                                                        "driver"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/assets/move-delivery-vans": {
+            "post": {
+                "operationId": "v1.assets.vans.move",
+                "tags": [
+                    "Asset"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                },
+                                "required": [
+                                    "company_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "moved": {
+                                                    "type": "integer",
+                                                    "const": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "moved"
                                             ]
                                         }
                                     },
@@ -24256,6 +25112,11 @@
                                         "data": {
                                             "type": "object",
                                             "properties": {
+                                                "moved_to_equipment": {
+                                                    "type": "integer",
+                                                    "description": "Vans moved into Equipment (Sprint 41B) are looked after there.",
+                                                    "minimum": 0
+                                                },
                                                 "vehicles": {
                                                     "type": "array",
                                                     "items": {}
@@ -24266,6 +25127,7 @@
                                                 }
                                             },
                                             "required": [
+                                                "moved_to_equipment",
                                                 "vehicles",
                                                 "drivers"
                                             ]
@@ -24365,6 +25227,11 @@
                                         "data": {
                                             "type": "object",
                                             "properties": {
+                                                "moved_to_equipment": {
+                                                    "type": "integer",
+                                                    "description": "Vans moved into Equipment (Sprint 41B) are looked after there.",
+                                                    "minimum": 0
+                                                },
                                                 "vehicles": {
                                                     "type": "array",
                                                     "items": {}
@@ -24375,6 +25242,7 @@
                                                 }
                                             },
                                             "required": [
+                                                "moved_to_equipment",
                                                 "vehicles",
                                                 "drivers"
                                             ]
@@ -24481,6 +25349,11 @@
                                         "data": {
                                             "type": "object",
                                             "properties": {
+                                                "moved_to_equipment": {
+                                                    "type": "integer",
+                                                    "description": "Vans moved into Equipment (Sprint 41B) are looked after there.",
+                                                    "minimum": 0
+                                                },
                                                 "vehicles": {
                                                     "type": "array",
                                                     "items": {}
@@ -24491,6 +25364,7 @@
                                                 }
                                             },
                                             "required": [
+                                                "moved_to_equipment",
                                                 "vehicles",
                                                 "drivers"
                                             ]
@@ -24611,6 +25485,11 @@
                                         "data": {
                                             "type": "object",
                                             "properties": {
+                                                "moved_to_equipment": {
+                                                    "type": "integer",
+                                                    "description": "Vans moved into Equipment (Sprint 41B) are looked after there.",
+                                                    "minimum": 0
+                                                },
                                                 "vehicles": {
                                                     "type": "array",
                                                     "items": {}
@@ -24621,6 +25500,7 @@
                                                 }
                                             },
                                             "required": [
+                                                "moved_to_equipment",
                                                 "vehicles",
                                                 "drivers"
                                             ]
