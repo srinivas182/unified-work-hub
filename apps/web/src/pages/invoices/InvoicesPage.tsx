@@ -16,6 +16,7 @@ import { companiesWhere } from '../../lib/permissions';
 import { money, sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 import { longDate } from '../quotes/paperUtils';
+import { EInvoicingView } from './EInvoicingView';
 import { WhoOwesUs } from './WhoOwesUs';
 
 /** Invoices and credit notes, and the VAT summary for any period (Sprint 22C). */
@@ -27,8 +28,8 @@ export function InvoicesPage() {
   const [companyId, setCompanyId] = useState<string>();
   const company = companyId ?? companies[0]?.id;
   const [params, setParams] = useSearchParams();
-  const view =
-    params.get('view') === 'vat' ? 'vat' : params.get('view') === 'owed' ? 'owed' : 'list';
+  const v0 = params.get('view');
+  const view = v0 === 'vat' ? 'vat' : v0 === 'owed' ? 'owed' : v0 === 'e' ? 'e' : 'list';
 
   if (me.data && companies.length === 0) {
     return (
@@ -70,7 +71,7 @@ export function InvoicesPage() {
             aria-label="Show"
             className="flex rounded-lg border border-border bg-surface p-0.5"
           >
-            {(['list', 'owed', 'vat'] as const).map((v) => (
+            {(['list', 'owed', 'vat', 'e'] as const).map((v) => (
               <button
                 key={v}
                 type="button"
@@ -79,14 +80,22 @@ export function InvoicesPage() {
                 onClick={() => setParams(v === 'list' ? {} : { view: v })}
                 className={`min-h-9 rounded-md px-3 text-sm ${view === v ? 'bg-brand text-white' : 'text-text-muted'}`}
               >
-                {v === 'list' ? 'Invoices' : v === 'owed' ? 'Who owes us' : 'VAT summary'}
+                {v === 'list'
+                  ? 'Invoices'
+                  : v === 'owed'
+                    ? 'Who owes us'
+                    : v === 'vat'
+                      ? 'VAT summary'
+                      : 'E-invoicing'}
               </button>
             ))}
           </div>
         </div>
       </header>
       {company ? (
-        view === 'vat' ? (
+        view === 'e' ? (
+          <EInvoicingView companyId={company} />
+        ) : view === 'vat' ? (
           <VatView companyId={company} />
         ) : view === 'owed' ? (
           <WhoOwesUs companyId={company} />

@@ -65,6 +65,8 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::get('billing/invoices/{invoice}', [InvoiceController::class, 'show'])->whereUuid('invoice')->name('billing.invoices.show');
     Route::put('billing/invoices/{invoice}', [InvoiceController::class, 'update'])->whereUuid('invoice')->middleware('throttle:120,1')->name('billing.invoices.update');
     Route::post('billing/invoices/{invoice}/issue', [InvoiceController::class, 'issue'])->whereUuid('invoice')->name('billing.invoices.issue');
+    Route::get('billing/e-invoicing', [InvoiceController::class, 'eInvoicing'])->name('billing.e-invoicing.show');
+    Route::get('billing/e-invoicing/export', [InvoiceController::class, 'eInvoicingExport'])->middleware('throttle:20,1')->name('billing.e-invoicing.export');
     Route::get('billing/invoices/{invoice}/e-invoice', [InvoiceController::class, 'eInvoice'])->whereUuid('invoice')->name('billing.invoices.e-invoice');
     Route::get('billing/invoices/{invoice}/e-invoice.xml', [InvoiceController::class, 'eInvoiceXml'])->whereUuid('invoice')->name('billing.invoices.e-invoice.xml');
     Route::post('billing/invoices/{invoice}/credit', [InvoiceController::class, 'credit'])->whereUuid('invoice')->name('billing.invoices.credit');

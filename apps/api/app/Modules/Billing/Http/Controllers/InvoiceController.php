@@ -6,6 +6,7 @@ namespace App\Modules\Billing\Http\Controllers;
 
 use App\Modules\Billing\Http\Requests\SaveInvoiceRequest;
 use App\Modules\Billing\Services\EInvoices;
+use App\Modules\Billing\Services\EInvoicing;
 use App\Modules\Billing\Services\Invoices;
 use App\Modules\Billing\Services\InvoiceSending;
 use App\Modules\Billing\Services\PaymentReminders;
@@ -16,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /** Invoices, credit notes and the VAT summary (Sprint 22C, ADR-0048). */
 final readonly class InvoiceController
@@ -146,6 +148,24 @@ final readonly class InvoiceController
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="'.addcslashes($name, '"\\').'"',
             'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+    }
+
+    /** How ready recent invoices are for e-invoicing, what to fix, and where SARS stands (Sprint 45D). */
+    public function eInvoicing(Request $request, EInvoicing $einvoicing): JsonResponse
+    {
+        $d = $request->validate(['company_id' => ['required', 'uuid'], 'days' => ['nullable', 'integer', 'in:30,90,365']]);
+
+        return response()->json(['data' => $einvoicing->readiness((string) $d['company_id'], (int) ($d['days'] ?? 90))]);
+    }
+
+    /** The ready invoices of a period as UBL XML in a zip (Sprint 45D). */
+    public function eInvoicingExport(Request $request, EInvoicing $einvoicing): BinaryFileResponse
+    {
+        $d = $request->validate(['company_id' => ['required', 'uuid'], 'from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
+        $zip = $einvoicing->export((string) $d['company_id'], (string) $d['from'], (string) $d['to']);
+
+        return response()->download($zip['path'], $zip['name'], ['Content-Type' => 'application/zip', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store',
+            'X-Uwh-Exported' => (string) $zip['count'], 'X-Uwh-Skipped' => (string) $zip['skipped']])->deleteFileAfterSend();
     }
 
     /**
