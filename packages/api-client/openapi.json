@@ -59614,10 +59614,50 @@
         "/stock/items/{item}/adjust": {
             "post": {
                 "operationId": "v1.stock.items.adjust",
-                "description": "\u26a0\ufe0f Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):\n  [NodeRulesEvaluator] Cannot access private constant App\\Modules\\Stock\\Http\\Controllers\\StockController::QTY (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)",
                 "tags": [
                     "Stock"
                 ],
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "location_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "on_hand_milli": {
+                                        "type": "integer",
+                                        "minimum": -1000000000000,
+                                        "maximum": 1000000000000
+                                    },
+                                    "reason": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 200
+                                    }
+                                },
+                                "required": [
+                                    "location_id",
+                                    "on_hand_milli",
+                                    "reason"
+                                ]
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "",
@@ -60060,10 +60100,72 @@
         "/stock/receive": {
             "post": {
                 "operationId": "v1.stock.receive",
-                "description": "\u26a0\ufe0f Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):\n  [NodeRulesEvaluator] Cannot access private constant App\\Modules\\Stock\\Http\\Controllers\\StockController::QTY (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)",
                 "tags": [
                     "Stock"
                 ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "location_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200
+                                    },
+                                    "lines": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "item_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "quantity_milli": {
+                                                    "type": "integer",
+                                                    "minimum": -1000000000000,
+                                                    "maximum": 1000000000000
+                                                },
+                                                "unit_cost_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 0,
+                                                    "maximum": 100000000000
+                                                }
+                                            },
+                                            "required": [
+                                                "item_id",
+                                                "quantity_milli"
+                                            ]
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 200
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "location_id",
+                                    "lines"
+                                ]
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "201": {
                         "description": "",
@@ -60108,10 +60210,69 @@
         "/stock/move": {
             "post": {
                 "operationId": "v1.stock.move",
-                "description": "\u26a0\ufe0f Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):\n  [NodeRulesEvaluator] Cannot access private constant App\\Modules\\Stock\\Http\\Controllers\\StockController::QTY (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)",
                 "tags": [
                     "Stock"
                 ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "from_location_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "to_location_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200
+                                    },
+                                    "lines": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "item_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "quantity_milli": {
+                                                    "type": "integer",
+                                                    "minimum": -1000000000000,
+                                                    "maximum": 1000000000000
+                                                }
+                                            },
+                                            "required": [
+                                                "item_id",
+                                                "quantity_milli"
+                                            ]
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 200
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "from_location_id",
+                                    "to_location_id",
+                                    "lines"
+                                ]
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "201": {
                         "description": "",
@@ -60151,10 +60312,57 @@
         "/stock/counts": {
             "post": {
                 "operationId": "v1.stock.counts",
-                "description": "\u26a0\ufe0f Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):\n  [NodeRulesEvaluator] Cannot access private constant App\\Modules\\Stock\\Http\\Controllers\\StockController::QTY (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)",
                 "tags": [
                     "Stock"
                 ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "location_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "lines": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "item_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "counted_milli": {
+                                                    "type": "integer",
+                                                    "minimum": -1000000000000,
+                                                    "maximum": 1000000000000
+                                                }
+                                            },
+                                            "required": [
+                                                "item_id",
+                                                "counted_milli"
+                                            ]
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 500
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "location_id",
+                                    "lines"
+                                ]
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "201": {
                         "description": "",

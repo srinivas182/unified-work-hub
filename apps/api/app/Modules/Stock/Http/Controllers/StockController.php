@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 /** Stock items, places, receiving, moving, correcting and counting (Sprint 40A, ADR-0112). */
 final readonly class StockController
 {
-    private const QTY = ['required', 'integer', 'min:-1000000000000', 'max:1000000000000'];
+    public const QTY = ['required', 'integer', 'min:-1000000000000', 'max:1000000000000'];
 
     public function __construct(private Catalogue $catalogue, private Moves $moves) {}
 

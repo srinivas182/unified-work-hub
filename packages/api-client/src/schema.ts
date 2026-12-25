@@ -8357,10 +8357,6 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):
-         *       [NodeRulesEvaluator] Cannot access private constant App\Modules\Stock\Http\Controllers\StockController::QTY (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)
-         */
         post: operations["v1.stock.items.adjust"];
         delete?: never;
         options?: never;
@@ -8409,10 +8405,6 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):
-         *       [NodeRulesEvaluator] Cannot access private constant App\Modules\Stock\Http\Controllers\StockController::QTY (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)
-         */
         post: operations["v1.stock.receive"];
         delete?: never;
         options?: never;
@@ -8429,10 +8421,6 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):
-         *       [NodeRulesEvaluator] Cannot access private constant App\Modules\Stock\Http\Controllers\StockController::QTY (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)
-         */
         post: operations["v1.stock.move"];
         delete?: never;
         options?: never;
@@ -8449,10 +8437,6 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):
-         *       [NodeRulesEvaluator] Cannot access private constant App\Modules\Stock\Http\Controllers\StockController::QTY (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)
-         */
         post: operations["v1.stock.counts"];
         delete?: never;
         options?: never;
@@ -34814,10 +34798,21 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                item: string;
+            };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    location_id: string;
+                    on_hand_milli: number;
+                    reason: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -34979,7 +34974,23 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** Format: uuid */
+                    location_id: string;
+                    note?: string | null;
+                    lines: {
+                        /** Format: uuid */
+                        item_id: string;
+                        quantity_milli: number;
+                        unit_cost_minor?: number | null;
+                    }[];
+                };
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -35006,7 +35017,24 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** Format: uuid */
+                    from_location_id: string;
+                    /** Format: uuid */
+                    to_location_id: string;
+                    note?: string | null;
+                    lines: {
+                        /** Format: uuid */
+                        item_id: string;
+                        quantity_milli: number;
+                    }[];
+                };
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -35031,7 +35059,21 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** Format: uuid */
+                    location_id: string;
+                    lines: {
+                        /** Format: uuid */
+                        item_id: string;
+                        counted_milli: number;
+                    }[];
+                };
+            };
+        };
         responses: {
             201: {
                 headers: {
