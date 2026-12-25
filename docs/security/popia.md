@@ -241,6 +241,13 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 43C: Expense claims
+
+- **What we collect:** the amount, date, place, category, an optional note and job, and the photo of the slip. Kilometre claims also hold where the person drove, which they write themselves.
+- **AI reading:** only the slip photo is sent, never used for training. The reader is told to leave out card numbers, names, phone and ID numbers, and the person checks what was read before sending.
+- **Who sees a claim:** the person who made it, the people asked to approve it, and people with `expenses.claim.view_all` or `expenses.claim.pay` in that company. Colleagues don't see each other's claims.
+- **Slips:** stored in the person's own folder on the private disk, opened only through signed links that last 30 minutes.
+
 ## Sprint 43B: Contracts
 
 - **What we collect:** the other party's business name, an optional reference and notes, and the signed copy. No personal details are asked for; notes are free text, so the form doesn't suggest any.

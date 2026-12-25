@@ -158,5 +158,7 @@ export function sourceLink(
   if (source.module === 'purchasing')
     return { to: `/purchases/requests/${source.id}`, label: 'Open the request and its photos' };
   if (source.module === 'billing') return { to: `/quotes/${source.id}`, label: 'Open the quote' };
+  if (source.module === 'expenses')
+    return { to: `/expenses/${source.id}`, label: 'Open the claim and its slip' };
   return null;
 }

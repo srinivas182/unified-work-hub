@@ -36,6 +36,22 @@ final readonly class Accounts
             ?? throw new ProblemException(409, 'missing-account', 'An account is missing', "The books need their “{$key}” account. Ask support to restore it.");
     }
 
+    /** Expense claims owed to staff (2370, Sprint 43C): made the first time a claim is approved. */
+    public function staffClaims(string $companyId): Account
+    {
+        $found = Account::query()->where('company_id', $companyId)->where('system_key', 'staff_claims')->first();
+        if ($found !== null) {
+            return $found;
+        }
+        $code = '2370';
+        while (Account::query()->where('company_id', $companyId)->where('code', $code)->exists()) {
+            $code = (string) ((int) $code + 1);
+        }
+
+        return Account::query()->create(['company_id' => $companyId, 'code' => $code, 'name' => 'Expense claims owed to staff', 'type' => 'liability', 'subtype' => 'current_liability',
+            'system_key' => 'staff_claims', 'description' => 'Approved expense claims until they are paid back.', 'intercompany' => false]);
+    }
+
     /** Payroll deductions owed (2360): books set up before payroll get it the first time it's needed (Sprint 37C). */
     public function payrollDeductions(string $companyId): Account
     {

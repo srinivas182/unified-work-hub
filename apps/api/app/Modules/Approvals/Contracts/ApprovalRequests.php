@@ -19,4 +19,10 @@ interface ApprovalRequests
 
     /** The asking module withdrew its request (Sprint 26B), e.g. the person cancelled their leave. Does nothing once decided. */
     public function withdraw(string $requestId): void;
+
+    /** Whether the person is (or was) asked to decide this request (Sprint 43C), so the asking module can show them what it's about. */
+    public function isApprover(string $requestId, string $userId): bool;
+
+    /** The last comment a decider left (Sprint 43C), e.g. why an expense was turned down. */
+    public function lastComment(string $requestId): ?string;
 }

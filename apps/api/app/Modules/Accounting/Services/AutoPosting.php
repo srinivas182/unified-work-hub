@@ -120,6 +120,49 @@ final readonly class AutoPosting
     }
 
     /**
+     * An approved expense claim (Sprint 43C, ADR-0123): the cost goes to the
+     * category's account (or the one set for it), claimable VAT to VAT paid,
+     * and what's owed to the person to "Expense claims owed to staff".
+     */
+    public function expenseClaim(string $companyId, string $claimId, string $spentOn, string $category, int $totalMinor, int $vatMinor, string $memo, string $accountCode): void
+    {
+        $this->attempt($companyId, 'expense_claim', $claimId, function (Book $book) use ($companyId, $claimId, $spentOn, $category, $totalMinor, $vatMinor, $memo, $accountCode): ?string {
+            $lines = [
+                $this->line($this->expenseAccount($companyId, $category, $accountCode), $totalMinor - $vatMinor, $memo),
+                $this->line($this->accounts->system($companyId, 'vat_input')->id, $vatMinor, null, null, null, 'input'),
+                $this->line($this->accounts->staffClaims($companyId)->id, -$totalMinor, 'Owed to the person who paid'),
+            ];
+
+            return $this->post($book, $spentOn, 'expense', $memo, $lines, 'expense_claim', $claimId);
+        }, fn () => $memo);
+    }
+
+    /** An expense claim paid back to the person (Sprint 43C): from the bank, clearing what was owed. */
+    public function expensePaid(string $companyId, string $claimId, string $paidOn, int $totalMinor, string $memo): void
+    {
+        $this->attempt($companyId, 'expense_paid', $claimId, function (Book $book) use ($companyId, $claimId, $paidOn, $totalMinor, $memo): ?string {
+            $lines = [
+                $this->line($this->accounts->staffClaims($companyId)->id, $totalMinor, 'Paid back'),
+                $this->line($this->accounts->system($companyId, 'bank')->id, -$totalMinor, null),
+            ];
+
+            return $this->post($book, $paidOn, 'expense_paid', 'Paid back · '.$memo, $lines, 'expense_claim', $claimId);
+        }, fn () => 'Paying back '.$memo);
+    }
+
+    /** The account for an expense category: the one set for it, else the chart's usual account, else cost of sales. */
+    private function expenseAccount(string $companyId, string $category, string $code): string
+    {
+        $set = Mapping::query()->where('company_id', $companyId)->where('kind', 'expense')->where('ref', $category)->value('account_id');
+        if (is_string($set) && Account::query()->whereKey($set)->whereNull('archived_at')->exists()) {
+            return $set;
+        }
+        $byCode = Account::query()->where('company_id', $companyId)->where('code', $code)->whereNull('archived_at')->where('type', 'expense')->value('id');
+
+        return is_string($byCode) ? $byCode : $this->accounts->system($companyId, 'purchases')->id;
+    }
+
+    /**
      * Post everything since the books started that isn't posted yet: run when
      * the books are set up, and from "Post what’s missing".
      *

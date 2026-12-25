@@ -889,13 +889,13 @@ Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners
 
 - [x] Online bookings with reminders
 - [x] Contracts and renewal alerts
-- [ ] Expense claims with receipts and approvals
+- [x] Expense claims with receipts and approvals
 
 **Sub-sprints** (each with a leader review and a rating; see the definition of done)
 
 - [x] 43A: Online bookings with reminders ([ADR-0121](../adr/0121-online-bookings.md))
 - [x] 43B: Contracts and renewal alerts ([ADR-0122](../adr/0122-contracts-and-renewal-alerts.md))
-- [ ] 43C: Expense claims with receipts and approvals
+- [x] 43C: Expense claims with receipts and approvals ([ADR-0123](../adr/0123-expense-claims.md))
 
 **Done when:** A client books online; a contract renewal alert fires; an expense is claimed and approved.
 
