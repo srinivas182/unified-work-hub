@@ -250,5 +250,24 @@
   ],
   "uses": [
     "Clients"
-  ]
+  ],
+  "public_api": {
+    "work.read": {
+      "label": "See jobs, their history and job types",
+      "routes": [
+        "api.v1.jobs.index",
+        "api.v1.jobs.show",
+        "api.v1.jobs.timeline",
+        "api.v1.job-types.index"
+      ]
+    },
+    "work.write": {
+      "label": "Create jobs, change them and add comments",
+      "routes": [
+        "api.v1.jobs.store",
+        "api.v1.jobs.update",
+        "api.v1.jobs.comments.store"
+      ]
+    }
+  }
 }

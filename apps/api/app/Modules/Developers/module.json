@@ -1,0 +1,80 @@
+{
+  "manifest": 1,
+  "key": "developers",
+  "name": "Developers",
+  "description": "The public API for partners and your own systems: API keys for one company with chosen scopes, shown once and stored only as a hash, acting with the permissions of the person who made them; signed webhooks for jobs, invoices, payments and quotes with retries, a test send and a delivery log; and the API guide (ADR-0128).",
+  "summary": "Connect other systems: API keys with scopes and signed webhooks.",
+  "icon": "code",
+  "version": "0.1.0",
+  "core": false,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Developers\\Providers\\DevelopersServiceProvider"
+  ],
+  "permissions": [
+    "developers.api.manage"
+  ],
+  "permission_details": {
+    "developers.api.manage": {
+      "label": "Make API keys and webhooks for the company",
+      "scope": "company",
+      "sensitive": true
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ]
+  },
+  "audit_events": {
+    "developers.key.created": "Made an API key",
+    "developers.key.revoked": "Turned off an API key",
+    "developers.webhook.added": "Added a webhook",
+    "developers.webhook.changed": "Changed a webhook",
+    "developers.webhook.removed": "Removed a webhook",
+    "developers.webhook.secret": "Made a new webhook signing secret"
+  },
+  "publishes": [],
+  "consumes": [
+    "App\\Modules\\Work\\Events\\JobCreated",
+    "App\\Modules\\Work\\Events\\JobStatusChanged",
+    "App\\Modules\\Work\\Events\\JobClosed",
+    "App\\Modules\\Billing\\Events\\InvoiceIssued",
+    "App\\Modules\\Billing\\Events\\PaymentReceived",
+    "App\\Modules\\Billing\\Events\\QuoteAccepted"
+  ],
+  "actions": [],
+  "public_api": {
+    "developers.me": {
+      "label": "Check the key works, which company it is for, and download the API file",
+      "routes": [
+        "api.v1.developers.me",
+        "api.v1.developers.spec"
+      ]
+    }
+  },
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "API keys (name, scopes, a hash of the key and when it was last used)",
+      "personal": false
+    },
+    {
+      "what": "Webhook addresses, an encrypted signing secret and a 30-day delivery log of event ids and types",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Jobs and invoice events",
+    "Company list"
+  ],
+  "default_on": false
+}

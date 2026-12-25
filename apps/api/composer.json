@@ -75,7 +75,8 @@
             "@php vendor/bin/phpstan analyse --memory-limit=1G"
         ],
         "openapi": [
-            "@php artisan scramble:export"
+            "@php artisan scramble:export",
+            "@php artisan developers:public-spec"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

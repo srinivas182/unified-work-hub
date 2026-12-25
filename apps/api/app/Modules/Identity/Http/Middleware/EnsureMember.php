@@ -10,6 +10,10 @@ use App\Modules\Identity\Services\MobileTokenService;
 use App\Modules\Identity\Services\TwoFactorPolicy;
 use App\Modules\Identity\Services\WebSession;
 use App\Support\Http\ProblemException;
+use App\Support\Modules\ModuleRegistry;
+use App\Support\Security\ApiKeyCaller;
+use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\TenantContextManager;
 use Closure;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
@@ -23,6 +27,8 @@ use Symfony\Component\HttpFoundation\Response;
  *   are bound to the group they were created for).
  * - The person must have an active membership here; the tenant context is
  *   narrowed to the companies they may see.
+ * - A partner's API key (Sprint 45B, ADR-0128) reaches only the routes its
+ *   scopes open, in its own company, with its maker's permissions.
  * - People who still have to set up two-step sign-in can only reach set-up.
  */
 final readonly class EnsureMember
@@ -38,6 +44,8 @@ final readonly class EnsureMember
     public function __construct(
         private MembershipContext $memberships,
         private TwoFactorPolicy $twoFactor,
+        private TenantContextManager $tenancy,
+        private ModuleRegistry $modules,
     ) {}
 
     /**
@@ -50,6 +58,11 @@ final readonly class EnsureMember
 
         if (! $user instanceof User || ! is_string($groupId)) {
             throw new AuthenticationException;
+        }
+
+        $caller = $request->attributes->get(ApiKeyCaller::ATTRIBUTE);
+        if ($caller instanceof ApiKeyCaller) {
+            return $this->asApiKey($request, $next, $user, $groupId, $caller);
         }
 
         $token = $user->currentAccessToken();
@@ -76,6 +89,47 @@ final readonly class EnsureMember
         if ($setupOnly && ! $request->routeIs(...self::SETUP_ROUTES)) {
             throw new ProblemException(403, 'two-factor-setup-required', 'Set up two-step sign-in first',
                 'This workspace requires two-step sign-in. Set it up to continue.');
+        }
+
+        return $next($request);
+    }
+
+    /**
+     * @param  Closure(Request): Response  $next
+     */
+    private function asApiKey(Request $request, Closure $next, User $user, string $groupId, ApiKeyCaller $caller): Response
+    {
+        if ($caller->groupId !== $groupId || $caller->userId !== $user->id) {
+            throw new AuthenticationException;
+        }
+        $scope = $this->modules->publicRoutes()[(string) $request->route()?->getName()] ?? null;
+        if ($scope === null) {
+            throw new ProblemException(403, 'not-in-public-api', 'Not open to API keys',
+                'This part of the API isn’t open to API keys. See the API guide for what keys can reach.');
+        }
+        if (! in_array($scope, $caller->scopes, true)) {
+            throw new ProblemException(403, 'missing-scope', 'This key can’t do that',
+                "The key needs the “{$scope}” scope. An owner can make a key with it in Settings → Developers.");
+        }
+        if (! $this->memberships->applyFor($user->id)) {
+            throw new ProblemException(403, 'key-owner-left', 'This key no longer works',
+                'The person who made this key isn’t part of the workspace any more. Make a new key.');
+        }
+        $context = $this->tenancy->current();
+        if ($context === null || ! in_array($caller->companyId, $context->companyIds, true)) {
+            throw new ProblemException(403, 'key-owner-left', 'This key no longer works',
+                'The person who made this key can’t see this company any more. Make a new key.');
+        }
+        $this->tenancy->set(new TenantContext($groupId, [$caller->companyId], $user->id,
+            array_values(array_intersect($context->guestCompanyIds, [$caller->companyId])), $context->grantIds));
+
+        $asked = $request->input('company_id');
+        if ($asked !== null && $asked !== $caller->companyId) {
+            throw new ProblemException(403, 'other-company', 'This key is for another company',
+                'Each key works for one company. Leave out company_id, or use the key for that company.');
+        }
+        if ($asked === null) {
+            $request->merge(['company_id' => $caller->companyId]);
         }
 
         return $next($request);

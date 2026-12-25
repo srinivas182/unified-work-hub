@@ -129,6 +129,7 @@
 | 0125 | [POPIA records](0125-popia-records.md)                                                                                                  | Accepted                         |
 | 0126 | [Starter templates batch 1](0126-starter-templates-batch-1.md)                                                                          | Accepted                         |
 | 0127 | [Starter templates batch 2](0127-starter-templates-batch-2.md)                                                                          | Accepted                         |
+| 0128 | [Public API keys and webhooks](0128-public-api-and-webhooks.md)                                                                         | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

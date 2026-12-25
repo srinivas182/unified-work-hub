@@ -29,6 +29,7 @@ final readonly class ModuleManifest
      * @param  list<array{what: string, personal: bool}>  $stores  What the module keeps, in plain words, and whether it is personal information (POPIA).
      * @param  list<string>  $uses  What it reads from other modules, in plain words.
      * @param  list<array{key: string, label: string, type: 'boolean'|'number'|'text'|'choice', default: bool|int|string|null, help: string|null, options: list<array{value: string, label: string}>, min: int|null, max: int|null}>  $settings  Company settings; the screen is generated from these.
+     * @param  array<string, array{label: string, routes: list<string>}>  $publicApi  What a partner's API key may reach (Sprint 45B, ADR-0128): scope => plain label and the route names it opens.
      */
     public function __construct(
         public string $key,
@@ -53,6 +54,7 @@ final readonly class ModuleManifest
         public array $uses = [],
         public array $settings = [],
         public bool $defaultOn = true,
+        public array $publicApi = [],
     ) {}
 
     /** The only manifest version (frozen in Sprint 26C, ADR-0065). */
@@ -257,7 +259,41 @@ final readonly class ModuleManifest
             settings: self::settingsFrom($data, $path),
             // Sprint 27B: an industry module (such as Construction site) can start switched off.
             defaultOn: (bool) ($data['core'] ?? false) || (bool) ($data['default_on'] ?? true),
+            publicApi: self::publicApiFrom($data, $path),
         );
+    }
+
+    /**
+     * The optional "public_api" field (Sprint 45B, ADR-0128): scopes named
+     * "<module>.<word>", each with a plain label and the API route names it opens.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, array{label: string, routes: list<string>}>
+     */
+    private static function publicApiFrom(array $data, string $path): array
+    {
+        $raw = $data['public_api'] ?? [];
+        if (! is_array($raw)) {
+            throw new InvalidArgumentException("\"public_api\" in {$path} must map scopes to a label and routes.");
+        }
+        $out = [];
+        foreach ($raw as $scope => $def) {
+            $routes = is_array($def) && is_array($def['routes'] ?? null) ? $def['routes'] : null;
+            if (! is_string($scope) || preg_match('/^'.preg_quote((string) $data['key'], '/').'\.[a-z]+$/', $scope) !== 1 || ! is_array($def)
+                || ! is_string($def['label'] ?? null) || trim($def['label']) === '' || $routes === null || $routes === []) {
+                throw new InvalidArgumentException("public_api in {$path} needs \"{$data['key']}.<word>\" scopes, each with a label and a list of route names.");
+            }
+            $names = [];
+            foreach ($routes as $route) {
+                if (! is_string($route) || ! str_starts_with($route, 'api.v1.')) {
+                    throw new InvalidArgumentException("public_api routes in {$path} must be API route names (api.v1.…).");
+                }
+                $names[] = $route;
+            }
+            $out[$scope] = ['label' => trim($def['label']), 'routes' => $names];
+        }
+
+        return $out;
     }
 
     /**
