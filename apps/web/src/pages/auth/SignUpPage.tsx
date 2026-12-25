@@ -59,6 +59,8 @@ export function SignUpPage() {
   const trial = options.data?.trial;
   const providers = (options.data?.ways ?? []).filter((w): w is Provider => w !== 'email');
   const social = params.get('social');
+  // Sprint 46A: a partner's referral link carries ?ref=; it goes with the sign-up.
+  const ref = /^[A-Za-z0-9-]{4,16}$/.test(params.get('ref') ?? '') ? params.get('ref') : null;
 
   function next(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,7 +77,11 @@ export function SignUpPage() {
       unwrap(
         await api.POST('/sign-up/social/{provider}/start', {
           params: { path: { provider } },
-          body: { company_name: company.trim(), description: description.trim() || null },
+          body: {
+            company_name: company.trim(),
+            description: description.trim() || null,
+            ...(ref ? { ref } : {}),
+          } as never,
         }),
       ),
     );
@@ -97,7 +103,8 @@ export function SignUpPage() {
             company_name: company.trim(),
             description: description.trim() || null,
             phone: phone || null,
-          },
+            ...(ref ? { ref } : {}),
+          } as never,
         }),
       ),
     );
@@ -146,6 +153,12 @@ export function SignUpPage() {
         </>
       }
     >
+      {ref ? (
+        <p className="rounded-md bg-brand/5 px-3 py-2 text-sm">
+          Your partner’s referral (<span className="font-mono">{ref.toUpperCase()}</span>) is
+          applied. They’ll be able to help you set up.
+        </p>
+      ) : null}
       {social && socialMessages[social] ? (
         <div className="mb-4">
           <FormMessage

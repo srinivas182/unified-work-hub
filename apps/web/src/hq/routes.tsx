@@ -19,6 +19,7 @@ const SecurityCompromisesPage = lazyPage(
 const OverviewPage = lazyPage(() => import('./OverviewPage'), 'OverviewPage');
 const PlatformPage = lazyPage(() => import('./PlatformPage'), 'PlatformPage');
 const SignUpsPage = lazyPage(() => import('./SignUpsPage'), 'SignUpsPage');
+const PartnersPage = lazyPage(() => import('./PartnersPage'), 'PartnersPage');
 
 export const hqRoutes: RouteObject[] = [
   { path: '/sign-in', element: <HqSignInPage /> },
@@ -43,6 +44,7 @@ export const hqRoutes: RouteObject[] = [
       { path: 'audit', element: <HqAuditPage /> },
       { path: 'platform', element: <PlatformPage /> },
       { path: 'sign-ups', element: <SignUpsPage /> },
+      { path: 'partners', element: <PartnersPage /> },
     ],
   },
 ];

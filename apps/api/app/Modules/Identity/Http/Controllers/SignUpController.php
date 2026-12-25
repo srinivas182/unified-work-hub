@@ -37,6 +37,7 @@ final class SignUpController
             $request->string('company_name')->trim()->value(),
             $request->filled('description') ? $request->string('description')->value() : null,
             $request->filled('phone') ? $request->string('phone')->value() : null,
+            $request->filled('ref') ? $request->string('ref')->value() : null,
         );
 
         return response()->json(['status' => 'check_email'], 202);
@@ -109,10 +110,11 @@ final class SignUpController
         $data = $request->validate([
             'company_name' => ['required', 'string', 'min:2', 'max:120'],
             'description' => ['sometimes', 'nullable', 'string', 'max:600'],
+            'ref' => ['sometimes', 'nullable', 'string', 'regex:/^[A-Za-z0-9-]{4,16}$/'],
         ]);
         $description = isset($data['description']) && is_string($data['description']) && trim($data['description']) !== '' ? trim($data['description']) : null;
 
-        return response()->json(['data' => ['url' => $social->startSignUp($provider, trim((string) $data['company_name']), $description)]]);
+        return response()->json(['data' => ['url' => $social->startSignUp($provider, trim((string) $data['company_name']), $description, isset($data['ref']) ? (string) $data['ref'] : null)]]);
     }
 
     /**

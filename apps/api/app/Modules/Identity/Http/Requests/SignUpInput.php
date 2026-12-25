@@ -22,6 +22,8 @@ final class SignUpInput extends FormRequest
             'description' => ['sometimes', 'nullable', 'string', 'max:600'],
             // Optional cell number, for tips on WhatsApp once those go out (never shared).
             'phone' => ['sometimes', 'nullable', 'string', 'max:20', new PhoneNumber],
+            // Sprint 46A: a partner's referral code from the link they shared.
+            'ref' => ['sometimes', 'nullable', 'string', 'regex:/^[A-Za-z0-9-]{4,16}$/'],
         ];
     }
 }

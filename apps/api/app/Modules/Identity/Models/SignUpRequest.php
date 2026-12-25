@@ -23,13 +23,14 @@ use Illuminate\Support\Carbon;
  * @property string $code_hash
  * @property int $code_attempts
  * @property Carbon $expires_at
+ * @property string|null $referral_code
  * @property Carbon|null $completed_at
  */
 final class SignUpRequest extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['email', 'name', 'company_name', 'description', 'phone', 'password_hash', 'token_hash', 'code_hash', 'expires_at'];
+    protected $fillable = ['email', 'name', 'company_name', 'description', 'phone', 'password_hash', 'token_hash', 'code_hash', 'expires_at', 'referral_code'];
 
     protected $hidden = ['password_hash', 'token_hash', 'code_hash'];
 

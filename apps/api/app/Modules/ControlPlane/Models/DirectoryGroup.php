@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int $paid_seats
  * @property int $guests
  * @property int $companies
+ * @property string|null $referral_code
  * @property Carbon|null $usage_reported_at
  * @property Carbon|null $created_at
  */
@@ -32,7 +33,7 @@ final class DirectoryGroup extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['group_id', 'cell_id', 'slug', 'status', 'name', 'companies'];
+    protected $fillable = ['group_id', 'cell_id', 'slug', 'status', 'name', 'companies', 'referral_code'];
 
     protected function casts(): array
     {

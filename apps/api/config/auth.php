@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Hq\Models\HqStaff;
+use App\Modules\Hq\Models\PartnerUser;
 use App\Modules\Identity\Models\User;
 
 return [
@@ -50,6 +51,11 @@ return [
             'driver' => 'session',
             'provider' => 'hq_staff',
         ],
+        // Partner portal, on the control plane only (Sprint 46A, ADR-0131).
+        'partner' => [
+            'driver' => 'session',
+            'provider' => 'partner_users',
+        ],
     ],
 
     /*
@@ -77,6 +83,10 @@ return [
         'hq_staff' => [
             'driver' => 'eloquent',
             'model' => HqStaff::class,
+        ],
+        'partner_users' => [
+            'driver' => 'eloquent',
+            'model' => PartnerUser::class,
         ],
 
         // 'users' => [

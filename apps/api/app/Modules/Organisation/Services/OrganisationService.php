@@ -66,6 +66,7 @@ final readonly class OrganisationService implements Organisations
                     'slug' => $slug,
                     'status' => 'trial',
                     'cell' => (string) config('uwh.cell'),
+                    'referral_code' => $group->referralCode,
                 ]);
 
                 // Routing entry (not tenant-owned). Its unique host index settles

@@ -128,6 +128,16 @@ describe('routing', () => {
     expect(seen[1]?.url).toBe('https://control.example/api/v1/workspaces/find');
   });
 
+  it('sends HQ and partner portal API calls to the control plane, without a tenant header', async () => {
+    const seen = captureFetch();
+    await handle(new Request('https://partners.uwh.example/api/v1/partners/me'), env());
+    await handle(new Request('https://hq.uwh.example/api/v1/hq/me'), env());
+
+    expect(seen[0]?.url).toBe('https://control.example/api/v1/partners/me');
+    expect(seen[0]?.headers.has('X-UWH-Tenant')).toBe(false);
+    expect(seen[1]?.url).toBe('https://control.example/api/v1/hq/me');
+  });
+
   it('serves the web app for every other path', async () => {
     const seen = captureFetch();
     await handle(new Request('https://ekasi.uwh.example/settings/devices'), env());

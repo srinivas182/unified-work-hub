@@ -70605,6 +70605,13 @@
                                             "null"
                                         ],
                                         "maxLength": 600
+                                    },
+                                    "ref": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^[A-Za-z0-9-]{4,16}$"
                                     }
                                 },
                                 "required": [
@@ -91887,6 +91894,14 @@
                         ],
                         "description": "Optional cell number, for tips on WhatsApp once those go out (never shared).",
                         "maxLength": 20
+                    },
+                    "ref": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Sprint 46A: a partner's referral code from the link they shared.",
+                        "pattern": "^[A-Za-z0-9-]{4,16}$"
                     }
                 },
                 "required": [

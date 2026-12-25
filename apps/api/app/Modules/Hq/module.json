@@ -23,6 +23,10 @@
     {
       "what": "Customers and packages",
       "personal": false
+    },
+    {
+      "what": "Partners (business name, contact name and email) and the customers they referred",
+      "personal": true
     }
   ],
   "uses": []

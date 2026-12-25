@@ -90,6 +90,11 @@ export async function handle(
     return fetch(forward(request, env.WEB_ORIGIN, host));
   }
 
+  // HQ and the partner portal live on the control plane (ADR-0021, ADR-0131).
+  if (host === `hq.${env.PLATFORM_DOMAIN}` || host === `partners.${env.PLATFORM_DOMAIN}`) {
+    return fetch(forward(request, env.CONTROL_PLANE_ORIGIN, host));
+  }
+
   if (host === `app.${env.PLATFORM_DOMAIN}`) {
     if (path.startsWith('/api/v1/workspaces/')) {
       return fetch(forward(request, env.CONTROL_PLANE_ORIGIN, host));

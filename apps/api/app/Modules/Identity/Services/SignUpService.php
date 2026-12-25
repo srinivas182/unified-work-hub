@@ -41,8 +41,9 @@ final readonly class SignUpService
         private HandoffService $handoffs,
     ) {}
 
-    public function request(string $name, string $email, string $password, string $companyName, ?string $description = null, ?string $phone = null): void
+    public function request(string $name, string $email, string $password, string $companyName, ?string $description = null, ?string $phone = null, ?string $referral = null): void
     {
+        $referral = self::referral($referral);
         $email = mb_strtolower(trim($email));
         $description = self::clean($description);
         $phone = $phone !== null && trim($phone) !== '' ? Identifier::normalisePhone($phone) : null;
@@ -56,7 +57,7 @@ final readonly class SignUpService
         $token = SecretToken::generate();
         $code = SecretToken::code();
 
-        DB::transaction(function () use ($name, $email, $password, $companyName, $description, $phone, $token, $code): void {
+        DB::transaction(function () use ($name, $email, $password, $companyName, $description, $phone, $token, $code, $referral): void {
             SignUpRequest::query()->where('email', $email)->whereNull('completed_at')->delete();
             SignUpRequest::create([
                 'email' => $email,
@@ -68,6 +69,7 @@ final readonly class SignUpService
                 'token_hash' => SecretToken::hash($token),
                 'code_hash' => SecretToken::hash($code),
                 'expires_at' => now()->addDay(),
+                'referral_code' => $referral,
             ]);
         });
 
@@ -113,7 +115,7 @@ final readonly class SignUpService
      *
      * @param  'google'|'microsoft'  $method
      */
-    public function createConfirmed(string $name, string $email, string $companyName, ?string $description, string $method): ?SignUpResult
+    public function createConfirmed(string $name, string $email, string $companyName, ?string $description, string $method, ?string $referral = null): ?SignUpResult
     {
         $email = mb_strtolower(trim($email));
         if ($this->users->emailTaken($email)) {
@@ -123,7 +125,7 @@ final readonly class SignUpService
         }
 
         // No password yet: they sign in with the same account, or set one with "Forgot password".
-        return $this->createWorkspace($name, $email, Hash::make(SecretToken::generate()), $companyName, self::clean($description), null, $method, null);
+        return $this->createWorkspace($name, $email, Hash::make(SecretToken::generate()), $companyName, self::clean($description), null, $method, null, self::referral($referral));
     }
 
     /** Demo hubs (Sprint 30A) sign in as this until someone keeps theirs. */
@@ -141,6 +143,14 @@ final readonly class SignUpService
         return $this->createWorkspace('You', $email, Hash::make(SecretToken::generate()), $companyName, self::clean($description), null, 'demo', null);
     }
 
+    /** A partner's referral code, upper-cased, or null when it doesn't look like one (Sprint 46A). */
+    public static function referral(?string $code): ?string
+    {
+        $code = $code !== null ? strtoupper(trim($code)) : '';
+
+        return preg_match('/^[A-Z0-9-]{4,16}$/', $code) === 1 ? $code : null;
+    }
+
     public static function isDemo(?string $email): bool
     {
         return $email !== null && str_ends_with(mb_strtolower($email), '@'.self::DEMO_DOMAIN);
@@ -152,14 +162,14 @@ final readonly class SignUpService
             return null;
         }
 
-        return $this->createWorkspace($request->name, $request->email, $request->password_hash, $request->company_name, $request->description, $request->phone, 'email', $request);
+        return $this->createWorkspace($request->name, $request->email, $request->password_hash, $request->company_name, $request->description, $request->phone, 'email', $request, $request->referral_code);
     }
 
     /** @param  'email'|'google'|'microsoft'|'demo'  $method */
-    private function createWorkspace(string $name, string $email, string $passwordHash, string $companyName, ?string $description, ?string $phone, string $method, ?SignUpRequest $request): SignUpResult
+    private function createWorkspace(string $name, string $email, string $passwordHash, string $companyName, ?string $description, ?string $phone, string $method, ?SignUpRequest $request, ?string $referral = null): SignUpResult
     {
         return $this->organisations->createGroup(
-            new NewGroup($companyName, $companyName),
+            new NewGroup($companyName, $companyName, referralCode: $referral),
             function (GroupSummary $group) use ($name, $email, $passwordHash, $description, $phone, $method, $request): SignUpResult {
                 if ($request !== null) {
                     // Two clicks on the same link must not create two workspaces.

@@ -45,6 +45,8 @@ final class SyncGroupToDirectory implements ShouldQueue
                 'name' => $group->name,
                 'status' => $group->status,
                 'companies' => Company::query()->active()->count(),
+                // Sprint 46A: the partner who referred it, if any.
+                'referral_code' => $group->referral_code,
                 // Only active addresses: pending custom domains get no route yet (ADR-0018).
                 'hosts' => Domain::query()->where('group_id', $group->id)->where('status', Domain::STATUS_ACTIVE)->orderBy('host')->get()
                     ->map(fn (Domain $d): array => ['host' => $d->host, 'is_primary' => $d->is_primary])->values()->all(),

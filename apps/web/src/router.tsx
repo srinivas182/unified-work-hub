@@ -5,6 +5,8 @@ import { lazyPage } from './app/lazyPage';
 import { isSharedHost } from './lib/api';
 import { isHqHost } from './hq/client';
 import { hqRoutes } from './hq/routes';
+import { isPartnersHost } from './partners/client';
+import { partnerRoutes } from './partners/routes';
 const DesignSystemPage = lazyPage(() => import('./pages/DesignSystemPage'), 'DesignSystemPage');
 const MyWorkPage = lazyPage(() => import('./pages'), 'MyWorkPage');
 import {
@@ -361,7 +363,14 @@ export const workspaceRoutes: RouteObject[] = [
 ];
 
 // hq.<platform domain> is the HQ console on the control plane (ADR-0021).
-export const routes = isHqHost() ? hqRoutes : isSharedHost() ? sharedRoutes : workspaceRoutes;
+// partners.<platform domain> is the partner portal, also on the control plane (Sprint 46A).
+export const routes = isHqHost()
+  ? hqRoutes
+  : isPartnersHost()
+    ? partnerRoutes
+    : isSharedHost()
+      ? sharedRoutes
+      : workspaceRoutes;
 
 export const router = createBrowserRouter(routes);
 
