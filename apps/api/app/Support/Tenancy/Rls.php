@@ -13,6 +13,7 @@ use InvalidArgumentException;
  * Every tenant-owned table calls `Rls::enable()` in its migration. Policies use
  * `current_setting(..., true)` so a missing context yields no rows rather than an
  * error (verified in Sprint 2; see docs/architecture/tenancy-and-isolation.md).
+ * Settings are read once per query through scalar sub-selects (ADR-0111).
  * `FORCE` applies the policies to the table owner too; the application role
  * (`uwh_app`) cannot bypass them.
  */
@@ -31,12 +32,12 @@ final class Rls
         DB::statement("ALTER TABLE \"{$table}\" FORCE ROW LEVEL SECURITY");
         DB::statement(<<<SQL
             CREATE POLICY tenant_isolation ON "{$table}"
-              USING ("{$groupColumn}" = NULLIF(current_setting('app.group_id', true), '')::uuid)
-              WITH CHECK ("{$groupColumn}" = NULLIF(current_setting('app.group_id', true), '')::uuid)
+              USING ("{$groupColumn}" = (SELECT NULLIF(current_setting('app.group_id', true), '')::uuid))
+              WITH CHECK ("{$groupColumn}" = (SELECT NULLIF(current_setting('app.group_id', true), '')::uuid))
             SQL);
 
         if ($companyScoped) {
-            $match = "company_id = ANY (string_to_array(NULLIF(current_setting('app.company_ids', true), ''), ',')::uuid[])";
+            $match = 'company_id = ANY ('.self::list('company_ids').')';
             $condition = $groupWideRows ? "(company_id IS NULL OR {$match})" : $match;
             DB::statement(<<<SQL
                 CREATE POLICY company_isolation ON "{$table}" AS RESTRICTIVE
@@ -57,12 +58,14 @@ final class Rls
     {
         self::assertIdentifier($table);
         self::assertIdentifier($grantColumn);
+        $guestCompanies = self::list('guest_company_ids');
+        $grants = self::list('grant_ids');
 
         DB::statement(<<<SQL
             CREATE POLICY guest_isolation ON "{$table}" AS RESTRICTIVE
               USING (
-                NOT coalesce(company_id = ANY (string_to_array(NULLIF(current_setting('app.guest_company_ids', true), ''), ',')::uuid[]), false)
-                OR coalesce("{$grantColumn}" = ANY (string_to_array(NULLIF(current_setting('app.grant_ids', true), ''), ',')::uuid[]), false)
+                NOT coalesce(company_id = ANY ({$guestCompanies}), false)
+                OR coalesce("{$grantColumn}" = ANY ({$grants}), false)
               )
             SQL);
     }
@@ -76,6 +79,26 @@ final class Rls
         DB::statement("DROP POLICY IF EXISTS tenant_isolation ON \"{$table}\"");
         DB::statement("ALTER TABLE \"{$table}\" NO FORCE ROW LEVEL SECURITY");
         DB::statement("ALTER TABLE \"{$table}\" DISABLE ROW LEVEL SECURITY");
+    }
+
+    /**
+     * A comma-separated id list from a session setting, read once per query:
+     * the scalar sub-select becomes an InitPlan instead of being parsed for
+     * every row (ADR-0111). The outer cast keeps `= ANY (...)` an array match.
+     */
+    public static function list(string $setting): string
+    {
+        self::assertIdentifier($setting);
+
+        return "(SELECT string_to_array(NULLIF(current_setting('app.{$setting}', true), ''), ',')::uuid[])::uuid[]";
+    }
+
+    /** A single id from a session setting, read once per query (ADR-0111). */
+    public static function id(string $setting): string
+    {
+        self::assertIdentifier($setting);
+
+        return "(SELECT NULLIF(current_setting('app.{$setting}', true), '')::uuid)";
     }
 
     private static function assertIdentifier(string $table): void

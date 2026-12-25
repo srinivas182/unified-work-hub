@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 39C: Performance and sign-off
+
+The load test uses invented people and figures only. The row-security change alters how often the tenant settings are read, not what any role can see, and the isolation tests prove that. The sign-off pack asks specialists to test on staging; real payroll data used for a parallel run stays in that company's account and follows its retention settings.
+
 ## Sprint 39B: Finance audit trail
 
 The audit log download carries who did what, when, from which IP address, and the recorded changes (never secrets or full account numbers, which are not logged). It needs the audit log permission, is never cached, and the download itself is recorded.

@@ -39,9 +39,10 @@ final readonly class PayPreview
      *
      * @param  list<array{item_id: string, amount_minor: int}>  $extras
      * @param  array{hours?: int|float|null, overtime_hours?: float, double_hours?: float, unpaid_days?: float}  $time
+     * @param  bool|null  $sdlLiable  pass it in when working out many payslips at once, so it's asked once (ADR-0111)
      * @return Payslip
      */
-    public function calculate(Employee $e, string $payDate, array $extras = [], array $time = []): array
+    public function calculate(Employee $e, string $payDate, array $extras = [], array $time = [], ?bool $sdlLiable = null): array
     {
         $catalogue = PayItem::query()->where('company_id', $e->company_id)->get()->keyBy('id');
         $byKey = $catalogue->keyBy('key');
@@ -62,7 +63,7 @@ final readonly class PayPreview
             $once[] = ['item' => $item, 'amount_minor' => $x['amount_minor']];
         }
 
-        return $this->calculator->calculate($e, $basic, $byKey['overtime'] ?? null, $regular, $once, $time, $payDate, $this->sdlLiable($e->company_id, $payDate));
+        return $this->calculator->calculate($e, $basic, $byKey['overtime'] ?? null, $regular, $once, $time, $payDate, $sdlLiable ?? $this->sdlLiable($e->company_id, $payDate));
     }
 
     /** Whether the company pays SDL: as set, or (by default) once its yearly payroll is over R500 000. */

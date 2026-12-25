@@ -47,13 +47,15 @@ ALTER TABLE jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE jobs FORCE ROW LEVEL SECURITY;
 
 CREATE POLICY tenant_isolation ON jobs
-  USING (group_id = NULLIF(current_setting('app.group_id', true), '')::uuid)
-  WITH CHECK (group_id = NULLIF(current_setting('app.group_id', true), '')::uuid);
+  USING (group_id = (SELECT NULLIF(current_setting('app.group_id', true), '')::uuid))
+  WITH CHECK (group_id = (SELECT NULLIF(current_setting('app.group_id', true), '')::uuid));
 
 CREATE POLICY company_isolation ON jobs AS RESTRICTIVE
-  USING (company_id = ANY (string_to_array(NULLIF(current_setting('app.company_ids', true), ''), ',')::uuid[]))
-  WITH CHECK (company_id = ANY (string_to_array(NULLIF(current_setting('app.company_ids', true), ''), ',')::uuid[]));
+  USING (company_id = ANY ((SELECT string_to_array(NULLIF(current_setting('app.company_ids', true), ''), ',')::uuid[])::uuid[]))
+  WITH CHECK (company_id = ANY ((SELECT string_to_array(NULLIF(current_setting('app.company_ids', true), ''), ',')::uuid[])::uuid[]));
 ```
+
+**Read once per query (Sprint 39C, [ADR-0111](../adr/0111-finance-performance-and-sign-off.md)):** the settings sit in scalar sub-selects, which PostgreSQL evaluates once per query (an InitPlan) rather than once per row. They allow exactly the same rows. The outer `::uuid[]` keeps `= ANY (...)` an array match, not a sub-query match. Existing policies were rewritten by `RlsPolicyRewrite`, and a test fails if any policy still reads a setting per row.
 
 Migrations don't write this SQL by hand: they call `Rls::enable('jobs', companyScoped: true)` (`apps/api/app/Support/Tenancy/Rls.php`).
 
