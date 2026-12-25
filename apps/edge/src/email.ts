@@ -1,4 +1,4 @@
-import type { Env, Route } from './router';
+import { cellOrigin, type Env, type Route } from './router';
 import { signedHeaders } from './request-signature';
 
 /**
@@ -44,8 +44,7 @@ export async function receiveEmail(
   const slug = slugFor(message.to, env.PLATFORM_DOMAIN);
   const route =
     slug === null ? null : await env.ROUTES.get<Route>(`${slug}.${env.PLATFORM_DOMAIN}`, 'json');
-  const cells = JSON.parse(env.CELLS) as Record<string, string>;
-  const origin = route === null ? undefined : cells[route.cell];
+  const origin = route === null ? undefined : await cellOrigin(env, route.cell);
   if (route === null || origin === undefined) {
     message.setReject('Unknown address.');
     return;

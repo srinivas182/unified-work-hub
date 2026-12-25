@@ -40,9 +40,17 @@ function problem(status: number, title: string, detail: string): Response {
   });
 }
 
-function cellOrigin(env: Env, cell: string): string | undefined {
+/**
+ * Where a cell is reached: the CELLS setting, or for a cell made on demand
+ * (ADR-0133) the "cell:{key}" entry the control plane publishes to KV.
+ */
+export async function cellOrigin(env: Env, cell: string): Promise<string | undefined> {
   const cells = JSON.parse(env.CELLS) as Record<string, string>;
-  return cells[cell];
+  if (cells[cell] !== undefined) return cells[cell];
+  const published = await env.ROUTES.get<{ origin?: string }>(`cell:${cell}`, 'json');
+  return typeof published?.origin === 'string' && published.origin.startsWith('https://')
+    ? published.origin
+    : undefined;
 }
 
 /** Copies the request to a new origin, removing any X-UWH-* headers the client sent. */
@@ -102,10 +110,15 @@ export async function handle(
 
   if (host === `app.${env.PLATFORM_DOMAIN}`) {
     // The workspace finder and the security bug bounty live on the control plane (ADR-0132).
-    if (path.startsWith('/api/v1/workspaces/') || path.startsWith('/api/v1/security/')) {
+    // ...and so do the provisioning pipeline's calls for new cells (ADR-0133).
+    if (
+      path.startsWith('/api/v1/workspaces/') ||
+      path.startsWith('/api/v1/security/') ||
+      path.startsWith('/api/v1/provisioning/')
+    ) {
       return fetch(forward(request, env.CONTROL_PLANE_ORIGIN, host));
     }
-    const origin = cellOrigin(env, env.DEFAULT_CELL);
+    const origin = await cellOrigin(env, env.DEFAULT_CELL);
     if (origin === undefined)
       return problem(503, 'Temporarily unavailable', 'Please try again shortly.');
     return fetch(forward(request, origin, host));
@@ -116,7 +129,7 @@ export async function handle(
     return problem(404, 'Unknown workspace', 'There is no workspace at this address.');
   }
 
-  const origin = cellOrigin(env, route.cell);
+  const origin = await cellOrigin(env, route.cell);
   if (origin === undefined) {
     return problem(503, 'Temporarily unavailable', 'Please try again shortly.');
   }

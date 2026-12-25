@@ -128,6 +128,7 @@ final readonly class PlatformSettings
                 'ai' => $this->testAi($v('anthropic_key')),
                 'transcribe' => $this->testTranscribe($v('url'), $v('key')),
                 'paystack' => $this->testPaystack($v('secret_key')),
+                'provisioning' => $this->testGitHub($v('github_repo'), $v('github_token'), $v('workflow')),
                 'billing' => $v('seller_name') !== ''
                     ? ['ok' => true, 'message' => $v('mode') === 'live' ? 'Live: card payments are real.' : 'Test: no money moves until you type live.']
                     : ['ok' => false, 'message' => 'Add the company name first.'],
@@ -155,7 +156,10 @@ final readonly class PlatformSettings
      */
     public function feed(): array
     {
-        $feed = PlatformSetting::query()->get()->mapWithKeys(fn (PlatformSetting $s): array => [$s->key => $s->value])->all();
+        // Keys for the control plane only (like the cell-building token, ADR-0133) never go to cells.
+        $private = array_keys(array_filter(PlatformKeys::groups(), fn (array $g): bool => $g['control_plane_only'] ?? false));
+        $feed = PlatformSetting::query()->get()->reject(fn (PlatformSetting $s): bool => in_array(explode('.', $s->key, 2)[0], $private, true))
+            ->mapWithKeys(fn (PlatformSetting $s): array => [$s->key => $s->value])->all();
         // The packages on sale, for the website's prices (Sprint 30A): cells pick them up with the keys.
         $feed['website.packages'] = (string) json_encode(array_values(Package::query()->where('status', Package::STATUS_PUBLISHED)->orderBy('price_per_seat_minor')->get()
             ->unique('key')->map(fn (Package $p): array => ['key' => $p->key, 'name' => $p->name, 'description' => $p->description, 'price_per_seat' => $p->price_per_seat_minor,
@@ -175,6 +179,20 @@ final readonly class PlatformSettings
     public function value(string $key): string
     {
         return $this->effective($key);
+    }
+
+    /** @return array{ok: bool, message: string} */
+    private function testGitHub(string $repo, string $token, string $workflow): array
+    {
+        if ($repo === '' || $token === '') {
+            return ['ok' => false, 'message' => 'Add the repository and the token first.'];
+        }
+        $r = Http::timeout(10)->withToken($token)->acceptJson()->withHeaders(['X-GitHub-Api-Version' => '2022-11-28'])
+            ->get("https://api.github.com/repos/{$repo}/actions/workflows/".rawurlencode($workflow));
+
+        return $r->successful()
+            ? ['ok' => true, 'message' => 'Connected: GitHub found the cell-building workflow.']
+            : ['ok' => false, 'message' => $r->status() === 404 ? 'GitHub can’t see that repository or workflow with this token.' : 'GitHub didn’t accept this token.'];
     }
 
     /** @return array{ok: bool, message: string} */

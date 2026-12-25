@@ -241,6 +241,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 47A-1: Enterprise cells
+
+- **No personal information** moves when a cell is built: the control plane records the cell, its size and which customer it is for.
+- **Where it is:** the region is chosen in HQ; the interim region and its safeguards are ADR-0010's.
+- **Keys:** the cell's signing key is handed to its build once and never shown in HQ.
+
 ## Sprint 46B: Rewards v2 and the security bug bounty
 
 - **Thanks by name:** off unless the person ticks it, per idea or issue. Only their first name and workspace name are sent to HQ and shown in What's new. Never their email or surname.

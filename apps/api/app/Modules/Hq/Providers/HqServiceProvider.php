@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Hq\Providers;
 
+use App\Modules\ControlPlane\Events\CellReady;
 use App\Modules\ControlPlane\Events\CustomerAdded;
 use App\Modules\Hq\Console\CheckCells;
 use App\Modules\Hq\Console\CreateHqStaff;
@@ -13,6 +14,7 @@ use App\Modules\Hq\Console\RunBilling;
 use App\Modules\Hq\Http\Middleware\EnsureHqStaff;
 use App\Modules\Hq\Http\Middleware\EnsurePartner;
 use App\Modules\Hq\Listeners\CreditReferringPartner;
+use App\Modules\Hq\Listeners\RecordCellReady;
 use App\Modules\Hq\Listeners\StartSignUpTrial;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
@@ -32,6 +34,7 @@ final class HqServiceProvider extends ServiceProvider
 
         Event::listen(CustomerAdded::class, StartSignUpTrial::class);
         Event::listen(CustomerAdded::class, CreditReferringPartner::class);
+        Event::listen(CellReady::class, RecordCellReady::class);
         if ($this->app->runningInConsole()) {
             $this->commands([CreateHqStaff::class, EndSignUpTrials::class, RunBilling::class, PurgeWebsiteRecords::class, CheckCells::class]);
         }

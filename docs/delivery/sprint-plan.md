@@ -972,10 +972,16 @@ Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners
 
 **Deliverables**
 
-- [ ] Enterprise cell set-up in one step
+- [x] Enterprise cell set-up in one step
 - [ ] Move a group between cells
 - [ ] Multi-cell scale test against the 100,000-group design
 - [ ] ISO 27001 readiness review
+
+**Sub-sprints** (each with a leader review and a rating; see the definition of done)
+
+- [x] 47A-1: Enterprise cell in one step ([ADR-0133](../adr/0133-cells-on-demand.md))
+- [ ] 47A-2: Move a group between cells
+- [ ] 47A-3: Multi-cell scale test and ISO 27001 readiness review
 
 **Done when:** Scale test passed; enterprise cell created on demand; v1.0 complete. Milestone M7.
 

@@ -8,6 +8,7 @@ modules/digitalocean-cell/   One cell: VPC, Kubernetes, PostgreSQL, Valkey, Spac
                              alerts and uptime checks
 environments/staging/        Staging cell + container registry
 environments/production/     Control plane cp-1 + first cell za-1 (ADR-0021)
+environments/cell/           Any later cell, built from HQ → Cells (ADR-0133)
 ```
 
 Kubernetes manifests are in `infra/kubernetes` and the app image in `infra/docker/app`. See [docs/operations/production.md](../../docs/operations/production.md).
