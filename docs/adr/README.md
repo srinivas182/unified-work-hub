@@ -123,6 +123,7 @@
 | 0119 | [Job cards, photos and the client's signature](0119-job-cards-photos-signatures.md)                                                     | Accepted                         |
 | 0120 | [Finishing a job with no signal, and sync](0120-field-offline-and-sync.md)                                                              | Accepted                         |
 | 0121 | [Online bookings](0121-online-bookings.md)                                                                                              | Accepted                         |
+| 0122 | [Contracts and renewal alerts](0122-contracts-and-renewal-alerts.md)                                                                    | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

@@ -44,6 +44,8 @@ const AssetPage = lazyPage(() => import('./pages/assets/AssetPage'), 'AssetPage'
 const FieldBoardPage = lazyPage(() => import('./pages/field/FieldBoardPage'), 'FieldBoardPage');
 const CardsPage = lazyPage(() => import('./pages/field/CardsPage'), 'CardsPage');
 const BookingsPage = lazyPage(() => import('./pages/bookings/BookingsPage'), 'BookingsPage');
+const ContractsPage = lazyPage(() => import('./pages/contracts/ContractsPage'), 'ContractsPage');
+const ContractPage = lazyPage(() => import('./pages/contracts/ContractPage'), 'ContractPage');
 const PublicBookingPage = lazyPage(
   () => import('./pages/bookings/PublicBookingPage'),
   'PublicBookingPage',
@@ -302,6 +304,8 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'visits', element: <FieldBoardPage /> },
           { path: 'visits/cards', element: <CardsPage /> },
           { path: 'bookings', element: <BookingsPage /> },
+          { path: 'contracts', element: <ContractsPage /> },
+          { path: 'contracts/:id', element: <ContractPage /> },
           { path: 'assets', element: <AssetsPage /> },
           { path: 'assets/:id', element: <AssetPage /> },
           { path: 'stock/items/:id', element: <StockItemPage /> },

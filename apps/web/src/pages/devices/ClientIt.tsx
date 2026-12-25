@@ -299,7 +299,7 @@ function ContractForm({
     };
     const ok = await run(() =>
       contract
-        ? sendJson('PATCH', `contracts/${contract.id}`, body)
+        ? sendJson('PATCH', `support-contracts/${contract.id}`, body)
         : sendJson('POST', `clients/${clientId}/contracts`, { ...body, company_id: company }),
     );
     if (ok) {

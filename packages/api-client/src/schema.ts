@@ -2307,6 +2307,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contracts/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.contracts.file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.contracts.index"];
+        put?: never;
+        post: operations["v1.contracts.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contracts/{contract}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.contracts.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1.contracts.update"];
+        trace?: never;
+    };
+    "/contracts/{contract}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.contracts.renew"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contracts/{contract}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.contracts.end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contracts/{contract}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.contracts.attach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inbox/attachments/{attachment}/download": {
         parameters: {
             query?: never;
@@ -3083,7 +3179,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/contracts/{contract}": {
+    "/support-contracts/{contract}": {
         parameters: {
             query?: never;
             header?: never;
@@ -18805,6 +18901,514 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.contracts.file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.contracts.index": {
+        parameters: {
+            query: {
+                company_id: string;
+                kind?: "client" | "supplier" | "other" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                        summary: {
+                            active: number;
+                            decide_90: number;
+                            overdue: number;
+                            yearly_minor: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.contracts.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    title: string;
+                    /** @enum {string} */
+                    party_kind: "client" | "supplier" | "other";
+                    /** Format: uuid */
+                    client_id?: string | null;
+                    party_name: string;
+                    reference?: string | null;
+                    /** Format: date */
+                    starts_on: string;
+                    /** Format: date */
+                    ends_on?: string | null;
+                    notice_days?: number;
+                    /** @enum {integer} */
+                    alert_days?: "14" | "30" | "60" | "90";
+                    /** @enum {string} */
+                    renewal?: "auto" | "manual" | "none";
+                    renew_months?: number;
+                    value_minor?: number | null;
+                    /** @enum {string} */
+                    value_period?: "once" | "month" | "year";
+                    /** Format: uuid */
+                    owner_id?: string | null;
+                    notes?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            title: string;
+                            party_kind: string;
+                            client_id: string | null;
+                            party_name: string;
+                            reference: string | null;
+                            starts_on: string;
+                            ends_on: string | null;
+                            notice_days: number;
+                            alert_days: number;
+                            decide_by: null;
+                            decide_left: number | null;
+                            renewal: string;
+                            renew_months: number;
+                            value_minor: number | null;
+                            value_period: string;
+                            yearly_minor: number | null;
+                            owner_id: string | null;
+                            owner: string | null;
+                            status: string;
+                            job_id: string | null;
+                            has_file: boolean;
+                            /** @enum {string} */
+                            state: "ended" | "ending" | "open" | "overdue" | "decide" | "ok";
+                            notes: string | null;
+                            file: {
+                                name: string | null;
+                                url: string;
+                            } | null;
+                            events: unknown[];
+                            can_manage: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.contracts.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            title: string;
+                            party_kind: string;
+                            client_id: string | null;
+                            party_name: string;
+                            reference: string | null;
+                            starts_on: string;
+                            ends_on: string | null;
+                            notice_days: number;
+                            alert_days: number;
+                            decide_by: null;
+                            decide_left: number | null;
+                            renewal: string;
+                            renew_months: number;
+                            value_minor: number | null;
+                            value_period: string;
+                            yearly_minor: number | null;
+                            owner_id: string | null;
+                            owner: string | null;
+                            status: string;
+                            job_id: string | null;
+                            has_file: boolean;
+                            /** @enum {string} */
+                            state: "ended" | "ending" | "open" | "overdue" | "decide" | "ok";
+                            notes: string | null;
+                            file: {
+                                name: string | null;
+                                url: string;
+                            } | null;
+                            events: unknown[];
+                            can_manage: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.contracts.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    title?: string;
+                    /** @enum {string} */
+                    party_kind?: "client" | "supplier" | "other";
+                    /** Format: uuid */
+                    client_id?: string | null;
+                    party_name?: string;
+                    reference?: string | null;
+                    /** Format: date */
+                    starts_on?: string;
+                    /** Format: date */
+                    ends_on?: string | null;
+                    notice_days?: number;
+                    /** @enum {integer} */
+                    alert_days?: "14" | "30" | "60" | "90";
+                    /** @enum {string} */
+                    renewal?: "auto" | "manual" | "none";
+                    renew_months?: number;
+                    value_minor?: number | null;
+                    /** @enum {string} */
+                    value_period?: "once" | "month" | "year";
+                    /** Format: uuid */
+                    owner_id?: string | null;
+                    notes?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            title: string;
+                            party_kind: string;
+                            client_id: string | null;
+                            party_name: string;
+                            reference: string | null;
+                            starts_on: string;
+                            ends_on: string | null;
+                            notice_days: number;
+                            alert_days: number;
+                            decide_by: null;
+                            decide_left: number | null;
+                            renewal: string;
+                            renew_months: number;
+                            value_minor: number | null;
+                            value_period: string;
+                            yearly_minor: number | null;
+                            owner_id: string | null;
+                            owner: string | null;
+                            status: string;
+                            job_id: string | null;
+                            has_file: boolean;
+                            /** @enum {string} */
+                            state: "ended" | "ending" | "open" | "overdue" | "decide" | "ok";
+                            notes: string | null;
+                            file: {
+                                name: string | null;
+                                url: string;
+                            } | null;
+                            events: unknown[];
+                            can_manage: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.contracts.renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    until?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            title: string;
+                            party_kind: string;
+                            client_id: string | null;
+                            party_name: string;
+                            reference: string | null;
+                            starts_on: string;
+                            ends_on: string | null;
+                            notice_days: number;
+                            alert_days: number;
+                            decide_by: null;
+                            decide_left: number | null;
+                            renewal: string;
+                            renew_months: number;
+                            value_minor: number | null;
+                            value_period: string;
+                            yearly_minor: number | null;
+                            owner_id: string | null;
+                            owner: string | null;
+                            status: string;
+                            job_id: string | null;
+                            has_file: boolean;
+                            /** @enum {string} */
+                            state: "ended" | "ending" | "open" | "overdue" | "decide" | "ok";
+                            notes: string | null;
+                            file: {
+                                name: string | null;
+                                url: string;
+                            } | null;
+                            events: unknown[];
+                            can_manage: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.contracts.end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            title: string;
+                            party_kind: string;
+                            client_id: string | null;
+                            party_name: string;
+                            reference: string | null;
+                            starts_on: string;
+                            ends_on: string | null;
+                            notice_days: number;
+                            alert_days: number;
+                            decide_by: null;
+                            decide_left: number | null;
+                            renewal: string;
+                            renew_months: number;
+                            value_minor: number | null;
+                            value_period: string;
+                            yearly_minor: number | null;
+                            owner_id: string | null;
+                            owner: string | null;
+                            status: string;
+                            job_id: string | null;
+                            has_file: boolean;
+                            /** @enum {string} */
+                            state: "ended" | "ending" | "open" | "overdue" | "decide" | "ok";
+                            notes: string | null;
+                            file: {
+                                name: string | null;
+                                url: string;
+                            } | null;
+                            events: unknown[];
+                            can_manage: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.contracts.attach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 20480 kilobytes.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            title: string;
+                            party_kind: string;
+                            client_id: string | null;
+                            party_name: string;
+                            reference: string | null;
+                            starts_on: string;
+                            ends_on: string | null;
+                            notice_days: number;
+                            alert_days: number;
+                            decide_by: null;
+                            decide_left: number | null;
+                            renewal: string;
+                            renew_months: number;
+                            value_minor: number | null;
+                            value_period: string;
+                            yearly_minor: number | null;
+                            owner_id: string | null;
+                            owner: string | null;
+                            status: string;
+                            job_id: string | null;
+                            has_file: boolean;
+                            /** @enum {string} */
+                            state: "ended" | "ending" | "open" | "overdue" | "decide" | "ok";
+                            notes: string | null;
+                            file: {
+                                name: string | null;
+                                url: string;
+                            } | null;
+                            events: unknown[];
+                            can_manage: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.inbox.attachments.download": {
