@@ -10,12 +10,14 @@ use App\Modules\ControlPlane\Contracts\Cells;
 use App\Modules\ControlPlane\Contracts\Customers;
 use App\Modules\ControlPlane\Contracts\CustomHostnameProvider;
 use App\Modules\ControlPlane\Contracts\EdgeRoutePublisher;
+use App\Modules\ControlPlane\Contracts\GroupMoves;
 use App\Modules\ControlPlane\Services\CellBroadcast;
 use App\Modules\ControlPlane\Services\CellProvisioning;
 use App\Modules\ControlPlane\Services\CellSigningKeys;
 use App\Modules\ControlPlane\Services\CloudflareCustomHostnames;
 use App\Modules\ControlPlane\Services\CloudflareKvPublisher;
 use App\Modules\ControlPlane\Services\CustomerDirectory;
+use App\Modules\ControlPlane\Services\GroupMover;
 use App\Modules\ControlPlane\Services\LocalCustomHostnames;
 use App\Modules\ControlPlane\Services\LogEdgeRoutePublisher;
 use App\Support\Security\SigningKeys;
@@ -33,6 +35,7 @@ final class ControlPlaneServiceProvider extends ServiceProvider
         $this->app->bind(Customers::class, CustomerDirectory::class);
         $this->app->bind(Cells::class, CellBroadcast::class);
         $this->app->bind(CellFleet::class, CellProvisioning::class);
+        $this->app->bind(GroupMoves::class, GroupMover::class);
 
         $this->app->singleton(EdgeRoutePublisher::class, function (): EdgeRoutePublisher {
             $cf = config('uwh.edge.cloudflare');

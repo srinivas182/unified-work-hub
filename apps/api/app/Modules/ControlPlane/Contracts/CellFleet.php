@@ -17,7 +17,7 @@ interface CellFleet
      * Records a new cell waiting to be built, with a ticket the pipeline uses
      * to report steps and collect the cell's signing key once.
      *
-     * @param  array{kind: string, region: string, size: string, dedicated_group_id: string|null, requested_by: string}  $spec
+     * @param  array{kind: string, region: string, size: string, dedicated_group_id: string|null, requested_by: string, move_group_when_ready?: bool}  $spec
      * @return array{id: string, key: string, origin_url: string, ticket: string}
      */
     public function request(array $spec): array;

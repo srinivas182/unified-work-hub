@@ -8,6 +8,7 @@ use App\Modules\Organisation\Contracts\CompanyWording;
 use App\Modules\Organisation\Contracts\CreditTopUps;
 use App\Modules\Organisation\Contracts\Entitlements;
 use App\Modules\Organisation\Contracts\Organisations;
+use App\Modules\Organisation\Contracts\WorkspaceMove;
 use App\Modules\Organisation\Contracts\WorkspacePause;
 use App\Modules\Organisation\Contracts\WorkspaceState;
 use App\Modules\Organisation\Events\GroupCreated;
@@ -15,6 +16,7 @@ use App\Modules\Organisation\Jobs\HoldWhileQuarantined;
 use App\Modules\Organisation\Listeners\QueueDirectorySync;
 use App\Modules\Organisation\Services\CompanyModules;
 use App\Modules\Organisation\Services\DomainTenantResolver;
+use App\Modules\Organisation\Services\GroupMoveState;
 use App\Modules\Organisation\Services\GroupStatusService;
 use App\Modules\Organisation\Services\OrganisationService;
 use App\Modules\Organisation\Services\PackageEntitlements;
@@ -44,6 +46,7 @@ final class OrganisationServiceProvider extends ServiceProvider
         $this->app->scoped(CompanyModules::class);
         $this->app->scoped(ModuleSwitches::class, fn ($app): CompanyModules => $app->make(CompanyModules::class));
         $this->app->singleton(TenantResolver::class, DomainTenantResolver::class);
+        $this->app->bind(WorkspaceMove::class, GroupMoveState::class);
     }
 
     public function boot(): void

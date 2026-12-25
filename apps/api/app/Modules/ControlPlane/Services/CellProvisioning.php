@@ -57,6 +57,7 @@ final readonly class CellProvisioning implements CellFleet
             $cell = Cell::query()->create(['key' => $key, 'region' => $spec['region'], 'origin_url' => self::origin($key), 'signing_key' => Str::random(64),
                 'status' => 'provisioning', 'accepts_new_groups' => false, 'kind' => $spec['kind'], 'dedicated_group_id' => $spec['dedicated_group_id'],
                 'size' => $spec['size'], 'steps' => [], 'requested_by' => mb_substr($spec['requested_by'], 0, 120)]);
+            $cell->forceFill(['move_group_when_ready' => ($spec['move_group_when_ready'] ?? false) && $spec['dedicated_group_id'] !== null])->save();
 
             return ['id' => $cell->id, 'key' => $key, 'origin_url' => $cell->origin_url, 'ticket' => $this->ticket($cell)];
         });
@@ -128,7 +129,7 @@ final readonly class CellProvisioning implements CellFleet
         $cell->save();
         if ($live) {
             $this->edge->put("cell:{$cell->key}", ['cell' => $cell->key, 'group' => (string) $cell->dedicated_group_id, 'origin' => $cell->origin_url]);
-            CellReady::dispatch($cell->id, $cell->key, $cell->dedicated_group_id);
+            CellReady::dispatch($cell->id, $cell->key, $cell->dedicated_group_id, (bool) $cell->getAttribute('move_group_when_ready'));
         }
 
         return $this->present($cell, 0);
@@ -161,7 +162,7 @@ final readonly class CellProvisioning implements CellFleet
         return ['id' => $c->id, 'key' => $c->key, 'region' => $c->region, 'kind' => $c->kind, 'size' => $c->size, 'status' => $c->status, 'accepts_new_groups' => $c->accepts_new_groups,
             'dedicated_group_id' => $c->dedicated_group_id, 'customers' => $customers, 'origin_url' => $c->origin_url,
             'steps' => array_map(fn (string $step): array => ['step' => $step] + (collect($c->steps)->firstWhere('step', $step) ?? ['status' => 'waiting', 'detail' => null, 'at' => null]), Cell::STEPS),
-            'progress' => (int) round($done / count(Cell::STEPS) * 100), 'requested_by' => $c->requested_by,
+            'progress' => (int) round($done / count(Cell::STEPS) * 100), 'requested_by' => $c->requested_by, 'move_group_when_ready' => (bool) $c->getAttribute('move_group_when_ready'),
             'created_at' => $c->created_at?->toIso8601String(), 'ready_at' => $c->ready_at?->toIso8601String(), 'failed_at' => $c->failed_at?->toIso8601String()];
     }
 }

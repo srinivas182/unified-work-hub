@@ -26,19 +26,23 @@ final readonly class DomainTenantResolver implements TenantResolver
     {
         $host = strtolower($host);
 
-        /** @var array{g: string, c: string|null, s?: bool, q?: bool}|null $hit */
+        /** @var array{g: string, c: string|null, s?: bool, q?: bool, m?: string|null}|null $hit */
         $hit = $this->cache->remember(self::key($host), self::TTL_SECONDS, function () use ($host): ?array {
             $domain = Domain::query()->where('host', $host)->where('status', Domain::STATUS_ACTIVE)->first();
             if ($domain === null) {
                 return null;
             }
             // groups has row-level security: read it as that group.
-            $status = $this->tenancy->run(new TenantContext($domain->group_id), static fn (): mixed => Group::query()->value('status'));
+            [$status, $move] = $this->tenancy->run(new TenantContext($domain->group_id), static function (): array {
+                $g = Group::query()->first(['status', 'move_state']);
 
-            return ['g' => $domain->group_id, 'c' => $domain->company_id, 's' => $status === Group::STATUS_SUSPENDED, 'q' => $status === Group::STATUS_QUARANTINED];
+                return [$g?->status, $g?->move_state];
+            });
+
+            return ['g' => $domain->group_id, 'c' => $domain->company_id, 's' => $status === Group::STATUS_SUSPENDED, 'q' => $status === Group::STATUS_QUARANTINED, 'm' => $move];
         });
 
-        return $hit === null ? null : new HostTarget($hit['g'], $hit['c'], $hit['s'] ?? false, $hit['q'] ?? false);
+        return $hit === null ? null : new HostTarget($hit['g'], $hit['c'], $hit['s'] ?? false, $hit['q'] ?? false, $hit['m'] ?? null);
     }
 
     public function forget(string $host): void

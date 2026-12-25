@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $country_code
  * @property string $timezone
  * @property string $default_locale
+ * @property string|null $move_state
  */
 final class Group extends Model
 {

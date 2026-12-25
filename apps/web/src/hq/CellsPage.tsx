@@ -229,6 +229,7 @@ function NewCell({
   const [customer, setCustomer] = useState<Customer>();
   const [region, setRegion] = useState(Object.keys(regions)[0] ?? '');
   const [size, setSize] = useState('small');
+  const [moveIn, setMoveIn] = useState(true);
   const [result, setResult] = useState<string>();
   const q = useDebounced(search.trim(), 300);
   const found = useQuery({
@@ -243,6 +244,7 @@ function NewCell({
         group_id: customer?.id ?? null,
         region,
         size,
+        move_when_ready: customer !== undefined && moveIn,
       });
       setResult(r.data.message);
       return true;
@@ -341,8 +343,23 @@ function NewCell({
           <p className="text-text-muted">
             We build it, check it’s healthy and put it live; this page shows each step as it
             finishes. Nobody needs to run anything.
-            {customer ? ' Their workspace stays where it is until you move it.' : ''}
           </p>
+          {customer ? (
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4"
+                checked={moveIn}
+                onChange={(e) => setMoveIn(e.target.checked)}
+              />
+              <span>
+                Move {customer.name ?? customer.slug} in as soon as it’s ready.{' '}
+                <span className="text-text-muted">
+                  Changes pause while it moves. Untick to move it yourself later from their page.
+                </span>
+              </span>
+            </label>
+          ) : null}
           <FormMessage message={form.message} />
           <Button className="self-start" loading={form.busy} onClick={() => void build()}>
             Build the cell
