@@ -1,0 +1,144 @@
+{
+  "manifest": 1,
+  "key": "stock",
+  "name": "Stock",
+  "description": "Items, the places they're kept (stores, vans, sites), stock movements with average cost, counts, reorder levels per place and parts used on jobs (ADR-0112 to ADR-0114).",
+  "summary": "Know what you have and where: stores, vans and sites, counts and reorders.",
+  "icon": "boxes",
+  "version": "0.1.0",
+  "core": false,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Stock\\Providers\\StockServiceProvider"
+  ],
+  "permissions": [
+    "stock.item.view",
+    "stock.part.use",
+    "stock.movement.record",
+    "stock.item.manage"
+  ],
+  "permission_details": {
+    "stock.item.view": {
+      "label": "See stock and where it is",
+      "scope": "company"
+    },
+    "stock.part.use": {
+      "label": "Use parts on jobs",
+      "scope": "company"
+    },
+    "stock.movement.record": {
+      "label": "Receive, move and count stock",
+      "scope": "company"
+    },
+    "stock.item.manage": {
+      "label": "Add items and places, set reorder levels and correct stock",
+      "scope": "company",
+      "sensitive": true
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_coordinator": [
+      "stock.item.view",
+      "stock.movement.record"
+    ],
+    "group_executive": [
+      "stock.item.view"
+    ],
+    "group_finance": [
+      "stock.item.view"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "stock.item.view",
+      "stock.part.use",
+      "stock.movement.record"
+    ],
+    "job_lead": [
+      "stock.item.view",
+      "stock.part.use"
+    ],
+    "staff": [
+      "stock.item.view",
+      "stock.part.use"
+    ],
+    "finance": [
+      "stock.item.view"
+    ]
+  },
+  "audit_events": {
+    "stock.item.created": "Added a stock item",
+    "stock.item.changed": "Changed a stock item",
+    "stock.item.archived": "Put a stock item away",
+    "stock.item.restored": "Brought back a stock item",
+    "stock.levels.changed": "Changed reorder levels for a place",
+    "stock.location.created": "Added a place for stock",
+    "stock.location.changed": "Changed a place for stock",
+    "stock.received": "Received stock",
+    "stock.moved": "Moved stock between places",
+    "stock.adjusted": "Corrected stock",
+    "stock.counted": "Counted stock"
+  },
+  "actions": [
+    {
+      "key": "stock.show",
+      "label": "Show stock: what's on hand, where, and what's running low",
+      "route": "api.v1.stock.items.index",
+      "permission": "stock.item.view"
+    },
+    {
+      "key": "stock.find",
+      "label": "Find a stock item by barcode or code",
+      "route": "api.v1.stock.lookup",
+      "permission": "stock.item.view"
+    },
+    {
+      "key": "stock.add-item",
+      "label": "Add a stock item",
+      "route": "api.v1.stock.items.store",
+      "permission": "stock.item.manage"
+    },
+    {
+      "key": "stock.receive",
+      "label": "Receive stock into a store or van",
+      "route": "api.v1.stock.receive",
+      "permission": "stock.movement.record"
+    },
+    {
+      "key": "stock.movement.record",
+      "label": "Move stock from one place to another",
+      "route": "api.v1.stock.move",
+      "permission": "stock.movement.record"
+    },
+    {
+      "key": "stock.count",
+      "label": "Count the stock in a place",
+      "route": "api.v1.stock.counts",
+      "permission": "stock.movement.record"
+    }
+  ],
+  "publishes": [
+    "App\\Modules\\Stock\\Events\\StockChanged"
+  ],
+  "consumes": [],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Stock items, places, quantities and movements",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Jobs",
+    "Purchasing"
+  ]
+}

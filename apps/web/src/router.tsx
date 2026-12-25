@@ -38,6 +38,8 @@ const PublicInvoicePage = lazyPage(
   'PublicInvoicePage',
 );
 const PurchasesPage = lazyPage(() => import('./pages/purchases/PurchasesPage'), 'PurchasesPage');
+const StockPage = lazyPage(() => import('./pages/stock/StockPage'), 'StockPage');
+const StockItemPage = lazyPage(() => import('./pages/stock/StockItemPage'), 'StockItemPage');
 const TimelinePage = lazyPage(() => import('./pages/projects/TimelinePage'), 'TimelinePage');
 const ProjectsPage = lazyPage(() => import('./pages/projects/ProjectsPage'), 'ProjectsPage');
 const TimePage = lazyPage(() => import('./pages/time/TimePage'), 'TimePage');
@@ -281,6 +283,8 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'invoices', element: <InvoicesPage /> },
           { path: 'invoices/:invoiceId', element: <InvoiceEditor /> },
           { path: 'purchases', element: <PurchasesPage /> },
+          { path: 'stock', element: <StockPage /> },
+          { path: 'stock/items/:id', element: <StockItemPage /> },
           { path: 'purchases/new', element: <AskToBuy /> },
           { path: 'purchases/requests/:requestId', element: <RequestPage /> },
           { path: 'purchases/orders/:orderId', element: <OrderPage /> },

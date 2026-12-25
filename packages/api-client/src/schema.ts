@@ -8284,6 +8284,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stock/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.stock.items.index"];
+        put?: never;
+        post: operations["v1.stock.items.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.stock.lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/items/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.stock.items.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1.stock.items.update"];
+        trace?: never;
+    };
+    "/stock/items/{item}/levels/{location}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.stock.items.level"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/items/{item}/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):
+         *       [NodeRulesEvaluator] Cannot access private constant App\Modules\Stock\Http\Controllers\StockController::QTY (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)
+         */
+        post: operations["v1.stock.items.adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.stock.locations.index"];
+        put?: never;
+        post: operations["v1.stock.locations.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/locations/{location}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1.stock.locations.update"];
+        trace?: never;
+    };
+    "/stock/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):
+         *       [NodeRulesEvaluator] Cannot access private constant App\Modules\Stock\Http\Controllers\StockController::QTY (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)
+         */
+        post: operations["v1.stock.receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):
+         *       [NodeRulesEvaluator] Cannot access private constant App\Modules\Stock\Http\Controllers\StockController::QTY (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)
+         */
+        post: operations["v1.stock.move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ⚠️ Cannot generate request documentation: Cannot evaluate validation rules (1 evaluators failed):
+         *       [NodeRulesEvaluator] Cannot access private constant App\Modules\Stock\Http\Controllers\StockController::QTY (at /home/claude/unified-work-hub/apps/api/vendor/dedoc/scramble/src/Support/OperationExtensions/RulesEvaluator/ConstFetchEvaluator.php:42)
+         */
+        post: operations["v1.stock.counts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/subscription": {
         parameters: {
             query?: never;
@@ -34203,6 +34379,683 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "v1.stock.items.index": {
+        parameters: {
+            query: {
+                company_id: string;
+                q?: string | null;
+                location_id?: string | null;
+                low?: boolean | null;
+                archived?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            sku: string;
+                            name: string;
+                            unit: string;
+                            barcode: string | null;
+                            category: string | null;
+                            cost_minor: number;
+                            sell_price_minor: number | null;
+                            supplier_id: string | null;
+                            supplier_name: string | null;
+                            reorder_level_milli: number | null;
+                            reorder_to_milli: number | null;
+                            notes: string | null;
+                            archived: boolean;
+                            on_hand_milli: number;
+                            here_milli: string | null;
+                            value_minor: number;
+                            low: boolean;
+                            low_places: number;
+                            below_zero: boolean;
+                        }[];
+                        summary: {
+                            /** @constant */
+                            items: 0;
+                            /** @constant */
+                            value_minor: 0;
+                            /** @constant */
+                            low: 0;
+                            /** @constant */
+                            below_zero: 0;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.stock.items.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    sku: string;
+                    name: string;
+                    unit?: string | null;
+                    barcode?: string | null;
+                    category?: string | null;
+                    cost_minor?: number;
+                    sell_price_minor?: number | null;
+                    /** Format: uuid */
+                    supplier_id?: string | null;
+                    supplier_name?: string | null;
+                    reorder_level_milli?: number | null;
+                    reorder_to_milli?: number | null;
+                    notes?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            sku: string;
+                            name: string;
+                            unit: string;
+                            barcode: string | null;
+                            category: string | null;
+                            cost_minor: number;
+                            sell_price_minor: number | null;
+                            supplier_id: string | null;
+                            supplier_name: string | null;
+                            reorder_level_milli: number | null;
+                            reorder_to_milli: number | null;
+                            notes: string | null;
+                            archived: boolean;
+                            on_hand_milli: number;
+                            here_milli: string | null;
+                            value_minor: number;
+                            low: boolean;
+                            low_places: number;
+                            below_zero: boolean;
+                            places: string;
+                            movements: {
+                                id: string;
+                                kind: string;
+                                location: string | "—";
+                                quantity_milli: number;
+                                value_minor: number;
+                                on_hand_after_milli: number;
+                                job_id: string | null;
+                                order_id: string | null;
+                                reason: string | null;
+                                by: string;
+                                at: string;
+                            }[];
+                            can_manage: boolean;
+                            can_move: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.stock.lookup": {
+        parameters: {
+            query: {
+                company_id: string;
+                code: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            sku: string;
+                            name: string;
+                            unit: string;
+                            barcode: string | null;
+                            category: string | null;
+                            cost_minor: number;
+                            sell_price_minor: number | null;
+                            supplier_id: string | null;
+                            supplier_name: string | null;
+                            reorder_level_milli: number | null;
+                            reorder_to_milli: number | null;
+                            notes: string | null;
+                            archived: boolean;
+                            on_hand_milli: number;
+                            here_milli: string | null;
+                            value_minor: number;
+                            low: boolean;
+                            low_places: number;
+                            below_zero: boolean;
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.stock.items.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            sku: string;
+                            name: string;
+                            unit: string;
+                            barcode: string | null;
+                            category: string | null;
+                            cost_minor: number;
+                            sell_price_minor: number | null;
+                            supplier_id: string | null;
+                            supplier_name: string | null;
+                            reorder_level_milli: number | null;
+                            reorder_to_milli: number | null;
+                            notes: string | null;
+                            archived: boolean;
+                            on_hand_milli: number;
+                            here_milli: string | null;
+                            value_minor: number;
+                            low: boolean;
+                            low_places: number;
+                            below_zero: boolean;
+                            places: string;
+                            movements: {
+                                id: string;
+                                kind: string;
+                                location: string | "—";
+                                quantity_milli: number;
+                                value_minor: number;
+                                on_hand_after_milli: number;
+                                job_id: string | null;
+                                order_id: string | null;
+                                reason: string | null;
+                                by: string;
+                                at: string;
+                            }[];
+                            can_manage: boolean;
+                            can_move: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.stock.items.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    sku?: string;
+                    name?: string;
+                    unit?: string | null;
+                    barcode?: string | null;
+                    category?: string | null;
+                    cost_minor?: number;
+                    sell_price_minor?: number | null;
+                    /** Format: uuid */
+                    supplier_id?: string | null;
+                    supplier_name?: string | null;
+                    reorder_level_milli?: number | null;
+                    reorder_to_milli?: number | null;
+                    notes?: string | null;
+                    archived?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            sku: string;
+                            name: string;
+                            unit: string;
+                            barcode: string | null;
+                            category: string | null;
+                            cost_minor: number;
+                            sell_price_minor: number | null;
+                            supplier_id: string | null;
+                            supplier_name: string | null;
+                            reorder_level_milli: number | null;
+                            reorder_to_milli: number | null;
+                            notes: string | null;
+                            archived: boolean;
+                            on_hand_milli: number;
+                            here_milli: string | null;
+                            value_minor: number;
+                            low: boolean;
+                            low_places: number;
+                            below_zero: boolean;
+                            places: string;
+                            movements: {
+                                id: string;
+                                kind: string;
+                                location: string | "—";
+                                quantity_milli: number;
+                                value_minor: number;
+                                on_hand_after_milli: number;
+                                job_id: string | null;
+                                order_id: string | null;
+                                reason: string | null;
+                                by: string;
+                                at: string;
+                            }[];
+                            can_manage: boolean;
+                            can_move: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.stock.items.level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item: string;
+                location: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    min_milli?: number | null;
+                    max_milli?: number | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            sku: string;
+                            name: string;
+                            unit: string;
+                            barcode: string | null;
+                            category: string | null;
+                            cost_minor: number;
+                            sell_price_minor: number | null;
+                            supplier_id: string | null;
+                            supplier_name: string | null;
+                            reorder_level_milli: number | null;
+                            reorder_to_milli: number | null;
+                            notes: string | null;
+                            archived: boolean;
+                            on_hand_milli: number;
+                            here_milli: string | null;
+                            value_minor: number;
+                            low: boolean;
+                            low_places: number;
+                            below_zero: boolean;
+                            places: string;
+                            movements: {
+                                id: string;
+                                kind: string;
+                                location: string | "—";
+                                quantity_milli: number;
+                                value_minor: number;
+                                on_hand_after_milli: number;
+                                job_id: string | null;
+                                order_id: string | null;
+                                reason: string | null;
+                                by: string;
+                                at: string;
+                            }[];
+                            can_manage: boolean;
+                            can_move: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.stock.items.adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            sku: string;
+                            name: string;
+                            unit: string;
+                            barcode: string | null;
+                            category: string | null;
+                            cost_minor: number;
+                            sell_price_minor: number | null;
+                            supplier_id: string | null;
+                            supplier_name: string | null;
+                            reorder_level_milli: number | null;
+                            reorder_to_milli: number | null;
+                            notes: string | null;
+                            archived: boolean;
+                            on_hand_milli: number;
+                            here_milli: string | null;
+                            value_minor: number;
+                            low: boolean;
+                            low_places: number;
+                            below_zero: boolean;
+                            places: string;
+                            movements: {
+                                id: string;
+                                kind: string;
+                                location: string | "—";
+                                quantity_milli: number;
+                                value_minor: number;
+                                on_hand_after_milli: number;
+                                job_id: string | null;
+                                order_id: string | null;
+                                reason: string | null;
+                                by: string;
+                                at: string;
+                            }[];
+                            can_manage: boolean;
+                            can_move: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.stock.locations.index": {
+        parameters: {
+            query: {
+                company_id: string;
+                archived?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.stock.locations.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    name: string;
+                    /** @enum {string} */
+                    kind: "store" | "van" | "site";
+                    /** Format: uuid */
+                    holder_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.stock.locations.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    /** @enum {string} */
+                    kind?: "store" | "van" | "site";
+                    /** Format: uuid */
+                    holder_id?: string | null;
+                    archived?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.stock.receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            moved: number;
+                            /** @constant */
+                            value_minor: 0;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.stock.move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            moved: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.stock.counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            counted: number;
+                            differences: {
+                                item_id: string;
+                                name: string;
+                                was_milli: number;
+                                counted_milli: string;
+                                difference_milli: number;
+                                value_minor: number;
+                            }[];
+                            value_minor: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.subscription.show": {

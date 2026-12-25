@@ -39,7 +39,7 @@ it('shows each module in plain words: what it does, what it keeps, what it needs
         ->and($mods['leave']['settings'][0])->toMatchArray(['key' => 'whos_away', 'type' => 'choice'])
         ->and($mods['leave']['values'])->toBe(['whos_away' => 'everyone']);
     // Optional modules come first (the ones an owner chooses), each group sorted by name.
-    expect($mods->values()->takeWhile(fn (array $m): bool => ! $m['core'])->pluck('key')->all())->toBe(['accounting', 'devices', 'site', 'delivery', 'documents', 'leave', 'payroll', 'property', 'purchasing', 'billing', 'sales', 'desk', 'staff', 'time']);
+    expect($mods->values()->takeWhile(fn (array $m): bool => ! $m['core'])->pluck('key')->all())->toBe(['accounting', 'devices', 'site', 'delivery', 'documents', 'leave', 'payroll', 'property', 'purchasing', 'billing', 'sales', 'desk', 'staff', 'stock', 'time']);
 });
 
 it('switches a module off for one company, keeps its data, and switches what it needs back on', function (): void {
