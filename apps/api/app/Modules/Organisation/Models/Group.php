@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property string $slug
  * @property string $status
+ * @property string|null $referral_code
  * @property string $cell
  * @property string $country_code
  * @property string $timezone
@@ -37,7 +38,7 @@ final class Group extends Model
 
     use HasUuids;
 
-    protected $fillable = ['id', 'name', 'slug', 'status', 'cell', 'country_code', 'timezone', 'default_locale'];
+    protected $fillable = ['id', 'name', 'slug', 'status', 'cell', 'referral_code', 'country_code', 'timezone', 'default_locale'];
 
     protected static function booted(): void
     {

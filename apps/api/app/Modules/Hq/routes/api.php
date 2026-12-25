@@ -9,6 +9,8 @@ use App\Modules\Hq\Http\Controllers\HqAuthController;
 use App\Modules\Hq\Http\Controllers\IncidentController;
 use App\Modules\Hq\Http\Controllers\OverviewController;
 use App\Modules\Hq\Http\Controllers\PackageController;
+use App\Modules\Hq\Http\Controllers\PartnerPortalController;
+use App\Modules\Hq\Http\Controllers\PartnersController;
 use App\Modules\Hq\Http\Controllers\PaystackWebhookController;
 use App\Modules\Hq\Http\Controllers\PlatformController;
 use App\Modules\Hq\Http\Controllers\QuarantineController;
@@ -36,6 +38,11 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('customers/{group}/pause', [CustomerController::class, 'pause'])->whereUuid('group')->name('customers.pause');
         Route::post('customers/{group}/resume', [CustomerController::class, 'resume'])->whereUuid('group')->name('customers.resume');
         Route::put('customers/{group}/subscription', [CustomerController::class, 'subscription'])->whereUuid('group')->name('customers.subscription');
+        Route::get('partners', [PartnersController::class, 'index'])->name('partners.index');
+        Route::post('partners', [PartnersController::class, 'store'])->middleware('throttle:30,1')->name('partners.store');
+        Route::get('partners/{partner}', [PartnersController::class, 'show'])->whereUuid('partner')->name('partners.show');
+        Route::patch('partners/{partner}', [PartnersController::class, 'update'])->whereUuid('partner')->name('partners.update');
+        Route::post('partners/{partner}/payouts', [PartnersController::class, 'payout'])->whereUuid('partner')->middleware('throttle:30,1')->name('partners.payouts');
         Route::get('customers/{group}/rewards', [RewardsController::class, 'show'])->whereUuid('group')->name('customers.rewards');
         Route::post('customers/{group}/rewards', [RewardsController::class, 'goodwill'])->whereUuid('group')->middleware('throttle:30,1')->name('customers.rewards.goodwill');
         Route::put('customers/{group}/features/{feature}', [CustomerController::class, 'feature'])->whereUuid('group')->name('customers.feature');
@@ -85,5 +92,16 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::put('website/demos/{demo}', [WebsiteBotController::class, 'demo'])->whereUuid('demo')->name('website.demos.update');
         Route::post('changelog', [ChangelogController::class, 'store'])->middleware('throttle:20,1')->name('changelog.store');
         Route::delete('changelog/{entry}', [ChangelogController::class, 'destroy'])->whereUuid('entry')->name('changelog.destroy');
+    });
+});
+
+// The partner portal, partners.<platform domain> (Sprint 46A, ADR-0131).
+Route::prefix('partners')->name('partners.')->group(function (): void {
+    Route::post('sign-in/link', [PartnerPortalController::class, 'link'])->middleware('throttle:10,1')->name('sign-in.link');
+    Route::post('sign-in', [PartnerPortalController::class, 'signIn'])->middleware('throttle:20,1')->name('sign-in');
+    Route::middleware('partner')->group(function (): void {
+        Route::get('me', [PartnerPortalController::class, 'overview'])->name('me');
+        Route::post('invitations', [PartnerPortalController::class, 'invite'])->middleware('throttle:30,1')->name('invitations');
+        Route::post('sign-out', [PartnerPortalController::class, 'signOut'])->name('sign-out');
     });
 });

@@ -11,6 +11,8 @@ use App\Modules\Hq\Console\EndSignUpTrials;
 use App\Modules\Hq\Console\PurgeWebsiteRecords;
 use App\Modules\Hq\Console\RunBilling;
 use App\Modules\Hq\Http\Middleware\EnsureHqStaff;
+use App\Modules\Hq\Http\Middleware\EnsurePartner;
+use App\Modules\Hq\Listeners\CreditReferringPartner;
 use App\Modules\Hq\Listeners\StartSignUpTrial;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
@@ -25,9 +27,11 @@ final class HqServiceProvider extends ServiceProvider
     public function boot(Router $router): void
     {
         $router->aliasMiddleware('hq', EnsureHqStaff::class);
+        $router->aliasMiddleware('partner', EnsurePartner::class);
         RateLimiter::for('hq-sign-in', fn (Request $r): Limit => Limit::perMinute(10)->by('hq-sign-in:'.$r->ip()));
 
         Event::listen(CustomerAdded::class, StartSignUpTrial::class);
+        Event::listen(CustomerAdded::class, CreditReferringPartner::class);
         if ($this->app->runningInConsole()) {
             $this->commands([CreateHqStaff::class, EndSignUpTrials::class, RunBilling::class, PurgeWebsiteRecords::class, CheckCells::class]);
         }

@@ -8,8 +8,13 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Notifications\AccountAlreadyExists;
 use App\Modules\Identity\Notifications\ConfirmSignUp;
 use App\Modules\Organisation\Events\GroupCreated;
+use App\Modules\Organisation\Models\Group;
+use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\TenantContextManager;
+use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Tests\Support\Workspace;
 
@@ -133,4 +138,17 @@ it('gives each workspace a unique web address', function (): void {
 
     $this->postJson(sharedUrl('sign-up/confirm'), ['token' => $sent['token']])
         ->assertCreated()->assertJsonPath('workspace.host', 'ekasi-it-solutions-2.uwh.test');
+});
+
+it('keeps a partner’s referral code with the new workspace and tells the control plane (Sprint 46A)', function (): void {
+    Http::fake(['*' => Http::response(['status' => 'synced'])]);
+    $sent = signUp([...$this->details, 'ref' => 'ekasi-ab12c']);
+    $this->postJson(sharedUrl('sign-up/confirm'), ['token' => $sent['token']])->assertCreated();
+
+    $sync = Http::recorded(fn (HttpRequest $r): bool => preg_match('#/directory/groups/[0-9a-f-]{36}$#', $r->url()) === 1)->first();
+    expect($sync)->not->toBeNull()->and($sync[0]['referral_code'])->toBe('EKASI-AB12C');
+    $groupId = basename($sync[0]->url());
+    expect(app(TenantContextManager::class)->run(new TenantContext($groupId), fn () => Group::query()->value('referral_code')))->toBe('EKASI-AB12C');
+    // Something that isn't a code is ignored, not an error.
+    test()->postJson(sharedUrl('sign-up'), [...$this->details, 'email' => 'other@example.co.za', 'ref' => '<script>'])->assertUnprocessable();
 });

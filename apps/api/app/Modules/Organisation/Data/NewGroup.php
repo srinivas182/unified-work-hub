@@ -11,5 +11,6 @@ final readonly class NewGroup
         public string $groupName,
         public string $companyName,
         public ?string $preferredSlug = null,
+        public ?string $referralCode = null,
     ) {}
 }

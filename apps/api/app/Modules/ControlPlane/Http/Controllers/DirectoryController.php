@@ -24,12 +24,14 @@ final readonly class DirectoryController
             'hosts.*.is_primary' => ['required', 'boolean'],
             'name' => ['sometimes', 'string', 'max:120'],
             'companies' => ['sometimes', 'integer', 'min:0', 'max:10000'],
+            'referral_code' => ['sometimes', 'nullable', 'string', 'regex:/^[A-Z0-9-]{4,16}$/'],
         ]);
 
         /** @var list<array{host: string, is_primary: bool}> $hosts */
         $hosts = $data['hosts'];
         $this->directory->syncGroup((string) $request->attributes->get('uwh.key_id'), $group, $data['slug'], $data['status'], $hosts,
-            isset($data['name']) ? (string) $data['name'] : null, isset($data['companies']) ? (int) $data['companies'] : null);
+            isset($data['name']) ? (string) $data['name'] : null, isset($data['companies']) ? (int) $data['companies'] : null,
+            isset($data['referral_code']) ? (string) $data['referral_code'] : null);
 
         return response()->json(['status' => 'synced']);
     }

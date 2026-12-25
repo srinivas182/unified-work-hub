@@ -132,6 +132,7 @@
 | 0128 | [Public API keys and webhooks](0128-public-api-and-webhooks.md)                                                                         | Accepted                         |
 | 0129 | [OneDrive and Google Drive; company sign-in (single sign-on)](0129-drives-and-single-sign-on.md)                                        | Accepted                         |
 | 0130 | [SARS e-invoicing: readiness now, sending when the rules are final](0130-sars-e-invoicing-readiness.md)                                 | Accepted                         |
+| 0131 | [Partner programme and referral tracking](0131-partner-programme.md)                                                                    | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

@@ -12497,6 +12497,8 @@ export interface components {
             description?: string | null;
             /** @description Optional cell number, for tips on WhatsApp once those go out (never shared). */
             phone?: string | null;
+            /** @description Sprint 46A: a partner's referral code from the link they shared. */
+            ref?: string | null;
         };
         /**
          * StopRequest
@@ -40184,6 +40186,7 @@ export interface operations {
                 "application/json": {
                     company_name: string;
                     description?: string | null;
+                    ref?: string | null;
                 };
             };
         };

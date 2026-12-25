@@ -15,7 +15,7 @@ final class SlugGenerator
     /** Labels kept for the platform itself. */
     private const RESERVED = [
         'admin', 'api', 'app', 'auth', 'billing', 'cdn', 'control', 'dashboard', 'docs', 'edge',
-        'help', 'internal', 'mail', 'pay', 'portal', 'root', 'sign-in', 'signin', 'signup', 'sign-up',
+        'help', 'hq', 'internal', 'mail', 'partners', 'pay', 'portal', 'root', 'sign-in', 'signin', 'signup', 'sign-up',
         'smtp', 'status', 'support', 'uwh', 'webhooks', 'www',
     ];
 

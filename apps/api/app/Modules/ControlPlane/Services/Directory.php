@@ -27,19 +27,20 @@ final readonly class Directory
      *
      * @param  list<array{host: string, is_primary: bool}>  $hosts
      */
-    public function syncGroup(string $cellKey, string $groupId, string $slug, string $status, array $hosts, ?string $name = null, ?int $companies = null): DirectoryGroup
+    public function syncGroup(string $cellKey, string $groupId, string $slug, string $status, array $hosts, ?string $name = null, ?int $companies = null, ?string $referralCode = null): DirectoryGroup
     {
         $cell = Cell::query()->where('key', $cellKey)->firstOrFail();
 
-        return DB::transaction(function () use ($cell, $groupId, $slug, $status, $hosts, $name, $companies): DirectoryGroup {
+        return DB::transaction(function () use ($cell, $groupId, $slug, $status, $hosts, $name, $companies, $referralCode): DirectoryGroup {
             $group = DirectoryGroup::query()->lockForUpdate()->find($groupId);
             if ($group !== null && $group->cell_id !== $cell->id) {
                 throw new ProblemException(409, 'wrong-cell', 'Group lives in another cell', 'Only the cell hosting a group can update it.');
             }
 
             if ($group === null) {
-                $group = new DirectoryGroup(['group_id' => $groupId, 'cell_id' => $cell->id]);
-                DB::afterCommit(static fn () => event(new CustomerAdded($groupId)));
+                // Sprint 46A: the referral is only taken when the workspace first appears (first touch, never changed later).
+                $group = new DirectoryGroup(['group_id' => $groupId, 'cell_id' => $cell->id, 'referral_code' => $referralCode]);
+                DB::afterCommit(static fn () => event(new CustomerAdded($groupId, $referralCode)));
             }
             $group->fill(array_filter(['slug' => $slug, 'status' => $status, 'name' => $name, 'companies' => $companies], static fn (mixed $v): bool => $v !== null))->save();
 

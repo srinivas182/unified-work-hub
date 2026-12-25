@@ -241,6 +241,13 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 46A: Partner programme
+
+- **About partners:** the business name, the contact person's name and email, and what we owe them. A payout label (like "FNB •••• 4021") is allowed; full account numbers aren't.
+- **About invited businesses:** the business name and owner's email the partner gives us, to send the invitation; nothing else until they sign up.
+- **What partners see:** only their own customers' workspace name, stage and number of paid people. Never business data.
+- **What the control plane keeps:** the referral code with the workspace. No other sign-up detail.
+
 ## Sprint 45C: OneDrive, Google Drive and company sign-in
 
 - **Drive connections:** each person's own, usable only by them. We keep the account address and an encrypted access token.

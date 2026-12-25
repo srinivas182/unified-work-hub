@@ -12,6 +12,7 @@ use App\Modules\Hq\Models\Subscription;
 use App\Modules\Hq\Notifications\BillingNotice;
 use App\Modules\Hq\Services\CustomerAccount;
 use App\Modules\Hq\Services\HqAudit;
+use App\Modules\Hq\Services\Partners\PartnerCommissions;
 use App\Modules\Hq\Services\PlatformSettings;
 use App\Modules\Hq\Services\SignUpSettings;
 use App\Support\Http\ProblemException;
@@ -48,6 +49,7 @@ final readonly class Billing
         private InvoicePdf $pdf,
         private Customers $customers,
         private Rewards $rewards,
+        private PartnerCommissions $commissions,
     ) {}
 
     /** @return array<string, mixed> */
@@ -416,6 +418,8 @@ final readonly class Billing
                 DB::afterCommit(fn () => $this->customers->pushCredit($locked->group_id, $locked->id, $credit));
             }
             $this->audit->record('hq.billing.paid', 'customer', $locked->group_id, ['after' => ['invoice' => $locked->number, 'total' => $locked->total_minor]]);
+            // Sprint 46A: the partner who brought this customer earns their share.
+            $this->commissions->invoicePaid($locked);
             $invoice->setRawAttributes($locked->getAttributes(), true);
 
             return true;

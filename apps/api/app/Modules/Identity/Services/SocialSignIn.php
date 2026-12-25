@@ -127,7 +127,7 @@ final readonly class SocialSignIn
     }
 
     /** Starts signing up with Google or Microsoft; the business details wait in the cache. */
-    public function startSignUp(string $provider, string $companyName, ?string $description): string
+    public function startSignUp(string $provider, string $companyName, ?string $description, ?string $referral = null): string
     {
         if (! in_array($provider, $this->signUpProviders(), true)) {
             throw new ProblemException(422, 'provider-unavailable', 'Not available yet', 'Signing up this way isn’t switched on yet. Use your email address instead.');
@@ -136,7 +136,7 @@ final readonly class SocialSignIn
         $nonce = Str::random(32);
         $this->cache->put($this->key($token), [
             'group' => null, 'provider' => $provider, 'mode' => 'sign-up', 'client' => 'web', 'user' => null, 'nonce' => $nonce,
-            'company_name' => $companyName, 'description' => $description,
+            'company_name' => $companyName, 'description' => $description, 'referral' => SignUpService::referral($referral),
         ], self::TTL_SECONDS);
 
         return $this->authorizeUrl($provider).'?'.http_build_query([
@@ -179,12 +179,12 @@ final readonly class SocialSignIn
         $description = is_string($pending['description'] ?? null) ? $pending['description'] : null;
 
         if ($provider !== 'google' || ($claims['email_verified'] ?? false) !== true) {
-            $signUps->request($name, $email, SecretToken::generate(), $company, $description);
+            $signUps->request($name, $email, SecretToken::generate(), $company, $description, null, is_string($pending['referral'] ?? null) ? $pending['referral'] : null);
 
             return $back('check-email');
         }
 
-        $result = $signUps->createConfirmed($name, $email, $company, $description, 'google');
+        $result = $signUps->createConfirmed($name, $email, $company, $description, 'google', is_string($pending['referral'] ?? null) ? $pending['referral'] : null);
         if ($result === null) {
             return $back('check-email');
         }
