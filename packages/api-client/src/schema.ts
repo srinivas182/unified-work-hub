@@ -5255,6 +5255,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing/e-invoicing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How ready recent invoices are for e-invoicing, what to fix, and where SARS stands (Sprint 45D) */
+        get: operations["v1.billing.e-invoicing.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/e-invoicing/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ready invoices of a period as UBL XML in a zip (Sprint 45D) */
+        get: operations["v1.billing.e-invoicing.export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/billing/invoices/{invoice}/e-invoice": {
         parameters: {
             query?: never;
@@ -28609,6 +28643,85 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.billing.e-invoicing.show": {
+        parameters: {
+            query: {
+                company_id: string;
+                days?: "30" | "90" | "365" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            days: number;
+                            total: number;
+                            ready: number;
+                            percent: number | null;
+                            fixes: unknown[];
+                            sars: {
+                                status: string;
+                                summary: string;
+                                checked_on: string;
+                                link: string;
+                            };
+                            /** @constant */
+                            standard: "Peppol BIS Billing 3.0 (EN 16931), UBL 2.1";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.billing.e-invoicing.export": {
+        parameters: {
+            query: {
+                company_id: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @example attachment; filename=.zip */
+                    "Content-Disposition": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.billing.invoices.e-invoice": {

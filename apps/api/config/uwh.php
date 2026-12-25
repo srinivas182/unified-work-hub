@@ -761,6 +761,14 @@ return [
     ],
 
     // Calendar (ADR-0025). Uses the same Microsoft and Google apps as the inbox.
+    // Sprint 45D (ADR-0130): SARS e-invoicing isn't mandatory and its rules aren't final. HQ updates this when SARS publishes them.
+    'einvoicing' => [
+        'sars_status' => env('UWH_SARS_EINVOICING_STATUS', 'not-final'), // not-final, final, live
+        'sars_summary' => env('UWH_SARS_EINVOICING_SUMMARY', 'Not required yet. SARS has confirmed e-invoicing through accredited providers on the Peppol network, but its regulations and technical rules are still being finalised after the 2026 consultation. Large businesses are expected first, from about 2028. Invoices that are ready now will need no changes later.'),
+        'sars_checked_on' => env('UWH_SARS_EINVOICING_CHECKED', '2026-12-25'),
+        'sars_link' => env('UWH_SARS_EINVOICING_LINK', 'https://www.sars.gov.za/'),
+    ],
+
     // Sprint 45C: OneDrive and Google Drive use the same Microsoft and Google apps as the inbox.
     'drives' => [
         'oauth_redirect' => env('UWH_DRIVES_OAUTH_REDIRECT', 'https://app.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost').'/api/v1/drives/oauth/relay'),
