@@ -6,6 +6,7 @@ namespace App\Modules\Compliance\Jobs;
 
 use App\Modules\Compliance\Models\Due;
 use App\Modules\Compliance\Services\Checks;
+use App\Modules\Compliance\Services\Popia;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
@@ -29,13 +30,13 @@ final class RunComplianceDue implements ShouldBeUnique, ShouldQueue
         return $this->groupId;
     }
 
-    public function handle(TenantContextManager $tenancy, Checks $checks, Organisations $organisations): void
+    public function handle(TenantContextManager $tenancy, Checks $checks, Popia $popia, Organisations $organisations): void
     {
         $due = Due::query()->where('group_id', $this->groupId)->where('remind_on', '<=', Checks::today()->toDateString())->pluck('item_id')->map(fn ($id): string => (string) $id)->all();
         if ($due === []) {
             return;
         }
         $companies = $tenancy->run(new TenantContext($this->groupId), fn (): array => $organisations->companyIds());
-        $tenancy->run(new TenantContext($this->groupId, $companies), fn (): int => $checks->runDue(array_values($due)));
+        $tenancy->run(new TenantContext($this->groupId, $companies), fn (): int => $checks->runDue(array_values($due)) + $popia->runDue(array_values($due)));
     }
 }

@@ -28,8 +28,9 @@ import {
 import { FormMessage } from '../auth/AuthLayout';
 import { Dialog } from '../stock/StockDialogs';
 import { CheckDialog } from './CheckDialog';
+import { PopiaTab } from './PopiaTab';
 
-type Tab = 'today' | 'checks' | 'certificates' | 'history';
+type Tab = 'today' | 'checks' | 'certificates' | 'history' | 'popia';
 
 /** Compliance (Sprint 44A): today's checks, the checks set up, certificates and the record. */
 export function CompliancePage() {
@@ -43,6 +44,10 @@ export function CompliancePage() {
     .concat(companiesWhere(me.data, 'compliance.record.manage'))
     .includes(company);
   const manages = companiesWhere(me.data, 'compliance.record.manage').includes(company);
+  const keepsPopia = companiesWhere(me.data, 'compliance.popia.manage').includes(company);
+  const [today] = useState(() =>
+    new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Johannesburg' }),
+  );
   const [tab, setTab] = useState<Tab>('today');
   const overview = useOverview(sees ? company : '');
   if (me.data && companies.length === 0)
@@ -62,6 +67,7 @@ export function CompliancePage() {
           { key: 'history' as const, label: 'Record' },
         ]
       : []),
+    ...(keepsPopia ? [{ key: 'popia' as const, label: 'POPIA' }] : []),
   ];
   const o = overview.data;
 
@@ -136,6 +142,8 @@ export function CompliancePage() {
         <Checks company={company} manages={manages} />
       ) : tab === 'certificates' ? (
         <Certificates company={company} manages={manages} />
+      ) : tab === 'popia' ? (
+        <PopiaTab company={company} today={today} />
       ) : (
         <History company={company} />
       )}

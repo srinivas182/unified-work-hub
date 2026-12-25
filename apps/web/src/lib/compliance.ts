@@ -225,3 +225,149 @@ export function day(ymd: string | null): string {
   const [y, m, d] = ymd.split('-').map(Number);
   return `${d} ${MONTHS[(m ?? 1) - 1]} ${y}`;
 }
+
+/* POPIA records (Sprint 44B, ADR-0125). */
+
+export interface PopiaOverview {
+  profile: {
+    officer_id: string | null;
+    officer: string | null;
+    deputies: { id: string; name: string }[];
+    registered_on: string | null;
+    registration_ref: string | null;
+    paia_manual_on: string | null;
+    paia_manual_url: string | null;
+  };
+  activities: number;
+  requests_open: number;
+  requests_late: number;
+  breaches_open: number;
+  todo: string[];
+  portal: string;
+}
+
+export interface Activity {
+  id: string;
+  name: string;
+  purpose: string;
+  people: string;
+  kinds: string[];
+  kind_labels: string[];
+  special: boolean;
+  basis: string;
+  basis_label: string;
+  shared_with: string | null;
+  outside_sa: string | null;
+  kept_for: string | null;
+  safeguards: string | null;
+  owner: string | null;
+  reviewed_on: string | null;
+}
+
+export interface PopiaRequest {
+  id: string;
+  kind: string;
+  kind_label: string;
+  requester: string;
+  contact: string | null;
+  details: string | null;
+  received_on: string;
+  due_on: string;
+  days_left: number | null;
+  extended: boolean;
+  extended_reason: string | null;
+  can_extend: boolean;
+  status: 'open' | 'done' | 'refused';
+  outcome: string | null;
+  job_id: string | null;
+}
+
+export interface Breach {
+  id: string;
+  found_at: string;
+  what_happened: string;
+  kind_labels: string[];
+  people_affected: number | null;
+  contained: string | null;
+  regulator_at: string | null;
+  regulator_ref: string | null;
+  people_told_at: string | null;
+  people_told_how: string | null;
+  job_id: string | null;
+  done: boolean;
+  portal: string;
+}
+
+export const PERSONAL_KINDS: Record<string, string> = {
+  contact: 'Contact details',
+  identity: 'ID numbers',
+  financial: 'Bank and pay details',
+  employment: 'Employment records',
+  health: 'Health information',
+  children: 'Information about children',
+  biometric: 'Fingerprints or photos for access',
+  location: 'Location',
+  criminal: 'Criminal records',
+  beliefs: 'Religion, beliefs or union membership',
+  other: 'Other',
+};
+
+export const BASES: Record<string, string> = {
+  consent: 'They agreed',
+  contract: 'Needed for a contract with them',
+  legal: 'The law requires it',
+  legitimate: 'A legitimate interest of the business',
+  vital: 'To protect their life or health',
+  public: 'A public duty',
+};
+
+export const REQUEST_KINDS: Record<string, string> = {
+  access: 'See what we hold',
+  correction: 'Correct it',
+  deletion: 'Delete it',
+  objection: 'Stop using it',
+  paia: 'Records under PAIA',
+};
+
+export function usePopia(companyId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['compliance', companyId, 'popia'],
+    enabled: companyId !== '' && enabled,
+    queryFn: async () =>
+      (await getJson<{ data: PopiaOverview }>(`compliance/popia?${q(companyId)}`)).data,
+  });
+}
+
+export function usePopiaRegister(companyId: string) {
+  return useQuery({
+    queryKey: ['compliance', companyId, 'popia', 'register'],
+    enabled: companyId !== '',
+    queryFn: async () =>
+      (
+        await getJson<{
+          data: {
+            activities: Activity[];
+            suggestions: { key: string; name: string; purpose: string; people: string }[];
+          };
+        }>(`compliance/popia/register?${q(companyId)}`)
+      ).data,
+  });
+}
+
+export function usePopiaRequests(companyId: string) {
+  return useQuery({
+    queryKey: ['compliance', companyId, 'popia', 'requests'],
+    enabled: companyId !== '',
+    queryFn: async () =>
+      (await getJson<{ data: PopiaRequest[] }>(`compliance/popia/requests?${q(companyId)}`)).data,
+  });
+}
+
+export function useBreaches(companyId: string) {
+  return useQuery({
+    queryKey: ['compliance', companyId, 'popia', 'breaches'],
+    enabled: companyId !== '',
+    queryFn: async () =>
+      (await getJson<{ data: Breach[] }>(`compliance/popia/breaches?${q(companyId)}`)).data,
+  });
+}

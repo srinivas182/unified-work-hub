@@ -15,4 +15,7 @@ final class Permissions
 
     /** Set up checks and keep certificates. */
     public const MANAGE = 'compliance.record.manage';
+
+    /** Keep the POPIA records: the Information Officer, the register, requests and security compromises. */
+    public const POPIA = 'compliance.popia.manage';
 }
