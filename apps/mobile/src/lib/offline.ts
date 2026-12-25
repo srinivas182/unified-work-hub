@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ApiClient } from '@uwh/api-client';
-import type { CardDraft } from './field';
+import type { Card, CardDraft, MyVisit } from './field';
 import { reportForm } from './field';
 import type { Job, JobDetail, JobTask, Status } from './jobs';
 
@@ -385,6 +385,8 @@ export async function saveSiteLog(
 }
 
 const K = {
+  visits: (date: string) => `uwh.visits.${date}`,
+  card: (visitId: string) => `uwh.visit-card.${visitId}`,
   mine: 'uwh.jobs.mine',
   job: (id: string) => `uwh.job.${id}`,
   statuses: (id: string) => `uwh.job.${id}.statuses`,
@@ -653,9 +655,9 @@ export async function flush(
                     : item.kind === 'trip'
                       ? `The trip to ${item.trip.to_place} in ${item.label} wasn’t saved.`
                       : item.kind === 'visit_step'
-                        ? `“${item.step === 'done' ? 'Done' : item.step === 'arrived' ? 'Arrived' : item.step === 'on_the_way' ? 'On my way' : 'Couldn’t do it'}” for ${item.label} wasn’t saved.`
+                        ? `“${item.step === 'done' ? 'Done' : item.step === 'arrived' ? 'Arrived' : item.step === 'on_the_way' ? 'On my way' : 'Couldn’t do it'}” for ${item.label} wasn’t saved${detailOf(result.value)}.`
                         : item.kind === 'visit_report'
-                          ? `The job card for ${item.label} wasn’t saved.`
+                          ? `The job card for ${item.label} wasn’t saved${detailOf(result.value)}.`
                           : 'A comment wasn’t saved.',
       );
     else sent++;
@@ -766,6 +768,12 @@ function postReport(api: ApiClient, visitId: string, clientRef: string, report: 
   );
 }
 
+/** ": the server's reason", for telling the technician why something they did offline wasn't kept. */
+function detailOf(value: unknown): string {
+  const d = (value as { error?: { detail?: string } }).error?.detail;
+  return d ? `: ${d.replace(/\.$/, '')}` : '';
+}
+
 function problemOf(value: unknown): string | undefined {
   const r = value as {
     response?: { ok: boolean; status: number };
@@ -849,12 +857,66 @@ export async function waitingForVisit(
   };
 }
 
+/**
+ * My visits for a day: fresh when online (and saved, with each open visit's job card, so the
+ * day opens and the cards can be filled in with no signal), otherwise the last saved copy.
+ */
+export async function visitsOffline(
+  api: ApiClient,
+  date: string,
+): Promise<{ visits: MyVisit[]; offline: boolean; savedAt: string | null }> {
+  const result = await reached(() => api.GET(`/field/my-visits?date=${date}` as never));
+  const fresh = result.ok
+    ? (result.value as { data?: { data?: MyVisit[] } }).data?.data
+    : undefined;
+  if (fresh) {
+    const savedAt = new Date().toISOString();
+    await write(K.visits(date), { visits: fresh, savedAt });
+    for (const v of fresh
+      .filter((x) => x.status !== 'done' && x.status !== 'not_done')
+      .slice(0, 20)) {
+      const card = await reached(() => api.GET(`/visits/${v.id}/card` as never));
+      const data = card.ok
+        ? (card.value as { data?: { data?: { card: Card } } }).data?.data
+        : undefined;
+      if (!data) break;
+      await write(K.card(v.id), data.card);
+    }
+    return { visits: fresh, offline: false, savedAt };
+  }
+  const saved = await read<{ visits: MyVisit[]; savedAt: string }>(K.visits(date));
+  return { visits: saved?.visits ?? [], offline: true, savedAt: saved?.savedAt ?? null };
+}
+
+/** A visit's job card: fresh when online, otherwise the copy saved with the day. */
+export async function cardOffline(
+  api: ApiClient,
+  visitId: string,
+): Promise<{ card: Card | null; sent: boolean }> {
+  const result = await reached(() => api.GET(`/visits/${visitId}/card` as never));
+  const data = result.ok
+    ? (result.value as { data?: { data?: { card: Card; report: unknown } } }).data?.data
+    : undefined;
+  if (data) {
+    await write(K.card(visitId), data.card);
+    return { card: data.card, sent: data.report !== null };
+  }
+  return { card: await read<Card>(K.card(visitId)), sent: false };
+}
+
+/** How many changes are waiting on this phone to be sent. */
+export async function waitingCount(): Promise<number> {
+  return (await outbox()).length;
+}
+
 /** Forget everything saved for offline use (on sign-out): jobs and anything not yet sent. */
 export async function forgetOffline(): Promise<void> {
   const keys = (await store.getAllKeys()).filter(
     (k) =>
       k.startsWith('uwh.job') ||
       k.startsWith('uwh.inspection.') ||
+      k.startsWith('uwh.visits.') ||
+      k.startsWith('uwh.visit-card.') ||
       k === 'uwh.run.today' ||
       k === K.outbox,
   );

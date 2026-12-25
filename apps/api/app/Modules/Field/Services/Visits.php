@@ -78,7 +78,13 @@ final readonly class Visits
         }
         $beforeTech = $v->technician_id;
         $beforeStart = $v->starts_at?->toIso8601String();
-        $v->fill($this->fields($d, $v->company_id))->save();
+        $fields = $this->fields($d, $v->company_id);
+        if ($v->status !== 'planned' && ((array_key_exists('technician_id', $fields) && $fields['technician_id'] !== $v->technician_id)
+            || (array_key_exists('starts_at', $fields) && $fields['starts_at']?->toIso8601String() !== $beforeStart))) {
+            // The technician is on the way or on site, maybe with no signal: moving it now would lose their work.
+            throw new ProblemException(422, 'validation', 'Some details need fixing', 'The technician has started this visit. Book another visit instead.', ['errors' => ['visit' => ['Started.']]]);
+        }
+        $v->fill($fields)->save();
         $job = $this->jobs->findForPlatform([$v->job_id])[$v->job_id] ?? null;
         if ($beforeTech !== $v->technician_id || $beforeStart !== $v->starts_at?->toIso8601String()) {
             $this->audit->record('field.visit.moved', 'job', $v->job_id, $v->company_id, ['before' => ['starts_at' => $beforeStart, 'technician' => $beforeTech],
