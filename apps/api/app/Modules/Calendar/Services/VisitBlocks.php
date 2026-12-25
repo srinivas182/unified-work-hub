@@ -11,9 +11,9 @@ use App\Modules\Calendar\Models\CalendarEvent;
 /** Field visits as site visits on the technician's calendar (Sprint 42A). */
 final readonly class VisitBlocks implements VisitTime
 {
-    public function book(?string $eventId, string $companyId, string $userId, string $title, \DateTimeInterface $startsAt, \DateTimeInterface $endsAt, ?string $location, string $jobId): string
+    public function book(?string $eventId, string $companyId, string $userId, string $title, \DateTimeInterface $startsAt, \DateTimeInterface $endsAt, ?string $location, string $jobId, string $kind = 'site_visit'): string
     {
-        $values = ['company_id' => $companyId, 'kind' => 'site_visit', 'title' => mb_substr($title, 0, 200), 'starts_at' => $startsAt, 'ends_at' => $endsAt, 'all_day' => false,
+        $values = ['company_id' => $companyId, 'kind' => in_array($kind, CalendarEvent::KINDS, true) ? $kind : 'site_visit', 'title' => mb_substr($title, 0, 200), 'starts_at' => $startsAt, 'ends_at' => $endsAt, 'all_day' => false,
             'location' => $location !== null ? mb_substr($location, 0, 200) : null, 'job_id' => $jobId, 'job_company_id' => $companyId,
             'organiser_id' => $userId, 'attendees' => [], 'guests' => [], 'source' => 'hub', 'status' => 'confirmed'];
         $event = $eventId !== null ? CalendarEvent::query()->find($eventId) : null;

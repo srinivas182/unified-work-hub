@@ -122,6 +122,7 @@
 | 0118 | [Field visits and the dispatch board](0118-field-visits-and-dispatch-board.md)                                                          | Accepted                         |
 | 0119 | [Job cards, photos and the client's signature](0119-job-cards-photos-signatures.md)                                                     | Accepted                         |
 | 0120 | [Finishing a job with no signal, and sync](0120-field-offline-and-sync.md)                                                              | Accepted                         |
+| 0121 | [Online bookings](0121-online-bookings.md)                                                                                              | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

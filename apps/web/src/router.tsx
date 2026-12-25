@@ -43,6 +43,15 @@ const AssetsPage = lazyPage(() => import('./pages/assets/AssetsPage'), 'AssetsPa
 const AssetPage = lazyPage(() => import('./pages/assets/AssetPage'), 'AssetPage');
 const FieldBoardPage = lazyPage(() => import('./pages/field/FieldBoardPage'), 'FieldBoardPage');
 const CardsPage = lazyPage(() => import('./pages/field/CardsPage'), 'CardsPage');
+const BookingsPage = lazyPage(() => import('./pages/bookings/BookingsPage'), 'BookingsPage');
+const PublicBookingPage = lazyPage(
+  () => import('./pages/bookings/PublicBookingPage'),
+  'PublicBookingPage',
+);
+const ManageBookingPage = lazyPage(
+  () => import('./pages/bookings/ManageBookingPage'),
+  'ManageBookingPage',
+);
 const StockItemPage = lazyPage(() => import('./pages/stock/StockItemPage'), 'StockItemPage');
 const TimelinePage = lazyPage(() => import('./pages/projects/TimelinePage'), 'TimelinePage');
 const ProjectsPage = lazyPage(() => import('./pages/projects/ProjectsPage'), 'ProjectsPage');
@@ -224,6 +233,8 @@ export const workspaceRoutes: RouteObject[] = [
   { path: '/o/:token', element: <PublicOwnerPage /> },
   { path: '/insp/:token', element: <PublicInspectionPage /> },
   { path: '/s/:token', element: <SupplierPortalPage /> },
+  { path: '/book/:companyId', element: <PublicBookingPage /> },
+  { path: '/booking/:token', element: <ManageBookingPage /> },
   { path: '/help/:companyId', element: <HelpPage /> },
   { path: '/help/:companyId/a/:articleId', element: <HelpArticlePage /> },
   { path: '/help/t/:token', element: <ClientTicketsPage /> },
@@ -290,6 +301,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'stock', element: <StockPage /> },
           { path: 'visits', element: <FieldBoardPage /> },
           { path: 'visits/cards', element: <CardsPage /> },
+          { path: 'bookings', element: <BookingsPage /> },
           { path: 'assets', element: <AssetsPage /> },
           { path: 'assets/:id', element: <AssetPage /> },
           { path: 'stock/items/:id', element: <StockItemPage /> },
