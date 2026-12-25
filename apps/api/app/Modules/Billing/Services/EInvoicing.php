@@ -30,7 +30,7 @@ final readonly class EInvoicing
     public function readiness(string $companyId, int $days): array
     {
         $this->access->assert(Permissions::VIEW, $companyId, 'You can’t see this company’s invoices.');
-        $invoices = $this->issued($companyId, Carbon::now()->subDays($days)->toDateString(), Carbon::now()->toDateString());
+        $invoices = $this->issued($companyId, Quotes::today()->subDays($days)->toDateString(), Quotes::today()->toDateString());
         $fixes = [];
         $ready = 0;
         $examples = [];

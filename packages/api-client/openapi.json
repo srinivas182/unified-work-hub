@@ -12821,7 +12821,8 @@
                                         "type": "string",
                                         "enum": [
                                             "app",
-                                            "phone"
+                                            "phone",
+                                            "whatsapp"
                                         ]
                                     }
                                 },

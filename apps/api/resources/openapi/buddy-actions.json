@@ -604,7 +604,7 @@
             "permission": "assets.asset.view",
             "method": "GET",
             "path": "/assets/mine",
-            "params": []
+            "params": {}
         },
         {
             "key": "assets.reading",
@@ -804,6 +804,62 @@
                     "in": "path",
                     "required": true,
                     "type": "string"
+                },
+                "lock_version": {
+                    "required": false,
+                    "in": "body",
+                    "type": "integer"
+                },
+                "client_id": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "bill_to": {
+                    "required": false,
+                    "in": "body",
+                    "type": "object"
+                },
+                "title": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "max": 160
+                },
+                "issued_on": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "format": "date"
+                },
+                "valid_until": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "format": "date"
+                },
+                "prices_include_vat": {
+                    "required": false,
+                    "in": "body",
+                    "type": "boolean"
+                },
+                "notes": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "max": 5000
+                },
+                "terms": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "max": 10000
+                },
+                "lines": {
+                    "required": false,
+                    "in": "body",
+                    "type": "array"
                 }
             }
         },
@@ -1329,7 +1385,7 @@
             "permission": "clients.client.manage",
             "method": "POST",
             "path": "/clients",
-            "params": []
+            "params": {}
         },
         {
             "key": "clients.add-contact",
@@ -1406,7 +1462,7 @@
             "permission": "compliance.check.do",
             "method": "GET",
             "path": "/compliance/due",
-            "params": []
+            "params": {}
         },
         {
             "key": "compliance.overview",
@@ -1415,7 +1471,7 @@
             "permission": "compliance.record.view",
             "method": "GET",
             "path": "/compliance/overview",
-            "params": []
+            "params": {}
         },
         {
             "key": "contracts.add",
@@ -2548,7 +2604,7 @@
             "permission": "purchasing.request.create",
             "method": "POST",
             "path": "/purchasing/requests",
-            "params": []
+            "params": {}
         },
         {
             "key": "purchasing.ask-supplier",
@@ -2989,44 +3045,44 @@
                     "type": "string"
                 },
                 "stage_id": {
-                    "in": "body",
                     "required": false,
+                    "in": "body",
                     "type": "string",
                     "format": "uuid"
                 },
                 "title": {
-                    "in": "body",
                     "required": false,
+                    "in": "body",
                     "type": "string",
                     "max": 160
                 },
                 "value_minor": {
-                    "in": "body",
                     "required": false,
+                    "in": "body",
                     "type": "integer",
                     "max": 100000000000
                 },
                 "client_id": {
-                    "in": "body",
                     "required": false,
+                    "in": "body",
                     "type": "string",
                     "format": "uuid"
                 },
                 "owner_id": {
-                    "in": "body",
                     "required": false,
+                    "in": "body",
                     "type": "string",
                     "format": "uuid"
                 },
                 "expected_close_on": {
-                    "in": "body",
                     "required": false,
+                    "in": "body",
                     "type": "string",
                     "format": "date-time"
                 },
                 "position": {
-                    "in": "body",
                     "required": false,
+                    "in": "body",
                     "type": "integer",
                     "max": 100000
                 }
@@ -3039,7 +3095,7 @@
             "permission": "sales.deal.view",
             "method": "GET",
             "path": "/sales/mine",
-            "params": []
+            "params": {}
         },
         {
             "key": "sales.show-board",
@@ -3786,20 +3842,20 @@
                     "type": "string"
                 },
                 "budget_minor": {
-                    "in": "body",
                     "required": false,
+                    "in": "body",
                     "type": "integer",
                     "max": 100000000000
                 },
                 "budget_minutes": {
-                    "in": "body",
                     "required": false,
+                    "in": "body",
                     "type": "integer",
                     "max": 6000000
                 },
                 "alert_percent": {
-                    "in": "body",
                     "required": false,
+                    "in": "body",
                     "type": "integer"
                 }
             }
@@ -3963,7 +4019,78 @@
             "permission": "work.job.create",
             "method": "POST",
             "path": "/jobs",
-            "params": []
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "title": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 200
+                },
+                "description": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 20000
+                },
+                "priority": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "low",
+                        "normal",
+                        "high",
+                        "urgent"
+                    ]
+                },
+                "status": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 40
+                },
+                "job_type_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "owner_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "starts_at": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "due_at": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "custom_fields": {
+                    "in": "body",
+                    "required": false,
+                    "type": "array"
+                },
+                "client_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
         },
         {
             "key": "work.find-jobs",
@@ -4162,7 +4289,7 @@
             "permission": null,
             "method": "GET",
             "path": "/me/tasks",
-            "params": []
+            "params": {}
         },
         {
             "key": "work.timeline",
@@ -4191,6 +4318,70 @@
                     "in": "path",
                     "required": true,
                     "type": "string"
+                },
+                "title": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "max": 200
+                },
+                "description": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "max": 20000
+                },
+                "priority": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "enum": [
+                        "low",
+                        "normal",
+                        "high",
+                        "urgent"
+                    ]
+                },
+                "status": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "max": 40
+                },
+                "job_type_id": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "owner_id": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "starts_at": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "due_at": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "custom_fields": {
+                    "required": false,
+                    "in": "body",
+                    "type": "array"
+                },
+                "client_id": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "format": "uuid"
                 }
             }
         },
@@ -4208,26 +4399,26 @@
                     "type": "string"
                 },
                 "title": {
-                    "in": "body",
                     "required": false,
+                    "in": "body",
                     "type": "string",
                     "max": 200
                 },
                 "owner_id": {
-                    "in": "body",
                     "required": false,
+                    "in": "body",
                     "type": "string",
                     "format": "uuid"
                 },
                 "due_at": {
-                    "in": "body",
                     "required": false,
+                    "in": "body",
                     "type": "string",
                     "format": "date-time"
                 },
                 "done": {
-                    "in": "body",
                     "required": false,
+                    "in": "body",
                     "type": "boolean"
                 }
             }

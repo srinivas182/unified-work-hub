@@ -40,7 +40,7 @@ final readonly class BuddyController
 
     public function message(Request $request): JsonResponse
     {
-        $d = $request->validate(['text' => ['required', 'string', 'min:1', 'max:2000'], 'conversation_id' => ['nullable', 'uuid'], 'company_id' => ['nullable', 'uuid'], 'channel' => ['sometimes', Rule::in(['app', 'phone'])]]);
+        $d = $request->validate(['text' => ['required', 'string', 'min:1', 'max:2000'], 'conversation_id' => ['nullable', 'uuid'], 'company_id' => ['nullable', 'uuid'], 'channel' => ['sometimes', Rule::in(['app', 'phone', 'whatsapp'])]]);
 
         return response()->json(['data' => $this->buddy->talk($request, (string) $d['text'], isset($d['conversation_id']) ? (string) $d['conversation_id'] : null,
             isset($d['company_id']) ? (string) $d['company_id'] : null, (string) ($d['channel'] ?? 'app'))]);

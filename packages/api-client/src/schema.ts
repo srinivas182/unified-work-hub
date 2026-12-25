@@ -17546,7 +17546,7 @@ export interface operations {
                     /** Format: uuid */
                     company_id?: string | null;
                     /** @enum {string} */
-                    channel?: "app" | "phone";
+                    channel?: "app" | "phone" | "whatsapp";
                 };
             };
         };

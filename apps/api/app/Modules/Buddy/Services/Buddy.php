@@ -80,9 +80,26 @@ final readonly class Buddy
             throw new ProblemException(503, 'buddy-unavailable', 'The assistant is resting', 'The assistant needs its AI key. A Unified Work Hub administrator adds it under Platform keys.');
         }
         $text = trim(strip_tags($text));
+        // On WhatsApp there's no "conversation" to pick: carry on the one from the last hour.
+        if ($conversationId === null && $channel === 'whatsapp') {
+            $recent = BuddyConversation::query()->where('channel', 'whatsapp')->where('updated_at', '>', now()->subHour())->latest('updated_at')->value('id');
+            $conversationId = is_string($recent) ? $recent : null;
+        }
         $conversation = $conversationId !== null
             ? BuddyConversation::query()->findOrFail($conversationId)
             : BuddyConversation::query()->create(['company_id' => $companyId, 'user_id' => $this->me(), 'channel' => $channel, 'title' => mb_substr($text, 0, 120)]);
+        // "Yes" or "no" to a draft that's waiting answers it (WhatsApp and typing alike).
+        $waiting = BuddyPlan::query()->where('conversation_id', $conversation->id)->where('status', 'waiting')->where('expires_at', '>', now())->latest()->first();
+        if ($waiting !== null && preg_match('/^\s*(yes|y|yebo|ja|go ahead|ok|okay|do it)\s*[.!]?\s*$/iu', $text) === 1) {
+            BuddyMessage::query()->create(['conversation_id' => $conversation->id, 'user_id' => $this->me(), 'role' => 'person', 'text' => $text]);
+
+            return $this->confirm($request, $waiting->id);
+        }
+        if ($waiting !== null && preg_match('/^\s*(no|n|cancel|stop|don.?t|cha|nee)\s*[.!]?\s*$/iu', $text) === 1) {
+            BuddyMessage::query()->create(['conversation_id' => $conversation->id, 'user_id' => $this->me(), 'role' => 'person', 'text' => $text]);
+
+            return $this->cancel($waiting->id);
+        }
         $companyId ??= $conversation->company_id;
         $history = $conversation->messages()->orderByDesc('created_at')->orderByDesc('id')->limit(10)->get()->reverse()
             ->map(fn (BuddyMessage $m): array => ['role' => $m->role === 'person' ? 'user' : 'assistant', 'content' => $m->text])->values()->all();
@@ -305,13 +322,15 @@ final readonly class Buddy
     /**
      * Fills in the company the person is working in, when the action takes one and they didn't say.
      *
-     * @param  array{params: array<string, array<string, mixed>>}  $action
+     * @param  array{method: string, params: array<string, array<string, mixed>>}  $action
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
      */
     private function withCompany(array $action, array $input, ?string $companyId): array
     {
-        if ($companyId !== null && isset($action['params']['company_id']) && ! isset($input['company_id'])) {
+        // Only where the company is needed (creating something) or narrows a look-up; never when changing an existing record.
+        $param = $action['params']['company_id'] ?? null;
+        if ($companyId !== null && is_array($param) && ! isset($input['company_id']) && (($action['method'] === 'POST' && ($param['required'] ?? false) === true) || $action['method'] === 'GET')) {
             $input['company_id'] = $companyId;
         }
 

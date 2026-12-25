@@ -241,6 +241,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 47B-3: My Buddy on the phone and WhatsApp
+
+- **WhatsApp is off until the company switches it on,** and only answers staff from their own work number; customers' messages are never sent to the assistant.
+- **The short sign-in** used to act for someone lasts minutes and is deleted straight after.
+- **What goes to the AI provider** is the same as in the app: the person's words, their allowed actions and what they may see.
+
 ## Sprint 47B-2: Company, group and HQ assistants
 
 - **Hand-over** uses only the companies the person already works in; nothing about other companies is sent.

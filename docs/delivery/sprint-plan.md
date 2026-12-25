@@ -1006,7 +1006,7 @@ Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners
 
 - [x] 47B-1: My Buddy for staff, the action catalogue, confirm and audit ([ADR-0136](../adr/0136-my-buddy.md))
 - [x] 47B-2: Company and group bots, hand-over between companies, HQ bot ([ADR-0137](../adr/0137-company-group-and-hq-assistants.md))
-- [ ] 47B-3: Buddy on the phone and WhatsApp; the fifteen-task acceptance run
+- [x] 47B-3: Buddy on the phone and WhatsApp; the fifteen-task acceptance run ([ADR-0138](../adr/0138-buddy-on-the-phone-and-whatsapp.md))
 
 **Done when:** On staging, a staff member, a company admin and a group owner each complete five everyday tasks by talking to Buddy, with every change confirmed and audited.
 
