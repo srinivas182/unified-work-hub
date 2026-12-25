@@ -2904,6 +2904,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounting/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.accounting.dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/track-links/{token}": {
         parameters: {
             query?: never;
@@ -19136,6 +19152,67 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: unknown;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.accounting.dashboard": {
+        parameters: {
+            query: {
+                company_id: string;
+                as_at?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            as_at: string;
+                            cash: {
+                                total_minor: number;
+                                accounts: {
+                                    name: string;
+                                    balance_minor: unknown;
+                                }[];
+                                months_covered: number | null;
+                            };
+                            owed_to_you: {
+                                total_minor: number;
+                                overdue_minor: number;
+                                over_60_minor: number | unknown[];
+                                top: unknown[];
+                            };
+                            you_owe: {
+                                total_minor: number;
+                                overdue_minor: number;
+                            };
+                            sars: {
+                                payroll_minor: string;
+                                payroll_due: string;
+                                vat_minor: string;
+                            };
+                            staff: {
+                                salaries_owed_minor: string;
+                                deductions_owed_minor: string;
+                            };
+                            months: unknown[];
+                            year: {
+                                from: string;
+                                profit_minor: number;
+                            };
+                            issues: number;
+                        };
                     };
                 };
             };

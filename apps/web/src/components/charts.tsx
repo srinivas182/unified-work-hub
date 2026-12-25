@@ -415,3 +415,192 @@ export function BarList({
     </figure>
   );
 }
+
+/**
+ * Two series side by side per period (Sprint 39A), e.g. income and costs per
+ * month, with a legend carrying the totals, a tooltip that also shows the
+ * difference, and a table view.
+ */
+export function PairBars({
+  points,
+  title,
+  names,
+  format,
+  differenceName,
+}: {
+  points: { key: string; label: string; a: number; b: number }[];
+  title: string;
+  names: [string, string];
+  format: (value: number) => string;
+  differenceName?: string;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+  const width = 640;
+  const height = 190;
+  const max = Math.max(1, ...points.flatMap((p) => [p.a, p.b]));
+  const mag = 10 ** Math.floor(Math.log10(max));
+  const nice = ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((f) => f * mag >= max) ?? 10) * mag;
+  const pad = { top: 12, right: 8, bottom: 26, left: Math.max(36, 8 + 6 * format(nice).length) };
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+  const slot = plotW / Math.max(1, points.length);
+  const bar = Math.max(3, Math.min(14, slot / 2 - 3));
+  const y = (v: number) => pad.top + plotH - (Math.max(0, v) / nice) * plotH;
+  const totals = points.reduce((t, p) => ({ a: t.a + p.a, b: t.b + p.b }), { a: 0, b: 0 });
+  const hp = hover === null ? null : points[hover];
+  const swatch = (n: 1 | 2) => (
+    <span
+      className="inline-block h-2.5 w-2.5 rounded-sm"
+      style={{ background: `var(--series-${n})` }}
+    />
+  );
+
+  return (
+    <figure className="flex flex-col gap-2">
+      <figcaption className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-semibold">{title}</span>
+        <span className="flex gap-3 text-xs text-text-muted" aria-hidden>
+          <span className="flex items-center gap-1.5">
+            {swatch(1)} {names[0]} <strong className="text-text">{format(totals.a)}</strong>
+          </span>
+          <span className="flex items-center gap-1.5">
+            {swatch(2)} {names[1]} <strong className="text-text">{format(totals.b)}</strong>
+          </span>
+        </span>
+      </figcaption>
+      <div className="relative">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="w-full"
+          role="img"
+          aria-label={`${title}: ${names[0]} ${format(totals.a)}, ${names[1]} ${format(totals.b)}`}
+        >
+          {[0, 0.5, 1].map((f) => (
+            <g key={f}>
+              <line
+                x1={pad.left}
+                x2={width - pad.right}
+                y1={y(nice * f)}
+                y2={y(nice * f)}
+                stroke="currentColor"
+                strokeOpacity={f === 0 ? 0.25 : 0.08}
+              />
+              <text
+                x={pad.left - 6}
+                y={y(nice * f) + 3}
+                textAnchor="end"
+                fontSize="10"
+                fill="currentColor"
+                fillOpacity={0.55}
+              >
+                {format(nice * f)}
+              </text>
+            </g>
+          ))}
+          {points.map((p, i) => {
+            const cx = pad.left + slot * i + slot / 2;
+            return (
+              <g key={p.key}>
+                {hover === i ? (
+                  <rect
+                    x={cx - slot / 2}
+                    y={pad.top}
+                    width={slot}
+                    height={plotH}
+                    fill="currentColor"
+                    fillOpacity={0.05}
+                  />
+                ) : null}
+                {p.a > 0 ? (
+                  <path
+                    d={roundedTop(cx - bar - 1, y(p.a), bar, y(0) - y(p.a))}
+                    fill="var(--series-1)"
+                  />
+                ) : null}
+                {p.b > 0 ? (
+                  <path d={roundedTop(cx + 1, y(p.b), bar, y(0) - y(p.b))} fill="var(--series-2)" />
+                ) : null}
+                <text
+                  x={cx}
+                  y={height - 8}
+                  textAnchor="middle"
+                  fontSize="10"
+                  fill="currentColor"
+                  fillOpacity={0.6}
+                >
+                  {p.label}
+                </text>
+                <rect
+                  x={cx - slot / 2}
+                  y={0}
+                  width={slot}
+                  height={height}
+                  fill="transparent"
+                  tabIndex={0}
+                  aria-label={`${p.label}: ${names[0]} ${format(p.a)}, ${names[1]} ${format(p.b)}`}
+                  onMouseEnter={() => setHover(i)}
+                  onMouseLeave={() => setHover(null)}
+                  onFocus={() => setHover(i)}
+                  onBlur={() => setHover(null)}
+                />
+              </g>
+            );
+          })}
+        </svg>
+        {hp && hover !== null ? (
+          <div
+            role="status"
+            className="pointer-events-none absolute top-0 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs shadow-lg"
+            style={{
+              left: `clamp(0px, calc(${((pad.left + slot * hover + slot / 2) / width) * 100}% - 70px), calc(100% - 160px))`,
+            }}
+          >
+            <p className="font-semibold">{hp.label}</p>
+            <p>
+              <span
+                className="mr-1 inline-block h-2 w-2 rounded-sm"
+                style={{ background: 'var(--series-1)' }}
+              />
+              {names[0]} {format(hp.a)}
+            </p>
+            <p>
+              <span
+                className="mr-1 inline-block h-2 w-2 rounded-sm"
+                style={{ background: 'var(--series-2)' }}
+              />
+              {names[1]} {format(hp.b)}
+            </p>
+            {differenceName ? (
+              <p className="mt-0.5 border-t border-border pt-0.5 font-semibold">
+                {differenceName} {format(hp.a - hp.b)}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      <details className="text-xs text-text-muted">
+        <summary className="cursor-pointer">See as a table</summary>
+        <table className="mt-1 w-full">
+          <thead>
+            <tr>
+              <th className="text-left">Month</th>
+              <th className="text-right">{names[0]}</th>
+              <th className="text-right">{names[1]}</th>
+              {differenceName ? <th className="text-right">{differenceName}</th> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {points.map((p) => (
+              <tr key={p.key}>
+                <td>{p.label}</td>
+                <td className="text-right">{format(p.a)}</td>
+                <td className="text-right">{format(p.b)}</td>
+                {differenceName ? <td className="text-right">{format(p.a - p.b)}</td> : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </figure>
+  );
+}

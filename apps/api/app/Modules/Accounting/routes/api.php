@@ -11,6 +11,7 @@ use App\Modules\Accounting\Http\Controllers\BankReconcileController;
 use App\Modules\Accounting\Http\Controllers\BooksController;
 use App\Modules\Accounting\Http\Controllers\BudgetController;
 use App\Modules\Accounting\Http\Controllers\ConsolidationController;
+use App\Modules\Accounting\Http\Controllers\FinanceDashboardController;
 use App\Modules\Accounting\Http\Controllers\JournalController;
 use App\Modules\Accounting\Http\Controllers\LedgerController;
 use App\Modules\Accounting\Http\Controllers\MoveOverController;
@@ -111,4 +112,5 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::post('accounting/payroll-journals/runs/{run}', [PayrollJournalController::class, 'import'])->where('run', '[A-Za-z0-9_-]{1,40}')->name('accounting.payroll-journals.import');
     Route::post('accounting/payroll-journals/file/preview', [PayrollJournalController::class, 'previewFile'])->name('accounting.payroll-journals.file-preview');
     Route::post('accounting/payroll-journals/file', [PayrollJournalController::class, 'importFile'])->name('accounting.payroll-journals.file');
+    Route::get('accounting/dashboard', [FinanceDashboardController::class, 'show'])->name('accounting.dashboard');
 });

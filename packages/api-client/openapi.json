@@ -21193,6 +21193,209 @@
                 }
             }
         },
+        "/accounting/dashboard": {
+            "get": {
+                "operationId": "v1.accounting.dashboard",
+                "tags": [
+                    "FinanceDashboard"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "as_at",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "as_at": {
+                                                    "type": "string"
+                                                },
+                                                "cash": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "total_minor": {
+                                                            "type": "number"
+                                                        },
+                                                        "accounts": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "balance_minor": {}
+                                                                },
+                                                                "required": [
+                                                                    "name",
+                                                                    "balance_minor"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "months_covered": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "total_minor",
+                                                        "accounts",
+                                                        "months_covered"
+                                                    ]
+                                                },
+                                                "owed_to_you": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "total_minor": {
+                                                            "type": "number"
+                                                        },
+                                                        "overdue_minor": {
+                                                            "type": "number"
+                                                        },
+                                                        "over_60_minor": {
+                                                            "type": [
+                                                                "number",
+                                                                "array"
+                                                            ]
+                                                        },
+                                                        "top": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "total_minor",
+                                                        "overdue_minor",
+                                                        "over_60_minor",
+                                                        "top"
+                                                    ]
+                                                },
+                                                "you_owe": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "total_minor": {
+                                                            "type": "number"
+                                                        },
+                                                        "overdue_minor": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "total_minor",
+                                                        "overdue_minor"
+                                                    ]
+                                                },
+                                                "sars": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "payroll_minor": {
+                                                            "type": "string"
+                                                        },
+                                                        "payroll_due": {
+                                                            "type": "string"
+                                                        },
+                                                        "vat_minor": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "payroll_minor",
+                                                        "payroll_due",
+                                                        "vat_minor"
+                                                    ]
+                                                },
+                                                "staff": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "salaries_owed_minor": {
+                                                            "type": "string"
+                                                        },
+                                                        "deductions_owed_minor": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "salaries_owed_minor",
+                                                        "deductions_owed_minor"
+                                                    ]
+                                                },
+                                                "months": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "year": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "from": {
+                                                            "type": "string"
+                                                        },
+                                                        "profit_minor": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "from",
+                                                        "profit_minor"
+                                                    ]
+                                                },
+                                                "issues": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "as_at",
+                                                "cash",
+                                                "owed_to_you",
+                                                "you_owe",
+                                                "sars",
+                                                "staff",
+                                                "months",
+                                                "year",
+                                                "issues"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/track-links/{token}": {
             "get": {
                 "operationId": "v1.delivery.public.track",

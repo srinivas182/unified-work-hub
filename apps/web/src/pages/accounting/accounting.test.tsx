@@ -206,6 +206,7 @@ describe('Accounting', () => {
         }),
     });
     renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Journals' }));
     await userEvent.click(await screen.findByRole('button', { name: 'New journal' }));
     await userEvent.type(
       screen.getByRole('textbox', { name: 'What it’s for' }),
