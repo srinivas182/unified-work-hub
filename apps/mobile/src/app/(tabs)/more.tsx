@@ -108,6 +108,12 @@ const groups: {
     title: 'You',
     items: [
       {
+        label: 'My Buddy',
+        hint: 'Ask anything, or ask it to do something. It asks before changing anything',
+        icon: 'sparkles-outline',
+        to: '/buddy',
+      },
+      {
         label: 'Ideas and issues',
         hint: 'Suggest an idea, report a problem, light or dark',
         icon: 'bulb-outline',

@@ -37,8 +37,14 @@ final class ExportActionsCommand extends Command
                 $method = strtolower(collect($route->methods())->reject(fn (string $m): bool => $m === 'HEAD')->first() ?? 'get');
                 $path = '/'.preg_replace('#^api/v1/#', '', $route->uri());
                 $op = $spec['paths'][$path][$method] ?? [];
+                $params = self::params(is_array($op) ? $op : [], (array) ($spec['components']['schemas'] ?? []));
+                if (in_array($method, ['patch', 'put'], true)) {
+                    // A change sends only what changes; shared schemas can't say that, so nothing in the body is required.
+                    unset($params['company_id']);
+                    $params = array_map(fn (array $p): array => ($p['in'] ?? '') === 'body' ? ['required' => false] + $p : $p, $params);
+                }
                 $out[] = ['key' => $action['key'], 'module' => $module->key, 'label' => $action['label'], 'permission' => $action['permission'],
-                    'method' => strtoupper($method), 'path' => $path, 'params' => self::params(is_array($op) ? $op : [])];
+                    'method' => strtoupper($method), 'path' => $path, 'params' => (object) $params];
             }
         }
         usort($out, fn (array $a, array $b): int => strcmp($a['key'], $b['key']));
@@ -50,9 +56,10 @@ final class ExportActionsCommand extends Command
 
     /**
      * @param  array<string, mixed>  $op
+     * @param  array<string, mixed>  $schemas  the spec's shared schemas, for "$ref"
      * @return array<string, array<string, mixed>>
      */
-    private static function params(array $op): array
+    private static function params(array $op, array $schemas): array
     {
         $params = [];
         foreach ((array) ($op['parameters'] ?? []) as $p) {
@@ -61,10 +68,10 @@ final class ExportActionsCommand extends Command
             }
         }
         $content = (array) ($op['requestBody']['content'] ?? []);
-        $schema = (array) (($content['application/json'] ?? $content['multipart/form-data'] ?? [])['schema'] ?? []);
+        $schema = self::resolve((array) (($content['application/json'] ?? $content['multipart/form-data'] ?? [])['schema'] ?? []), $schemas);
         $required = (array) ($schema['required'] ?? []);
         foreach ((array) ($schema['properties'] ?? []) as $name => $prop) {
-            $prop = (array) $prop;
+            $prop = self::resolve((array) $prop, $schemas);
             if (($prop['format'] ?? null) === 'binary') {
                 continue; // files are attached in the app, not by the assistant
             }
@@ -72,6 +79,25 @@ final class ExportActionsCommand extends Command
         }
 
         return $params;
+    }
+
+    /**
+     * Follows a "$ref" to a shared schema.
+     *
+     * @param  array<string, mixed>  $s
+     * @param  array<string, mixed>  $schemas
+     * @return array<string, mixed>
+     */
+    private static function resolve(array $s, array $schemas): array
+    {
+        $ref = $s['$ref'] ?? null;
+        if (is_string($ref) && str_starts_with($ref, '#/components/schemas/')) {
+            $target = $schemas[substr($ref, strlen('#/components/schemas/'))] ?? null;
+
+            return is_array($target) ? $target : [];
+        }
+
+        return $s;
     }
 
     /**

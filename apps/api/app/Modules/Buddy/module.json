@@ -39,7 +39,9 @@
     "buddy.settings.updated": "Changed the assistant's name, picture, tone or language"
   },
   "publishes": [],
-  "consumes": [],
+  "consumes": [
+    "App\\Modules\\Inbox\\Events\\MessageReceived"
+  ],
   "depends_on": [],
   "stores": [
     {

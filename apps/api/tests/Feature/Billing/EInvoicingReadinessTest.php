@@ -48,7 +48,7 @@ it('shows how ready recent invoices are, what to fix first, and where SARS stand
 it('exports the ready invoices as UBL XML in a zip, listing what was left out', function (): void {
     issuedInvoice($this, ['name' => 'Orlando Clinic', 'address' => '1 Mahalefele Road', 'reference' => 'PO-1']);
     issuedInvoice($this, ['name' => 'Dube Butchery', 'address' => '3 Dube Road']);
-    $res = api('GET', 'billing/e-invoicing/export?'.http_build_query(['company_id' => $this->ekasi, 'from' => now()->subMonth()->toDateString(), 'to' => now()->toDateString()]))->assertOk();
+    $res = api('GET', 'billing/e-invoicing/export?'.http_build_query(['company_id' => $this->ekasi, 'from' => now('Africa/Johannesburg')->subMonth()->toDateString(), 'to' => now('Africa/Johannesburg')->toDateString()]))->assertOk();
     expect($res->headers->get('X-Uwh-Exported'))->toBe('1')->and($res->headers->get('X-Uwh-Skipped'))->toBe('1');
     $file = $res->baseResponse->getFile()->getPathname();
     $zip = new ZipArchive;
