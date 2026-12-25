@@ -11,7 +11,7 @@ namespace App\Modules\Hq\Services;
  */
 final class PlatformKeys
 {
-    /** @return array<string, array{name: string, used_for: string, steps: list<string>, fields: list<array<string, mixed>>, redirects?: list<string>, console_url: string}> */
+    /** @return array<string, array{name: string, used_for: string, steps: list<string>, fields: list<array<string, mixed>>, redirects?: list<string>, console_url: string, control_plane_only?: bool}> */
     public static function groups(): array
     {
         return [
@@ -148,6 +148,23 @@ final class PlatformKeys
                     ['key' => 'deputy_name', 'label' => 'Deputy Information Officer', 'kind' => 'text', 'optional' => true],
                     ['key' => 'registration', 'label' => 'Regulator registration number', 'kind' => 'text', 'optional' => true],
                     ['key' => 'address', 'label' => 'Postal or street address', 'kind' => 'text', 'optional' => true],
+                ],
+            ],
+            'provisioning' => [
+                'name' => 'Cell building (GitHub)',
+                'used_for' => 'Building an enterprise cell in one step from HQ → Cells (Sprint 47A). Kept on the control plane only; never sent to cells.',
+                'console_url' => 'https://github.com/settings/personal-access-tokens/new',
+                'control_plane_only' => true,
+                'steps' => [
+                    'In GitHub, create a fine-grained token for the platform repository with Actions: read and write. Nothing else.',
+                    'In the repository’s Actions secrets, add DIGITALOCEAN_TOKEN, the Spaces keys for Terraform state and KUBE settings once; the pipeline reads them there.',
+                    'Paste the repository (owner/name) and the token here, then press Test.',
+                ],
+                'fields' => [
+                    ['key' => 'github_repo', 'label' => 'Repository', 'kind' => 'text', 'pattern' => '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$', 'pattern_hint' => 'Like gatsheni/unified-work-hub.'],
+                    ['key' => 'github_token', 'label' => 'GitHub token', 'kind' => 'secret'],
+                    ['key' => 'workflow', 'label' => 'Workflow file', 'kind' => 'text', 'default' => 'cell-provision.yml'],
+                    ['key' => 'ref', 'label' => 'Branch', 'kind' => 'text', 'default' => 'main'],
                 ],
             ],
             'rewards' => [

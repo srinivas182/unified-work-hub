@@ -10,7 +10,7 @@ namespace App\Modules\ControlPlane\Contracts;
  */
 interface EdgeRoutePublisher
 {
-    /** @param array{cell: string, group: string} $route */
+    /** @param array{cell: string, group: string, origin?: string} $route (key "cell:{key}" carries a new cell's origin, ADR-0133) */
     public function put(string $host, array $route): void;
 
     public function delete(string $host): void;

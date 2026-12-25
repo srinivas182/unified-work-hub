@@ -37,6 +37,23 @@ return [
         'port' => env('UWH_WEB_PORT'),
     ],
 
+    /*
+     | Cells made on demand (Sprint 47A, ADR-0133): where a new cell is reached,
+     | the regions we can build in, and the sizes HQ picks from. Sizes match
+     | infra/terraform/environments/cell.
+     */
+    'cells' => [
+        'origin_pattern' => env('UWH_CELL_ORIGIN_PATTERN', 'https://%s.cells.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost')),
+        'regions' => [
+            'fra1' => 'Frankfurt, Germany (for now, until a South African region)',
+        ],
+        'sizes' => [
+            'small' => ['name' => 'Small', 'for' => 'Up to 500 people', 'nodes' => '2 to 4 servers (2 CPU, 4 GB)', 'database' => '2 CPU, 4 GB, standby copy'],
+            'medium' => ['name' => 'Medium', 'for' => 'Up to 3,000 people', 'nodes' => '3 to 8 servers (4 CPU, 8 GB)', 'database' => '4 CPU, 8 GB, standby copy'],
+            'large' => ['name' => 'Large', 'for' => 'Up to 15,000 people', 'nodes' => '3 to 15 servers (8 CPU, 16 GB)', 'database' => '8 CPU, 32 GB, standby copy'],
+        ],
+    ],
+
     'edge' => [
         // Production must require the signed tenant header from Cloudflare (ADR-0016).
         'require_signature' => (bool) env('UWH_EDGE_REQUIRE_SIGNATURE', env('APP_ENV') === 'production'),

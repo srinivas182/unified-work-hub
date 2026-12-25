@@ -128,6 +128,28 @@ describe('routing', () => {
     expect(seen[1]?.url).toBe('https://control.example/api/v1/workspaces/find');
   });
 
+  it('reaches a cell made on demand through the origin the control plane published', async () => {
+    const seen = captureFetch();
+    const routes = {
+      'mzansi.uwh.example': { cell: 'za-e1', group: 'g-1' },
+      'cell:za-e1': { cell: 'za-e1', group: 'g-1', origin: 'https://za-e1.cells.example' },
+      'nowhere.uwh.example': { cell: 'za-e9', group: 'g-9' },
+      'cell:za-e9': { cell: 'za-e9', group: 'g-9', origin: 'http://insecure.example' },
+    };
+    await handle(new Request('https://mzansi.uwh.example/api/v1/me'), env(routes));
+    const refused = await handle(new Request('https://nowhere.uwh.example/api/v1/me'), env(routes));
+    await handle(
+      new Request('https://app.uwh.example/api/v1/provisioning/cells/za-e1/steps', {
+        method: 'POST',
+      }),
+      env(),
+    );
+
+    expect(seen[0]?.url).toBe('https://za-e1.cells.example/api/v1/me');
+    expect(refused.status).toBe(503);
+    expect(seen[1]?.url).toBe('https://control.example/api/v1/provisioning/cells/za-e1/steps');
+  });
+
   it('answers security.txt on any address, pointing at the bug bounty page', async () => {
     const seen = captureFetch();
     const response = await handle(

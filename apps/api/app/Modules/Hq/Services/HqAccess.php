@@ -35,10 +35,13 @@ final class HqAccess
     /** Security reports to the bug bounty: unfixed findings, so admins and owners only (ADR-0132). */
     public const SECURITY_MANAGE = 'security.manage';
 
+    /** Cells: build an enterprise cell, move a group between cells (ADR-0133). */
+    public const CELLS_MANAGE = 'cells.manage';
+
     /** @var array<string, list<string>> */
     private const ROLES = [
         HqStaff::ROLE_ADMIN => [self::CUSTOMERS_VIEW, self::CUSTOMERS_PAUSE, self::FEATURES_MANAGE, self::PACKAGES_MANAGE,
-            self::SUBSCRIPTIONS_MANAGE, self::REGISTRY_MANAGE, self::AUDIT_VIEW, self::PLATFORM_MANAGE, self::SECURITY_MANAGE],
+            self::SUBSCRIPTIONS_MANAGE, self::REGISTRY_MANAGE, self::AUDIT_VIEW, self::PLATFORM_MANAGE, self::SECURITY_MANAGE, self::CELLS_MANAGE],
         HqStaff::ROLE_SUPPORT => [self::CUSTOMERS_VIEW, self::CUSTOMERS_PAUSE, self::FEATURES_MANAGE, self::AUDIT_VIEW],
         HqStaff::ROLE_FINANCE => [self::CUSTOMERS_VIEW, self::PACKAGES_MANAGE, self::SUBSCRIPTIONS_MANAGE, self::AUDIT_VIEW],
     ];
@@ -53,7 +56,7 @@ final class HqAccess
     {
         if ($staff->role === HqStaff::ROLE_OWNER) {
             return [self::CUSTOMERS_VIEW, self::CUSTOMERS_PAUSE, self::FEATURES_MANAGE, self::PACKAGES_MANAGE,
-                self::SUBSCRIPTIONS_MANAGE, self::REGISTRY_MANAGE, self::AUDIT_VIEW, self::STAFF_MANAGE, self::PLATFORM_MANAGE, self::SECURITY_MANAGE];
+                self::SUBSCRIPTIONS_MANAGE, self::REGISTRY_MANAGE, self::AUDIT_VIEW, self::STAFF_MANAGE, self::PLATFORM_MANAGE, self::SECURITY_MANAGE, self::CELLS_MANAGE];
         }
 
         return self::ROLES[$staff->role] ?? [];

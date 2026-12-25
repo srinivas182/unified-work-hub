@@ -1,0 +1,132 @@
+# Builds one cell on demand (Sprint 47A, ADR-0133). Started by HQ → Cells
+# (GitHub API, workflow_dispatch); reports every step back to the control
+# plane with the cell's short-lived ticket. Provider keys live in this
+# repository's Actions secrets, never in HQ or in chat.
+name: Build a cell
+
+on:
+  workflow_dispatch:
+    inputs:
+      cell_key: { description: Cell key from HQ (like za-e1), required: true }
+      region: { description: Region, required: true, default: fra1 }
+      size: { description: 'small, medium or large', required: true, default: small }
+      origin_url: { description: 'https://<key>.cells.<domain>', required: true }
+      control_plane_url: { description: 'https://app.<domain>', required: true }
+      ticket: { description: Short-lived ticket from HQ (masked), required: true }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cell-${{ inputs.cell_key }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: production
+    env:
+      CELL: ${{ inputs.cell_key }}
+      CP: ${{ inputs.control_plane_url }}
+      ORIGIN: ${{ inputs.origin_url }}
+      DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.SPACES_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
+    steps:
+      - name: Hide the ticket and check the inputs
+        run: |
+          TICKET="$(jq -r '.inputs.ticket' "$GITHUB_EVENT_PATH")"
+          echo "::add-mask::$TICKET"
+          echo "TICKET=$TICKET" >> "$GITHUB_ENV"
+          [[ "$CELL" =~ ^[a-z]{2}-e?[0-9]+$ ]] || { echo "Bad cell key"; exit 1; }
+          [[ "$ORIGIN" == https://* && "$CP" == https://* ]] || { echo "Addresses must be https"; exit 1; }
+          NUM="${CELL##*[!0-9]}"
+          echo "VPC=10.$((100 + NUM % 150)).0.0/16" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/report.sh" <<'SH'
+          #!/usr/bin/env bash
+          # report <step> <running|done|failed> [detail]; remembers the step in progress
+          [ "$2" = running ] && echo "$1" > "$RUNNER_TEMP/step"
+          curl -fsS -X POST "$CP/api/v1/provisioning/cells/$CELL/steps" \
+            -H "Authorization: Bearer $TICKET" -H 'Content-Type: application/json' -H 'Accept: application/json' \
+            -d "$(jq -n --arg s "$1" --arg t "$2" --arg d "${3:-}" '{step: $s, status: $t, detail: (if $d == "" then null else $d end)}')" > /dev/null
+          SH
+          chmod +x "$RUNNER_TEMP/report.sh"
+          echo "REPORT=$RUNNER_TEMP/report.sh" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: digitalocean/action-doctl@v2
+        with: { token: '${{ secrets.DIGITALOCEAN_TOKEN }}' }
+
+      - name: Infrastructure (network, Kubernetes, PostgreSQL, Valkey, Spaces)
+        working-directory: infra/terraform/environments/cell
+        run: |
+          $REPORT infrastructure running
+          sed "s#CELL_KEY#$CELL#" backend.hcl.example > backend.hcl
+          terraform init -backend-config=backend.hcl -input=false
+          terraform apply -auto-approve -input=false \
+            -var "cell_key=$CELL" -var "size=${{ inputs.size }}" -var "region=${{ inputs.region }}" \
+            -var "vpc_ip_range=$VPC" -var "origin_url=$ORIGIN" \
+            -var 'alert_emails=${{ secrets.ALERT_EMAILS_JSON }}'
+          echo "CLUSTER=$(terraform output -raw kubernetes_cluster_id)" >> "$GITHUB_ENV"
+          $REPORT infrastructure done
+
+      - name: Secrets (database users, app key, the cell's control plane key)
+        run: |
+          $REPORT secrets running
+          doctl kubernetes cluster kubeconfig save "$CLUSTER"
+          DB_ID="$(doctl databases list --format ID,Name --no-header | awk -v n="uwh-$CELL-pg" '$2==n {print $1}')"
+          APP_PW="$(doctl databases user create "$DB_ID" uwh_app --format Password --no-header 2>/dev/null || doctl databases user reset "$DB_ID" uwh_app --format Password --no-header)"
+          OWNER_PW="$(doctl databases user create "$DB_ID" uwh_owner --format Password --no-header 2>/dev/null || doctl databases user reset "$DB_ID" uwh_owner --format Password --no-header)"
+          echo "::add-mask::$APP_PW"; echo "::add-mask::$OWNER_PW"
+          CP_KEY="$(curl -fsS -X POST "$CP/api/v1/provisioning/cells/$CELL/secret" -H "Authorization: Bearer $TICKET" -H 'Accept: application/json' | jq -r '.data.signing_key')"
+          echo "::add-mask::$CP_KEY"
+          kubectl create namespace uwh --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n uwh create secret generic uwh-secrets \
+            --from-literal=APP_KEY="base64:$(openssl rand -base64 32)" \
+            --from-literal=DB_PASSWORD="$APP_PW" --from-literal=DB_OWNER_PASSWORD="$OWNER_PW" \
+            --from-literal=UWH_CONTROL_PLANE_KEY="$CP_KEY" \
+            --from-literal=UWH_EDGE_KEY='${{ secrets.UWH_EDGE_KEY }}' \
+            --dry-run=client -o yaml | kubectl apply -f -
+          $REPORT secrets done
+
+      - name: Deploy the app
+        run: |
+          $REPORT deploy running
+          cp -r infra/kubernetes/overlays/cell-template "infra/kubernetes/overlays/cell-$CELL"
+          sed -i "s#CELL_KEY#$CELL#g" "infra/kubernetes/overlays/cell-$CELL/kustomization.yaml"
+          (cd "infra/kubernetes/overlays/cell-$CELL" && kustomize edit set image "uwh-app=registry.digitalocean.com/unified-work-hub/app:${{ github.sha }}")
+          kubectl apply -k "infra/kubernetes/overlays/cell-$CELL"
+          kubectl -n uwh rollout status deployment/uwh-web --timeout=15m
+          $REPORT deploy done
+
+      - name: Migrations
+        run: |
+          $REPORT migrate running
+          kubectl -n uwh wait --for=condition=complete job/uwh-migrate --timeout=15m
+          $REPORT migrate done
+
+      - name: Address and health check
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ZONE: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+        run: |
+          $REPORT health running
+          for i in $(seq 1 60); do
+            IP="$(kubectl -n uwh get svc uwh-web -o jsonpath='{.status.loadBalancer.ingress[0].ip}')"
+            [ -n "$IP" ] && break; sleep 10
+          done
+          NAME="${ORIGIN#https://}"
+          curl -fsS -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE/dns_records" \
+            -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' \
+            -d "$(jq -n --arg n "$NAME" --arg ip "$IP" '{type: "A", name: $n, content: $ip, proxied: true}')" > /dev/null || true
+          for i in $(seq 1 60); do
+            curl -fsS "$ORIGIN/api/v1/health" > /dev/null && { $REPORT health done; exit 0; }
+            sleep 15
+          done
+          exit 1
+
+      - name: Tell HQ it failed
+        if: failure()
+        run: $REPORT "$(cat "$RUNNER_TEMP/step" 2>/dev/null || echo infrastructure)" failed "Run ${{ github.run_id }} failed. Open it in GitHub Actions for the log."

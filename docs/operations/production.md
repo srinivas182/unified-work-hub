@@ -40,6 +40,13 @@ terraform apply
 
 Register the cell with the control plane: `php artisan uwh:cell:register za-1 --region=fra1 --origin=https://…` on the control plane (prints the shared key once).
 
+### More cells (Sprint 47A, ADR-0133)
+
+Later cells, including enterprise cells for one customer, are built from **HQ → Cells → New enterprise cell**. HQ starts `.github/workflows/cell-provision.yml`, which runs `infra/terraform/environments/cell`, applies `infra/kubernetes/overlays/cell-template`, runs migrations, points `<key>.cells.<platform domain>` at the cell and checks its health, reporting each step back to HQ. Set once:
+
+- **HQ → Platform keys → Cell building:** the repository and a fine-grained GitHub token with Actions read and write.
+- **Repository Actions secrets** (`production` environment): `DIGITALOCEAN_TOKEN`, `SPACES_ACCESS_KEY_ID`, `SPACES_SECRET_ACCESS_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID`, `UWH_EDGE_KEY`, `ALERT_EMAILS_JSON`.
+
 ## 3. Deploy a release
 
 1. CI builds `infra/docker/app` and pushes `registry.digitalocean.com/unified-work-hub/app:<git sha>`.

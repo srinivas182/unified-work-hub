@@ -1,0 +1,19 @@
+# A cell made on demand (Sprint 47A, ADR-0133). The cell-provision workflow
+# copies this folder, puts the cell key in place of CELL_KEY, and applies it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: uwh
+resources:
+  - ../../base
+patches:
+  - target: { kind: ConfigMap, name: uwh-config }
+    patch: |
+      - { op: replace, path: /data/UWH_CELL, value: CELL_KEY }
+  # The edge reaches the cell through a DigitalOcean load balancer, proxied by
+  # Cloudflare at <key>.cells.<domain>; the workflow points the name at its address.
+  - target: { kind: Service, name: uwh-web }
+    patch: |
+      - { op: add, path: /spec/type, value: LoadBalancer }
+      - op: add
+        path: /metadata/annotations
+        value: { service.beta.kubernetes.io/do-loadbalancer-name: uwh-CELL_KEY }

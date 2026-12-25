@@ -132,6 +132,11 @@ jobs:
         run: |
           terraform init -backend=false
           terraform validate
+      - name: Validate on-demand cell environment
+        working-directory: infra/terraform/environments/cell
+        run: |
+          terraform init -backend=false
+          terraform validate
       - name: Kubernetes manifests build
         run: |
           for overlay in infra/kubernetes/overlays/*/; do

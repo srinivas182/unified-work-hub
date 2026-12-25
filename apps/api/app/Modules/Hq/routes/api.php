@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Hq\Http\Controllers\CellsController;
 use App\Modules\Hq\Http\Controllers\ChangelogController;
 use App\Modules\Hq\Http\Controllers\CustomerController;
 use App\Modules\Hq\Http\Controllers\FeedbackInboxController;
@@ -39,6 +40,9 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('customers/{group}/pause', [CustomerController::class, 'pause'])->whereUuid('group')->name('customers.pause');
         Route::post('customers/{group}/resume', [CustomerController::class, 'resume'])->whereUuid('group')->name('customers.resume');
         Route::put('customers/{group}/subscription', [CustomerController::class, 'subscription'])->whereUuid('group')->name('customers.subscription');
+        Route::get('cells', [CellsController::class, 'index'])->name('cells.index');
+        Route::post('cells', [CellsController::class, 'store'])->middleware('throttle:10,1')->name('cells.store');
+        Route::post('cells/{cell}/retry', [CellsController::class, 'retry'])->whereUuid('cell')->middleware('throttle:10,1')->name('cells.retry');
         Route::get('security-reports', [SecurityReportController::class, 'index'])->name('security-reports.index');
         Route::patch('security-reports/{report}', [SecurityReportController::class, 'update'])->whereUuid('report')->middleware('throttle:60,1')->name('security-reports.update');
         Route::get('partners', [PartnersController::class, 'index'])->name('partners.index');

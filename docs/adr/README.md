@@ -134,6 +134,7 @@
 | 0130 | [SARS e-invoicing: readiness now, sending when the rules are final](0130-sars-e-invoicing-readiness.md)                                 | Accepted                         |
 | 0131 | [Partner programme and referral tracking](0131-partner-programme.md)                                                                    | Accepted                         |
 | 0132 | [Rewards v2 (badges, thanks by name) and the security bug bounty](0132-rewards-v2-and-bug-bounty.md)                                    | Accepted                         |
+| 0133 | [Cells on demand (an enterprise cell in one step)](0133-cells-on-demand.md)                                                             | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 
