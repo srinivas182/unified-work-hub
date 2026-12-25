@@ -241,6 +241,16 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 45C: OneDrive, Google Drive and company sign-in
+
+- **Drive connections:** each person's own, usable only by them. We keep the account address and an encrypted access token.
+- **Files on jobs:** we keep the name, type, size and address of each linked file, never its contents. Opening a file uses the viewer's own Drive access.
+- **Invoice copies:** invoice PDFs go only to the folder an owner, admin or finance person chose, in their own Drive. We keep the file name and when it was saved.
+- **Company sign-in:**
+  - we read the email and name from the company's own provider, and nothing else;
+  - the client secret is encrypted;
+  - new people join only when the owner switched that on, for the company's own domains.
+
 ## Sprint 45B: Public API and webhooks
 
 - **What partners get:** with a key, only what its scopes open, in its one company, and never more than the person who made it may see.

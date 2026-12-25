@@ -1,7 +1,9 @@
 import { SpeedCard } from './SpeedCard';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '../../components/ui';
-import { api, unwrap } from '../../lib/api';
+import { api, unwrap, useMe } from '../../lib/api';
+import { moduleOn } from '../../lib/modules';
+import { YourDriveCard } from './YourDriveCard';
 import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import { readThemeChoice, setThemeChoice, type ThemeChoice } from '../../lib/theme-mode';
@@ -19,6 +21,7 @@ const languageNames: Record<string, string> = { 'en-ZA': 'English (South Africa)
 
 /** How the app looks for you. Only you see these. */
 export function PreferencesPage() {
+  const me = useMe();
   const queryClient = useQueryClient();
   const form = useSubmit();
   const prefs = useQuery({
@@ -41,6 +44,7 @@ export function PreferencesPage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <h1 className="text-2xl font-bold">Your preferences</h1>
       <SpeedCard />
+      {moduleOn(me.data, 'drives') ? <YourDriveCard /> : null}
       <Card title="Light or dark">
         <fieldset className="flex flex-wrap gap-3 text-sm">
           <legend className="sr-only">Light or dark</legend>

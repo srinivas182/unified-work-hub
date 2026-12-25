@@ -10,7 +10,7 @@ export function useSignInOptions() {
     queryFn: async () =>
       (
         unwrap(await api.GET('/auth/options')) as unknown as {
-          data: { providers: Provider[]; passkeys: boolean };
+          data: { providers: Provider[]; passkeys: boolean; sso?: string | null };
         }
       ).data,
     retry: false,

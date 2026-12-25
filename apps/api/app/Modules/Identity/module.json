@@ -155,7 +155,10 @@
     "identity.privacy.deletion_requested": "Asked for their data to be deleted",
     "identity.privacy.deletion_done": "Deleted a person’s data on request",
     "identity.privacy.deletion_declined": "Declined a request to delete data",
-    "identity.privacy.security_notice": "Told about a security problem by us"
+    "identity.privacy.security_notice": "Told about a security problem by us",
+    "identity.sso.changed": "Changed company sign-in (single sign-on)",
+    "identity.sign_in.sso": "Signed in with company sign-in",
+    "identity.sso.joined": "Joined through company sign-in"
   },
   "depends_on": [],
   "stores": [

@@ -761,6 +761,11 @@ return [
     ],
 
     // Calendar (ADR-0025). Uses the same Microsoft and Google apps as the inbox.
+    // Sprint 45C: OneDrive and Google Drive use the same Microsoft and Google apps as the inbox.
+    'drives' => [
+        'oauth_redirect' => env('UWH_DRIVES_OAUTH_REDIRECT', 'https://app.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost').'/api/v1/drives/oauth/relay'),
+    ],
+
     'calendar' => [
         'oauth_redirect' => env('UWH_CALENDAR_OAUTH_REDIRECT', 'https://app.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost').'/api/v1/calendar/oauth/relay'),
         'sync_every_minutes' => 5,

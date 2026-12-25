@@ -1,0 +1,71 @@
+{
+  "manifest": 1,
+  "key": "drives",
+  "name": "OneDrive and Google Drive",
+  "description": "Each person connects their own OneDrive or Google Drive: pick files to attach to jobs as live links (the file stays in their Drive, opened there), and an owner can have every issued invoice and credit note saved as a PDF into a company folder, with a list of what was saved and a retry (ADR-0129).",
+  "summary": "Attach Drive files to jobs and keep a copy of every invoice in your company folder.",
+  "icon": "cloud",
+  "version": "0.1.0",
+  "core": false,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Drives\\Providers\\DrivesServiceProvider"
+  ],
+  "permissions": [
+    "drives.copies.manage"
+  ],
+  "permission_details": {
+    "drives.copies.manage": {
+      "label": "Choose the company folder where invoices are saved",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "finance": [
+      "*"
+    ]
+  },
+  "audit_events": {
+    "drives.connection.connected": "Connected a Drive",
+    "drives.connection.disconnected": "Disconnected a Drive",
+    "drives.link.added": "Attached a Drive file to a job",
+    "drives.link.removed": "Removed a Drive file from a job",
+    "drives.copies.changed": "Changed where invoices are saved in Drive"
+  },
+  "publishes": [],
+  "consumes": [
+    "App\\Modules\\Billing\\Events\\InvoiceIssued"
+  ],
+  "actions": [],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Your Drive connection (the account address and an encrypted access token)",
+      "personal": true
+    },
+    {
+      "what": "Links to Drive files on jobs: the file's name, type, size and address, never its contents",
+      "personal": false
+    },
+    {
+      "what": "Which invoices were saved to the company folder, and when",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Jobs",
+    "Invoice PDFs"
+  ],
+  "default_on": false
+}

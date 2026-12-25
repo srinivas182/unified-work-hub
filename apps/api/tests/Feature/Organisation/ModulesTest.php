@@ -39,7 +39,7 @@ it('shows each module in plain words: what it does, what it keeps, what it needs
         ->and($mods['leave']['settings'][0])->toMatchArray(['key' => 'whos_away', 'type' => 'choice'])
         ->and($mods['leave']['values'])->toBe(['whos_away' => 'everyone']);
     // Optional modules come first (the ones an owner chooses), each group sorted by name.
-    expect($mods->values()->takeWhile(fn (array $m): bool => ! $m['core'])->pluck('key')->all())->toBe(['accounting', 'assets', 'devices', 'compliance', 'site', 'contracts', 'delivery', 'developers', 'documents', 'expenses', 'field', 'leave', 'bookings', 'payroll', 'property', 'purchasing', 'billing', 'sales', 'desk', 'staff', 'stock', 'time']);
+    expect($mods->values()->takeWhile(fn (array $m): bool => ! $m['core'])->pluck('key')->all())->toBe(['accounting', 'assets', 'devices', 'compliance', 'site', 'contracts', 'delivery', 'developers', 'documents', 'expenses', 'field', 'leave', 'drives', 'bookings', 'payroll', 'property', 'purchasing', 'billing', 'sales', 'desk', 'staff', 'stock', 'time']);
 });
 
 it('switches a module off for one company, keeps its data, and switches what it needs back on', function (): void {
@@ -54,7 +54,7 @@ it('switches a module off for one company, keeps its data, and switches what it 
     api('PUT', "companies/{$this->ekasi}/modules/staff", ['on' => false])->assertOk();
 
     // Hidden and blocked in Ekasi, still fine in Julocode.
-    expect(api('GET', 'me')->json('data.modules_off')[$this->ekasi])->toBe(['bookings', 'compliance', 'contracts', 'delivery', 'developers', 'devices', 'expenses', 'field', 'leave', 'payroll', 'property', 'site', 'staff']);
+    expect(api('GET', 'me')->json('data.modules_off')[$this->ekasi])->toBe(['bookings', 'compliance', 'contracts', 'delivery', 'developers', 'devices', 'drives', 'expenses', 'field', 'leave', 'payroll', 'property', 'site', 'staff']);
     api('GET', "leave/settings?company_id={$this->ekasi}")->assertForbidden()->assertJsonPath('title', 'Leave is switched off');
     actAs($this->ws, $this->thabo);
     api('GET', 'leave/me')->assertForbidden()->assertJsonPath('detail', 'An owner can switch Leave on in Settings → Modules.');
@@ -65,7 +65,7 @@ it('switches a module off for one company, keeps its data, and switches what it 
     actAs($this->ws, $this->owner);
     api('PUT', "companies/{$this->ekasi}/modules/leave", ['on' => true])->assertOk()->assertJsonPath('data.also_on', ['Staff']);
     expect(api('GET', "leave/settings?company_id={$this->ekasi}")->assertOk()->json('data.closed_days.0.name'))->toBe('Office closed');
-    expect(api('GET', 'me')->json('data.modules_off')[$this->ekasi])->toBe(['bookings', 'compliance', 'contracts', 'delivery', 'developers', 'devices', 'expenses', 'field', 'payroll', 'property', 'site']); // Payroll stays off until switched on again
+    expect(api('GET', 'me')->json('data.modules_off')[$this->ekasi])->toBe(['bookings', 'compliance', 'contracts', 'delivery', 'developers', 'devices', 'drives', 'expenses', 'field', 'payroll', 'property', 'site']); // Payroll stays off until switched on again
     expect(collect(api('GET', "audit-events?company_id={$this->ekasi}")->json('data'))->pluck('action')->all())
         ->toContain('organisation.module.switched_off', 'organisation.module.switched_on');
 });
@@ -114,7 +114,7 @@ it('installs a new module with no change to the others', function (): void {
     api('PUT', "companies/{$this->ekasi}/modules/notice-board/settings", ['values' => ['days_shown' => 400]])->assertStatus(422)
         ->assertJsonPath('detail', 'Days a notice stays up: a whole number from 1 to 90.');
     api('PUT', "companies/{$this->ekasi}/modules/notice-board", ['on' => false])->assertOk();
-    expect(api('GET', 'me')->json('data.modules_off')[$this->ekasi])->toBe(['bookings', 'compliance', 'contracts', 'delivery', 'developers', 'devices', 'expenses', 'field', 'notice-board', 'property', 'site']);
+    expect(api('GET', 'me')->json('data.modules_off')[$this->ekasi])->toBe(['bookings', 'compliance', 'contracts', 'delivery', 'developers', 'devices', 'drives', 'expenses', 'field', 'notice-board', 'property', 'site']);
 });
 
 it('keeps module switches inside their company and workspace', function (): void {

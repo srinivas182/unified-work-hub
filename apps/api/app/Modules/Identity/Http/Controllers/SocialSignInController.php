@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Http\Controllers;
 
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Services\SingleSignOn;
 use App\Modules\Identity\Services\SocialSignIn;
 use App\Support\Features\FeatureFlags;
 use Illuminate\Http\JsonResponse;
@@ -34,6 +35,7 @@ final readonly class SocialSignInController
         return response()->json(['data' => [
             'providers' => $this->social->available($groupId),
             'passkeys' => FeatureFlags::activeForGroup(FeatureFlags::PASSKEYS, $groupId),
+            'sso' => app(SingleSignOn::class)->buttonLabel(),
         ]]);
     }
 

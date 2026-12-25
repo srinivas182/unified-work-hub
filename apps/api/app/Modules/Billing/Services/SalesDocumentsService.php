@@ -9,12 +9,35 @@ use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\InvoiceLine;
 use App\Modules\Billing\Models\Item;
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Http\ProblemException;
 
 /** Issued documents and payments as the books need them (Sprint 32C). Row-level security keeps it to the workspace. */
 final class SalesDocumentsService implements SalesDocuments
 {
-    public function __construct(private readonly Payments $payments, private readonly ImportedInvoices $imported) {}
+    public function __construct(
+        private readonly Payments $payments,
+        private readonly ImportedInvoices $imported,
+        private readonly DocumentPdf $pdf,
+        private readonly BillingSettings $settings,
+        private readonly Organisations $organisations,
+    ) {}
+
+    public function issuedPdf(string $invoiceId): ?array
+    {
+        $invoice = Invoice::query()->find($invoiceId);
+        if (! $invoice instanceof Invoice || $invoice->status !== 'issued' || $invoice->number === null) {
+            return null;
+        }
+        $brand = $this->organisations->mailBrand($invoice->company_id);
+        $credited = $invoice->credited_invoice_id !== null ? Invoice::query()->whereKey($invoice->credited_invoice_id)->value('number') : null;
+        $label = $invoice->kind === Invoice::CREDIT_NOTE ? 'Credit note' : 'Invoice';
+        $client = isset($invoice->bill_to['name']) && is_string($invoice->bill_to['name']) ? ' '.$invoice->bill_to['name'] : '';
+        $name = trim(preg_replace('/[^\pL\pN .\-]+/u', '', "{$label} {$invoice->number}{$client}") ?? $invoice->number).'.pdf';
+
+        return ['name' => $name, 'bytes' => $this->pdf->invoice($invoice, $this->settings->for($invoice->company_id),
+            ['name' => $brand->name, 'color' => $brand->toView()['color']], is_string($credited) ? $credited : null)];
+    }
 
     public function document(string $invoiceId): ?array
     {

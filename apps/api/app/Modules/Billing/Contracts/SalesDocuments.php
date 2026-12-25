@@ -18,6 +18,13 @@ interface SalesDocuments
     public function document(string $invoiceId): ?array;
 
     /**
+     * The PDF of an issued invoice or credit note, as the client gets it, for saving a copy elsewhere (Sprint 45C); null if it isn't issued.
+     *
+     * @return array{name: string, bytes: string}|null
+     */
+    public function issuedPdf(string $invoiceId): ?array;
+
+    /**
      * Ids of invoices and credit notes issued on or after a date, oldest first.
      *
      * @return list<string>
