@@ -54,7 +54,9 @@
     "payroll.run.approval_asked": "Asked for a pay run to be approved",
     "payroll.run.approval_approved": "A pay run was approved",
     "payroll.run.approval_declined": "A pay run wasn’t approved",
-    "payroll.run.approval_cancelled": "A pay run approval request was cancelled"
+    "payroll.run.approval_cancelled": "A pay run approval request was cancelled",
+    "payroll.run.refreshed": "Worked a pay run out again",
+    "payroll.run.approval_withdrawn": "Took back a pay run approval request"
   },
   "publishes": [
     "App\\Modules\\Payroll\\Events\\PayRunFinalised"

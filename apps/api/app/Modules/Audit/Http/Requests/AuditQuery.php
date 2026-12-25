@@ -17,6 +17,7 @@ final class AuditQuery extends FormRequest
             'actor_id' => ['sometimes', 'uuid'],
             'subject_id' => ['sometimes', 'uuid'],
             'action' => ['sometimes', 'string', 'max:80', 'regex:/^[a-z0-9._-]+$/'],
+            'area' => ['sometimes', 'in:finance'],
             'from' => ['sometimes', 'date'],
             'to' => ['sometimes', 'date', 'after_or_equal:from'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],

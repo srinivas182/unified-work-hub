@@ -47,7 +47,8 @@
     ]
   },
   "audit_events": {
-    "audit.settings.updated": "Changed how long the audit log is kept"
+    "audit.settings.updated": "Changed how long the audit log is kept",
+    "audit.exported": "Downloaded the audit log"
   },
   "depends_on": [],
   "stores": [

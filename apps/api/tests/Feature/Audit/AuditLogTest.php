@@ -114,6 +114,21 @@ it('removes events only after the retention period, never under 90 days', functi
     expect($actions)->not->toContain('identity.policy.updated')->toContain('organisation.group.renamed', 'audit.settings.updated');
 });
 
+it('keeps changes to money for five years, whatever the shorter setting (Sprint 39B)', function (): void {
+    $this->travel(-800)->days();
+    $this->ws->within(fn () => app(AuditTrail::class)->record('accounting.vat.category_changed'));
+    $this->ws->within(fn () => app(AuditTrail::class)->record('identity.policy.updated'));
+    $this->travelBack();
+    $this->travel(-1830)->days();
+    $this->ws->within(fn () => app(AuditTrail::class)->record('billing.invoice.issued'));
+    $this->travelBack();
+    actAs($this->ws, $this->ws->owner);
+    $this->withHeader('Origin', $this->origin)->putJson($this->ws->url('audit-settings'), ['retention_days' => 365])->assertOk();
+    Artisan::call('audit:prune');
+    $actions = $this->ws->within(fn () => AuditEvent::query()->pluck('action')->all());
+    expect($actions)->toContain('accounting.vat.category_changed')->not->toContain('identity.policy.updated')->not->toContain('billing.invoice.issued');
+});
+
 it('lets only group admins change retention', function (): void {
     actAs($this->ws, $this->ws->addMember(Membership::ROLE_COMPANY_ADMIN, 'Ekasi iT Solutions'));
     $this->withHeader('Origin', $this->origin)->putJson($this->ws->url('audit-settings'), ['retention_days' => 400])->assertForbidden();

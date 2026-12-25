@@ -800,14 +800,14 @@ Build accounting and payroll into the platform, with optional sync to Sage, Xero
 **Deliverables**
 
 - [ ] Accountant and payroll specialist sign-off
-- [ ] Finance audit trail review
+- [x] Finance audit trail review
 - [x] Finance dashboards
 - [ ] Performance testing
 
 **Sub-sprints** (each with a leader review and a rating; see the definition of done)
 
 - [x] 39A: Finance dashboard ([ADR-0109](../adr/0109-finance-dashboard.md))
-- [ ] 39B: Finance audit trail review
+- [x] 39B: Finance audit trail review ([ADR-0110](../adr/0110-finance-audit-trail.md))
 - [ ] 39C: Performance testing, and the specialist sign-off pack
 
 **Done when:** Finance suite signed off by specialists and released. Milestone M6.

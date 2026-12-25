@@ -72,7 +72,12 @@ final readonly class BankStatements
 
     public function rename(BankAccount $bankAccount, string $name, ?string $last4): BankAccount
     {
+        $before = $bankAccount->only(['name', 'number_last4']);
         $bankAccount->update(['name' => $name, 'number_last4' => $last4]);
+        if ($before !== $bankAccount->only(['name', 'number_last4'])) {
+            $this->audit->record('accounting.bank_account.changed', 'bank_account', $bankAccount->id, changes: ['before' => $before, 'after' => $bankAccount->only(['name', 'number_last4'])],
+                companyId: $bankAccount->company_id);
+        }
 
         return $bankAccount;
     }
@@ -207,6 +212,7 @@ final readonly class BankStatements
     {
         if ($line->status === 'ignored') {
             $line->update(['status' => 'new', 'note' => null, 'matched_by' => null, 'matched_at' => null]);
+            $this->audit->record('accounting.bank_line.restored', 'bank_line', $line->id, companyId: $line->company_id);
         }
 
         return $line;
