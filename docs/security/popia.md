@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 40A: Stock
+
+Stock holds items, places, quantities and movements: business data, not personal data. The only personal data is who made each movement and who holds a van (a user id, shown as a name to people who can see stock), kept for the audit trail.
+
 ## Sprint 39C: Performance and sign-off
 
 The load test uses invented people and figures only. The row-security change alters how often the tenant settings are read, not what any role can see, and the isolation tests prove that. The sign-off pack asks specialists to test on staging; real payroll data used for a parallel run stays in that company's account and follows its retention settings.

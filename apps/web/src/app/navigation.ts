@@ -1,4 +1,5 @@
 import {
+  Boxes,
   BadgeCheck,
   Blocks,
   Briefcase,
@@ -206,6 +207,14 @@ export const navGroups: NavGroup[] = [
         icon: ShoppingCart,
         permission: 'purchasing.request.create',
         keywords: 'buy purchase request purchase order po supplier goods received delivery',
+      },
+      {
+        to: '/stock',
+        module: 'stock',
+        label: 'Stock',
+        icon: Boxes,
+        permission: 'stock.item.view',
+        keywords: 'stock inventory parts items store van warehouse count reorder barcode',
       },
       {
         to: '/accounting',

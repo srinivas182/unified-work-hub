@@ -113,6 +113,7 @@
 | 0109 | [The finance dashboard](0109-finance-dashboard.md)                                                                                      | Accepted                         |
 | 0110 | [The finance audit trail](0110-finance-audit-trail.md)                                                                                  | Accepted                         |
 | 0111 | [Finance performance, and the specialist sign-off pack](0111-finance-performance-and-sign-off.md)                                       | Accepted                         |
+| 0112 | [Stock: items, places and movements](0112-stock-items-places-movements.md)                                                              | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 
