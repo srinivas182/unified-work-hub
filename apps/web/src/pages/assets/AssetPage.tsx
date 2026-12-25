@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Gauge, Pencil, Plus, Route, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, Gauge, Pencil, Plus, QrCode, Route, TriangleAlert } from 'lucide-react';
 import { Button } from '../../components/ui';
+import { useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import { money, sendJson } from '../../lib/quotes';
 import {
@@ -17,7 +18,7 @@ import {
 } from '../../lib/assets';
 import { FormMessage } from '../auth/AuthLayout';
 import { AssetForm, DoneForm, LogForm, PlanForm, ReadingForm, TripForm } from './AssetDialogs';
-import { PapersCard, TripsSection } from './VehicleSections';
+import { LogbookDownload, PapersCard, TripsSection } from './VehicleSections';
 import { assetIcon } from './assetIcons';
 
 const tone = {
@@ -30,6 +31,7 @@ const tone = {
 export function AssetPage() {
   const { id } = useParams();
   const q = useAsset(id);
+  const me = useMe();
   const [open, setOpen] = useState<
     null | 'edit' | 'plan' | 'reading' | 'fault' | 'repair' | 'inspection' | 'trip'
   >(null);
@@ -69,7 +71,7 @@ export function AssetPage() {
         <span className="grid h-12 w-12 place-items-center rounded-full bg-brand/10 text-brand">
           <Icon aria-hidden className="h-6 w-6" />
         </span>
-        <div className="flex-1">
+        <div className="min-w-0 flex-1 sm:min-w-[22rem]">
           <h1 className="text-2xl font-semibold">{a.name}</h1>
           <p className="text-sm text-text-muted">
             {a.tag} · {kindWords[a.kind]}
@@ -79,44 +81,52 @@ export function AssetPage() {
             {a.serial ? ` · serial ${a.serial}` : ''}
           </p>
         </div>
-        {a.can_manage ? (
-          <select
-            aria-label="Status"
-            value={a.status}
-            onChange={(e) => void setStatus(e.target.value as AssetStatus)}
-            className="min-h-10 rounded-md border border-border bg-surface px-2 text-sm"
+        <div className="flex flex-wrap items-center gap-2">
+          {a.can_manage ? (
+            <select
+              aria-label="Status"
+              value={a.status}
+              onChange={(e) => void setStatus(e.target.value as AssetStatus)}
+              className="min-h-10 rounded-md border border-border bg-surface px-2 text-sm"
+            >
+              {(Object.keys(statusWords) as AssetStatus[]).map((s) => (
+                <option key={s} value={s}>
+                  {statusWords[s]}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="rounded-full bg-surface px-3 py-1 text-sm ring-1 ring-border">
+              {statusWords[a.status]}
+            </span>
+          )}
+          {isVehicle && a.can_report ? (
+            <Button onClick={() => setOpen('trip')}>
+              <Route aria-hidden className="h-4 w-4" /> Log a trip
+            </Button>
+          ) : null}
+          {a.meter_unit && a.can_report ? (
+            <Button variant="secondary" onClick={() => setOpen('reading')}>
+              <Gauge aria-hidden className="h-4 w-4" /> Reading
+            </Button>
+          ) : null}
+          {a.can_report ? (
+            <Button variant="secondary" onClick={() => setOpen('fault')}>
+              <TriangleAlert aria-hidden className="h-4 w-4" /> Report a fault
+            </Button>
+          ) : null}
+          <a
+            href={`/api/v1/assets/labels?company_id=${a.company_id}&ids[]=${a.id}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-semibold"
           >
-            {(Object.keys(statusWords) as AssetStatus[]).map((s) => (
-              <option key={s} value={s}>
-                {statusWords[s]}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <span className="rounded-full bg-surface px-3 py-1 text-sm ring-1 ring-border">
-            {statusWords[a.status]}
-          </span>
-        )}
-        {isVehicle && a.can_report ? (
-          <Button onClick={() => setOpen('trip')}>
-            <Route aria-hidden className="h-4 w-4" /> Log a trip
-          </Button>
-        ) : null}
-        {a.meter_unit && a.can_report ? (
-          <Button variant="secondary" onClick={() => setOpen('reading')}>
-            <Gauge aria-hidden className="h-4 w-4" /> Reading
-          </Button>
-        ) : null}
-        {a.can_report ? (
-          <Button variant="secondary" onClick={() => setOpen('fault')}>
-            <TriangleAlert aria-hidden className="h-4 w-4" /> Report a fault
-          </Button>
-        ) : null}
-        {a.can_manage ? (
-          <Button variant="secondary" onClick={() => setOpen('edit')}>
-            <Pencil aria-hidden className="h-4 w-4" /> Change
-          </Button>
-        ) : null}
+            <QrCode aria-hidden className="h-4 w-4" /> Label
+          </a>
+          {a.can_manage ? (
+            <Button variant="secondary" onClick={() => setOpen('edit')}>
+              <Pencil aria-hidden className="h-4 w-4" /> Change
+            </Button>
+          ) : null}
+        </div>
       </header>
       <FormMessage message={submit.message} />
 
@@ -249,6 +259,9 @@ export function AssetPage() {
       </section>
 
       {isVehicle ? <TripsSection asset={a} onLog={() => setOpen('trip')} /> : null}
+      {isVehicle && (a.can_manage || a.can_maintain || a.holder_id === me.data?.user.id) ? (
+        <LogbookDownload asset={a} />
+      ) : null}
 
       <section className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-y-1">

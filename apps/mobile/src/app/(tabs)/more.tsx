@@ -55,6 +55,13 @@ const groups: {
         module: 'property',
       },
       {
+        label: 'Equipment',
+        hint: 'Your van and tools; log a trip, scan a label',
+        icon: 'construct-outline',
+        to: '/equipment',
+        module: 'assets',
+      },
+      {
         label: 'Key dates',
         hint: 'Court dates, filings and SARS deadlines on your jobs',
         icon: 'alarm-outline',

@@ -236,3 +236,8 @@ export const eventWords: Record<string, string> = {
   note: 'Note',
   trip: 'Trip',
 };
+
+/** SA tax years run 1 March to the end of February; 2027 is 1 Mar 2026 to 28 Feb 2027. */
+export function taxYearOf(d: Date): number {
+  return d.getMonth() >= 2 ? d.getFullYear() + 1 : d.getFullYear();
+}

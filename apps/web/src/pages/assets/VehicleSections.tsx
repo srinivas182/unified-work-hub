@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { BadgeCheck, CalendarClock, FileWarning, Plus } from 'lucide-react';
+import { BadgeCheck, CalendarClock, Download, FileWarning, Plus } from 'lucide-react';
 import { Button } from '../../components/ui';
-import { meter, useTrips, type AssetShow } from '../../lib/assets';
+import { meter, taxYearOf, useTrips, type AssetShow } from '../../lib/assets';
 
 /* A vehicle's papers and its trip logbook (Sprint 41B, ADR-0116). */
 
@@ -168,6 +168,55 @@ export function TripsSection({ asset, onLog }: { asset: AssetShow; onLog: () => 
             : 'No trips yet. Log each trip with where, why and the odometer: the services by kilometre then make their own jobs, and the logbook is ready for SARS.'}
         </p>
       )}
+    </section>
+  );
+}
+
+/** The SARS logbook for a tax year, as a PDF to hand in or a spreadsheet for the accountant. */
+export function LogbookDownload({ asset }: { asset: AssetShow }) {
+  const [now] = useState(() => taxYearOf(new Date()));
+  const [year, setYear] = useState(now);
+  const base = `/api/v1/assets/${asset.id}/logbook?tax_year=${year}`;
+  return (
+    <section
+      aria-labelledby="logbook"
+      className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface p-4"
+    >
+      <div className="min-w-[14rem] flex-1">
+        <h2 id="logbook" className="font-semibold">
+          SARS logbook
+        </h2>
+        <p className="text-sm text-text-muted">
+          Business trips with the date, kilometres, where and why. Kilometres not logged count as
+          private.
+        </p>
+      </div>
+      <label className="flex items-center gap-2 text-sm">
+        <span className="text-text-muted">Tax year</span>
+        <select
+          value={year}
+          onChange={(e) => setYear(Number(e.target.value))}
+          className="min-h-10 rounded-md border border-border bg-surface px-2"
+        >
+          {[now, now - 1, now - 2].map((y) => (
+            <option key={y} value={y}>
+              {`${y - 1}/${String(y).slice(2)}`}
+            </option>
+          ))}
+        </select>
+      </label>
+      <a
+        href={`${base}&format=pdf`}
+        className="inline-flex min-h-10 items-center gap-2 rounded-md bg-brand px-3 text-sm font-semibold text-brand-contrast"
+      >
+        <Download aria-hidden className="h-4 w-4" /> PDF
+      </a>
+      <a
+        href={`${base}&format=csv`}
+        className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold"
+      >
+        Spreadsheet
+      </a>
     </section>
   );
 }

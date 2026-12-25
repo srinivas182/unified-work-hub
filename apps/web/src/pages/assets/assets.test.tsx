@@ -232,6 +232,13 @@ describe('equipment and vehicles', () => {
     expect(screen.getByText('Roadworthy')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add the date' })).toBeInTheDocument();
     expect(await screen.findByText('82% for work')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'PDF' }).getAttribute('href')).toMatch(
+      /^\/api\/v1\/assets\/a1\/logbook\?tax_year=\d{4}&format=pdf$/,
+    );
+    expect(screen.getByRole('link', { name: /Label/ })).toHaveAttribute(
+      'href',
+      '/api/v1/assets/labels?company_id=c1&ids[]=a1',
+    );
 
     await userEvent.click(screen.getAllByRole('button', { name: /Log a trip/ })[0]!);
     await userEvent.type(screen.getByLabelText('From'), 'Soweto office');

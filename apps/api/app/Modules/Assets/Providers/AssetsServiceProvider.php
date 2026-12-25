@@ -9,8 +9,11 @@ use App\Modules\Assets\Privacy\TripsPersonalData;
 use App\Modules\Assets\Services\Maintenance;
 use App\Modules\Work\Events\JobClosed;
 use App\Support\Privacy\PersonalDataSources;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 /** Assets, maintenance and fleet (Sprint 41, ADR-0115 to ADR-0117). */
@@ -23,6 +26,8 @@ final class AssetsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // PDFs take work to make; counted on their own so ordinary use never blocks them (Sprint 41C).
+        RateLimiter::for('asset-files', fn (Request $r): Limit => Limit::perMinute(20)->by('asset-files:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
         Event::listen(JobClosed::class, [Maintenance::class, 'jobClosed']);
         if ($this->app->runningInConsole()) {
             $this->commands([RunAssetsDueCommand::class]);

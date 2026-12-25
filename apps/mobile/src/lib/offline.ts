@@ -59,7 +59,19 @@ export type OutboxItem =
       locationId: string | null;
       lines: { item_id: string; name: string; quantity_milli: number }[];
       at: string;
-    };
+    }
+  | { id: string; kind: 'trip'; assetId: string; label: string; trip: TripDraft; at: string };
+
+/** A trip in a company vehicle (Sprint 41C), logged on the phone and sent now or when there's signal. */
+export interface TripDraft {
+  trip_on: string;
+  from_place: string;
+  to_place: string;
+  purpose: 'business' | 'private';
+  reason: string | null;
+  odometer_start: number | null;
+  odometer_end: number;
+}
 
 /** A daily site log (Sprint 27B): filled in on site, sent now or when there's signal. */
 export interface SiteLogFields {
@@ -581,12 +593,14 @@ export async function flush(
                   ? await reached(() =>
                       postParts(api, item.jobId, item.locationId, item.lines, item.id),
                     )
-                  : await reached(() =>
-                      api.POST('/jobs/{job}/comments', {
-                        params: { path: { job: item.jobId } },
-                        body: { body: item.body, internal: false, client_ref: item.id } as never,
-                      }),
-                    );
+                  : item.kind === 'trip'
+                    ? await reached(() => postTrip(api, item.assetId, item.trip, item.id))
+                    : await reached(() =>
+                        api.POST('/jobs/{job}/comments', {
+                          params: { path: { job: item.jobId } },
+                          body: { body: item.body, internal: false, client_ref: item.id } as never,
+                        }),
+                      );
     if (!result.ok) break;
     const response = (result.value as { response?: { ok: boolean; status: number } }).response;
     if (response && !response.ok && response.status >= 500) break; // server trouble: try again later
@@ -604,7 +618,9 @@ export async function flush(
                   ? `Task “${item.title}” wasn’t saved.`
                   : item.kind === 'parts'
                     ? `Parts (${item.lines.map((l) => l.name).join(', ')}) weren’t saved.`
-                    : 'A comment wasn’t saved.',
+                    : item.kind === 'trip'
+                      ? `The trip to ${item.trip.to_place} in ${item.label} wasn’t saved.`
+                      : 'A comment wasn’t saved.',
       );
     else sent++;
   }
@@ -652,6 +668,43 @@ export async function sendParts(
     { id, kind: 'parts', jobId, locationId, lines, at: new Date().toISOString() },
   ]);
   return { queued: true };
+}
+
+function postTrip(api: ApiClient, assetId: string, trip: TripDraft, clientRef: string) {
+  return api.POST('/assets/{asset}/trips', {
+    params: { path: { asset: assetId } },
+    body: { ...trip, client_ref: clientRef } as never,
+  });
+}
+
+/**
+ * Logs a trip now, or keeps it for when there's signal. The phone's own id
+ * goes with it, so a resend after a lost reply still makes one trip.
+ */
+export async function sendTrip(
+  api: ApiClient,
+  assetId: string,
+  label: string,
+  trip: TripDraft,
+): Promise<{ queued: boolean; error?: string }> {
+  const id = newId();
+  const sent = await reached(() => postTrip(api, assetId, trip, id));
+  if (sent.ok) {
+    const error = (sent.value.error as { detail?: string } | undefined)?.detail;
+    return error ? { queued: false, error } : { queued: false };
+  }
+  await write(K.outbox, [
+    ...(await outbox()),
+    { id, kind: 'trip', assetId, label, trip, at: new Date().toISOString() },
+  ]);
+  return { queued: true };
+}
+
+/** Trips still waiting on this phone for a vehicle, so the odometer carries on from the last one. */
+export async function waitingTrips(assetId: string): Promise<TripDraft[]> {
+  return (await outbox()).flatMap((i) =>
+    i.kind === 'trip' && i.assetId === assetId ? [i.trip] : [],
+  );
 }
 
 /** Forget everything saved for offline use (on sign-out): jobs and anything not yet sent. */

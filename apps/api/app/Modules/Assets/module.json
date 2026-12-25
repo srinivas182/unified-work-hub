@@ -88,7 +88,8 @@
     "assets.inspection.logged": "Recorded an inspection",
     "assets.note.logged": "Added a note to an asset",
     "assets.trip.logged": "Logged a trip",
-    "assets.vans.moved": "Brought delivery vans over to Equipment"
+    "assets.vans.moved": "Brought delivery vans over to Equipment",
+    "assets.logbook.downloaded": "Downloaded a vehicle logbook"
   },
   "actions": [
     {
@@ -137,6 +138,18 @@
       "key": "assets.trips",
       "label": "Show a vehicle's trips, business and private kilometres",
       "route": "api.v1.assets.trips",
+      "permission": "assets.asset.view"
+    },
+    {
+      "key": "assets.mine",
+      "label": "Show the equipment and vehicles I have",
+      "route": "api.v1.assets.mine",
+      "permission": "assets.asset.view"
+    },
+    {
+      "key": "assets.logbook",
+      "label": "Show a vehicle's SARS logbook for a tax year",
+      "route": "api.v1.assets.logbook",
       "permission": "assets.asset.view"
     }
   ],
