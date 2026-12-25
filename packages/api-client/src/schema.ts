@@ -2467,6 +2467,134 @@ export interface paths {
         patch: operations["v1.compliance.certificates.update"];
         trace?: never;
     };
+    "/compliance/popia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.compliance.popia"];
+        put: operations["v1.compliance.popia.profile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compliance/popia/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.compliance.popia.register"];
+        put?: never;
+        post: operations["v1.compliance.popia.register.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compliance/popia/register/{activity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1.compliance.popia.register.update"];
+        trace?: never;
+    };
+    "/compliance/popia/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.compliance.popia.requests"];
+        put?: never;
+        post: operations["v1.compliance.popia.requests.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compliance/popia/requests/{popiaRequest}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.compliance.popia.requests.extend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compliance/popia/requests/{popiaRequest}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.compliance.popia.requests.close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compliance/popia/breaches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.compliance.popia.breaches"];
+        put?: never;
+        post: operations["v1.compliance.popia.breaches.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compliance/popia/breaches/{breach}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1.compliance.popia.breaches.update"];
+        trace?: never;
+    };
     "/compliance/certificates/{certificate}/file": {
         parameters: {
             query?: never;
@@ -19756,6 +19884,554 @@ export interface operations {
                                 name: string | null;
                                 url: string;
                             } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.compliance.popia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            profile: {
+                                officer_id: string | null;
+                                officer: string | null;
+                                deputies: unknown[];
+                                registered_on: string | null;
+                                registration_ref: string | null;
+                                paia_manual_on: string | null;
+                                paia_manual_url: string | null;
+                            };
+                            activities: number;
+                            requests_open: number;
+                            requests_late: number;
+                            breaches_open: number;
+                            todo: unknown[];
+                            /** @constant */
+                            portal: "https://eservices.inforegulator.org.za";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.compliance.popia.profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** Format: uuid */
+                    officer_id?: string | null;
+                    deputy_ids?: string[];
+                    /** Format: date */
+                    registered_on?: string | null;
+                    registration_ref?: string | null;
+                    /** Format: date */
+                    paia_manual_on?: string | null;
+                    /** Format: uri */
+                    paia_manual_url?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            profile: {
+                                officer_id: string | null;
+                                officer: string | null;
+                                deputies: unknown[];
+                                registered_on: string | null;
+                                registration_ref: string | null;
+                                paia_manual_on: string | null;
+                                paia_manual_url: string | null;
+                            };
+                            activities: number;
+                            requests_open: number;
+                            requests_late: number;
+                            breaches_open: number;
+                            todo: unknown[];
+                            /** @constant */
+                            portal: "https://eservices.inforegulator.org.za";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.compliance.popia.register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            activities: unknown[];
+                            suggestions: {
+                                key: string;
+                                name: string;
+                                purpose: string;
+                                people: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.compliance.popia.register.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    from?: string;
+                    name?: string;
+                    purpose?: string;
+                    people?: string;
+                    kinds?: string[];
+                    basis?: string;
+                    shared_with?: string | null;
+                    outside_sa?: string | null;
+                    kept_for?: string | null;
+                    safeguards?: string | null;
+                    /** Format: uuid */
+                    owner_id?: string | null;
+                    /** Format: date */
+                    reviewed_on?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            purpose: string;
+                            people: string;
+                            kinds: string[];
+                            kind_labels: unknown[];
+                            special: boolean;
+                            basis: string;
+                            basis_label: string;
+                            shared_with: string | null;
+                            outside_sa: string | null;
+                            kept_for: string | null;
+                            safeguards: string | null;
+                            owner_id: string | null;
+                            owner: string | null;
+                            reviewed_on: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.compliance.popia.register.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    from?: string;
+                    name?: string;
+                    purpose?: string;
+                    people?: string;
+                    kinds?: string[];
+                    basis?: string;
+                    shared_with?: string | null;
+                    outside_sa?: string | null;
+                    kept_for?: string | null;
+                    safeguards?: string | null;
+                    /** Format: uuid */
+                    owner_id?: string | null;
+                    /** Format: date */
+                    reviewed_on?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            purpose: string;
+                            people: string;
+                            kinds: string[];
+                            kind_labels: unknown[];
+                            special: boolean;
+                            basis: string;
+                            basis_label: string;
+                            shared_with: string | null;
+                            outside_sa: string | null;
+                            kept_for: string | null;
+                            safeguards: string | null;
+                            owner_id: string | null;
+                            owner: string | null;
+                            reviewed_on: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.compliance.popia.requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.compliance.popia.requests.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    kind: string;
+                    requester: string;
+                    contact?: string | null;
+                    details?: string | null;
+                    /** Format: date */
+                    received_on: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            kind: string;
+                            kind_label: string;
+                            requester: string;
+                            contact: string | null;
+                            details: string | null;
+                            received_on: string;
+                            due_on: string;
+                            days_left: number | null;
+                            extended: boolean;
+                            extended_reason: string | null;
+                            can_extend: boolean;
+                            status: string;
+                            outcome: string | null;
+                            job_id: string | null;
+                            closed_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.compliance.popia.requests.extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                popiaRequest: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            kind: string;
+                            kind_label: string;
+                            requester: string;
+                            contact: string | null;
+                            details: string | null;
+                            received_on: string;
+                            due_on: string;
+                            days_left: number | null;
+                            extended: boolean;
+                            extended_reason: string | null;
+                            can_extend: boolean;
+                            status: string;
+                            outcome: string | null;
+                            job_id: string | null;
+                            closed_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.compliance.popia.requests.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                popiaRequest: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "done" | "refused";
+                    outcome: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            kind: string;
+                            kind_label: string;
+                            requester: string;
+                            contact: string | null;
+                            details: string | null;
+                            received_on: string;
+                            due_on: string;
+                            days_left: number | null;
+                            extended: boolean;
+                            extended_reason: string | null;
+                            can_extend: boolean;
+                            status: string;
+                            outcome: string | null;
+                            job_id: string | null;
+                            closed_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.compliance.popia.breaches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.compliance.popia.breaches.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    /** Format: date-time */
+                    found_at?: string | null;
+                    what_happened: string;
+                    kinds?: string[] | null;
+                    people_affected?: number | null;
+                    contained?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            found_at: string;
+                            what_happened: string;
+                            kinds: string[];
+                            kind_labels: unknown[];
+                            people_affected: number | null;
+                            contained: string | null;
+                            regulator_at: string | null;
+                            regulator_ref: string | null;
+                            people_told_at: string | null;
+                            people_told_how: string | null;
+                            job_id: string | null;
+                            done: boolean;
+                            /** @constant */
+                            portal: "https://eservices.inforegulator.org.za";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.compliance.popia.breaches.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                breach: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    regulator?: boolean;
+                    regulator_ref?: string | null;
+                    people_told?: boolean;
+                    people_told_how?: string | null;
+                    contained?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            found_at: string;
+                            what_happened: string;
+                            kinds: string[];
+                            kind_labels: unknown[];
+                            people_affected: number | null;
+                            contained: string | null;
+                            regulator_at: string | null;
+                            regulator_ref: string | null;
+                            people_told_at: string | null;
+                            people_told_how: string | null;
+                            job_id: string | null;
+                            done: boolean;
+                            /** @constant */
+                            portal: "https://eservices.inforegulator.org.za";
                         };
                     };
                 };

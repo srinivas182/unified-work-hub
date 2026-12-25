@@ -2,7 +2,7 @@
   "manifest": 1,
   "key": "compliance",
   "name": "Compliance",
-  "description": "Checks that repeat (fridge temperatures, fire equipment, machine guards) done on a phone, with a job to fix each thing that fails and a note when a check is missed; ready-made checks to start from; certificates and licences with a job before they expire (ADR-0124).",
+  "description": "Checks that repeat (fridge temperatures, fire equipment, machine guards) done on a phone, with a job to fix each thing that fails and a note when a check is missed; ready-made checks to start from; certificates and licences with a job before they expire; POPIA records: the Information Officer, the register of processing, requests from people answered within 30 days, and security compromises reported to the Information Regulator (ADR-0124, ADR-0125).",
   "summary": "Checks done on time, fixes followed up, certificates never lapse.",
   "icon": "shield-check",
   "version": "0.1.0",
@@ -16,7 +16,8 @@
   "permissions": [
     "compliance.check.do",
     "compliance.record.view",
-    "compliance.record.manage"
+    "compliance.record.manage",
+    "compliance.popia.manage"
   ],
   "permission_details": {
     "compliance.check.do": {
@@ -29,6 +30,10 @@
     },
     "compliance.record.manage": {
       "label": "Set up checks and keep certificates",
+      "scope": "company"
+    },
+    "compliance.popia.manage": {
+      "label": "Keep the POPIA records (Information Officer)",
       "scope": "company"
     }
   },
@@ -68,7 +73,15 @@
     "compliance.check.done": "Did a check",
     "compliance.certificate.added": "Added a certificate",
     "compliance.certificate.changed": "Changed a certificate",
-    "compliance.certificate.file": "Added a certificate's copy"
+    "compliance.certificate.file": "Added a certificate's copy",
+    "compliance.popia.profile": "Changed the POPIA set-up",
+    "compliance.popia.activity_added": "Added to the register of processing",
+    "compliance.popia.activity_changed": "Changed the register of processing",
+    "compliance.popia.request_logged": "Logged a POPIA request",
+    "compliance.popia.request_extended": "Extended the time to answer a POPIA request",
+    "compliance.popia.request_closed": "Answered a POPIA request",
+    "compliance.popia.breach_recorded": "Recorded a security compromise",
+    "compliance.popia.breach_updated": "Updated a security compromise"
   },
   "publishes": [],
   "consumes": [],
@@ -91,6 +104,10 @@
     {
       "what": "Check results with photos, certificates and their copies",
       "personal": false
+    },
+    {
+      "what": "POPIA requests (who asked and how to reach them) and security compromise records",
+      "personal": true
     }
   ],
   "uses": [

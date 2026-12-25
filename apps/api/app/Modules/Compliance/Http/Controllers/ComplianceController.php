@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace App\Modules\Compliance\Http\Controllers;
 
 use App\Modules\Compliance\Services\Checks;
+use App\Modules\Compliance\Services\Popia;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Compliance checks and certificates (Sprint 44A, ADR-0124). */
 final readonly class ComplianceController
 {
-    public function __construct(private Checks $checks) {}
+    public function __construct(private Checks $checks, private Popia $popia) {}
 
     public function overview(Request $request): JsonResponse
     {
@@ -116,6 +118,96 @@ final readonly class ComplianceController
         $path = $this->checks->filePath((string) $request->query('p', ''), (string) $request->attributes->get('uwh.group_id'));
 
         return $this->checks->disk()->download($path, basename($path), ['Content-Type' => 'application/octet-stream', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=1800']);
+    }
+
+    public function popia(Request $request): JsonResponse
+    {
+        return response()->json(['data' => $this->popia->overview($this->company($request))]);
+    }
+
+    public function popiaProfile(Request $request): JsonResponse
+    {
+        $d = $request->validate(['company_id' => ['required', 'uuid'], 'officer_id' => ['sometimes', 'nullable', 'uuid'], 'deputy_ids' => ['sometimes', 'array', 'max:5'], 'deputy_ids.*' => ['uuid'],
+            'registered_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'], 'registration_ref' => ['sometimes', 'nullable', 'string', 'max:60'],
+            'paia_manual_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'], 'paia_manual_url' => ['sometimes', 'nullable', 'url:https', 'max:300']]);
+
+        return response()->json(['data' => $this->popia->saveProfile((string) $d['company_id'], $d)]);
+    }
+
+    public function register(Request $request): JsonResponse
+    {
+        return response()->json(['data' => $this->popia->register($this->company($request))]);
+    }
+
+    public function storeActivity(Request $request): JsonResponse
+    {
+        $d = $request->validate(['company_id' => ['required', 'uuid'], ...$this->activityRules()]);
+
+        return response()->json(['data' => $this->popia->saveActivity((string) $d['company_id'], null, $d)], 201);
+    }
+
+    public function updateActivity(Request $request, string $activity): JsonResponse
+    {
+        $d = $request->validate(['company_id' => ['required', 'uuid'], ...$this->activityRules()]);
+
+        return response()->json(['data' => $this->popia->saveActivity((string) $d['company_id'], $activity, $d)]);
+    }
+
+    public function requests(Request $request): JsonResponse
+    {
+        return response()->json(['data' => $this->popia->requests($this->company($request))]);
+    }
+
+    public function storeRequest(Request $request): JsonResponse
+    {
+        $d = $request->validate(['company_id' => ['required', 'uuid'], 'kind' => ['required', 'string'], 'requester' => ['required', 'string', 'max:160'],
+            'contact' => ['nullable', 'string', 'max:160'], 'details' => ['nullable', 'string', 'max:4000'], 'received_on' => ['required', 'date_format:Y-m-d']]);
+
+        return response()->json(['data' => $this->popia->addRequest((string) $d['company_id'], $d)], 201);
+    }
+
+    public function extendRequest(Request $request, string $popiaRequest): JsonResponse
+    {
+        $d = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:300']]);
+
+        return response()->json(['data' => $this->popia->extend($popiaRequest, (string) $d['reason'])]);
+    }
+
+    public function closeRequest(Request $request, string $popiaRequest): JsonResponse
+    {
+        $d = $request->validate(['status' => ['required', Rule::in(['done', 'refused'])], 'outcome' => ['required', 'string', 'min:3', 'max:4000']]);
+
+        return response()->json(['data' => $this->popia->close($popiaRequest, (string) $d['status'], (string) $d['outcome'])]);
+    }
+
+    public function breaches(Request $request): JsonResponse
+    {
+        return response()->json(['data' => $this->popia->breaches($this->company($request))]);
+    }
+
+    public function storeBreach(Request $request): JsonResponse
+    {
+        $d = $request->validate(['company_id' => ['required', 'uuid'], 'found_at' => ['nullable', 'date'], 'what_happened' => ['required', 'string', 'max:4000'],
+            'kinds' => ['nullable', 'array'], 'kinds.*' => ['string'], 'people_affected' => ['nullable', 'integer', 'min:0'], 'contained' => ['nullable', 'string', 'max:4000']]);
+
+        return response()->json(['data' => $this->popia->addBreach((string) $d['company_id'], $d)], 201);
+    }
+
+    public function updateBreach(Request $request, string $breach): JsonResponse
+    {
+        $d = $request->validate(['regulator' => ['sometimes', 'boolean'], 'regulator_ref' => ['nullable', 'string', 'max:60'], 'people_told' => ['sometimes', 'boolean'],
+            'people_told_how' => ['nullable', 'string', 'max:160'], 'contained' => ['sometimes', 'nullable', 'string', 'max:4000']]);
+
+        return response()->json(['data' => $this->popia->updateBreach($breach, $d)]);
+    }
+
+    /** @return array<string, list<mixed>> */
+    private function activityRules(): array
+    {
+        return ['from' => ['sometimes', 'string', 'max:20'], 'name' => ['sometimes', 'string', 'max:120'], 'purpose' => ['sometimes', 'string', 'max:300'], 'people' => ['sometimes', 'string', 'max:160'],
+            'kinds' => ['sometimes', 'array'], 'kinds.*' => ['string'], 'basis' => ['sometimes', 'string'], 'shared_with' => ['sometimes', 'nullable', 'string', 'max:300'],
+            'outside_sa' => ['sometimes', 'nullable', 'string', 'max:160'], 'kept_for' => ['sometimes', 'nullable', 'string', 'max:160'], 'safeguards' => ['sometimes', 'nullable', 'string', 'max:300'],
+            'owner_id' => ['sometimes', 'nullable', 'uuid'], 'reviewed_on' => ['sometimes', 'nullable', 'date_format:Y-m-d']];
     }
 
     private function company(Request $request): string

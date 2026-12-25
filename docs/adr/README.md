@@ -126,6 +126,7 @@
 | 0122 | [Contracts and renewal alerts](0122-contracts-and-renewal-alerts.md)                                                                    | Accepted                         |
 | 0123 | [Expense claims with receipts and approvals](0123-expense-claims.md)                                                                    | Accepted                         |
 | 0124 | [Compliance checks and certificates](0124-compliance-checks-and-certificates.md)                                                        | Accepted                         |
+| 0125 | [POPIA records](0125-popia-records.md)                                                                                                  | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

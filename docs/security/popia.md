@@ -241,6 +241,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 44B: POPIA records
+
+- **What we collect:** for a request, the person's name, how to reach them and what they asked; for a security compromise, what happened and how many people, never the affected people's details.
+- **Who sees it:** only people with `compliance.popia.manage` (owners and admins, and whoever is made the Information Officer).
+- **Notifications** say only that a request is due or a compromise was recorded: no names or details.
+
 ## Sprint 44A: Compliance checks
 
 - **What we collect:** check answers, notes and photos of the premises, who did the check and when, and certificates with their copies. People aren't the subject; photos are of equipment and rooms.
