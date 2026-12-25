@@ -67018,6 +67018,13 @@
                                                     ],
                                                     "description": "Sprint 27A: what the pack doesn't do, said up front so nobody expects it."
                                                 },
+                                                "checks": {
+                                                    "type": "array",
+                                                    "description": "Sprint 44C: the ready-made compliance checks it adds, named before anything happens.",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
                                                 "why": {
                                                     "type": "string"
                                                 },
@@ -67098,6 +67105,7 @@
                                                 "industry",
                                                 "description",
                                                 "not_included",
+                                                "checks",
                                                 "why",
                                                 "source",
                                                 "wording",

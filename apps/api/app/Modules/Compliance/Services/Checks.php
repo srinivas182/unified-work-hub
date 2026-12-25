@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Compliance\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Compliance\Contracts\ComplianceStarters;
 use App\Modules\Compliance\Library;
 use App\Modules\Compliance\Models\Certificate;
 use App\Modules\Compliance\Models\Checklist;
@@ -33,7 +34,7 @@ use Illuminate\Support\Str;
  * is due is recorded as missed and the owner told. Certificates and licences
  * get a job before they expire, with reminders.
  */
-final readonly class Checks
+final readonly class Checks implements ComplianceStarters
 {
     public const TZ = 'Africa/Johannesburg';
 
@@ -89,6 +90,40 @@ final readonly class Checks
             'certificates_expiring' => $certs->filter(fn (Certificate $c): bool => $c->expires_on !== null && $c->expires_on->gte($today) && $c->expires_on->lte($today->copy()->addDays(90)))->count(),
             'certificates_expired' => $certs->filter(fn (Certificate $c): bool => $c->expires_on !== null && $c->expires_on->lt($today))->count(),
         ];
+    }
+
+    /**
+     * Setup's way in (ComplianceStarters): adds an industry's checks, owned by the person setting up.
+     *
+     * @param  list<string>  $keys
+     * @return list<string>
+     */
+    public function addStarters(string $companyId, array $keys): array
+    {
+        $have = Checklist::query()->where('company_id', $companyId)->pluck('name')->all();
+        $added = [];
+        foreach (array_values(array_unique($keys)) as $key) {
+            $lib = Library::CHECKS[$key] ?? null;
+            if ($lib === null || in_array($lib['name'], $have, true)) {
+                continue;
+            }
+            $c = Checklist::query()->create(['company_id' => $companyId, 'name' => $lib['name'], 'place' => $lib['place'], 'every' => $lib['every'], 'items' => $lib['items'],
+                'next_due_on' => self::today()->toDateString(), 'created_by' => $this->me(), 'owner_id' => $this->me()]);
+            $this->audit->record('compliance.checklist.added', 'compliance_checklist', $c->id, $companyId, ['after' => ['name' => $c->name, 'every' => $c->every, 'from' => 'setup']]);
+            $this->schedule($c);
+            $added[] = $c->name;
+        }
+
+        return $added;
+    }
+
+    /**
+     * @param  list<string>  $keys
+     * @return list<string>
+     */
+    public function starterNames(array $keys): array
+    {
+        return array_values(array_map(fn (string $k): string => Library::CHECKS[$k]['name'], array_filter($keys, fn (string $k): bool => isset(Library::CHECKS[$k]))));
     }
 
     /** @return list<array{key: string, name: string, place: string|null, every: string, why: string, items: list<array<string, mixed>>}> */

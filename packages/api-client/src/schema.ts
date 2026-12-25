@@ -38231,6 +38231,8 @@ export interface operations {
                             description: string;
                             /** @description Sprint 27A: what the pack doesn't do, said up front so nobody expects it. */
                             not_included: string | null;
+                            /** @description Sprint 44C: the ready-made compliance checks it adds, named before anything happens. */
+                            checks: string[];
                             why: string;
                             /** @enum {string} */
                             source: "chosen" | "ai" | "words";

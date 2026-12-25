@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Setup\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Compliance\Contracts\ComplianceStarters;
 use App\Modules\Identity\Contracts\Access;
 use App\Modules\Organisation\Contracts\CompanyWording;
 use App\Modules\Organisation\Contracts\Organisations;
@@ -43,6 +44,7 @@ final readonly class SetupApplier
         private Organisations $organisations,
         private AuditTrail $audit,
         private ModuleSwitches $modules,
+        private ComplianceStarters $compliance,
     ) {}
 
     /**
@@ -85,6 +87,15 @@ final readonly class SetupApplier
                 $on = $this->modules->turnOn($module, $companyId);
 
                 return [$on === [] ? 'The modules this industry uses are on.' : implode(' and ', $on).' switched on.', '/settings/modules'];
+            });
+        }
+        // Sprint 44C: the industry's ready-made compliance checks (fridge temperatures, machine guards ...), when Compliance is on.
+        $checks = array_values(array_filter((array) ($pack['checks'] ?? []), 'is_string'));
+        if ($checks !== [] && $this->modules->isOn('compliance', $companyId)) {
+            $results[] = $this->attempt('checks', function () use ($companyId, $checks): array {
+                $added = $this->compliance->addStarters($companyId, $checks);
+
+                return [$added === [] ? 'Your compliance checks were already there.' : 'Checks ready: '.implode(', ', $added).'.', '/compliance'];
             });
         }
         foreach ($input['workflows'] as $key) {

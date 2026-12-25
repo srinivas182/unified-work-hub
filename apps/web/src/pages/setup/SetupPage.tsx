@@ -179,6 +179,12 @@ function Review({
               Not included: {plan.not_included}
             </p>
           ) : null}
+          {plan.checks?.length ? (
+            <p className="rounded-md bg-emerald-50 px-2 py-1 text-emerald-950">
+              Compliance checks it adds: {plan.checks.join(', ')}. You can change or pause them
+              later.
+            </p>
+          ) : null}
           <p>
             {plan.why}{' '}
             {plan.source === 'ai' ? (
