@@ -1,5 +1,6 @@
 import {
   Boxes,
+  Wrench,
   BadgeCheck,
   Blocks,
   Briefcase,
@@ -215,6 +216,15 @@ export const navGroups: NavGroup[] = [
         icon: Boxes,
         permission: 'stock.item.view',
         keywords: 'stock inventory parts items store van warehouse count reorder barcode',
+      },
+      {
+        to: '/assets',
+        module: 'assets',
+        label: 'Equipment',
+        icon: Wrench,
+        permission: 'assets.asset.view',
+        keywords:
+          'assets equipment vehicles fleet bakkie generator maintenance service odometer licence disc roadworthy tools',
       },
       {
         to: '/accounting',

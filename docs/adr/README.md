@@ -116,6 +116,7 @@
 | 0112 | [Stock: items, places and movements](0112-stock-items-places-movements.md)                                                              | Accepted                         |
 | 0113 | [Reorders, and stock in purchasing](0113-reorders-and-purchasing.md)                                                                    | Accepted                         |
 | 0114 | [Parts used on jobs](0114-parts-on-jobs.md)                                                                                             | Accepted                         |
+| 0115 | [Assets and planned maintenance](0115-assets-and-planned-maintenance.md)                                                                | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

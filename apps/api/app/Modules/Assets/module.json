@@ -1,0 +1,143 @@
+{
+  "manifest": 1,
+  "key": "assets",
+  "name": "Assets",
+  "description": "The company's own equipment and vehicles: a register with tags, who has what and its state; maintenance plans by date, kilometres or hours that make jobs on their own; faults, repairs and readings; vehicles with licence, roadworthy and insurance reminders, and a trip logbook (ADR-0115 to ADR-0117).",
+  "summary": "Look after equipment and vehicles: maintenance that makes its own jobs.",
+  "icon": "wrench",
+  "version": "0.1.0",
+  "core": false,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Assets\\Providers\\AssetsServiceProvider"
+  ],
+  "permissions": [
+    "assets.asset.view",
+    "assets.fault.report",
+    "assets.asset.manage",
+    "assets.maintenance.manage"
+  ],
+  "permission_details": {
+    "assets.asset.view": {
+      "label": "See the company's equipment and vehicles",
+      "scope": "company"
+    },
+    "assets.fault.report": {
+      "label": "Report faults, add readings and log trips",
+      "scope": "company"
+    },
+    "assets.asset.manage": {
+      "label": "Add and change equipment and vehicles",
+      "scope": "company"
+    },
+    "assets.maintenance.manage": {
+      "label": "Set up maintenance and record services and repairs",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_coordinator": [
+      "assets.asset.view",
+      "assets.fault.report",
+      "assets.maintenance.manage"
+    ],
+    "group_executive": [
+      "assets.asset.view"
+    ],
+    "group_finance": [
+      "assets.asset.view"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "assets.asset.view",
+      "assets.fault.report",
+      "assets.maintenance.manage"
+    ],
+    "job_lead": [
+      "assets.asset.view",
+      "assets.fault.report"
+    ],
+    "staff": [
+      "assets.asset.view",
+      "assets.fault.report"
+    ],
+    "finance": [
+      "assets.asset.view"
+    ]
+  },
+  "audit_events": {
+    "assets.asset.created": "Added equipment or a vehicle",
+    "assets.asset.changed": "Changed equipment or a vehicle",
+    "assets.plan.created": "Added a maintenance plan",
+    "assets.plan.changed": "Changed a maintenance plan",
+    "assets.plan.stopped": "Stopped a maintenance plan",
+    "assets.job.made": "Made a maintenance job",
+    "assets.service.done": "Recorded maintenance done",
+    "assets.fault.logged": "Reported a fault",
+    "assets.repair.logged": "Recorded a repair",
+    "assets.inspection.logged": "Recorded an inspection",
+    "assets.note.logged": "Added a note to an asset"
+  },
+  "actions": [
+    {
+      "key": "assets.show",
+      "label": "Show equipment and vehicles, and what's due for maintenance",
+      "route": "api.v1.assets.index",
+      "permission": "assets.asset.view"
+    },
+    {
+      "key": "assets.maintenance",
+      "label": "Show maintenance due and coming up",
+      "route": "api.v1.assets.maintenance",
+      "permission": "assets.asset.view"
+    },
+    {
+      "key": "assets.add",
+      "label": "Add equipment or a vehicle",
+      "route": "api.v1.assets.store",
+      "permission": "assets.asset.manage"
+    },
+    {
+      "key": "assets.reading",
+      "label": "Add an odometer or hour meter reading",
+      "route": "api.v1.assets.readings",
+      "permission": "assets.fault.report"
+    },
+    {
+      "key": "assets.fault",
+      "label": "Report a fault on equipment or a vehicle",
+      "route": "api.v1.assets.log",
+      "permission": "assets.fault.report"
+    },
+    {
+      "key": "assets.done",
+      "label": "Record maintenance done",
+      "route": "api.v1.assets.plans.done",
+      "permission": "assets.maintenance.manage"
+    }
+  ],
+  "publishes": [],
+  "consumes": [
+    "App\\Modules\\Work\\Events\\JobClosed"
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Equipment and vehicles, maintenance plans and their history",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Jobs"
+  ]
+}

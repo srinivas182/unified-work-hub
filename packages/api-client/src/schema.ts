@@ -514,6 +514,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.assets.index"];
+        put?: never;
+        post: operations["v1.assets.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.assets.maintenance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/{asset}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.assets.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1.assets.update"];
+        trace?: never;
+    };
+    "/assets/{asset}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.assets.plans.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/{asset}/readings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.assets.readings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/{asset}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.assets.log"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/asset-plans/{plan}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1.assets.plans.update"];
+        trace?: never;
+    };
+    "/asset-plans/{plan}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.assets.plans.done"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/asset-plans/{plan}/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.assets.plans.job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-events": {
         parameters: {
             query?: never;
@@ -12345,6 +12489,700 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.assets.index": {
+        parameters: {
+            query: {
+                company_id: string;
+                q?: string | null;
+                kind?: "equipment" | "vehicle" | "tool" | "it" | null;
+                retired?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            tag: string;
+                            name: string;
+                            kind: string;
+                            category: string | null;
+                            make: string | null;
+                            model: string | null;
+                            serial: string | null;
+                            location: string | null;
+                            holder_id: string | null;
+                            holder: string | null;
+                            status: string;
+                            bought_on: string | null;
+                            cost_minor: number | null;
+                            warranty_until: string | null;
+                            meter_unit: string | null;
+                            meter_reading: number | null;
+                            meter_read_at: string | null;
+                            notes: string | null;
+                            /** @enum {string} */
+                            maintenance: "overdue" | "due" | "ok";
+                            next: string | {
+                                plan_id: string;
+                                name: string;
+                                /** @enum {string} */
+                                state: "overdue" | "due" | "ok";
+                                due_on: string | null;
+                                due_meter: number | null;
+                                left_days: number | null;
+                                left_meter: number | null;
+                            } | null;
+                        }[];
+                        summary: {
+                            /** @constant */
+                            assets: 0;
+                            /** @constant */
+                            value_minor: 0;
+                            /** @constant */
+                            due: 0;
+                            /** @constant */
+                            overdue: 0;
+                            /** @constant */
+                            in_repair: 0;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.assets.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                    name: string;
+                    tag?: string | null;
+                    /** @enum {string} */
+                    kind?: "equipment" | "vehicle" | "tool" | "it";
+                    category?: string | null;
+                    make?: string | null;
+                    model?: string | null;
+                    serial?: string | null;
+                    location?: string | null;
+                    /** Format: uuid */
+                    holder_id?: string | null;
+                    /** @enum {string} */
+                    status?: "in_use" | "in_repair" | "spare" | "retired";
+                    /** Format: date */
+                    bought_on?: string | null;
+                    cost_minor?: number | null;
+                    /** Format: date */
+                    warranty_until?: string | null;
+                    /** @enum {string|null} */
+                    meter_unit?: "km" | "hours" | null;
+                    meter_reading?: number | null;
+                    notes?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            tag: string;
+                            name: string;
+                            kind: string;
+                            category: string | null;
+                            make: string | null;
+                            model: string | null;
+                            serial: string | null;
+                            location: string | null;
+                            holder_id: string | null;
+                            holder: string | null;
+                            status: string;
+                            bought_on: string | null;
+                            cost_minor: number | null;
+                            warranty_until: string | null;
+                            meter_unit: string | null;
+                            meter_reading: number | null;
+                            meter_read_at: string | null;
+                            notes: string | null;
+                            plans: unknown[];
+                            events: unknown[];
+                            can_manage: boolean;
+                            can_maintain: boolean;
+                            can_report: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.assets.maintenance": {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            plan_id: string;
+                            name: string;
+                            /** @enum {string} */
+                            state: "overdue" | "due" | "ok";
+                            due_on: string | null;
+                            due_meter: number | null;
+                            left_days: number | null;
+                            left_meter: number | null;
+                            id: string;
+                            asset_id: string;
+                            every_months: number | null;
+                            every_meter: number | null;
+                            every: string;
+                            last_done_on: string | null;
+                            last_done_meter: number | null;
+                            lead_days: number;
+                            lead_meter: number | null;
+                            make_job: boolean;
+                            owner_id: string | null;
+                            checklist: string | null;
+                            job_id: string | null;
+                            active: boolean;
+                            meter_unit: string | null;
+                            asset: {
+                                id: string;
+                                tag: string;
+                                name: string;
+                                kind: string;
+                            };
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.assets.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            tag: string;
+                            name: string;
+                            kind: string;
+                            category: string | null;
+                            make: string | null;
+                            model: string | null;
+                            serial: string | null;
+                            location: string | null;
+                            holder_id: string | null;
+                            holder: string | null;
+                            status: string;
+                            bought_on: string | null;
+                            cost_minor: number | null;
+                            warranty_until: string | null;
+                            meter_unit: string | null;
+                            meter_reading: number | null;
+                            meter_read_at: string | null;
+                            notes: string | null;
+                            plans: unknown[];
+                            events: unknown[];
+                            can_manage: boolean;
+                            can_maintain: boolean;
+                            can_report: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.assets.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    tag?: string | null;
+                    /** @enum {string} */
+                    kind?: "equipment" | "vehicle" | "tool" | "it";
+                    category?: string | null;
+                    make?: string | null;
+                    model?: string | null;
+                    serial?: string | null;
+                    location?: string | null;
+                    /** Format: uuid */
+                    holder_id?: string | null;
+                    /** @enum {string} */
+                    status?: "in_use" | "in_repair" | "spare" | "retired";
+                    /** Format: date */
+                    bought_on?: string | null;
+                    cost_minor?: number | null;
+                    /** Format: date */
+                    warranty_until?: string | null;
+                    /** @enum {string|null} */
+                    meter_unit?: "km" | "hours" | null;
+                    meter_reading?: number | null;
+                    notes?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            tag: string;
+                            name: string;
+                            kind: string;
+                            category: string | null;
+                            make: string | null;
+                            model: string | null;
+                            serial: string | null;
+                            location: string | null;
+                            holder_id: string | null;
+                            holder: string | null;
+                            status: string;
+                            bought_on: string | null;
+                            cost_minor: number | null;
+                            warranty_until: string | null;
+                            meter_unit: string | null;
+                            meter_reading: number | null;
+                            meter_read_at: string | null;
+                            notes: string | null;
+                            plans: unknown[];
+                            events: unknown[];
+                            can_manage: boolean;
+                            can_maintain: boolean;
+                            can_report: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.assets.plans.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    every_months?: number | null;
+                    every_meter?: number | null;
+                    /** Format: date */
+                    last_done_on?: string | null;
+                    last_done_meter?: number | null;
+                    /** Format: date */
+                    next_due_on?: string | null;
+                    next_due_meter?: number | null;
+                    lead_days?: number;
+                    lead_meter?: number | null;
+                    make_job?: boolean;
+                    /** Format: uuid */
+                    owner_id?: string | null;
+                    checklist?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            plan_id: string;
+                            name: string;
+                            /** @enum {string} */
+                            state: "overdue" | "due" | "ok";
+                            due_on: string | null;
+                            due_meter: number | null;
+                            left_days: number | null;
+                            left_meter: number | null;
+                            id: string;
+                            asset_id: string;
+                            every_months: number | null;
+                            every_meter: number | null;
+                            every: string;
+                            last_done_on: string | null;
+                            last_done_meter: number | null;
+                            lead_days: number;
+                            lead_meter: number | null;
+                            make_job: boolean;
+                            owner_id: string | null;
+                            checklist: string | null;
+                            job_id: string | null;
+                            active: boolean;
+                            meter_unit: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.assets.readings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reading: number;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            meter_reading: number | null;
+                            plans: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.assets.log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "fault" | "repair" | "inspection" | "note";
+                    note: string;
+                    /** Format: date */
+                    on?: string | null;
+                    cost_minor?: number | null;
+                    make_job?: boolean;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            job: {
+                                id: string;
+                                reference: string;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.assets.plans.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    every_months?: number | null;
+                    every_meter?: number | null;
+                    /** Format: date */
+                    last_done_on?: string | null;
+                    last_done_meter?: number | null;
+                    /** Format: date */
+                    next_due_on?: string | null;
+                    next_due_meter?: number | null;
+                    lead_days?: number;
+                    lead_meter?: number | null;
+                    make_job?: boolean;
+                    /** Format: uuid */
+                    owner_id?: string | null;
+                    checklist?: string | null;
+                    active?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            plan_id: string;
+                            name: string;
+                            /** @enum {string} */
+                            state: "overdue" | "due" | "ok";
+                            due_on: string | null;
+                            due_meter: number | null;
+                            left_days: number | null;
+                            left_meter: number | null;
+                            id: string;
+                            asset_id: string;
+                            every_months: number | null;
+                            every_meter: number | null;
+                            every: string;
+                            last_done_on: string | null;
+                            last_done_meter: number | null;
+                            lead_days: number;
+                            lead_meter: number | null;
+                            make_job: boolean;
+                            owner_id: string | null;
+                            checklist: string | null;
+                            job_id: string | null;
+                            active: boolean;
+                            meter_unit: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.assets.plans.done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    on?: string | null;
+                    meter?: number | null;
+                    cost_minor?: number | null;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            plan_id: string;
+                            name: string;
+                            /** @enum {string} */
+                            state: "overdue" | "due" | "ok";
+                            due_on: string | null;
+                            due_meter: number | null;
+                            left_days: number | null;
+                            left_meter: number | null;
+                            id: string;
+                            asset_id: string;
+                            every_months: number | null;
+                            every_meter: number | null;
+                            every: string;
+                            last_done_on: string | null;
+                            last_done_meter: number | null;
+                            lead_days: number;
+                            lead_meter: number | null;
+                            make_job: boolean;
+                            owner_id: string | null;
+                            checklist: string | null;
+                            job_id: string | null;
+                            active: boolean;
+                            meter_unit: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.assets.plans.job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            plan_id: string;
+                            name: string;
+                            /** @enum {string} */
+                            state: "overdue" | "due" | "ok";
+                            due_on: string | null;
+                            due_meter: number | null;
+                            left_days: number | null;
+                            left_meter: number | null;
+                            id: string;
+                            asset_id: string;
+                            every_months: number | null;
+                            every_meter: number | null;
+                            every: string;
+                            last_done_on: string | null;
+                            last_done_meter: number | null;
+                            lead_days: number;
+                            lead_meter: number | null;
+                            make_job: boolean;
+                            owner_id: string | null;
+                            checklist: string | null;
+                            job_id: string | null;
+                            active: boolean;
+                            meter_unit: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "v1.audit-events.index": {

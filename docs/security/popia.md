@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 41A: Equipment and maintenance
+
+Assets record who has each one and who logged each event (user ids, shown as names to people who can see assets). No other personal data is kept. Fault notes are free text; the form asks what is wrong with the equipment, not about people.
+
 ## Sprint 40C: Parts on jobs
 
 Parts used record who used them (a user id) and the job. The phone camera is used only to read barcodes on the screen; no picture is taken or stored. Offline parts wait on the phone and are removed from it once sent, and on sign-out.

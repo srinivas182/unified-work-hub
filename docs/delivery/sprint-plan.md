@@ -846,8 +846,14 @@ Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners
 
 **Deliverables**
 
-- [ ] Equipment register and planned maintenance
+- [x] Equipment register and planned maintenance
 - [ ] Vehicles, licence and service reminders, trips
+
+**Sub-sprints** (each with a leader review and a rating; see the definition of done)
+
+- [x] 41A: Equipment register and planned maintenance ([ADR-0115](../adr/0115-assets-and-planned-maintenance.md))
+- [ ] 41B: Vehicles, reminders and the trip logbook
+- [ ] 41C: Assets on the phone, labels and the SARS logbook
 
 **Done when:** A vehicle's service is due and the job is created automatically.
 
