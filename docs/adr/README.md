@@ -128,6 +128,7 @@
 | 0124 | [Compliance checks and certificates](0124-compliance-checks-and-certificates.md)                                                        | Accepted                         |
 | 0125 | [POPIA records](0125-popia-records.md)                                                                                                  | Accepted                         |
 | 0126 | [Starter templates batch 1](0126-starter-templates-batch-1.md)                                                                          | Accepted                         |
+| 0127 | [Starter templates batch 2](0127-starter-templates-batch-2.md)                                                                          | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

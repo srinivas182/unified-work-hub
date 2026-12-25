@@ -111,6 +111,8 @@ export const KINDS: Record<string, string> = {
   coida: 'COIDA letter of good standing',
   insurance: 'Insurance policy',
   professional: 'Professional registration (HPCSA, SACE and others)',
+  psira: 'PSIRA registration',
+  electrical_wireman: 'Electrician’s licence (wireman’s) or PV GreenCard',
   other: 'Other',
 };
 
