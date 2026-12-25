@@ -993,14 +993,20 @@ Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners
 
 **Deliverables**
 
-- [ ] My Buddy for staff: "what's on my plate", add, change and finish tasks and jobs, ask for leave, by text or voice
+- [x] My Buddy for staff: "what's on my plate", add, change and finish tasks and jobs, ask for leave, by text or voice
 - [ ] Company bot: answers anything in that company and does any task there; hands over to another company in the group when the work belongs there
 - [ ] Group bot: answers across the group and its companies, for people allowed to see them
-- [ ] Each group and company names its bot and picks its picture, tone and language; each person can give it their own nickname. It always says it's an AI.
+- [x] Each group and company names its bot and picks its picture, tone and language; each person can give it their own nickname. It always says it's an AI.
 - [ ] HQ bot for our own team: customers, health, packages and support, read-mostly
-- [ ] Every module publishes its actions in one standard form (from Sprint 21 on), so Buddy can use them with the person's own permissions
-- [ ] Buddy shows what it will do and the person confirms before anything changes (ADR-0011); everything is audited
-- [ ] POPIA: only what the person may see; nothing sent to AI providers for training
+- [x] Every module publishes its actions in one standard form (from Sprint 21 on), so Buddy can use them with the person's own permissions
+- [x] Buddy shows what it will do and the person confirms before anything changes (ADR-0011); everything is audited
+- [x] POPIA: only what the person may see; nothing sent to AI providers for training
+
+**Sub-sprints** (each with a leader review and a rating; see the definition of done)
+
+- [x] 47B-1: My Buddy for staff, the action catalogue, confirm and audit ([ADR-0136](../adr/0136-my-buddy.md))
+- [ ] 47B-2: Company and group bots, hand-over between companies, HQ bot
+- [ ] 47B-3: Buddy on the phone and WhatsApp; the fifteen-task acceptance run
 
 **Done when:** On staging, a staff member, a company admin and a group owner each complete five everyday tasks by talking to Buddy, with every change confirmed and audited.
 

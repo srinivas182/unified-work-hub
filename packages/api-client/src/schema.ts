@@ -1501,6 +1501,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/buddy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The assistant for me: who it is here, and my recent conversations */
+        get: operations["v1.buddy.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/buddy/conversations/{conversation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.buddy.conversations.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/buddy/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.buddy.messages.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/buddy/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Speak instead of typing: the recording is turned into words and sent like a message */
+        post: operations["v1.buddy.voice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/buddy/plans/{plan}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.buddy.plans.confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/buddy/plans/{plan}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.buddy.plans.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/buddy/nickname": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.buddy.nickname"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/buddy/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.buddy.settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounting/budgets": {
         parameters: {
             query?: never;
@@ -17304,6 +17434,415 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.buddy.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            persona: {
+                                name: string;
+                                avatar: string;
+                                tone: string;
+                                language: string;
+                                nickname: string | null;
+                                whatsapp: boolean;
+                            };
+                            recent: {
+                                id: string;
+                                title: string | null;
+                                channel: string;
+                                updated_at: string;
+                            }[];
+                            can_manage: boolean;
+                            options: {
+                                avatars: string[];
+                                tones: string[];
+                                languages: {
+                                    [key: string]: string;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.buddy.conversations.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string | null;
+                            channel: string;
+                            title: string | null;
+                            messages: {
+                                id: string;
+                                role: string;
+                                text: string;
+                                looked_at: string[];
+                                at: string;
+                                plan: {
+                                    id: string;
+                                    status: string;
+                                    summary: string;
+                                    expires_at: string;
+                                    results: {
+                                        action: string;
+                                        ok: boolean;
+                                        status: number;
+                                        message: string;
+                                    }[];
+                                    steps: unknown[];
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.buddy.messages.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    text: string;
+                    /** Format: uuid */
+                    conversation_id?: string | null;
+                    /** Format: uuid */
+                    company_id?: string | null;
+                    /** @enum {string} */
+                    channel?: "app" | "phone";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string | null;
+                            channel: string;
+                            title: string | null;
+                            messages: {
+                                id: string;
+                                role: string;
+                                text: string;
+                                looked_at: string[];
+                                at: string;
+                                plan: {
+                                    id: string;
+                                    status: string;
+                                    summary: string;
+                                    expires_at: string;
+                                    results: {
+                                        action: string;
+                                        ok: boolean;
+                                        status: number;
+                                        message: string;
+                                    }[];
+                                    steps: unknown[];
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.buddy.voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 10240 kilobytes.
+                     */
+                    audio: string;
+                    /** Format: uuid */
+                    conversation_id?: string | null;
+                    /** Format: uuid */
+                    company_id?: string | null;
+                    /** @enum {string} */
+                    channel?: "app" | "phone";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.buddy.plans.confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string | null;
+                            channel: string;
+                            title: string | null;
+                            messages: {
+                                id: string;
+                                role: string;
+                                text: string;
+                                looked_at: string[];
+                                at: string;
+                                plan: {
+                                    id: string;
+                                    status: string;
+                                    summary: string;
+                                    expires_at: string;
+                                    results: {
+                                        action: string;
+                                        ok: boolean;
+                                        status: number;
+                                        message: string;
+                                    }[];
+                                    steps: unknown[];
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.buddy.plans.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string | null;
+                            channel: string;
+                            title: string | null;
+                            messages: {
+                                id: string;
+                                role: string;
+                                text: string;
+                                looked_at: string[];
+                                at: string;
+                                plan: {
+                                    id: string;
+                                    status: string;
+                                    summary: string;
+                                    expires_at: string;
+                                    results: {
+                                        action: string;
+                                        ok: boolean;
+                                        status: number;
+                                        message: string;
+                                    }[];
+                                    steps: unknown[];
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.buddy.nickname": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    nickname?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            name: string;
+                            avatar: string;
+                            tone: string;
+                            language: string;
+                            nickname: unknown;
+                            whatsapp: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.buddy.settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id?: string | null;
+                    name: string;
+                    /** @enum {string} */
+                    avatar: "sparkles" | "bot" | "smile" | "sun" | "star" | "leaf" | "heart" | "rocket";
+                    /** @enum {string} */
+                    tone: "friendly" | "warm" | "brief" | "formal";
+                    /** @enum {string} */
+                    language: "en" | "zu" | "xh" | "af" | "st" | "tn" | "nso";
+                    whatsapp?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            company_id: string | null;
+                            name: string;
+                            avatar: string;
+                            tone: string;
+                            language: string;
+                            whatsapp: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.accounting.budgets.index": {

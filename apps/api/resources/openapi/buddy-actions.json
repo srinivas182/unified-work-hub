@@ -1,0 +1,4263 @@
+{
+    "actions": [
+        {
+            "key": "accounting.account-ledger",
+            "module": "accounting",
+            "label": "Show what went through an account",
+            "permission": "accounting.books.view",
+            "method": "GET",
+            "path": "/accounting/accounts/{account}/ledger",
+            "params": {
+                "account": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "from": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "to": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        {
+            "key": "accounting.catch-up",
+            "module": "accounting",
+            "label": "Post what’s missing to the books",
+            "permission": "accounting.books.manage",
+            "method": "POST",
+            "path": "/accounting/catch-up",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "accounting.chart",
+            "module": "accounting",
+            "label": "Show the chart of accounts",
+            "permission": "accounting.books.view",
+            "method": "GET",
+            "path": "/accounting/accounts",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "archived": {
+                    "in": "query",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "accounting.close-month",
+            "module": "accounting",
+            "label": "Close last month in the books",
+            "permission": "accounting.books.manage",
+            "method": "POST",
+            "path": "/accounting/books/close",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "through": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        {
+            "key": "accounting.group",
+            "module": "accounting",
+            "label": "Show the group’s books side by side",
+            "permission": "accounting.books.view",
+            "method": "GET",
+            "path": "/accounting/group",
+            "params": {
+                "as_at": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        {
+            "key": "accounting.post-journal",
+            "module": "accounting",
+            "label": "Post a journal",
+            "permission": "accounting.journals.post",
+            "method": "POST",
+            "path": "/accounting/journals",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "date": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "memo": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 300
+                },
+                "lines": {
+                    "in": "body",
+                    "required": true,
+                    "type": "array"
+                }
+            }
+        },
+        {
+            "key": "accounting.trial-balance",
+            "module": "accounting",
+            "label": "Show the trial balance",
+            "permission": "accounting.books.view",
+            "method": "GET",
+            "path": "/accounting/trial-balance",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "as_at": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        {
+            "key": "approvals.ask",
+            "module": "approvals",
+            "label": "Ask for approval",
+            "permission": "approvals.request.create",
+            "method": "POST",
+            "path": "/approvals",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "subject_type": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "enum": [
+                        "quote",
+                        "purchase",
+                        "expense",
+                        "discount",
+                        "leave",
+                        "contract",
+                        "timesheet",
+                        "payroll",
+                        "other"
+                    ]
+                },
+                "title": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 200
+                },
+                "details": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 5000
+                },
+                "amount": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 99999999999999
+                },
+                "currency": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 3
+                },
+                "job_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "approvals.decide",
+            "module": "approvals",
+            "label": "Approve or decline something",
+            "permission": null,
+            "method": "POST",
+            "path": "/approvals/{approval}/decide",
+            "params": {
+                "approval": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "decision": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "enum": [
+                        "approve",
+                        "reject"
+                    ]
+                },
+                "comment": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 2000
+                }
+            }
+        },
+        {
+            "key": "approvals.waiting",
+            "module": "approvals",
+            "label": "What's waiting for my approval",
+            "permission": null,
+            "method": "GET",
+            "path": "/approvals",
+            "params": {
+                "show": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "waiting",
+                        "mine",
+                        "all",
+                        null
+                    ]
+                },
+                "status": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "pending",
+                        "approved",
+                        "rejected",
+                        "cancelled",
+                        null
+                    ]
+                },
+                "company_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "job_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "assets.add",
+            "module": "assets",
+            "label": "Add equipment or a vehicle",
+            "permission": "assets.asset.manage",
+            "method": "POST",
+            "path": "/assets",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "name": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 160
+                },
+                "tag": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 20
+                },
+                "kind": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "equipment",
+                        "vehicle",
+                        "tool",
+                        "it"
+                    ]
+                },
+                "category": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 60
+                },
+                "make": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 60
+                },
+                "model": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 80
+                },
+                "serial": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 80
+                },
+                "location": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 120
+                },
+                "holder_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "status": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "in_use",
+                        "in_repair",
+                        "spare",
+                        "retired"
+                    ]
+                },
+                "bought_on": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                },
+                "cost_minor": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 100000000000
+                },
+                "warranty_until": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                },
+                "meter_unit": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "km",
+                        "hours",
+                        null
+                    ]
+                },
+                "meter_reading": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 100000000
+                },
+                "notes": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 2000
+                },
+                "registration": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 20
+                },
+                "vin": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 20
+                },
+                "year": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 2100
+                },
+                "disc_expires_on": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                },
+                "roadworthy_expires_on": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                },
+                "insurance_expires_on": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                },
+                "insurer": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 80
+                }
+            }
+        },
+        {
+            "key": "assets.done",
+            "module": "assets",
+            "label": "Record maintenance done",
+            "permission": "assets.maintenance.manage",
+            "method": "POST",
+            "path": "/asset-plans/{plan}/done",
+            "params": {
+                "plan": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "on": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                },
+                "meter": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 100000000
+                },
+                "cost_minor": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 100000000000
+                },
+                "note": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 400
+                }
+            }
+        },
+        {
+            "key": "assets.fault",
+            "module": "assets",
+            "label": "Report a fault on equipment or a vehicle",
+            "permission": "assets.fault.report",
+            "method": "POST",
+            "path": "/assets/{asset}/log",
+            "params": {
+                "asset": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "kind": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "enum": [
+                        "fault",
+                        "repair",
+                        "inspection",
+                        "note"
+                    ]
+                },
+                "note": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 500
+                },
+                "on": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                },
+                "cost_minor": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 100000000000
+                },
+                "make_job": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "assets.logbook",
+            "module": "assets",
+            "label": "Show a vehicle's SARS logbook for a tax year",
+            "permission": "assets.asset.view",
+            "method": "GET",
+            "path": "/assets/{asset}/logbook",
+            "params": {
+                "asset": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "tax_year": {
+                    "in": "query",
+                    "required": false,
+                    "type": "integer",
+                    "max": 2100
+                },
+                "format": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "json",
+                        "pdf",
+                        "csv"
+                    ]
+                }
+            }
+        },
+        {
+            "key": "assets.maintenance",
+            "module": "assets",
+            "label": "Show maintenance due and coming up",
+            "permission": "assets.asset.view",
+            "method": "GET",
+            "path": "/assets/maintenance",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "assets.mine",
+            "module": "assets",
+            "label": "Show the equipment and vehicles I have",
+            "permission": "assets.asset.view",
+            "method": "GET",
+            "path": "/assets/mine",
+            "params": []
+        },
+        {
+            "key": "assets.reading",
+            "module": "assets",
+            "label": "Add an odometer or hour meter reading",
+            "permission": "assets.fault.report",
+            "method": "POST",
+            "path": "/assets/{asset}/readings",
+            "params": {
+                "asset": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "reading": {
+                    "in": "body",
+                    "required": true,
+                    "type": "integer",
+                    "max": 100000000
+                },
+                "note": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 200
+                }
+            }
+        },
+        {
+            "key": "assets.show",
+            "module": "assets",
+            "label": "Show equipment and vehicles, and what's due for maintenance",
+            "permission": "assets.asset.view",
+            "method": "GET",
+            "path": "/assets",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "q": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "max": 100
+                },
+                "kind": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "equipment",
+                        "vehicle",
+                        "tool",
+                        "it",
+                        null
+                    ]
+                },
+                "retired": {
+                    "in": "query",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "assets.trip",
+            "module": "assets",
+            "label": "Log a trip in a vehicle for the logbook",
+            "permission": "assets.fault.report",
+            "method": "POST",
+            "path": "/assets/{asset}/trips",
+            "params": {
+                "asset": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "trip_on": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date"
+                },
+                "from_place": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 120
+                },
+                "to_place": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 120
+                },
+                "purpose": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "enum": [
+                        "business",
+                        "private"
+                    ]
+                },
+                "reason": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 200
+                },
+                "odometer_start": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 100000000
+                },
+                "odometer_end": {
+                    "in": "body",
+                    "required": true,
+                    "type": "integer",
+                    "max": 100000000
+                },
+                "job_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "client_ref": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "assets.trips",
+            "module": "assets",
+            "label": "Show a vehicle's trips, business and private kilometres",
+            "permission": "assets.asset.view",
+            "method": "GET",
+            "path": "/assets/{asset}/trips",
+            "params": {
+                "asset": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "from": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                },
+                "to": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                }
+            }
+        },
+        {
+            "key": "billing.answer-quote",
+            "module": "billing",
+            "label": "Answer the client’s question on a quote",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/quotes/{quote}/answer",
+            "params": {
+                "quote": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "body": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 4000
+                }
+            }
+        },
+        {
+            "key": "billing.change-quote",
+            "module": "billing",
+            "label": "Change a draft quote's client, lines or terms",
+            "permission": "billing.quote.manage",
+            "method": "PUT",
+            "path": "/billing/quotes/{quote}",
+            "params": {
+                "quote": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "billing.credit-invoice",
+            "module": "billing",
+            "label": "Start a credit note for an issued invoice",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/invoices/{invoice}/credit",
+            "params": {
+                "invoice": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "reason": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 500
+                }
+            }
+        },
+        {
+            "key": "billing.e-invoice",
+            "module": "billing",
+            "label": "Download an invoice as an e-invoice",
+            "permission": "billing.quote.view",
+            "method": "GET",
+            "path": "/billing/invoices/{invoice}/e-invoice.xml",
+            "params": {
+                "invoice": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "billing.invoice-quote",
+            "module": "billing",
+            "label": "Turn an accepted quote into an invoice",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/quotes/{quote}/invoice",
+            "params": {
+                "quote": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "billing.issue-invoice",
+            "module": "billing",
+            "label": "Issue a draft invoice or credit note",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/invoices/{invoice}/issue",
+            "params": {
+                "invoice": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "billing.new-quote",
+            "module": "billing",
+            "label": "Start a quote, from a deal or a client",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/quotes",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "client_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "deal_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "title": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 160
+                }
+            }
+        },
+        {
+            "key": "billing.record-payment",
+            "module": "billing",
+            "label": "Record money received against an invoice",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/invoices/{invoice}/payments",
+            "params": {
+                "invoice": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "amount_minor": {
+                    "in": "body",
+                    "required": true,
+                    "type": "integer",
+                    "max": 100000000000
+                },
+                "method": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "enum": [
+                        "eft",
+                        "cash",
+                        "card",
+                        "other"
+                    ]
+                },
+                "received_on": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date"
+                },
+                "reference": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 120
+                },
+                "note": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 300
+                }
+            }
+        },
+        {
+            "key": "billing.remind",
+            "module": "billing",
+            "label": "Send a polite payment reminder now",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/invoices/{invoice}/remind",
+            "params": {
+                "invoice": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "billing.save-item",
+            "module": "billing",
+            "label": "Save a product or service with its price",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/items",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "name": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 160
+                },
+                "unit": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 20
+                },
+                "unit_price_minor": {
+                    "in": "body",
+                    "required": true,
+                    "type": "integer",
+                    "max": 10000000000
+                },
+                "vat_code": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "standard",
+                        "zero",
+                        "exempt"
+                    ]
+                }
+            }
+        },
+        {
+            "key": "billing.send-invoice",
+            "module": "billing",
+            "label": "Send an invoice by email or WhatsApp, or make a pay link",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/invoices/{invoice}/send",
+            "params": {
+                "invoice": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "channel": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "enum": [
+                        "email",
+                        "whatsapp",
+                        "link"
+                    ]
+                },
+                "to": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 160
+                },
+                "message": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 2000
+                }
+            }
+        },
+        {
+            "key": "billing.send-quote",
+            "module": "billing",
+            "label": "Send a quote to the client by email or WhatsApp, or make a link",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/quotes/{quote}/send",
+            "params": {
+                "quote": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "channel": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "enum": [
+                        "email",
+                        "whatsapp",
+                        "link"
+                    ]
+                },
+                "to": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 160
+                },
+                "message": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 2000
+                }
+            }
+        },
+        {
+            "key": "billing.show-quotes",
+            "module": "billing",
+            "label": "Show a company's quotes",
+            "permission": "billing.quote.view",
+            "method": "GET",
+            "path": "/billing/quotes",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "status": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "draft",
+                        "awaiting_approval",
+                        "approved",
+                        "sent",
+                        "accepted",
+                        "declined",
+                        null
+                    ]
+                },
+                "client_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "deal_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "q": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "max": 100
+                }
+            }
+        },
+        {
+            "key": "billing.submit-quote",
+            "module": "billing",
+            "label": "Send a quote for approval",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/quotes/{quote}/submit",
+            "params": {
+                "quote": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "billing.vat-summary",
+            "module": "billing",
+            "label": "Show output VAT for a period",
+            "permission": "billing.quote.view",
+            "method": "GET",
+            "path": "/billing/vat-summary",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "from": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                },
+                "to": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                },
+                "format": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "json",
+                        "csv",
+                        null
+                    ]
+                }
+            }
+        },
+        {
+            "key": "billing.who-owes-us",
+            "module": "billing",
+            "label": "Show who owes us and how late",
+            "permission": "billing.quote.view",
+            "method": "GET",
+            "path": "/billing/receivables",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "billing.write-lines",
+            "module": "billing",
+            "label": "Suggest quote lines from a description of the work",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/quotes/write-lines",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "text": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 3000
+                }
+            }
+        },
+        {
+            "key": "bookings.book",
+            "module": "bookings",
+            "label": "Book a client in at an open time",
+            "permission": "bookings.booking.view",
+            "method": "POST",
+            "path": "/bookings",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "service_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "at": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "staff_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "name": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 120
+                },
+                "email": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "email",
+                    "max": 190
+                },
+                "phone": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 30
+                },
+                "address": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 200
+                },
+                "note": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 500
+                }
+            }
+        },
+        {
+            "key": "bookings.list",
+            "module": "bookings",
+            "label": "Show the bookings for the next two weeks",
+            "permission": "bookings.booking.view",
+            "method": "GET",
+            "path": "/bookings",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "from": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                },
+                "days": {
+                    "in": "query",
+                    "required": false,
+                    "type": "integer",
+                    "max": 62
+                }
+            }
+        },
+        {
+            "key": "clients.add-client",
+            "module": "clients",
+            "label": "Add a client",
+            "permission": "clients.client.manage",
+            "method": "POST",
+            "path": "/clients",
+            "params": []
+        },
+        {
+            "key": "clients.add-contact",
+            "module": "clients",
+            "label": "Add a person at a client",
+            "permission": "clients.client.manage",
+            "method": "POST",
+            "path": "/clients/{client}/contacts",
+            "params": {
+                "client": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "clients.log-activity",
+            "module": "clients",
+            "label": "Log a call, visit, meeting or note for a client",
+            "permission": "clients.client.view",
+            "method": "POST",
+            "path": "/clients/{client}/activities",
+            "params": {
+                "client": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "kind": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "enum": [
+                        "note",
+                        "call",
+                        "visit",
+                        "meeting"
+                    ]
+                },
+                "body": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 5000
+                },
+                "happened_at": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        {
+            "key": "clients.show-client",
+            "module": "clients",
+            "label": "Show a client's page: people, timeline and counts",
+            "permission": "clients.client.view",
+            "method": "GET",
+            "path": "/clients/{client}",
+            "params": {
+                "client": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "compliance.due",
+            "module": "compliance",
+            "label": "Show the checks due now",
+            "permission": "compliance.check.do",
+            "method": "GET",
+            "path": "/compliance/due",
+            "params": []
+        },
+        {
+            "key": "compliance.overview",
+            "module": "compliance",
+            "label": "Show how compliance stands",
+            "permission": "compliance.record.view",
+            "method": "GET",
+            "path": "/compliance/overview",
+            "params": []
+        },
+        {
+            "key": "contracts.add",
+            "module": "contracts",
+            "label": "Add a contract with its end date and notice period",
+            "permission": "contracts.contract.manage",
+            "method": "POST",
+            "path": "/contracts",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "title": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 160
+                },
+                "party_kind": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "enum": [
+                        "client",
+                        "supplier",
+                        "other"
+                    ]
+                },
+                "client_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "party_name": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 160
+                },
+                "reference": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 60
+                },
+                "starts_on": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date"
+                },
+                "ends_on": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                },
+                "notice_days": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 730
+                },
+                "alert_days": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "enum": [
+                        "14",
+                        "30",
+                        "60",
+                        "90"
+                    ]
+                },
+                "renewal": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "auto",
+                        "manual",
+                        "none"
+                    ]
+                },
+                "renew_months": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 120
+                },
+                "value_minor": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 100000000000
+                },
+                "value_period": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "once",
+                        "month",
+                        "year"
+                    ]
+                },
+                "owner_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "notes": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 4000
+                }
+            }
+        },
+        {
+            "key": "contracts.list",
+            "module": "contracts",
+            "label": "Show contracts and what's up for renewal",
+            "permission": "contracts.contract.view",
+            "method": "GET",
+            "path": "/contracts",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "kind": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "client",
+                        "supplier",
+                        "other",
+                        null
+                    ]
+                }
+            }
+        },
+        {
+            "key": "delivery.board",
+            "module": "delivery",
+            "label": "Dispatch board",
+            "permission": null,
+            "method": "GET",
+            "path": "/delivery/board",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "date": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        {
+            "key": "delivery.my-run",
+            "module": "delivery",
+            "label": "My run today",
+            "permission": null,
+            "method": "GET",
+            "path": "/delivery/my-run",
+            "params": {
+                "date": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        {
+            "key": "desk.board",
+            "module": "desk",
+            "label": "Show the ticket board with time targets: all, mine or unassigned",
+            "permission": null,
+            "method": "GET",
+            "path": "/desk/board",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "filter": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "all",
+                        "mine",
+                        "unassigned",
+                        null
+                    ]
+                }
+            }
+        },
+        {
+            "key": "desk.draft-article",
+            "module": "desk",
+            "label": "Draft a help article from a fixed ticket for a person to check",
+            "permission": null,
+            "method": "POST",
+            "path": "/desk/tickets/{job}/article",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "desk.find-article",
+            "module": "desk",
+            "label": "Find published help articles that may answer a ticket",
+            "permission": null,
+            "method": "GET",
+            "path": "/desk/tickets/{job}/articles",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "desk.log-ticket",
+            "module": "desk",
+            "label": "Log a support ticket from a call, email or walk-in",
+            "permission": null,
+            "method": "POST",
+            "path": "/desk/tickets",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "title": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 200
+                },
+                "description": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 20000
+                },
+                "priority": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "low",
+                        "normal",
+                        "high",
+                        "urgent",
+                        null
+                    ]
+                },
+                "channel": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "phone",
+                        "email",
+                        "portal",
+                        "whatsapp",
+                        "staff",
+                        null
+                    ]
+                },
+                "requester_name": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 120
+                },
+                "requester_email": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "email",
+                    "max": 200
+                },
+                "requester_phone": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 30
+                },
+                "client_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "owner_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "desk.publish-article",
+            "module": "desk",
+            "label": "Publish a checked help article",
+            "permission": "desk.article.publish",
+            "method": "POST",
+            "path": "/desk/articles/{article}/publish",
+            "params": {
+                "article": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "publish": {
+                    "in": "body",
+                    "required": true,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "desk.reply",
+            "module": "desk",
+            "label": "Answer the client on a ticket (by their email or WhatsApp)",
+            "permission": null,
+            "method": "POST",
+            "path": "/desk/tickets/{job}/reply",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "body": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 8000
+                }
+            }
+        },
+        {
+            "key": "desk.ticket-to-job",
+            "module": "desk",
+            "label": "Make a job from a ticket; the ticket is fixed when the job is done",
+            "permission": null,
+            "method": "POST",
+            "path": "/desk/tickets/{job}/job",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "title": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 200
+                },
+                "owner_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "devices.client",
+            "module": "devices",
+            "label": "A client’s devices and contract",
+            "permission": null,
+            "method": "GET",
+            "path": "/clients/{client}/it",
+            "params": {
+                "client": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "expenses.claim",
+            "module": "expenses",
+            "label": "Claim an expense",
+            "permission": "expenses.claim.create",
+            "method": "POST",
+            "path": "/expenses",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "kind": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "spend",
+                        "km",
+                        null
+                    ]
+                },
+                "spent_on": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date"
+                },
+                "merchant": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 120
+                },
+                "category": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 20
+                },
+                "description": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 300
+                },
+                "amount_minor": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 10000000000
+                },
+                "vat_minor": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 10000000000
+                },
+                "km": {
+                    "in": "body",
+                    "required": false,
+                    "type": "number",
+                    "max": 5000
+                },
+                "job_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "receipt": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 60
+                },
+                "receipt_name": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 160
+                },
+                "no_receipt_reason": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 200
+                },
+                "confirm_duplicate": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "expenses.mine",
+            "module": "expenses",
+            "label": "Show my expense claims and what’s waiting",
+            "permission": "expenses.claim.create",
+            "method": "GET",
+            "path": "/expenses",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "scope": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "mine",
+                        "all",
+                        null
+                    ]
+                },
+                "status": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "submitted",
+                        "approved",
+                        "declined",
+                        "paid",
+                        "withdrawn",
+                        null
+                    ]
+                }
+            }
+        },
+        {
+            "key": "field.board",
+            "module": "field",
+            "label": "Show the dispatch board for a day",
+            "permission": "field.visit.dispatch",
+            "method": "GET",
+            "path": "/field/board",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "date": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                }
+            }
+        },
+        {
+            "key": "field.book",
+            "module": "field",
+            "label": "Book a visit on a job for a technician",
+            "permission": "field.visit.dispatch",
+            "method": "POST",
+            "path": "/jobs/{job}/visits",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "technician_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "starts_at": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "minutes": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 720
+                },
+                "address": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 200
+                },
+                "area": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 80
+                },
+                "contact_name": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 120
+                },
+                "contact_phone": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 30
+                },
+                "notes": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 500
+                }
+            }
+        },
+        {
+            "key": "field.card",
+            "module": "field",
+            "label": "Show the job card to fill in for a visit",
+            "permission": "field.visit.work",
+            "method": "GET",
+            "path": "/visits/{visit}/card",
+            "params": {
+                "visit": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "field.mine",
+            "module": "field",
+            "label": "Show my visits for today",
+            "permission": "field.visit.work",
+            "method": "GET",
+            "path": "/field/my-visits",
+            "params": {
+                "date": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                }
+            }
+        },
+        {
+            "key": "home.search",
+            "module": "home",
+            "label": "Search everything I can see",
+            "permission": null,
+            "method": "GET",
+            "path": "/search",
+            "params": {
+                "q": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "max": 100
+                },
+                "company_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "home.today",
+            "module": "home",
+            "label": "My day at a glance",
+            "permission": null,
+            "method": "GET",
+            "path": "/dashboard",
+            "params": {
+                "view": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "me",
+                        "team",
+                        "company",
+                        "group",
+                        null
+                    ]
+                },
+                "company_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "inbox.make-job",
+            "module": "inbox",
+            "label": "Turn a customer's message into a job",
+            "permission": "inbox.conversation.view",
+            "method": "POST",
+            "path": "/inbox/conversations/{conversation}/job",
+            "params": {
+                "conversation": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "company_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "title": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 200
+                },
+                "owner_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "as_ticket": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "inbox.make-lead",
+            "module": "inbox",
+            "label": "Put a customer's message on the sales board as a lead",
+            "permission": "inbox.conversation.view",
+            "method": "POST",
+            "path": "/inbox/conversations/{conversation}/lead",
+            "params": {
+                "conversation": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "company_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "title": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 160
+                },
+                "client_name": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 120
+                },
+                "value_minor": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 100000000000
+                }
+            }
+        },
+        {
+            "key": "leave.adjust-balance",
+            "module": "leave",
+            "label": "Correct someone's leave balance",
+            "permission": "leave.settings.manage",
+            "method": "POST",
+            "path": "/leave/people/{record}/adjustments",
+            "params": {
+                "record": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "type_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "days": {
+                    "in": "body",
+                    "required": true,
+                    "type": "number",
+                    "max": 365
+                },
+                "reason": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 200
+                }
+            }
+        },
+        {
+            "key": "leave.ask",
+            "module": "leave",
+            "label": "Ask for leave on some dates",
+            "permission": null,
+            "method": "POST",
+            "path": "/leave/requests",
+            "params": {
+                "staff_record_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "type_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "from": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date"
+                },
+                "to": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date"
+                },
+                "start_half": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                },
+                "end_half": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                },
+                "reason": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 500
+                },
+                "cover_user_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "hand_over": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "leave.cancel",
+            "module": "leave",
+            "label": "Cancel my leave",
+            "permission": null,
+            "method": "POST",
+            "path": "/leave/requests/{leave}/cancel",
+            "params": {
+                "leave": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "leave.count-days",
+            "module": "leave",
+            "label": "How many leave days would these dates take",
+            "permission": null,
+            "method": "POST",
+            "path": "/leave/count",
+            "params": {
+                "staff_record_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "type_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "from": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date"
+                },
+                "to": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date"
+                },
+                "start_half": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                },
+                "end_half": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "leave.my-balance",
+            "module": "leave",
+            "label": "How much leave do I have left",
+            "permission": null,
+            "method": "GET",
+            "path": "/leave/me",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "leave.team-balances",
+            "module": "leave",
+            "label": "Show my team's leave balances",
+            "permission": null,
+            "method": "GET",
+            "path": "/leave/team",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "leave.whos-away",
+            "module": "leave",
+            "label": "Who's away this month",
+            "permission": null,
+            "method": "GET",
+            "path": "/leave/month",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "month": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "property.units",
+            "module": "property",
+            "label": "Units and leases",
+            "permission": null,
+            "method": "GET",
+            "path": "/property/units",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "q": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "max": 80
+                }
+            }
+        },
+        {
+            "key": "purchasing.add-invoice",
+            "module": "purchasing",
+            "label": "Add a supplier invoice from a PDF or photo",
+            "permission": "purchasing.invoice.manage",
+            "method": "POST",
+            "path": "/purchasing/supplier-invoices",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "purchasing.add-supplier",
+            "module": "purchasing",
+            "label": "Add a supplier for the whole group",
+            "permission": "purchasing.supplier.manage",
+            "method": "POST",
+            "path": "/purchasing/suppliers",
+            "params": {
+                "name": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 160
+                },
+                "email": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "email",
+                    "max": 254
+                },
+                "phone": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 30
+                },
+                "contact_name": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 120
+                },
+                "vat_number": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string"
+                },
+                "registration_number": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 30
+                },
+                "address": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 500
+                },
+                "bbbee_level": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 8
+                },
+                "notes": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 5000
+                },
+                "company_ids": {
+                    "in": "body",
+                    "required": false,
+                    "type": "array"
+                },
+                "force": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "purchasing.approve-connection",
+            "module": "purchasing",
+            "label": "Approve a supplier’s request to connect their system",
+            "permission": "purchasing.supplier.manage",
+            "method": "POST",
+            "path": "/purchasing/connections/{connection}/approve",
+            "params": {
+                "connection": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "purchasing.ask",
+            "module": "purchasing",
+            "label": "Ask to buy something, with photos, and send it for approval",
+            "permission": "purchasing.request.create",
+            "method": "POST",
+            "path": "/purchasing/requests",
+            "params": []
+        },
+        {
+            "key": "purchasing.ask-supplier",
+            "module": "purchasing",
+            "label": "Ask the supplier about an invoice",
+            "permission": "purchasing.invoice.manage",
+            "method": "POST",
+            "path": "/purchasing/supplier-invoices/{invoice}/messages",
+            "params": {
+                "invoice": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "body": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 4000
+                }
+            }
+        },
+        {
+            "key": "purchasing.check-bank-change",
+            "module": "purchasing",
+            "label": "Confirm a supplier’s bank change after phoning them",
+            "permission": "purchasing.supplier.manage",
+            "method": "POST",
+            "path": "/purchasing/bank-accounts/{account}/verify",
+            "params": {
+                "account": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "phoned": {
+                    "in": "body",
+                    "required": true,
+                    "type": "boolean"
+                },
+                "note": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 500
+                }
+            }
+        },
+        {
+            "key": "purchasing.confirm-invoice",
+            "module": "purchasing",
+            "label": "Confirm a checked supplier invoice",
+            "permission": "purchasing.invoice.manage",
+            "method": "POST",
+            "path": "/purchasing/supplier-invoices/{invoice}/confirm",
+            "params": {
+                "invoice": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "reasons": {
+                    "in": "body",
+                    "required": false,
+                    "type": "array"
+                }
+            }
+        },
+        {
+            "key": "purchasing.connections",
+            "module": "purchasing",
+            "label": "Show supplier system connections and their last updates",
+            "permission": "purchasing.supplier.manage",
+            "method": "GET",
+            "path": "/purchasing/connections",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "purchasing.goods.receive",
+            "module": "purchasing",
+            "label": "Record goods that arrived against an order",
+            "permission": "purchasing.goods.receive",
+            "method": "POST",
+            "path": "/purchasing/orders/{order}/receive",
+            "params": {
+                "order": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "lines": {
+                    "in": "body",
+                    "required": true,
+                    "type": "array"
+                },
+                "note": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 2000
+                },
+                "received_on": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                },
+                "photo_ids": {
+                    "in": "body",
+                    "required": false,
+                    "type": "array"
+                }
+            }
+        },
+        {
+            "key": "purchasing.invoices-to-check",
+            "module": "purchasing",
+            "label": "Show supplier invoices to check",
+            "permission": "purchasing.invoice.manage",
+            "method": "GET",
+            "path": "/purchasing/supplier-invoices",
+            "params": {
+                "status": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "reading",
+                        "to_check",
+                        "confirmed",
+                        "rejected",
+                        null
+                    ]
+                },
+                "company_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "purchasing.message-supplier",
+            "module": "purchasing",
+            "label": "Write to the supplier about an order",
+            "permission": "purchasing.order.manage",
+            "method": "POST",
+            "path": "/purchasing/orders/{order}/messages",
+            "params": {
+                "order": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "body": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 4000
+                }
+            }
+        },
+        {
+            "key": "purchasing.new-order",
+            "module": "purchasing",
+            "label": "Start a purchase order without a request",
+            "permission": "purchasing.order.manage",
+            "method": "POST",
+            "path": "/purchasing/orders",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "purchasing.order-request",
+            "module": "purchasing",
+            "label": "Make the purchase order for an approved request",
+            "permission": "purchasing.order.manage",
+            "method": "POST",
+            "path": "/purchasing/requests/{purchaseRequest}/order",
+            "params": {
+                "purchaseRequest": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "purchasing.read-photo",
+            "module": "purchasing",
+            "label": "Suggest a purchase request from a photo",
+            "permission": "purchasing.request.create",
+            "method": "POST",
+            "path": "/purchasing/photos/{photo}/read",
+            "params": {
+                "photo": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "purchasing.send-order",
+            "module": "purchasing",
+            "label": "Send a purchase order to the supplier",
+            "permission": "purchasing.order.manage",
+            "method": "POST",
+            "path": "/purchasing/orders/{order}/send",
+            "params": {
+                "order": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "channel": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "enum": [
+                        "email",
+                        "shared"
+                    ]
+                },
+                "to": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "email",
+                    "max": 254
+                },
+                "message": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 2000
+                }
+            }
+        },
+        {
+            "key": "purchasing.show-orders",
+            "module": "purchasing",
+            "label": "Show purchase orders, open ones or all",
+            "permission": "purchasing.goods.receive",
+            "method": "GET",
+            "path": "/purchasing/orders",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "status": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "open",
+                        "draft",
+                        "sent",
+                        "part_received",
+                        "received",
+                        "closed",
+                        "cancelled",
+                        null
+                    ]
+                }
+            }
+        },
+        {
+            "key": "purchasing.show-requests",
+            "module": "purchasing",
+            "label": "Show purchase requests: mine, all, or ready to order",
+            "permission": "purchasing.request.create",
+            "method": "GET",
+            "path": "/purchasing/requests",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "show": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "mine",
+                        "all",
+                        "to_order",
+                        null
+                    ]
+                }
+            }
+        },
+        {
+            "key": "purchasing.show-suppliers",
+            "module": "purchasing",
+            "label": "Show the group’s suppliers, their spend and documents",
+            "permission": "purchasing.purchase.view",
+            "method": "GET",
+            "path": "/purchasing/suppliers",
+            "params": {
+                "q": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "max": 100
+                },
+                "company_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "archived": {
+                    "in": "query",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "purchasing.supplier-link",
+            "module": "purchasing",
+            "label": "Make a supplier portal link to send",
+            "permission": "purchasing.supplier.manage",
+            "method": "POST",
+            "path": "/purchasing/suppliers/{supplier}/link",
+            "params": {
+                "supplier": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "sales.add-deal",
+            "module": "sales",
+            "label": "Add a deal",
+            "permission": "sales.deal.manage",
+            "method": "POST",
+            "path": "/sales/deals",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "title": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 160
+                },
+                "value_minor": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 100000000000
+                },
+                "client_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "owner_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "expected_close_on": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "stage_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "sales.lose-deal",
+            "module": "sales",
+            "label": "Mark a deal lost, with the reason",
+            "permission": "sales.deal.manage",
+            "method": "POST",
+            "path": "/sales/deals/{deal}/lost",
+            "params": {
+                "deal": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "reason": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 200
+                }
+            }
+        },
+        {
+            "key": "sales.move-deal",
+            "module": "sales",
+            "label": "Move a deal to another stage, or change its value, owner or close date",
+            "permission": "sales.deal.manage",
+            "method": "PATCH",
+            "path": "/sales/deals/{deal}",
+            "params": {
+                "deal": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "stage_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "title": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 160
+                },
+                "value_minor": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 100000000000
+                },
+                "client_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "owner_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "expected_close_on": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "position": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 100000
+                }
+            }
+        },
+        {
+            "key": "sales.my-deals",
+            "module": "sales",
+            "label": "Show my open deals",
+            "permission": "sales.deal.view",
+            "method": "GET",
+            "path": "/sales/mine",
+            "params": []
+        },
+        {
+            "key": "sales.show-board",
+            "module": "sales",
+            "label": "Show the sales board",
+            "permission": "sales.deal.view",
+            "method": "GET",
+            "path": "/sales/board",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "owner_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "closed": {
+                    "in": "query",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "sales.show-numbers",
+            "module": "sales",
+            "label": "Show the sales numbers: won, lost, win rate and forecast",
+            "permission": "sales.deal.view",
+            "method": "GET",
+            "path": "/sales/dashboard",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "months": {
+                    "in": "query",
+                    "required": false,
+                    "type": "integer",
+                    "max": 24
+                }
+            }
+        },
+        {
+            "key": "sales.win-deal",
+            "module": "sales",
+            "label": "Mark a deal won",
+            "permission": "sales.deal.manage",
+            "method": "POST",
+            "path": "/sales/deals/{deal}/won",
+            "params": {
+                "deal": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "site.add-log",
+            "module": "site",
+            "label": "Fill in today’s site log",
+            "permission": "site.log.write",
+            "method": "POST",
+            "path": "/jobs/{job}/site-logs",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "log_date": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 10
+                },
+                "weather": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 16
+                },
+                "temp_c": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer"
+                },
+                "deliveries": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 4000
+                },
+                "work_done": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 4000
+                },
+                "issues": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 4000
+                },
+                "client_ref": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "photos": {
+                    "in": "body",
+                    "required": false,
+                    "type": "array"
+                }
+            }
+        },
+        {
+            "key": "site.add-snag",
+            "module": "site",
+            "label": "Add a snag",
+            "permission": "site.log.write",
+            "method": "POST",
+            "path": "/jobs/{job}/snags",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "title": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 160
+                },
+                "location": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 120
+                },
+                "assignee_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "site.variations",
+            "module": "site",
+            "label": "Variations on a job",
+            "permission": null,
+            "method": "GET",
+            "path": "/jobs/{job}/variations",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "staff.add-starter",
+            "module": "staff",
+            "label": "Add a new starter with their role, manager and start date; start an onboarding checklist and invite them",
+            "permission": "staff.record.manage",
+            "method": "POST",
+            "path": "/staff",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "checklist_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "invite": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "staff.find",
+            "module": "staff",
+            "label": "Find staff by name, role or department and see how their onboarding is going",
+            "permission": null,
+            "method": "GET",
+            "path": "/staff",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "q": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "max": 80
+                },
+                "filter": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "current",
+                        "joining",
+                        "leaving",
+                        "left",
+                        null
+                    ]
+                }
+            }
+        },
+        {
+            "key": "staff.start-leaving",
+            "module": "staff",
+            "label": "Set someone's last day and start a leaving checklist",
+            "permission": "staff.record.manage",
+            "method": "POST",
+            "path": "/staff/{record}/leaving",
+            "params": {
+                "record": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "end_date": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date"
+                },
+                "checklist_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "stock.add-item",
+            "module": "stock",
+            "label": "Add a stock item",
+            "permission": "stock.item.manage",
+            "method": "POST",
+            "path": "/stock/items",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "sku": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 40
+                },
+                "name": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 160
+                },
+                "unit": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 20
+                },
+                "barcode": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 64
+                },
+                "category": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 60
+                },
+                "cost_minor": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 100000000000
+                },
+                "sell_price_minor": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 100000000000
+                },
+                "supplier_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "supplier_name": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 160
+                },
+                "reorder_level_milli": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 1000000000000
+                },
+                "reorder_to_milli": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 1000000000000
+                },
+                "notes": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 2000
+                }
+            }
+        },
+        {
+            "key": "stock.count",
+            "module": "stock",
+            "label": "Count the stock in a place",
+            "permission": "stock.movement.record",
+            "method": "POST",
+            "path": "/stock/counts",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "location_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "lines": {
+                    "in": "body",
+                    "required": true,
+                    "type": "array"
+                }
+            }
+        },
+        {
+            "key": "stock.find",
+            "module": "stock",
+            "label": "Find a stock item by barcode or code",
+            "permission": "stock.item.view",
+            "method": "GET",
+            "path": "/stock/lookup",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "code": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "max": 64
+                }
+            }
+        },
+        {
+            "key": "stock.job-parts",
+            "module": "stock",
+            "label": "Show the parts used on a job",
+            "permission": "stock.item.view",
+            "method": "GET",
+            "path": "/stock/jobs/{job}/parts",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "stock.movement.record",
+            "module": "stock",
+            "label": "Move stock from one place to another",
+            "permission": "stock.movement.record",
+            "method": "POST",
+            "path": "/stock/move",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "from_location_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "to_location_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "note": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 200
+                },
+                "lines": {
+                    "in": "body",
+                    "required": true,
+                    "type": "array"
+                }
+            }
+        },
+        {
+            "key": "stock.receive",
+            "module": "stock",
+            "label": "Receive stock into a store or van",
+            "permission": "stock.movement.record",
+            "method": "POST",
+            "path": "/stock/receive",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "location_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "note": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 200
+                },
+                "lines": {
+                    "in": "body",
+                    "required": true,
+                    "type": "array"
+                }
+            }
+        },
+        {
+            "key": "stock.reorder",
+            "module": "stock",
+            "label": "Ask to buy what's running low from each item's supplier",
+            "permission": "stock.movement.record",
+            "method": "POST",
+            "path": "/stock/reorders/request",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "send": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                },
+                "lines": {
+                    "in": "body",
+                    "required": true,
+                    "type": "array"
+                }
+            }
+        },
+        {
+            "key": "stock.reorders",
+            "module": "stock",
+            "label": "Show what to reorder: what to buy and vans to fill",
+            "permission": "stock.item.view",
+            "method": "GET",
+            "path": "/stock/reorders",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "stock.show",
+            "module": "stock",
+            "label": "Show stock: what's on hand, where, and what's running low",
+            "permission": "stock.item.view",
+            "method": "GET",
+            "path": "/stock/items",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "q": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "max": 100
+                },
+                "location_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "low": {
+                    "in": "query",
+                    "required": false,
+                    "type": "boolean"
+                },
+                "archived": {
+                    "in": "query",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "stock.use-parts",
+            "module": "stock",
+            "label": "Use parts on a job, from my van or the store",
+            "permission": "stock.part.use",
+            "method": "POST",
+            "path": "/stock/jobs/{job}/parts",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "time.bill-hours",
+            "module": "time",
+            "label": "Put a job’s billable hours on a draft invoice",
+            "permission": "time.cost.view",
+            "method": "POST",
+            "path": "/time/jobs/{job}/invoice",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "up_to": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                }
+            }
+        },
+        {
+            "key": "time.job-cost",
+            "module": "time",
+            "label": "Show a job’s cost against its budget",
+            "permission": "time.cost.view",
+            "method": "GET",
+            "path": "/time/jobs/{job}/cost",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "time.log",
+            "module": "time",
+            "label": "Log time on a job for a day, with a note",
+            "permission": "time.entry.log",
+            "method": "POST",
+            "path": "/time/entries",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "date": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string"
+                },
+                "job_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "minutes": {
+                    "in": "body",
+                    "required": true,
+                    "type": "integer",
+                    "max": 1440
+                },
+                "note": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 500
+                },
+                "billable": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "time.my-week",
+            "module": "time",
+            "label": "Show my timesheet for a week",
+            "permission": "time.entry.log",
+            "method": "GET",
+            "path": "/time/week",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "week": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                }
+            }
+        },
+        {
+            "key": "time.remind",
+            "module": "time",
+            "label": "Remind people to send their timesheets",
+            "permission": "time.team.view",
+            "method": "POST",
+            "path": "/time/team/remind",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "week": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date"
+                },
+                "user_ids": {
+                    "in": "body",
+                    "required": true,
+                    "type": "array"
+                }
+            }
+        },
+        {
+            "key": "time.send-week",
+            "module": "time",
+            "label": "Send my week for approval",
+            "permission": "time.entry.log",
+            "method": "POST",
+            "path": "/time/week/submit",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "week": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date"
+                }
+            }
+        },
+        {
+            "key": "time.set-budget",
+            "module": "time",
+            "label": "Set a job’s budget in rand or hours",
+            "permission": "time.cost.view",
+            "method": "PUT",
+            "path": "/time/jobs/{job}/budget",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "budget_minor": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 100000000000
+                },
+                "budget_minutes": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 6000000
+                },
+                "alert_percent": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer"
+                }
+            }
+        },
+        {
+            "key": "time.start-timer",
+            "module": "time",
+            "label": "Start a timer on a job",
+            "permission": "time.entry.log",
+            "method": "POST",
+            "path": "/time/timer/start",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "job_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "note": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 500
+                }
+            }
+        },
+        {
+            "key": "time.stop-timer",
+            "module": "time",
+            "label": "Stop my timer (now or at a time I say)",
+            "permission": "time.entry.log",
+            "method": "POST",
+            "path": "/time/timer/stop",
+            "params": {
+                "ended_at": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "note": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 500
+                }
+            }
+        },
+        {
+            "key": "time.team-week",
+            "module": "time",
+            "label": "Show the team’s hours for a week and who hasn’t sent",
+            "permission": "time.team.view",
+            "method": "GET",
+            "path": "/time/team",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "week": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                }
+            }
+        },
+        {
+            "key": "work.add-task",
+            "module": "work",
+            "label": "Add a task to a job",
+            "permission": null,
+            "method": "POST",
+            "path": "/jobs/{job}/tasks",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "title": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 200
+                },
+                "owner_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "due_at": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        {
+            "key": "work.baseline",
+            "module": "work",
+            "label": "Save a project baseline",
+            "permission": "work.job.update",
+            "method": "POST",
+            "path": "/jobs/{job}/baseline",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "work.comment",
+            "module": "work",
+            "label": "Comment on a job",
+            "permission": "work.comment.create",
+            "method": "POST",
+            "path": "/jobs/{job}/comments",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "body": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 10000
+                },
+                "internal": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                },
+                "client_ref": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "work.create-job",
+            "module": "work",
+            "label": "Add a job",
+            "permission": "work.job.create",
+            "method": "POST",
+            "path": "/jobs",
+            "params": []
+        },
+        {
+            "key": "work.find-jobs",
+            "module": "work",
+            "label": "Find jobs (by words, status or who's on them)",
+            "permission": null,
+            "method": "GET",
+            "path": "/jobs",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "type": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "status": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "max": 40
+                },
+                "category[]": {
+                    "in": "query",
+                    "required": false,
+                    "type": "array"
+                },
+                "priority[]": {
+                    "in": "query",
+                    "required": false,
+                    "type": "array"
+                },
+                "owner": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "max": 36
+                },
+                "due": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "overdue",
+                        "today",
+                        "week"
+                    ]
+                },
+                "watching": {
+                    "in": "query",
+                    "required": false,
+                    "type": "boolean"
+                },
+                "open": {
+                    "in": "query",
+                    "required": false,
+                    "type": "boolean"
+                },
+                "archived": {
+                    "in": "query",
+                    "required": false,
+                    "type": "boolean"
+                },
+                "q": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "max": 120
+                },
+                "from": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "to": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "sort": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "activity",
+                        "due",
+                        "priority",
+                        "created"
+                    ]
+                },
+                "per_page": {
+                    "in": "query",
+                    "required": false,
+                    "type": "integer",
+                    "max": 100
+                },
+                "cursor": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "max": 500
+                }
+            }
+        },
+        {
+            "key": "work.job",
+            "module": "work",
+            "label": "Show one job with its tasks and comments",
+            "permission": null,
+            "method": "GET",
+            "path": "/jobs/{job}",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "work.key-dates",
+            "module": "work",
+            "label": "What key dates are coming up",
+            "permission": null,
+            "method": "GET",
+            "path": "/key-dates",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "from": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "max": 10
+                },
+                "to": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "max": 10
+                },
+                "mine": {
+                    "in": "query",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "work.move-on-timeline",
+            "module": "work",
+            "label": "Move a job on the timeline (jobs waiting for it follow)",
+            "permission": "work.job.update",
+            "method": "POST",
+            "path": "/jobs/{job}/timeline/move",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "starts_at": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "due_at": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "cascade": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "work.my-tasks",
+            "module": "work",
+            "label": "What's on my plate: my tasks and jobs",
+            "permission": null,
+            "method": "GET",
+            "path": "/me/tasks",
+            "params": []
+        },
+        {
+            "key": "work.timeline",
+            "module": "work",
+            "label": "Show a project’s timeline, critical path and what slipped",
+            "permission": "work.job.view",
+            "method": "GET",
+            "path": "/jobs/{job}/timeline",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "work.update-job",
+            "module": "work",
+            "label": "Change a job: title, status, who's on it, due date",
+            "permission": null,
+            "method": "PATCH",
+            "path": "/jobs/{job}",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "work.update-task",
+            "module": "work",
+            "label": "Change or finish a task",
+            "permission": null,
+            "method": "PATCH",
+            "path": "/job-tasks/{task}",
+            "params": {
+                "task": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "title": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 200
+                },
+                "owner_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "due_at": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "done": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
+        },
+        {
+            "key": "work.waits-for",
+            "module": "work",
+            "label": "Make a job wait for another",
+            "permission": "work.job.update",
+            "method": "POST",
+            "path": "/jobs/{job}/waits-for",
+            "params": {
+                "job": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "depends_on_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "lag_days": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 365
+                }
+            }
+        }
+    ]
+}

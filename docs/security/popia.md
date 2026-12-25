@@ -241,6 +241,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 47B-1: My Buddy
+
+- **What it keeps:** the person's conversations, drafted plans and nickname for it, readable only by that person (own_only row-level security).
+- **What goes to the AI provider:** the person's words, the list of actions they may take and the results of look-ups they're allowed to see. Never used for training (ADR-0011); no passwords, ID numbers or bank details are asked for.
+- **Changes:** only after the person confirms, through the same API and audit as pressing the button themselves.
+
 ## Sprint 47A-3: Scale test and ISO 27001 readiness
 
 - **Scale test data is synthetic** ("Scale workspace 1", made-up addresses and hashes) and rolled back at the end; no real personal information is used.

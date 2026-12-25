@@ -91,5 +91,23 @@
   ],
   "uses": [
     "Who manages whom (roles)"
+  ],
+  "actions": [
+    {
+      "key": "approvals.waiting",
+      "label": "What's waiting for my approval",
+      "route": "api.v1.approvals.index"
+    },
+    {
+      "key": "approvals.decide",
+      "label": "Approve or decline something",
+      "route": "api.v1.approvals.decide"
+    },
+    {
+      "key": "approvals.ask",
+      "label": "Ask for approval",
+      "route": "api.v1.approvals.store",
+      "permission": "approvals.request.create"
+    }
   ]
 }

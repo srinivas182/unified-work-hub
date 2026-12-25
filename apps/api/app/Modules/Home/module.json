@@ -70,5 +70,17 @@
     "Jobs",
     "Approvals",
     "Inbox"
+  ],
+  "actions": [
+    {
+      "key": "home.search",
+      "label": "Search everything I can see",
+      "route": "api.v1.home.search"
+    },
+    {
+      "key": "home.today",
+      "label": "My day at a glance",
+      "route": "api.v1.home.dashboard"
+    }
   ]
 }
