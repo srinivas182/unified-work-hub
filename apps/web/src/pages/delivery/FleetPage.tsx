@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { CarFront, Plus } from 'lucide-react';
 import { Button, EmptyState, Field } from '../../components/ui';
 import { useMe } from '../../lib/api';
@@ -27,6 +28,8 @@ interface Fleet {
     dates: DateState[];
   }[];
   drivers: { id: string; name: string; licence_code: string | null; dates: DateState[] }[];
+  /** Vans brought over to Equipment (Sprint 41B); they're looked after there now. */
+  moved_to_equipment?: number;
 }
 
 const tone: Record<DateState['state'], string> = {
@@ -114,7 +117,17 @@ export function FleetPage() {
       ) : null}
       <section aria-label="Vehicles" className="flex flex-col gap-2">
         <h2 className="font-semibold">Vehicles</h2>
-        {f && f.vehicles.length === 0 && editing !== 'new' ? (
+        {(f?.moved_to_equipment ?? 0) > 0 ? (
+          <p className="rounded-md bg-surface px-3 py-2 text-sm text-text-muted ring-1 ring-border">
+            {f?.moved_to_equipment === 1 ? '1 van is' : `${f?.moved_to_equipment} vans are`} now
+            looked after in{' '}
+            <Link to="/assets?kind=vehicle" className="font-semibold text-brand hover:underline">
+              Equipment
+            </Link>
+            , with services, papers and trips in one place.
+          </p>
+        ) : null}
+        {f && f.vehicles.length === 0 && !f.moved_to_equipment && editing !== 'new' ? (
           <EmptyState
             icon={CarFront}
             title="Add your first vehicle"

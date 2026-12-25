@@ -35,6 +35,13 @@ const hilux: Asset = {
   meter_reading: 44120,
   meter_read_at: null,
   notes: null,
+  registration: 'CA 123-456',
+  vin: null,
+  year: 2023,
+  disc_expires_on: null,
+  roadworthy_expires_on: null,
+  insurance_expires_on: null,
+  insurer: null,
   maintenance: 'due',
   next: {
     plan_id: 'p1',
@@ -139,6 +146,7 @@ describe('equipment and vehicles', () => {
           by: 'Sipho Mokoena',
         },
       ],
+      papers: [],
       can_manage: true,
       can_maintain: true,
       can_report: true,
@@ -146,6 +154,7 @@ describe('equipment and vehicles', () => {
     mockApi({
       'GET /me': () => json({ data: me(['assets.asset.manage', 'assets.maintenance.manage']) }),
       'GET /assets/a1': () => json({ data: show }),
+      'GET /assets/a1/trips': () => json({ data: { trips: [], business_km: 0, private_km: 0 } }),
       'POST /asset-plans/p1/job': () => {
         made = true;
         return json({ data: {} }, 201);
@@ -159,5 +168,83 @@ describe('equipment and vehicles', () => {
     expect(screen.getByText('44 120 km')).toBeInTheDocument();
     await userEvent.click(within(plan).getByRole('button', { name: 'Make the job now' }));
     expect(made).toBe(true);
+  });
+
+  it('shows vehicle papers, the logbook split, and logs a trip with the kilometres worked out', async () => {
+    let sent: Record<string, unknown> | undefined;
+    const show: AssetShow = {
+      ...hilux,
+      insurer: 'Santam',
+      plans: [],
+      events: [],
+      papers: [
+        {
+          key: 'disc_expires_on',
+          label: 'Licence disc',
+          expires_on: '2027-02-10',
+          left_days: 21,
+          state: 'due',
+        },
+        {
+          key: 'insurance_expires_on',
+          label: 'Insurance',
+          expires_on: '2027-09-01',
+          left_days: 224,
+          state: 'ok',
+        },
+      ],
+      can_manage: true,
+      can_maintain: true,
+      can_report: true,
+    };
+    mockApi({
+      'GET /me': () => json({ data: me(['assets.asset.manage', 'assets.fault.report']) }),
+      'GET /assets/a1': () => json({ data: show }),
+      'GET /assets/a1/trips': () =>
+        json({
+          data: {
+            trips: [
+              {
+                id: 't1',
+                on: '2027-01-19',
+                from: 'Soweto office',
+                to: 'Midrand',
+                purpose: 'business',
+                reason: 'Network install',
+                odometer_start: 43710,
+                odometer_end: 44120,
+                km: 410,
+                job_id: null,
+                driver: 'Sipho Mokoena',
+              },
+            ],
+            business_km: 410,
+            private_km: 90,
+          },
+        }),
+      'POST /assets/a1/trips': async (r) => {
+        sent = (await r.json()) as Record<string, unknown>;
+        return json({ data: {} }, 201);
+      },
+    });
+    renderRoutes([at('/assets/:id', <AssetPage />)], '/assets/a1');
+    expect(await screen.findByText('Runs out in 21 days')).toBeInTheDocument();
+    expect(screen.getByText('Roadworthy')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add the date' })).toBeInTheDocument();
+    expect(await screen.findByText('82% for work')).toBeInTheDocument();
+
+    await userEvent.click(screen.getAllByRole('button', { name: /Log a trip/ })[0]!);
+    await userEvent.type(screen.getByLabelText('From'), 'Soweto office');
+    await userEvent.type(screen.getByLabelText('To'), 'Sandton');
+    await userEvent.type(screen.getByLabelText('Why (for SARS)'), 'Client meeting');
+    await userEvent.type(screen.getByLabelText(/Odometer at the end/), '44160');
+    expect(screen.getByText('40 km trip')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Log trip' }));
+    expect(sent).toMatchObject({
+      purpose: 'business',
+      odometer_start: 44120,
+      odometer_end: 44160,
+      to_place: 'Sandton',
+    });
   });
 });

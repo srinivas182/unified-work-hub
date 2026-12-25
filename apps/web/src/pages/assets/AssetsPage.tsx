@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { CalendarClock, Plus, Search, TriangleAlert, Wrench } from 'lucide-react';
+import { CalendarClock, Plus, Search, TriangleAlert, Truck, Wrench } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
 import { companiesWhere } from '../../lib/permissions';
@@ -11,6 +11,7 @@ import {
   statusWords,
   useAssets,
   useMaintenance,
+  useMoveVans,
   type AssetKind,
   type DueState,
 } from '../../lib/assets';
@@ -50,6 +51,7 @@ export function AssetsPage() {
   const plans = useMaintenance(view === 'maintenance' ? company : undefined);
   const [adding, setAdding] = useState(false);
   const navigate = useNavigate();
+  const moveVans = useMoveVans();
 
   if (me.data && companies.length === 0)
     return (
@@ -88,6 +90,31 @@ export function AssetsPage() {
         ) : null}
       </header>
 
+      {manages && company && (s?.vans_to_move ?? 0) > 0 ? (
+        <section className="flex flex-wrap items-center gap-3 rounded-lg border border-brand/30 bg-brand/5 p-4">
+          <Truck aria-hidden className="h-5 w-5 text-brand" />
+          <p className="min-w-[14rem] flex-1 text-sm">
+            <span className="font-semibold">
+              {s?.vans_to_move === 1
+                ? 'You have 1 delivery van in Delivery.'
+                : `You have ${s?.vans_to_move} delivery vans in Delivery.`}
+            </span>{' '}
+            Bring {s?.vans_to_move === 1 ? 'it' : 'them'} here to keep services, papers and trips in
+            one place. The driver, licence disc and service date come along.
+          </p>
+          <Button disabled={moveVans.isPending} onClick={() => moveVans.mutate(company)}>
+            {moveVans.isPending ? 'Bringing them over…' : 'Bring them over'}
+          </Button>
+        </section>
+      ) : null}
+      {moveVans.data && moveVans.data.moved > 0 ? (
+        <p role="status" className="text-sm text-emerald-700">
+          {moveVans.data.moved === 1 ? '1 van is' : `${moveVans.data.moved} vans are`} now here,
+          with
+          {moveVans.data.moved === 1 ? ' its' : ' their'} reminders.
+        </p>
+      ) : null}
+
       {empty ? (
         <section className="flex flex-col items-start gap-3 rounded-lg border border-border bg-surface p-6">
           <h2 className="text-lg font-semibold">Look after what you own</h2>
@@ -110,7 +137,7 @@ export function AssetsPage() {
               note={s ? `Bought for ${money(s.value_minor)}` : undefined}
             />
             <Tile
-              label="Maintenance overdue"
+              label="Overdue"
               value={s ? String(s.overdue) : '…'}
               tone={(s?.overdue ?? 0) > 0 ? 'bad' : undefined}
               action={
@@ -121,7 +148,7 @@ export function AssetsPage() {
               label="Coming due"
               value={s ? String(s.due) : '…'}
               tone={(s?.due ?? 0) > 0 ? 'warn' : undefined}
-              note="Jobs are made for these"
+              note="Maintenance and papers; jobs are made for these"
             />
             <Tile label="In for repair" value={s ? String(s.in_repair) : '…'} />
           </div>
@@ -160,7 +187,7 @@ export function AssetsPage() {
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Name, tag, serial or make"
+                  placeholder="Name, tag, registration or serial"
                   className="min-h-9 flex-1 bg-transparent outline-none"
                 />
               </label>

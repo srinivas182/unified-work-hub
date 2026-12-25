@@ -610,6 +610,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assets/{asset}/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.assets.trips"];
+        put?: never;
+        post: operations["v1.assets.trips.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/move-delivery-vans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.assets.vans.move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/asset-plans/{plan}": {
         parameters: {
             query?: never;
@@ -12532,18 +12564,16 @@ export interface operations {
                             meter_reading: number | null;
                             meter_read_at: string | null;
                             notes: string | null;
+                            registration: string | null;
+                            vin: string | null;
+                            year: number | null;
+                            disc_expires_on: string | null;
+                            roadworthy_expires_on: string | null;
+                            insurance_expires_on: string | null;
+                            insurer: string | null;
                             /** @enum {string} */
                             maintenance: "overdue" | "due" | "ok";
-                            next: string | {
-                                plan_id: string;
-                                name: string;
-                                /** @enum {string} */
-                                state: "overdue" | "due" | "ok";
-                                due_on: string | null;
-                                due_meter: number | null;
-                                left_days: number | null;
-                                left_meter: number | null;
-                            } | null;
+                            next: unknown;
                         }[];
                         summary: {
                             /** @constant */
@@ -12556,6 +12586,7 @@ export interface operations {
                             overdue: 0;
                             /** @constant */
                             in_repair: 0;
+                            vans_to_move: number;
                         };
                     };
                 };
@@ -12598,6 +12629,16 @@ export interface operations {
                     meter_unit?: "km" | "hours" | null;
                     meter_reading?: number | null;
                     notes?: string | null;
+                    registration?: string | null;
+                    vin?: string | null;
+                    year?: number | null;
+                    /** Format: date */
+                    disc_expires_on?: string | null;
+                    /** Format: date */
+                    roadworthy_expires_on?: string | null;
+                    /** Format: date */
+                    insurance_expires_on?: string | null;
+                    insurer?: string | null;
                 };
             };
         };
@@ -12629,8 +12670,23 @@ export interface operations {
                             meter_reading: number | null;
                             meter_read_at: string | null;
                             notes: string | null;
+                            registration: string | null;
+                            vin: string | null;
+                            year: number | null;
+                            disc_expires_on: string | null;
+                            roadworthy_expires_on: string | null;
+                            insurance_expires_on: string | null;
+                            insurer: string | null;
                             plans: unknown[];
                             events: unknown[];
+                            papers: {
+                                key: string;
+                                label: string;
+                                expires_on: string;
+                                left_days: number;
+                                /** @enum {string} */
+                                state: "overdue" | "due" | "ok";
+                            }[];
                             can_manage: boolean;
                             can_maintain: boolean;
                             can_report: boolean;
@@ -12671,7 +12727,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
+                        data: ({
                             plan_id: string;
                             name: string;
                             /** @enum {string} */
@@ -12701,7 +12757,25 @@ export interface operations {
                                 name: string;
                                 kind: string;
                             };
-                        }[];
+                        } | {
+                            id: string;
+                            plan_id: string;
+                            name: string;
+                            state: string;
+                            due_on: string;
+                            due_meter: null;
+                            left_days: string;
+                            left_meter: null;
+                            paper: boolean;
+                            job_id: null;
+                            meter_unit: null;
+                            asset: {
+                                id: string;
+                                tag: string;
+                                name: string;
+                                kind: string;
+                            };
+                        })[];
                     };
                 };
             };
@@ -12747,8 +12821,23 @@ export interface operations {
                             meter_reading: number | null;
                             meter_read_at: string | null;
                             notes: string | null;
+                            registration: string | null;
+                            vin: string | null;
+                            year: number | null;
+                            disc_expires_on: string | null;
+                            roadworthy_expires_on: string | null;
+                            insurance_expires_on: string | null;
+                            insurer: string | null;
                             plans: unknown[];
                             events: unknown[];
+                            papers: {
+                                key: string;
+                                label: string;
+                                expires_on: string;
+                                left_days: number;
+                                /** @enum {string} */
+                                state: "overdue" | "due" | "ok";
+                            }[];
                             can_manage: boolean;
                             can_maintain: boolean;
                             can_report: boolean;
@@ -12793,6 +12882,16 @@ export interface operations {
                     meter_unit?: "km" | "hours" | null;
                     meter_reading?: number | null;
                     notes?: string | null;
+                    registration?: string | null;
+                    vin?: string | null;
+                    year?: number | null;
+                    /** Format: date */
+                    disc_expires_on?: string | null;
+                    /** Format: date */
+                    roadworthy_expires_on?: string | null;
+                    /** Format: date */
+                    insurance_expires_on?: string | null;
+                    insurer?: string | null;
                 };
             };
         };
@@ -12824,8 +12923,23 @@ export interface operations {
                             meter_reading: number | null;
                             meter_read_at: string | null;
                             notes: string | null;
+                            registration: string | null;
+                            vin: string | null;
+                            year: number | null;
+                            disc_expires_on: string | null;
+                            roadworthy_expires_on: string | null;
+                            insurance_expires_on: string | null;
+                            insurer: string | null;
                             plans: unknown[];
                             events: unknown[];
+                            papers: {
+                                key: string;
+                                label: string;
+                                expires_on: string;
+                                left_days: number;
+                                /** @enum {string} */
+                                state: "overdue" | "due" | "ok";
+                            }[];
                             can_manage: boolean;
                             can_maintain: boolean;
                             can_report: boolean;
@@ -12988,6 +13102,162 @@ export interface operations {
                                 id: string;
                                 reference: string;
                             } | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.assets.trips": {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path: {
+                asset: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            trips: unknown[];
+                            business_km: number;
+                            private_km: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.assets.trips.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    trip_on: string;
+                    from_place: string;
+                    to_place: string;
+                    /** @enum {string} */
+                    purpose: "business" | "private";
+                    reason?: string | null;
+                    odometer_start?: number | null;
+                    odometer_end: number;
+                    /** Format: uuid */
+                    job_id?: string | null;
+                    /** Format: uuid */
+                    client_ref?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            on: string;
+                            from: string;
+                            to: string;
+                            purpose: string;
+                            reason: string | null;
+                            odometer_start: number;
+                            odometer_end: number;
+                            km: number;
+                            job_id: string | null;
+                            driver: string;
+                        } | {
+                            id: string;
+                            on: string;
+                            from: string;
+                            to: string;
+                            purpose: string;
+                            reason: string | null;
+                            odometer_start: number;
+                            odometer_end: number;
+                            km: number;
+                            job_id: string | null;
+                            driver: string | "Someone";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.assets.vans.move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    company_id: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @constant */
+                            moved: 0;
                         };
                     };
                 };
@@ -20452,6 +20722,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            /** @description Vans moved into Equipment (Sprint 41B) are looked after there. */
+                            moved_to_equipment: number;
                             vehicles: unknown[];
                             drivers: unknown[];
                         };
@@ -20494,6 +20766,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            /** @description Vans moved into Equipment (Sprint 41B) are looked after there. */
+                            moved_to_equipment: number;
                             vehicles: unknown[];
                             drivers: unknown[];
                         };
@@ -20560,6 +20834,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            /** @description Vans moved into Equipment (Sprint 41B) are looked after there. */
+                            moved_to_equipment: number;
                             vehicles: unknown[];
                             drivers: unknown[];
                         };
@@ -20599,6 +20875,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            /** @description Vans moved into Equipment (Sprint 41B) are looked after there. */
+                            moved_to_equipment: number;
                             vehicles: unknown[];
                             drivers: unknown[];
                         };

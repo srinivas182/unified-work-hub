@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Gauge, Pencil, Plus, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, Gauge, Pencil, Plus, Route, TriangleAlert } from 'lucide-react';
 import { Button } from '../../components/ui';
 import { useSubmit } from '../../lib/forms';
 import { money, sendJson } from '../../lib/quotes';
@@ -16,7 +16,8 @@ import {
   type Plan,
 } from '../../lib/assets';
 import { FormMessage } from '../auth/AuthLayout';
-import { AssetForm, DoneForm, LogForm, PlanForm, ReadingForm } from './AssetDialogs';
+import { AssetForm, DoneForm, LogForm, PlanForm, ReadingForm, TripForm } from './AssetDialogs';
+import { PapersCard, TripsSection } from './VehicleSections';
 import { assetIcon } from './assetIcons';
 
 const tone = {
@@ -30,7 +31,7 @@ export function AssetPage() {
   const { id } = useParams();
   const q = useAsset(id);
   const [open, setOpen] = useState<
-    null | 'edit' | 'plan' | 'reading' | 'fault' | 'repair' | 'inspection'
+    null | 'edit' | 'plan' | 'reading' | 'fault' | 'repair' | 'inspection' | 'trip'
   >(null);
   const [planFor, setPlanFor] = useState<Plan>();
   const [doneFor, setDoneFor] = useState<Plan>();
@@ -45,6 +46,7 @@ export function AssetPage() {
       </p>
     );
   const Icon = assetIcon[a.kind];
+  const isVehicle = a.kind === 'vehicle' && a.meter_unit === 'km';
 
   async function setStatus(status: AssetStatus) {
     const r = await submit.run(() => sendJson('PATCH', `assets/${a!.id}`, { status }));
@@ -72,6 +74,8 @@ export function AssetPage() {
           <p className="text-sm text-text-muted">
             {a.tag} · {kindWords[a.kind]}
             {a.make || a.model ? ` · ${[a.make, a.model].filter(Boolean).join(' ')}` : ''}
+            {a.registration ? ` · ${a.registration}` : ''}
+            {a.year ? ` · ${a.year}` : ''}
             {a.serial ? ` · serial ${a.serial}` : ''}
           </p>
         </div>
@@ -93,6 +97,11 @@ export function AssetPage() {
             {statusWords[a.status]}
           </span>
         )}
+        {isVehicle && a.can_report ? (
+          <Button onClick={() => setOpen('trip')}>
+            <Route aria-hidden className="h-4 w-4" /> Log a trip
+          </Button>
+        ) : null}
         {a.meter_unit && a.can_report ? (
           <Button variant="secondary" onClick={() => setOpen('reading')}>
             <Gauge aria-hidden className="h-4 w-4" /> Reading
@@ -148,6 +157,8 @@ export function AssetPage() {
           }
         />
       </dl>
+
+      {a.kind === 'vehicle' ? <PapersCard asset={a} onEdit={() => setOpen('edit')} /> : null}
 
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
@@ -237,8 +248,10 @@ export function AssetPage() {
         )}
       </section>
 
+      {isVehicle ? <TripsSection asset={a} onLog={() => setOpen('trip')} /> : null}
+
       <section className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-y-1">
           <h2 className="text-lg font-semibold">What happened</h2>
           {a.can_maintain ? (
             <span className="flex gap-1">
@@ -260,18 +273,15 @@ export function AssetPage() {
         ) : (
           <ol className="divide-y divide-border rounded-lg border border-border">
             {a.events.map((e) => (
-              <li
-                key={e.id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm"
-              >
-                <span className="w-24 text-xs text-text-muted">
+              <li key={e.id} className="flex items-start gap-x-3 px-3 py-2 text-sm sm:items-center">
+                <span className="w-16 shrink-0 pt-0.5 text-xs text-text-muted sm:w-24 sm:pt-0">
                   {new Date(e.on).toLocaleDateString('en-ZA', {
                     day: 'numeric',
                     month: 'short',
                     year: '2-digit',
                   })}
                 </span>
-                <span className="flex-1">
+                <span className="min-w-0 flex-1">
                   <span className="font-medium">{eventWords[e.kind] ?? e.kind}</span>
                   {e.note ? <span className="text-text-muted"> · {e.note}</span> : null}
                   {e.meter !== null && e.kind !== 'reading' ? (
@@ -291,8 +301,9 @@ export function AssetPage() {
                       </Link>
                     </>
                   ) : null}
+                  <span className="block text-xs text-text-muted sm:hidden">{e.by}</span>
                 </span>
-                <span className="text-xs text-text-muted">{e.by}</span>
+                <span className="hidden text-xs text-text-muted sm:inline">{e.by}</span>
               </li>
             ))}
           </ol>
@@ -310,6 +321,7 @@ export function AssetPage() {
       {open === 'plan' ? <PlanForm asset={a} onClose={() => setOpen(null)} /> : null}
       {planFor ? <PlanForm asset={a} plan={planFor} onClose={() => setPlanFor(undefined)} /> : null}
       {doneFor ? <DoneForm asset={a} plan={doneFor} onClose={() => setDoneFor(undefined)} /> : null}
+      {open === 'trip' ? <TripForm asset={a} onClose={() => setOpen(null)} /> : null}
       {open === 'reading' ? <ReadingForm asset={a} onClose={() => setOpen(null)} /> : null}
       {open === 'fault' || open === 'repair' || open === 'inspection' ? (
         <LogForm asset={a} kind={open} onClose={() => setOpen(null)} />

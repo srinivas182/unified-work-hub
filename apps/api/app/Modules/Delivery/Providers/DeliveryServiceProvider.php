@@ -5,12 +5,20 @@ declare(strict_types=1);
 namespace App\Modules\Delivery\Providers;
 
 use App\Modules\Delivery\Console\SendFleetRemindersCommand;
+use App\Modules\Delivery\Contracts\DeliveryVans;
+use App\Modules\Delivery\Services\DeliveryVansService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /** Deliveries (Sprint 28B): stops, the dispatch board, proof, tracking and fleet reminders. */
 final class DeliveryServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // Vans move into Equipment (Sprint 41B, ADR-0116).
+        $this->app->bind(DeliveryVans::class, DeliveryVansService::class);
+    }
+
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {

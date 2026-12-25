@@ -117,6 +117,7 @@
 | 0113 | [Reorders, and stock in purchasing](0113-reorders-and-purchasing.md)                                                                    | Accepted                         |
 | 0114 | [Parts used on jobs](0114-parts-on-jobs.md)                                                                                             | Accepted                         |
 | 0115 | [Assets and planned maintenance](0115-assets-and-planned-maintenance.md)                                                                | Accepted                         |
+| 0116 | [Vehicles, their papers and the trip logbook](0116-vehicles-papers-and-trip-logbook.md)                                                 | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 
