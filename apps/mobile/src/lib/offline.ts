@@ -79,7 +79,24 @@ export type OutboxItem =
       label: string;
       report: CardDraft;
       at: string;
+    }
+  | {
+      id: string;
+      kind: 'check';
+      checklistId: string;
+      companyId: string;
+      label: string;
+      check: CheckDraft;
+      at: string;
     };
+
+/** A compliance check done on the phone (Sprint 44A): answers by item, with photos kept as files until sent. */
+export interface CheckDraft {
+  answers: Record<
+    string,
+    { answer: string | number | null; note: string | null; photo: PhotoFile | null }
+  >;
+}
 
 /** A step on a field visit (Sprint 42B). */
 export type VisitStep = 'on_the_way' | 'arrived' | 'done' | 'not_done';
@@ -385,6 +402,7 @@ export async function saveSiteLog(
 }
 
 const K = {
+  checks: (companyId: string) => `uwh.checks.${companyId}`,
   visits: (date: string) => `uwh.visits.${date}`,
   card: (visitId: string) => `uwh.visit-card.${visitId}`,
   mine: 'uwh.jobs.mine',
@@ -625,16 +643,20 @@ export async function flush(
                         )
                       : item.kind === 'visit_report'
                         ? await reached(() => postReport(api, item.visitId, item.id, item.report))
-                        : await reached(() =>
-                            api.POST('/jobs/{job}/comments', {
-                              params: { path: { job: item.jobId } },
-                              body: {
-                                body: item.body,
-                                internal: false,
-                                client_ref: item.id,
-                              } as never,
-                            }),
-                          );
+                        : item.kind === 'check'
+                          ? await reached(() =>
+                              postCheck(api, item.checklistId, item.companyId, item.id, item.check),
+                            )
+                          : await reached(() =>
+                              api.POST('/jobs/{job}/comments', {
+                                params: { path: { job: item.jobId } },
+                                body: {
+                                  body: item.body,
+                                  internal: false,
+                                  client_ref: item.id,
+                                } as never,
+                              }),
+                            );
     if (!result.ok) break;
     const response = (result.value as { response?: { ok: boolean; status: number } }).response;
     if (response && !response.ok && response.status >= 500) break; // server trouble: try again later
@@ -658,7 +680,9 @@ export async function flush(
                         ? `“${item.step === 'done' ? 'Done' : item.step === 'arrived' ? 'Arrived' : item.step === 'on_the_way' ? 'On my way' : 'Couldn’t do it'}” for ${item.label} wasn’t saved${detailOf(result.value)}.`
                         : item.kind === 'visit_report'
                           ? `The job card for ${item.label} wasn’t saved${detailOf(result.value)}.`
-                          : 'A comment wasn’t saved.',
+                          : item.kind === 'check'
+                            ? `The ${item.label} check wasn’t saved${detailOf(result.value)}.`
+                            : 'A comment wasn’t saved.',
       );
     else sent++;
   }
@@ -921,4 +945,121 @@ export async function forgetOffline(): Promise<void> {
       k === K.outbox,
   );
   await Promise.all(keys.map((k) => store.removeItem(k)));
+}
+
+/** A check that's due (Sprint 44A), as the phone keeps it. */
+export interface DueCheck {
+  id: string;
+  company_id: string;
+  name: string;
+  place: string | null;
+  every: string;
+  items: {
+    key: string;
+    label: string;
+    type: 'yes_no' | 'number' | 'text';
+    min?: number | null;
+    max?: number | null;
+    unit?: string | null;
+    photo?: boolean;
+  }[];
+  owner: string | null;
+  late: boolean;
+  until: string;
+}
+
+/** Today's checks: fresh when online (and saved), otherwise the last saved copy without the ones already done here. */
+export async function checksOffline(
+  api: ApiClient,
+  companyId: string,
+): Promise<{ checks: DueCheck[]; offline: boolean }> {
+  const result = await reached(() => api.GET(`/compliance/due?company_id=${companyId}` as never));
+  const fresh = result.ok
+    ? (result.value as { data?: { data?: DueCheck[] } }).data?.data
+    : undefined;
+  const waiting = new Set(
+    (await outbox()).flatMap((i) => (i.kind === 'check' ? [i.checklistId] : [])),
+  );
+  if (fresh) {
+    await write(K.checks(companyId), fresh);
+    return { checks: fresh.filter((c) => !waiting.has(c.id)), offline: false };
+  }
+  const saved = (await read<DueCheck[]>(K.checks(companyId))) ?? [];
+  return { checks: saved.filter((c) => !waiting.has(c.id)), offline: true };
+}
+
+async function postCheck(
+  api: ApiClient,
+  checklistId: string,
+  companyId: string,
+  id: string,
+  d: CheckDraft,
+) {
+  const answers: Record<
+    string,
+    { answer: string | number | null; note: string | null; photo: string | null }
+  > = {};
+  for (const [key, a] of Object.entries(d.answers)) {
+    let photo: string | null = null;
+    if (a.photo) {
+      const form = new FormData();
+      form.append('company_id', companyId);
+      form.append('file', a.photo as unknown as Blob);
+      const up = await api.POST(
+        '/compliance/photos' as never,
+        { body: form as never, bodySerializer: (b: unknown) => b as FormData } as never,
+      );
+      const r = up as {
+        response?: { ok: boolean; status: number };
+        data?: { data?: { photo: string } };
+      };
+      if (!r.response?.ok) return up; // the server's answer decides: retry later or report
+      photo = r.data?.data?.photo ?? null;
+    }
+    answers[key] = { answer: a.answer, note: a.note, photo };
+  }
+  return api.POST(
+    `/compliance/checklists/${checklistId}/runs` as never,
+    { body: { answers, client_ref: id } as never } as never,
+  );
+}
+
+/** Saves a check: sent now with signal, otherwise kept (with its photos) and sent once by `flush`. */
+export async function saveCheck(
+  api: ApiClient,
+  check: { id: string; company_id: string; name: string },
+  draft: CheckDraft,
+): Promise<{ queued: boolean; failed?: number; error?: string }> {
+  const id = newId();
+  const sent = await reached(() => postCheck(api, check.id, check.company_id, id, draft));
+  if (sent.ok) {
+    const r = sent.value as {
+      response?: { ok: boolean; status: number };
+      data?: { data?: { failed?: number } };
+      error?: { detail?: string; errors?: Record<string, string[]> };
+    };
+    if (r.response && !r.response.ok && r.response.status < 500) {
+      return {
+        queued: false,
+        error:
+          Object.values(r.error?.errors ?? {})[0]?.[0] ??
+          r.error?.detail ??
+          'That wasn’t saved. Try again.',
+      };
+    }
+    if (!r.response || r.response.ok) return { queued: false, failed: r.data?.data?.failed ?? 0 };
+  }
+  await write(K.outbox, [
+    ...(await outbox()),
+    {
+      id,
+      kind: 'check',
+      checklistId: check.id,
+      companyId: check.company_id,
+      label: check.name,
+      check: draft,
+      at: new Date().toISOString(),
+    },
+  ]);
+  return { queued: true };
 }

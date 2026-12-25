@@ -34,6 +34,13 @@ const groups: {
         module: 'purchasing',
       },
       {
+        label: 'Checks',
+        hint: 'Safety and hygiene checks that are due, also with no signal',
+        icon: 'shield-checkmark-outline',
+        to: '/compliance',
+        module: 'compliance',
+      },
+      {
         label: 'Expenses',
         hint: 'Claim from a photo of the slip, or kilometres in your car',
         icon: 'wallet-outline',

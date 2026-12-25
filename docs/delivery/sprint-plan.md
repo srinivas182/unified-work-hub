@@ -911,6 +911,12 @@ Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners
 - [ ] Checklists, inspections, POPIA records
 - [ ] Starter templates: retail, hospitality, healthcare practices, education, manufacturing
 
+**Sub-sprints** (each with a leader review and a rating; see the definition of done)
+
+- [x] 44A: Compliance checks, inspections and certificates ([ADR-0124](../adr/0124-compliance-checks-and-certificates.md))
+- [ ] 44B: POPIA records
+- [ ] 44C: Starter templates batch 1
+
 **Done when:** Five new industries can set up from a starter template.
 
 ### Sprint 45: Starter templates batch 2; more integrations

@@ -49,8 +49,11 @@ interface MeBody {
   };
 }
 
-/** The first company where Expenses is on. */
-export async function expenseCompany(api: ApiClient): Promise<{ id: string; name: string } | null> {
+/** The first company where a module (Expenses by default) is on. */
+export async function expenseCompany(
+  api: ApiClient,
+  module = 'expenses',
+): Promise<{ id: string; name: string } | null> {
   const { data } = await api.GET('/me').catch(() => ({ data: undefined }));
   const me = (data as unknown as MeBody | undefined)?.data;
   return (
