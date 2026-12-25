@@ -123,7 +123,7 @@ final readonly class JournalController
     {
         return match ($kind) {
             'manual' => 'a journal', 'opening' => 'opening balances', 'invoice' => 'an invoice', 'credit_note' => 'a credit note',
-            'payment' => 'a payment', 'supplier_invoice' => 'a supplier invoice', 'payroll' => 'a pay run', 'payroll_import' => 'payroll from elsewhere', 'reversal' => 'a reversal', default => $kind,
+            'payment' => 'a payment', 'supplier_invoice' => 'a supplier invoice', 'payroll' => 'a pay run', 'payroll_import' => 'payroll from elsewhere', 'expense' => 'an expense claim', 'expense_paid' => 'an expense claim paid back', 'reversal' => 'a reversal', default => $kind,
         };
     }
 

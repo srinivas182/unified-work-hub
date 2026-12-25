@@ -124,6 +124,7 @@
 | 0120 | [Finishing a job with no signal, and sync](0120-field-offline-and-sync.md)                                                              | Accepted                         |
 | 0121 | [Online bookings](0121-online-bookings.md)                                                                                              | Accepted                         |
 | 0122 | [Contracts and renewal alerts](0122-contracts-and-renewal-alerts.md)                                                                    | Accepted                         |
+| 0123 | [Expense claims with receipts and approvals](0123-expense-claims.md)                                                                    | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

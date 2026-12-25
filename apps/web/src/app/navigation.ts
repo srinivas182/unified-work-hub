@@ -15,6 +15,7 @@ import {
   FileSignature,
   FileText,
   GanttChart,
+  HandCoins,
   Headset,
   Home,
   IdCard,
@@ -24,6 +25,7 @@ import {
   Lightbulb,
   ListTodo,
   Lock,
+  type LucideIcon,
   Mail,
   MapPin,
   MessageCircle,
@@ -43,7 +45,6 @@ import {
   Timer,
   TrendingUp,
   Truck,
-  type LucideIcon,
   Users,
   Wallet,
   Wand2,
@@ -244,6 +245,15 @@ export const navGroups: NavGroup[] = [
         permission: 'assets.asset.view',
         keywords:
           'assets equipment vehicles fleet bakkie generator maintenance service odometer licence disc roadworthy tools',
+      },
+      {
+        to: '/expenses',
+        module: 'expenses',
+        label: 'Expenses',
+        icon: HandCoins,
+        permission: 'expenses.claim.create',
+        keywords:
+          'expense claim receipt slip reimbursement petrol fuel kilometres mileage travel pay back',
       },
       {
         to: '/contracts',

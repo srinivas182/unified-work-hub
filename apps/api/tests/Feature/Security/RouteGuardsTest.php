@@ -27,7 +27,7 @@ const PUBLIC_ROUTES = [
     'supplier-api/*' => 'supplier API key checked in the service, limited',
     'billing/webhooks/*' => 'provider signature verified', 'whatsapp/webhook' => 'Meta signature verified',
     'calendar/oauth/relay' => 'returns only to our own subdomains', 'inbox/oauth/relay' => 'returns only to our own subdomains',
-    '*/file' => 'signed URL', '*/download' => 'signed URL', '*/photo' => 'signed URL', '*/note' => 'signed URL',
+    '*/file' => 'signed URL', '*/receipt' => 'signed URL', '*/download' => 'signed URL', '*/photo' => 'signed URL', '*/note' => 'signed URL',
 ];
 
 /** @return Collection<int, Route> */

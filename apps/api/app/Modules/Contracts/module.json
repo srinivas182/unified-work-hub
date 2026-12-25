@@ -2,7 +2,7 @@
   "manifest": 1,
   "key": "contracts",
   "name": "Contracts",
-  "description": "Contracts with clients and suppliers: when each ends, the last day to give notice, whether it renews on its own and what it's worth; a job to decide on renewal a month before the notice date, reminders, renewing on its own or closing on the end date, the signed copy and its history (ADR-0122).",
+  "description": "Contracts with clients and suppliers: when each ends, the last day to give notice, whether it renews on its own and what it's worth; a job to decide on renewal when the owner chose to hear (2 weeks to 3 months before the notice date), reminders, renewing on its own or closing on the end date, the signed copy and its history (ADR-0122).",
   "summary": "Never miss a renewal: contracts with alerts before the notice date.",
   "icon": "file-signature",
   "version": "0.1.0",

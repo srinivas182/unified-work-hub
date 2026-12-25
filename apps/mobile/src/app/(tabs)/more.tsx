@@ -34,6 +34,13 @@ const groups: {
         module: 'purchasing',
       },
       {
+        label: 'Expenses',
+        hint: 'Claim from a photo of the slip, or kilometres in your car',
+        icon: 'wallet-outline',
+        to: '/expenses',
+        module: 'expenses',
+      },
+      {
         label: 'Timesheet',
         hint: 'Start a timer on a job, add time you forgot',
         icon: 'time-outline',

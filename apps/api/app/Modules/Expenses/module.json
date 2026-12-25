@@ -1,0 +1,118 @@
+{
+  "manifest": 1,
+  "key": "expenses",
+  "name": "Expenses",
+  "description": "Expense claims: a photo of the slip is read and the claim filled in, VAT that can be claimed back, a category and the job it was for; kilometres in your own car at the company's rate; approval under the group's rules with the person's manager first; approved claims recorded in the books; finance marks them paid (ADR-0123).",
+  "summary": "Claim expenses from a photo of the slip, approved and paid back.",
+  "icon": "receipt",
+  "version": "0.1.0",
+  "core": false,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Expenses\\Providers\\ExpensesServiceProvider"
+  ],
+  "permissions": [
+    "expenses.claim.create",
+    "expenses.claim.view_all",
+    "expenses.claim.pay",
+    "expenses.settings.manage"
+  ],
+  "permission_details": {
+    "expenses.claim.create": {
+      "label": "Claim their own expenses",
+      "scope": "company"
+    },
+    "expenses.claim.view_all": {
+      "label": "See everyone's expense claims",
+      "scope": "company"
+    },
+    "expenses.claim.pay": {
+      "label": "Mark approved claims as paid",
+      "scope": "company"
+    },
+    "expenses.settings.manage": {
+      "label": "Set the rate per kilometre and when a receipt is needed",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_executive": [
+      "expenses.claim.create",
+      "expenses.claim.view_all"
+    ],
+    "group_finance": [
+      "expenses.claim.create",
+      "expenses.claim.view_all",
+      "expenses.claim.pay"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "expenses.claim.create"
+    ],
+    "finance": [
+      "expenses.claim.create",
+      "expenses.claim.view_all",
+      "expenses.claim.pay"
+    ],
+    "staff": [
+      "expenses.claim.create"
+    ],
+    "job_lead": [
+      "expenses.claim.create"
+    ],
+    "hr": [
+      "expenses.claim.create"
+    ]
+  },
+  "audit_events": {
+    "expenses.claim.submitted": "Claimed an expense",
+    "expenses.claim.withdrawn": "Took back an expense claim",
+    "expenses.claim.paid": "Marked an expense claim as paid",
+    "expenses.settings.changed": "Changed the expense settings"
+  },
+  "publishes": [
+    "App\\Modules\\Expenses\\Events\\ExpenseApproved",
+    "App\\Modules\\Expenses\\Events\\ExpensePaid"
+  ],
+  "consumes": [
+    "App\\Modules\\Approvals\\Events\\ApprovalDecided"
+  ],
+  "actions": [
+    {
+      "key": "expenses.mine",
+      "label": "Show my expense claims and what’s waiting",
+      "route": "api.v1.expenses.index",
+      "permission": "expenses.claim.create"
+    },
+    {
+      "key": "expenses.claim",
+      "label": "Claim an expense",
+      "route": "api.v1.expenses.store",
+      "permission": "expenses.claim.create"
+    }
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Expense claims: amounts, where and what for, and the photo of the slip",
+      "personal": true
+    }
+  ],
+  "uses": [
+    "ApprovalRequests",
+    "Jobs",
+    "StaffDirectory",
+    "People"
+  ],
+  "default_on": false
+}

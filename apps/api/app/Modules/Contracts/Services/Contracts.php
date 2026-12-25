@@ -26,8 +26,8 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 /**
- * Contracts and renewal alerts (Sprint 43B, ADR-0122). A month before the
- * last day to give notice, a job "Decide on renewal" goes to the owner, with
+ * Contracts and renewal alerts (Sprint 43B, ADR-0122). At the lead time the
+ * owner chose before the last day to give notice, a job "Decide on renewal" goes to them, with
  * reminders a week before and on the day. Contracts that renew on their own
  * move to the next period on their end date; ones that won't renew close.
  */

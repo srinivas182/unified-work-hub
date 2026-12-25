@@ -10,6 +10,8 @@ use App\Modules\Accounting\Listeners\PostToLedger;
 use App\Modules\Billing\Events\InvoiceIssued;
 use App\Modules\Billing\Events\PaymentReceived;
 use App\Modules\Billing\Events\PaymentRemoved;
+use App\Modules\Expenses\Events\ExpenseApproved;
+use App\Modules\Expenses\Events\ExpensePaid;
 use App\Modules\Payroll\Events\PayRunFinalised;
 use App\Modules\Purchasing\Events\SupplierInvoiceConfirmed;
 use Illuminate\Console\Scheduling\Schedule;
@@ -26,6 +28,8 @@ final class AccountingServiceProvider extends ServiceProvider
         Event::listen(PaymentRemoved::class, [PostToLedger::class, 'paymentRemoved']);
         Event::listen(SupplierInvoiceConfirmed::class, [PostToLedger::class, 'supplierInvoiceConfirmed']);
         Event::listen(PayRunFinalised::class, [PostToLedger::class, 'payRunFinalised']);
+        Event::listen(ExpenseApproved::class, [PostToLedger::class, 'expenseApproved']);
+        Event::listen(ExpensePaid::class, [PostToLedger::class, 'expensePaid']);
         if ($this->app->runningInConsole()) {
             $this->commands([SyncBankFeedsCommand::class, RunAccountingSyncsCommand::class]);
         }

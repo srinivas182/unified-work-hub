@@ -9,6 +9,8 @@ use App\Modules\Billing\Contracts\SalesDocuments;
 use App\Modules\Billing\Events\InvoiceIssued;
 use App\Modules\Billing\Events\PaymentReceived;
 use App\Modules\Billing\Events\PaymentRemoved;
+use App\Modules\Expenses\Events\ExpenseApproved;
+use App\Modules\Expenses\Events\ExpensePaid;
 use App\Modules\Payroll\Events\PayRunFinalised;
 use App\Modules\Purchasing\Contracts\PurchaseDocuments;
 use App\Modules\Purchasing\Events\SupplierInvoiceConfirmed;
@@ -40,6 +42,16 @@ final readonly class PostToLedger implements ShouldHandleEventsAfterCommit
         $this->posting->payRun($e->companyId, $e->runId, ['label' => $e->label, 'pay_date' => $e->payDate, 'gross' => $e->grossMinor, 'paye' => $e->payeMinor,
             'uif_employee' => $e->uifEmployeeMinor, 'uif_employer' => $e->uifEmployerMinor, 'sdl' => $e->sdlMinor, 'deductions' => $e->deductionsMinor,
             'employer' => $e->employerMinor, 'net' => $e->netMinor]);
+    }
+
+    public function expenseApproved(ExpenseApproved $e): void
+    {
+        $this->posting->expenseClaim($e->companyId, $e->claimId, $e->spentOn, $e->category, $e->totalMinor, $e->vatMinor, $e->memo, $e->accountCode);
+    }
+
+    public function expensePaid(ExpensePaid $e): void
+    {
+        $this->posting->expensePaid($e->companyId, $e->claimId, $e->paidOn, $e->totalMinor, $e->memo);
     }
 
     public function supplierInvoiceConfirmed(SupplierInvoiceConfirmed $e): void
