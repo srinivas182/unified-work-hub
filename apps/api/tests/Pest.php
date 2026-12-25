@@ -12,12 +12,13 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\ControlPlaneTestCase;
+use Tests\FreshCommittedDatabase;
 use Tests\RefreshDatabaseAsOwner;
 use Tests\Support\Workspace;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)->use(RefreshDatabaseAsOwner::class)->in('Feature')
-    ->beforeEach(function (): void {
+    ->beforeEach($noStrayRequests = function (): void {
         // No real network calls in tests. The breached-password check knows one
         // breached password, BREACHED_PASSWORD; every other password is clean.
         Http::preventStrayRequests();
@@ -28,6 +29,9 @@ pest()->extend(TestCase::class)->use(RefreshDatabaseAsOwner::class)->in('Feature
             'control.uwh.test/internal/v1/feedback/*' => Http::response(['status' => 'received']),
         ]);
     });
+
+// Performance tests commit their load so timings match production (ADR-0111).
+pest()->extend(TestCase::class)->use(FreshCommittedDatabase::class)->in('Performance')->beforeEach($noStrayRequests);
 
 pest()->extend(ControlPlaneTestCase::class)->use(RefreshDatabaseAsOwner::class)->in('ControlPlane');
 

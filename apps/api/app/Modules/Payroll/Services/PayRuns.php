@@ -77,8 +77,9 @@ final readonly class PayRuns
         return DB::transaction(function () use ($companyId, $frequency, $payDate, $start, $end, $label, $people): PayRun {
             $run = PayRun::query()->create(['company_id' => $companyId, 'frequency' => $frequency, 'period_start' => $start, 'period_end' => $end, 'pay_date' => $payDate,
                 'label' => $label, 'status' => 'draft', 'created_by' => $this->access->userId()]);
+            $sdl = $this->calculator->sdlLiable($companyId, $payDate);
             foreach ($people as $e) {
-                $this->writeLine($run, $e, []);
+                $this->writeLine($run, $e, [], fresh: true, sdlLiable: $sdl);
             }
             $this->totals($run);
             $this->audit->record('payroll.run.created', 'pay_run', $run->id, $companyId, ['after' => ['label' => $label, 'people' => $people->count()]]);
@@ -159,8 +160,9 @@ final readonly class PayRuns
         $this->assertChangeable($run);
         DB::transaction(function () use ($run): void {
             $existing = PayRunLine::query()->where('run_id', $run->id)->get()->keyBy('employee_id');
+            $sdl = $this->calculator->sdlLiable($run->company_id, $run->pay_date->toDateString());
             foreach (Employee::query()->where('company_id', $run->company_id)->where('status', 'active')->where('frequency', $run->frequency)->get() as $e) {
-                $this->writeLine($run, $e, $existing[$e->id]->inputs ?? []);
+                $this->writeLine($run, $e, $existing[$e->id]->inputs ?? [], sdlLiable: $sdl);
             }
             $this->totals($run);
         });
@@ -274,7 +276,7 @@ final readonly class PayRuns
     }
 
     /** @param  Inputs  $inputs */
-    private function writeLine(PayRun $run, Employee $e, array $inputs): void
+    private function writeLine(PayRun $run, Employee $e, array $inputs, bool $fresh = false, ?bool $sdlLiable = null): void
     {
         unset($inputs['from_time']);
         $ref = $this->staff->find($e->staff_record_id);
@@ -283,10 +285,14 @@ final readonly class PayRuns
             'hours' => $inputs['hours'] ?? $auto['hours'], 'overtime_hours' => (float) ($inputs['overtime_hours'] ?? $auto['overtime_hours'] ?? 0),
             'double_hours' => (float) ($inputs['double_hours'] ?? 0), 'unpaid_days' => $auto['unpaid_days'],
         ], static fn ($v): bool => $v !== null && $v !== 0.0);
-        $slip = $this->calculator->calculate($e, $run->pay_date->toDateString(), $inputs['extras'] ?? [], $time);
-        PayRunLine::query()->updateOrCreate(['run_id' => $run->id, 'employee_id' => $e->id], ['company_id' => $run->company_id, 'employee_number' => $e->employee_number,
+        $slip = $this->calculator->calculate($e, $run->pay_date->toDateString(), $inputs['extras'] ?? [], $time, $sdlLiable);
+        $values = ['company_id' => $run->company_id, 'employee_number' => $e->employee_number,
             'name' => $ref->name ?? $e->employee_number, 'inputs' => [...$inputs, 'from_time' => $auto], 'payslip' => $slip,
-            'gross_minor' => $slip['gross_minor'], 'net_minor' => $slip['net_minor']]);
+            'gross_minor' => $slip['gross_minor'], 'net_minor' => $slip['net_minor']];
+        // A new run has no lines yet, so there's nothing to look up first.
+        $fresh
+            ? PayRunLine::query()->create(['run_id' => $run->id, 'employee_id' => $e->id, ...$values])
+            : PayRunLine::query()->updateOrCreate(['run_id' => $run->id, 'employee_id' => $e->id], $values);
     }
 
     /**
