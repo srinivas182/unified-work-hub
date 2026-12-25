@@ -6,6 +6,7 @@ import { field, useSubmit } from '../lib/forms';
 import { FormMessage } from '../pages/auth/AuthLayout';
 import { hq, money, type Customer, type Package } from './client';
 import { useHqCan } from './hooks';
+import { CustomerCellCard } from './CustomerCellCard';
 
 const selectClass = 'min-h-11 rounded-md border border-border bg-surface px-3 font-normal';
 const statusLabel: Record<Customer['status'], string> = {
@@ -195,6 +196,8 @@ export function CustomerPage() {
           </div>
         </dl>
       </Card>
+
+      <CustomerCellCard groupId={c.id} cell={c.cell} />
 
       <Card title="Package and seats">
         {c.subscription ? (

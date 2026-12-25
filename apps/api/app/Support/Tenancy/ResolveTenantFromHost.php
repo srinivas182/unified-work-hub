@@ -46,6 +46,18 @@ final readonly class ResolveTenantFromHost
                 'Access to this workspace is paused. The workspace owner can contact support to restore it.');
         }
 
+        // Moving to another cell (Sprint 47A-2, ADR-0134): read-only while it's copied; once it has
+        // moved, a request that still reached this cell is told to try again (the edge now routes it there).
+        if ($target->move === 'moved') {
+            throw new ProblemException(503, 'workspace-moved', 'Your workspace has just moved',
+                'Your workspace now runs in its new home. Please reload the page.', ['retry_after' => 5], ['Retry-After' => '5']);
+        }
+        if ($target->move === 'moving' && ! in_array($request->getMethod(), ['GET', 'HEAD', 'OPTIONS'], true) && ! self::allowedWhileReadOnly($request)) {
+            throw new ProblemException(503, 'workspace-moving', 'Your workspace is moving',
+                'We’re moving your workspace to its new home. You can look at everything, but changes are paused until it finishes. Please try again shortly.',
+                ['retry_after' => 60], ['Retry-After' => '60']);
+        }
+
         // A quarantined workspace (HQ, Sprint 31C) is read-only: people can sign in, look and
         // download, and messages keep arriving, but nothing can be changed or sent.
         if ($target->readOnly && ! in_array($request->getMethod(), ['GET', 'HEAD', 'OPTIONS'], true) && ! self::allowedWhileReadOnly($request)) {

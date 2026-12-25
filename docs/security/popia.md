@@ -241,6 +241,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 47A-2: Moving a workspace between cells
+
+- **What moves:** the workspace's rows and its people's accounts and sign-in records, from one of our cells to another, over signed calls. Nothing goes to anyone else.
+- **What stays behind:** the workspace record and its addresses, marked moved, plus the archive. Both are removed after 7 days.
+- **People in other workspaces** in the old cell keep their accounts there; only people who belonged to nothing else are removed.
+
 ## Sprint 47A-1: Enterprise cells
 
 - **No personal information** moves when a cell is built: the control plane records the cell, its size and which customer it is for.

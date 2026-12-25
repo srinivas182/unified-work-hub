@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Platform\Providers;
 
 use App\Modules\Platform\Console\RestoreGroup;
+use App\Modules\Platform\Services\GroupMove;
 use App\Modules\Platform\Services\HealthCheck;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Broadcast;
@@ -28,6 +29,8 @@ final class PlatformServiceProvider extends ServiceProvider
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->call(static fn () => Cache::put(HealthCheck::HEARTBEAT_KEY, time(), 600))
                 ->everyMinute()->name('scheduler-heartbeat')->onOneServer();
+            // Sprint 47A-2: a workspace that moved away is cleared from the old cell after 7 days.
+            $schedule->call(static fn () => app(GroupMove::class)->purgeOld())->dailyAt('02:40')->name('moves-purge')->onOneServer();
         });
     }
 }

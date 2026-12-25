@@ -16,5 +16,7 @@ final readonly class HostTarget
         public bool $suspended = false,
         // Quarantined by HQ (Sprint 31C): people can sign in and look, but not change anything.
         public bool $readOnly = false,
+        // Moving to another cell (Sprint 47A-2): "moving" is read-only for minutes; "moved" means ask again.
+        public ?string $move = null,
     ) {}
 }

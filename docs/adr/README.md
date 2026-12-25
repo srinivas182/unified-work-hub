@@ -135,6 +135,7 @@
 | 0131 | [Partner programme and referral tracking](0131-partner-programme.md)                                                                    | Accepted                         |
 | 0132 | [Rewards v2 (badges, thanks by name) and the security bug bounty](0132-rewards-v2-and-bug-bounty.md)                                    | Accepted                         |
 | 0133 | [Cells on demand (an enterprise cell in one step)](0133-cells-on-demand.md)                                                             | Accepted                         |
+| 0134 | [Moving a workspace between cells](0134-moving-a-workspace-between-cells.md)                                                            | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

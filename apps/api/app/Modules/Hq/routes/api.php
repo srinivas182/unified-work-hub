@@ -42,6 +42,8 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::put('customers/{group}/subscription', [CustomerController::class, 'subscription'])->whereUuid('group')->name('customers.subscription');
         Route::get('cells', [CellsController::class, 'index'])->name('cells.index');
         Route::post('cells', [CellsController::class, 'store'])->middleware('throttle:10,1')->name('cells.store');
+        Route::get('customers/{group}/moves', [CellsController::class, 'moves'])->whereUuid('group')->name('customers.moves');
+        Route::post('customers/{group}/move', [CellsController::class, 'move'])->whereUuid('group')->middleware('throttle:10,1')->name('customers.move');
         Route::post('cells/{cell}/retry', [CellsController::class, 'retry'])->whereUuid('cell')->middleware('throttle:10,1')->name('cells.retry');
         Route::get('security-reports', [SecurityReportController::class, 'index'])->name('security-reports.index');
         Route::patch('security-reports/{report}', [SecurityReportController::class, 'update'])->whereUuid('report')->middleware('throttle:60,1')->name('security-reports.update');

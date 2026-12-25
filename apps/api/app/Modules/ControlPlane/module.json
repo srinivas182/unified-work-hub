@@ -16,7 +16,8 @@
   "permissions": [],
   "publishes": [
     "App\\Modules\\ControlPlane\\Events\\CustomerAdded",
-    "App\\Modules\\ControlPlane\\Events\\CellReady"
+    "App\\Modules\\ControlPlane\\Events\\CellReady",
+    "App\\Modules\\ControlPlane\\Events\\GroupMoved"
   ],
   "consumes": [],
   "depends_on": [],

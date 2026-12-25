@@ -17,7 +17,8 @@
   "publishes": [],
   "consumes": [
     "App\\Modules\\ControlPlane\\Events\\CustomerAdded",
-    "App\\Modules\\ControlPlane\\Events\\CellReady"
+    "App\\Modules\\ControlPlane\\Events\\CellReady",
+    "App\\Modules\\ControlPlane\\Events\\GroupMoved"
   ],
   "depends_on": [],
   "stores": [

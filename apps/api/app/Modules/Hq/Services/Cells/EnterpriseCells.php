@@ -25,7 +25,7 @@ final readonly class EnterpriseCells
     /**
      * @return array{cell: array<string, mixed>, started: bool, message: string}
      */
-    public function request(?string $groupId, string $region, string $size, HqStaff $staff): array
+    public function request(?string $groupId, string $region, string $size, HqStaff $staff, bool $moveWhenReady = false): array
     {
         if (! array_key_exists($region, (array) config('uwh.cells.regions')) || ! array_key_exists($size, (array) config('uwh.cells.sizes'))) {
             throw new ProblemException(422, 'bad-choice', 'Choose a region and size', 'Pick one of the regions and sizes listed.');
@@ -33,7 +33,7 @@ final readonly class EnterpriseCells
         if ($groupId !== null && $this->customers->find($groupId) === null) {
             throw new ProblemException(404, 'not-found', 'Customer not found', 'That customer doesn’t exist.');
         }
-        $made = $this->fleet->request(['kind' => 'enterprise', 'region' => $region, 'size' => $size, 'dedicated_group_id' => $groupId, 'requested_by' => $staff->name]);
+        $made = $this->fleet->request(['kind' => 'enterprise', 'region' => $region, 'size' => $size, 'dedicated_group_id' => $groupId, 'requested_by' => $staff->name, 'move_group_when_ready' => $moveWhenReady]);
         $this->audit->record('hq.cell.requested', 'cell', $made['id'], ['after' => ['key' => $made['key'], 'region' => $region, 'size' => $size, 'group' => $groupId]], $staff);
 
         return $this->start($made, $region, $size);

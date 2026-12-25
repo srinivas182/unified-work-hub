@@ -106,7 +106,12 @@ describe('CellsPage (Sprint 47A)', () => {
 
     expect(await screen.findByText(/This page shows each step/)).toBeInTheDocument();
     const post = calls.find((r) => r.method === 'POST');
-    expect(await post?.clone().json()).toEqual({ group_id: 'g1', region: 'fra1', size: 'medium' });
+    expect(await post?.clone().json()).toEqual({
+      group_id: 'g1',
+      region: 'fra1',
+      size: 'medium',
+      move_when_ready: true,
+    });
     const card = await screen.findByRole('listitem', { name: 'Cell za-e1' });
     expect(within(card).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
     expect(card).toHaveTextContent('Keys and passwords: done');

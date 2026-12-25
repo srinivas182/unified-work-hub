@@ -11,5 +11,5 @@ final class CellReady
 {
     use Dispatchable;
 
-    public function __construct(public string $cellId, public string $cellKey, public ?string $dedicatedGroupId) {}
+    public function __construct(public string $cellId, public string $cellKey, public ?string $dedicatedGroupId, public bool $moveGroupWhenReady = false) {}
 }

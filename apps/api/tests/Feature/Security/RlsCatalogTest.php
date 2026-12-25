@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 /** Tables with group_id but no row-level security, on purpose. */
 const NO_RLS = [
     // Control plane and HQ: never on a cell's tenant connection.
-    'cp_custom_hostnames' => 'control plane', 'cp_finder_entries' => 'control plane', 'cp_groups' => 'control plane', 'cp_hosts' => 'control plane',
+    'cp_custom_hostnames' => 'control plane', 'cp_group_moves' => 'control plane', 'cp_finder_entries' => 'control plane', 'cp_groups' => 'control plane', 'cp_hosts' => 'control plane',
     'hq_billing_accounts' => 'HQ', 'hq_feature_overrides' => 'HQ', 'hq_feedback' => 'HQ', 'hq_invoices' => 'HQ', 'hq_rewards' => 'HQ', 'hq_subscriptions' => 'HQ', 'hq_quarantines' => 'HQ', 'hq_partner_ledger' => 'HQ', 'hq_partner_referrals' => 'HQ',
     // Looked up before a tenant is known (host, inbound address, sign-in tokens): hashed or routing data only.
     'domains' => 'host to group', 'inbox_routes' => 'inbound address to mailbox (secret hashed)', 'purchasing_invoice_addresses' => 'inbound address to company',
