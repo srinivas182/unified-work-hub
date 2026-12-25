@@ -25179,6 +25179,1247 @@
                 }
             }
         },
+        "/field/reports/{visit}": {
+            "get": {
+                "operationId": "v1.field.report.shared",
+                "tags": [
+                    "Field"
+                ],
+                "parameters": [
+                    {
+                        "name": "visit",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "inline; filename=\"service-report.pdf\""
+                                }
+                            },
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "private, no-store"
+                                }
+                            },
+                            "X-Robots-Tag": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "noindex"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/field/photo": {
+            "get": {
+                "operationId": "v1.field.photo",
+                "tags": [
+                    "Field"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
+        "/field/cards": {
+            "get": {
+                "operationId": "v1.field.cards.index",
+                "tags": [
+                    "Field"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "array",
+                                                    "prefixItems": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "null"
+                                                                },
+                                                                "name": {
+                                                                    "type": "string",
+                                                                    "const": "Service report"
+                                                                },
+                                                                "job_type_key": {
+                                                                    "type": "null"
+                                                                },
+                                                                "signature": {
+                                                                    "type": "string",
+                                                                    "const": "required"
+                                                                },
+                                                                "fields": {
+                                                                    "type": "array",
+                                                                    "prefixItems": [
+                                                                        {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "key": {
+                                                                                    "type": "string",
+                                                                                    "const": "work_done"
+                                                                                },
+                                                                                "label": {
+                                                                                    "type": "string",
+                                                                                    "const": "What was done"
+                                                                                },
+                                                                                "type": {
+                                                                                    "type": "string",
+                                                                                    "const": "longtext"
+                                                                                },
+                                                                                "required": {
+                                                                                    "type": "boolean"
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "key",
+                                                                                "label",
+                                                                                "type",
+                                                                                "required"
+                                                                            ]
+                                                                        },
+                                                                        {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "key": {
+                                                                                    "type": "string",
+                                                                                    "const": "tested"
+                                                                                },
+                                                                                "label": {
+                                                                                    "type": "string",
+                                                                                    "const": "Tested and working"
+                                                                                },
+                                                                                "type": {
+                                                                                    "type": "string",
+                                                                                    "const": "yes_no"
+                                                                                },
+                                                                                "required": {
+                                                                                    "type": "boolean"
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "key",
+                                                                                "label",
+                                                                                "type",
+                                                                                "required"
+                                                                            ]
+                                                                        },
+                                                                        {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "key": {
+                                                                                    "type": "string",
+                                                                                    "const": "photos"
+                                                                                },
+                                                                                "label": {
+                                                                                    "type": "string",
+                                                                                    "const": "Photos of the work"
+                                                                                },
+                                                                                "type": {
+                                                                                    "type": "string",
+                                                                                    "const": "photo"
+                                                                                },
+                                                                                "required": {
+                                                                                    "type": "boolean"
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "key",
+                                                                                "label",
+                                                                                "type",
+                                                                                "required"
+                                                                            ]
+                                                                        },
+                                                                        {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "key": {
+                                                                                    "type": "string",
+                                                                                    "const": "follow_up"
+                                                                                },
+                                                                                "label": {
+                                                                                    "type": "string",
+                                                                                    "const": "Anything to come back for"
+                                                                                },
+                                                                                "type": {
+                                                                                    "type": "string",
+                                                                                    "const": "longtext"
+                                                                                },
+                                                                                "required": {
+                                                                                    "type": "boolean"
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "key",
+                                                                                "label",
+                                                                                "type",
+                                                                                "required"
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "minItems": 4,
+                                                                    "maxItems": 4
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "name",
+                                                                "job_type_key",
+                                                                "signature",
+                                                                "fields"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "minItems": 1,
+                                                    "maxItems": 1
+                                                },
+                                                {
+                                                    "type": "array"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.field.cards.store",
+                "tags": [
+                    "Field"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 80
+                                    },
+                                    "job_type_key": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 60
+                                    },
+                                    "signature": {
+                                        "type": "string",
+                                        "enum": [
+                                            "required",
+                                            "optional",
+                                            "off"
+                                        ]
+                                    },
+                                    "fields": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "label": {
+                                                    "type": "string",
+                                                    "maxLength": 120
+                                                },
+                                                "type": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "text",
+                                                        "longtext",
+                                                        "number",
+                                                        "yes_no",
+                                                        "choice",
+                                                        "checklist",
+                                                        "photo"
+                                                    ]
+                                                },
+                                                "key": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 40
+                                                },
+                                                "required": {
+                                                    "type": "boolean"
+                                                },
+                                                "options": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string",
+                                                        "maxLength": 80
+                                                    },
+                                                    "maxItems": 12
+                                                }
+                                            },
+                                            "required": [
+                                                "label",
+                                                "type"
+                                            ]
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 30
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "name",
+                                    "signature",
+                                    "fields"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/field/cards/{card}": {
+            "put": {
+                "operationId": "v1.field.cards.update",
+                "tags": [
+                    "Field"
+                ],
+                "parameters": [
+                    {
+                        "name": "card",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 80
+                                    },
+                                    "job_type_key": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 60
+                                    },
+                                    "signature": {
+                                        "type": "string",
+                                        "enum": [
+                                            "required",
+                                            "optional",
+                                            "off"
+                                        ]
+                                    },
+                                    "fields": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "label": {
+                                                    "type": "string",
+                                                    "maxLength": 120
+                                                },
+                                                "type": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "text",
+                                                        "longtext",
+                                                        "number",
+                                                        "yes_no",
+                                                        "choice",
+                                                        "checklist",
+                                                        "photo"
+                                                    ]
+                                                },
+                                                "key": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 40
+                                                },
+                                                "required": {
+                                                    "type": "boolean"
+                                                },
+                                                "options": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string",
+                                                        "maxLength": 80
+                                                    },
+                                                    "maxItems": 12
+                                                }
+                                            },
+                                            "required": [
+                                                "label",
+                                                "type"
+                                            ]
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 30
+                                    }
+                                },
+                                "required": [
+                                    "company_id",
+                                    "name",
+                                    "signature",
+                                    "fields"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.field.cards.destroy",
+                "tags": [
+                    "Field"
+                ],
+                "parameters": [
+                    {
+                        "name": "card",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/visits/{visit}/card": {
+            "get": {
+                "operationId": "v1.field.card",
+                "tags": [
+                    "Field"
+                ],
+                "parameters": [
+                    {
+                        "name": "visit",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "card": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "name": {
+                                                                    "type": "string"
+                                                                },
+                                                                "job_type_key": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "signature": {
+                                                                    "type": "string"
+                                                                },
+                                                                "fields": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "key": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "label": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "type": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "required": {
+                                                                                "type": "boolean"
+                                                                            },
+                                                                            "options": {
+                                                                                "type": "array",
+                                                                                "items": {
+                                                                                    "type": "string"
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "key",
+                                                                            "label",
+                                                                            "type",
+                                                                            "required"
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "name",
+                                                                "job_type_key",
+                                                                "signature",
+                                                                "fields"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "null"
+                                                                },
+                                                                "name": {
+                                                                    "type": "string",
+                                                                    "const": "Service report"
+                                                                },
+                                                                "job_type_key": {
+                                                                    "type": "null"
+                                                                },
+                                                                "signature": {
+                                                                    "type": "string",
+                                                                    "const": "required"
+                                                                },
+                                                                "fields": {
+                                                                    "type": "array",
+                                                                    "prefixItems": [
+                                                                        {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "key": {
+                                                                                    "type": "string",
+                                                                                    "const": "work_done"
+                                                                                },
+                                                                                "label": {
+                                                                                    "type": "string",
+                                                                                    "const": "What was done"
+                                                                                },
+                                                                                "type": {
+                                                                                    "type": "string",
+                                                                                    "const": "longtext"
+                                                                                },
+                                                                                "required": {
+                                                                                    "type": "boolean"
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "key",
+                                                                                "label",
+                                                                                "type",
+                                                                                "required"
+                                                                            ]
+                                                                        },
+                                                                        {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "key": {
+                                                                                    "type": "string",
+                                                                                    "const": "tested"
+                                                                                },
+                                                                                "label": {
+                                                                                    "type": "string",
+                                                                                    "const": "Tested and working"
+                                                                                },
+                                                                                "type": {
+                                                                                    "type": "string",
+                                                                                    "const": "yes_no"
+                                                                                },
+                                                                                "required": {
+                                                                                    "type": "boolean"
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "key",
+                                                                                "label",
+                                                                                "type",
+                                                                                "required"
+                                                                            ]
+                                                                        },
+                                                                        {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "key": {
+                                                                                    "type": "string",
+                                                                                    "const": "photos"
+                                                                                },
+                                                                                "label": {
+                                                                                    "type": "string",
+                                                                                    "const": "Photos of the work"
+                                                                                },
+                                                                                "type": {
+                                                                                    "type": "string",
+                                                                                    "const": "photo"
+                                                                                },
+                                                                                "required": {
+                                                                                    "type": "boolean"
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "key",
+                                                                                "label",
+                                                                                "type",
+                                                                                "required"
+                                                                            ]
+                                                                        },
+                                                                        {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "key": {
+                                                                                    "type": "string",
+                                                                                    "const": "follow_up"
+                                                                                },
+                                                                                "label": {
+                                                                                    "type": "string",
+                                                                                    "const": "Anything to come back for"
+                                                                                },
+                                                                                "type": {
+                                                                                    "type": "string",
+                                                                                    "const": "longtext"
+                                                                                },
+                                                                                "required": {
+                                                                                    "type": "boolean"
+                                                                                }
+                                                                            },
+                                                                            "required": [
+                                                                                "key",
+                                                                                "label",
+                                                                                "type",
+                                                                                "required"
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "minItems": 4,
+                                                                    "maxItems": 4
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "name",
+                                                                "job_type_key",
+                                                                "signature",
+                                                                "fields"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "report": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "fields": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "key": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "label": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "type": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "required": {
+                                                                        "type": "boolean"
+                                                                    },
+                                                                    "options": {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "type": "string"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "key",
+                                                                    "label",
+                                                                    "type",
+                                                                    "required"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "answers": {
+                                                            "type": "object",
+                                                            "additionalProperties": {}
+                                                        },
+                                                        "photos": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "signature": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "signed_by": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "by": {
+                                                            "type": "string"
+                                                        },
+                                                        "submitted_at": {
+                                                            "type": "string"
+                                                        },
+                                                        "pdf_path": {
+                                                            "type": "string"
+                                                        },
+                                                        "share_url": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "name",
+                                                        "fields",
+                                                        "answers",
+                                                        "photos",
+                                                        "signature",
+                                                        "signed_by",
+                                                        "by",
+                                                        "submitted_at",
+                                                        "pdf_path",
+                                                        "share_url"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "card",
+                                                "report"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/visits/{visit}/report": {
+            "post": {
+                "operationId": "v1.field.report",
+                "tags": [
+                    "Field"
+                ],
+                "parameters": [
+                    {
+                        "name": "visit",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "answers": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "photos": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary",
+                                            "contentMediaType": "application/octet-stream",
+                                            "description": "Maximum file size: 10240 kilobytes."
+                                        },
+                                        "maxItems": 20
+                                    },
+                                    "photo_fields": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 40
+                                        }
+                                    },
+                                    "signature": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 20000
+                                    },
+                                    "signed_by": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 120
+                                    },
+                                    "client_ref": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "fields": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string"
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "type": {
+                                                                "type": "string"
+                                                            },
+                                                            "required": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "options": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "key",
+                                                            "label",
+                                                            "type",
+                                                            "required"
+                                                        ]
+                                                    }
+                                                },
+                                                "answers": {
+                                                    "type": "object",
+                                                    "additionalProperties": {}
+                                                },
+                                                "photos": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "signature": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "signed_by": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "by": {
+                                                    "type": "string"
+                                                },
+                                                "submitted_at": {
+                                                    "type": "string"
+                                                },
+                                                "pdf_path": {
+                                                    "type": "string"
+                                                },
+                                                "share_url": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "name",
+                                                "fields",
+                                                "answers",
+                                                "photos",
+                                                "signature",
+                                                "signed_by",
+                                                "by",
+                                                "submitted_at",
+                                                "pdf_path",
+                                                "share_url"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/visits/{visit}/report.pdf": {
+            "get": {
+                "operationId": "v1.field.report.pdf",
+                "tags": [
+                    "Field"
+                ],
+                "parameters": [
+                    {
+                        "name": "visit",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "inline; filename=\"service-report.pdf\""
+                                }
+                            },
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "private, no-store"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/jobs/{job}/visits": {
             "get": {
                 "operationId": "v1.field.visits.index",

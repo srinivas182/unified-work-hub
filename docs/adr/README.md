@@ -120,6 +120,7 @@
 | 0116 | [Vehicles, their papers and the trip logbook](0116-vehicles-papers-and-trip-logbook.md)                                                 | Accepted                         |
 | 0117 | [Equipment on the phone, labels and the SARS logbook](0117-assets-on-the-phone-labels-and-sars-logbook.md)                              | Accepted                         |
 | 0118 | [Field visits and the dispatch board](0118-field-visits-and-dispatch-board.md)                                                          | Accepted                         |
+| 0119 | [Job cards, photos and the client's signature](0119-job-cards-photos-signatures.md)                                                     | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

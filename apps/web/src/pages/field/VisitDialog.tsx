@@ -4,7 +4,8 @@ import { Button, Field } from '../../components/ui';
 import { useSubmit } from '../../lib/forms';
 import { useAssignable } from '../../lib/jobs';
 import { sendJson } from '../../lib/quotes';
-import { clock, dayOf, saIso, statusWords, type Visit } from '../../lib/field';
+import { clock, dayOf, saIso, statusWords, useVisitCard, type Visit } from '../../lib/field';
+import { ReportView } from './ReportView';
 import { todayIso } from '../../lib/delivery';
 import { FormMessage } from '../auth/AuthLayout';
 import { Dialog } from '../stock/StockDialogs';
@@ -36,6 +37,8 @@ export function VisitDialog({
     visit ? visit.starts_at !== null || defaults?.date !== undefined : true,
   );
   const started = visit !== undefined && visit.status !== 'planned';
+  const finished = visit !== undefined && (visit.status === 'done' || visit.status === 'not_done');
+  const card = useVisitCard(started ? visit?.id : undefined);
   const [pick, setPick] = useState({
     technician_id: visit?.technician_id ?? defaults?.technician_id ?? '',
     time: visit?.starts_at ? clock(visit.starts_at) : (defaults?.time ?? '09:00'),
@@ -96,6 +99,7 @@ export function VisitDialog({
           {visit!.outcome ? `: ${visit!.outcome}` : ''}
         </p>
       ) : null}
+      {card.data?.report ? <ReportView report={card.data.report} /> : null}
       {suggestion && !started ? (
         <div className="flex flex-wrap items-center gap-2 rounded-md bg-brand/5 p-3 text-sm ring-1 ring-brand/30">
           <span className="flex-1">
@@ -114,7 +118,14 @@ export function VisitDialog({
           </Button>
         </div>
       ) : null}
-      <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
+      {finished ? (
+        <div className="flex justify-end">
+          <Button variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+        </div>
+      ) : null}
+      <form onSubmit={save} className={finished ? 'hidden' : 'grid gap-3 sm:grid-cols-2'}>
         <label className="flex flex-col gap-1.5 text-sm font-semibold sm:col-span-2">
           Who goes
           <select

@@ -241,6 +241,13 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 42B: Job cards
+
+- **What a job card holds:** the answers about the work, photos of the work, and the client's signature and typed name.
+- **Photos:** opened only through short-lived signed links. The phone asks technicians to photograph the work, not people.
+- **The client's report link:** private, signed and good for 30 days; it shows only that visit's report.
+- **Retention:** reports are part of the job record and follow the company's retention settings for jobs.
+
 ## Sprint 42A: Field visits
 
 - **What a visit holds:** the site address, and the client contact's name and number for that visit, so the technician can find them. Nothing else about the client.

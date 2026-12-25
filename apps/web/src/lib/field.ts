@@ -171,3 +171,76 @@ export function suggest(
       }
     : null;
 }
+
+export type CardFieldType =
+  'text' | 'longtext' | 'number' | 'yes_no' | 'choice' | 'checklist' | 'photo';
+
+export interface CardField {
+  key: string;
+  label: string;
+  type: CardFieldType;
+  required: boolean;
+  options?: string[];
+}
+
+export interface Card {
+  id: string | null;
+  name: string;
+  job_type_key: string | null;
+  signature: 'required' | 'optional' | 'off';
+  fields: CardField[];
+}
+
+export interface VisitReport {
+  id: string;
+  name: string;
+  fields: CardField[];
+  answers: Record<string, string | number | boolean | string[] | null>;
+  photos: { field: string; url: string }[];
+  signature: string | null;
+  signed_by: string | null;
+  by: string;
+  submitted_at: string;
+  pdf_path: string;
+  share_url: string;
+}
+
+export const fieldTypeWords: Record<CardFieldType, string> = {
+  text: 'Short answer',
+  longtext: 'Long answer',
+  number: 'Number',
+  yes_no: 'Yes or no',
+  choice: 'Pick one',
+  checklist: 'Checklist',
+  photo: 'Photos',
+};
+
+export function useCards(companyId: string) {
+  return useQuery({
+    enabled: companyId !== '',
+    queryKey: ['field', 'cards', companyId],
+    queryFn: async () =>
+      (await getJson<{ data: Card[] }>(`field/cards?company_id=${companyId}`)).data,
+  });
+}
+
+export function useVisitCard(visitId: string | undefined) {
+  return useQuery({
+    enabled: !!visitId,
+    queryKey: ['field', 'card', visitId],
+    queryFn: async () =>
+      (
+        await getJson<{ data: { card: Card; report: VisitReport | null } }>(
+          `visits/${visitId}/card`,
+        )
+      ).data,
+  });
+}
+
+/** How an answer reads in a report. */
+export function answerWords(v: VisitReport['answers'][string]): string {
+  if (v === null || v === undefined || (Array.isArray(v) && v.length === 0)) return '—';
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+  if (Array.isArray(v)) return v.join(', ');
+  return String(v);
+}

@@ -55,6 +55,13 @@ const groups: {
         module: 'property',
       },
       {
+        label: 'My visits',
+        hint: 'Today’s site visits, the job card and the client’s signature, also with no signal',
+        icon: 'location-outline',
+        to: '/visits',
+        module: 'field',
+      },
+      {
         label: 'Equipment',
         hint: 'Your van and tools; log a trip, scan a label',
         icon: 'construct-outline',

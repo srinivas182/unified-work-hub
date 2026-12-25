@@ -20,6 +20,7 @@ const PUBLIC_ROUTES = [
     'sign-up*' => 'shared host only, limited', 'website/*' => 'shared host only, limited',
     'invitations/open/*' => 'unguessable token, limited', 'invite-links/*' => 'unguessable token, limited',
     'approve/*' => 'signed one-time link, limited',
+    'field/reports/*' => 'signed link for the client, 30 days, limited',
     '*-links/*' => 'unguessable token, limited', 'client-docs/*' => 'unguessable token, limited', 'sign/*' => 'unguessable token, limited',
     'help/*' => 'public help page of a company that switched it on, limited',
     'supplier-api/*' => 'supplier API key checked in the service, limited',
