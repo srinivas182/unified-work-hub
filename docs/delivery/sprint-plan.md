@@ -928,10 +928,17 @@ Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners
 
 **Deliverables**
 
-- [ ] Starter templates: wholesale, security, facilities, agriculture, solar
+- [x] Starter templates: wholesale, security, facilities, agriculture, solar
 - [ ] OneDrive and Google Drive; single sign-on
 - [ ] Public API and webhooks with documentation (builds on the Sprint 24 vendor API)
 - [ ] SARS e-invoicing (Peppol) add-on through an accredited provider, once SARS rules are final
+
+**Sub-sprints** (each with a leader review and a rating; see the definition of done)
+
+- [x] 45A: Starter templates batch 2 ([ADR-0127](../adr/0127-starter-templates-batch-2.md))
+- [ ] 45B: Public API and webhooks
+- [ ] 45C: OneDrive, Google Drive and single sign-on
+- [ ] 45D: SARS e-invoicing (Peppol) add-on
 
 **Done when:** All 15 industries available; a partner connects through the public API.
 

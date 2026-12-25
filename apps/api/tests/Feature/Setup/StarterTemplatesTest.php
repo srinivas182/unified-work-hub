@@ -32,6 +32,17 @@ dataset('industries', [
         ['School grounds safety', 'Fire equipment', 'First aid box']],
     'manufacturing' => ['A steel fabrication workshop and factory making gates and burglar bars.', 'manufacturing', 'work order', ['stock', 'purchasing', 'assets', 'compliance'],
         ['Machine guards and lock-out', 'Forklift pre-use check', 'Health and safety walk-through', 'Fire equipment', 'First aid box']],
+    // Sprint 45A (ADR-0127): batch 2.
+    'wholesale' => ['A wholesale distributor with a warehouse in Germiston supplying spaza shops in bulk.', 'wholesale', 'order', ['stock', 'purchasing', 'delivery', 'compliance'],
+        ['Warehouse safety', 'Forklift pre-use check', 'Fire equipment', 'First aid box']],
+    'security' => ['Armed response and guarding company with PSIRA-registered guards and CCTV installs.', 'security', 'incident', ['field', 'compliance'],
+        ['Guard patrol', 'First aid box', 'Fire equipment']],
+    'facilities' => ['Cleaning and facilities management for office parks: janitorial, gardening and building maintenance.', 'facilities', 'work order', ['field', 'assets', 'contracts', 'compliance'],
+        ['Cleaning round', 'Chemical and pesticide store', 'Fire equipment', 'First aid box']],
+    'agriculture' => ['A citrus farm and orchard near Letsitele with tractors, irrigation and harvest teams.', 'agriculture', 'task', ['stock', 'assets', 'compliance'],
+        ['Chemical and pesticide store', 'Forklift pre-use check', 'First aid box', 'Fire equipment']],
+    'solar' => ['We install solar panels, inverters and batteries for homes, and issue electrical CoCs.', 'solar', 'install', ['field', 'stock', 'assets', 'compliance'],
+        ['Working at heights and electrical (before each install)', 'First aid box', 'Fire equipment']],
 ]);
 
 it('sets up a company in a new industry from a description', function (string $description, string $pack, string $jobWord, array $modules, array $checks): void {
@@ -58,7 +69,8 @@ it('sets up a company in a new industry from a description', function (string $d
 
 it('keeps every built-in pack in shape, with checks that exist in the library', function (): void {
     $packs = (array) config('uwh.industry_packs');
-    expect(array_keys($packs))->toContain('retail', 'hospitality', 'healthcare', 'education', 'manufacturing');
+    expect(array_keys($packs))->toContain('retail', 'hospitality', 'healthcare', 'education', 'manufacturing', 'wholesale', 'security', 'facilities', 'agriculture', 'solar')
+        ->and(count(array_diff(array_keys($packs), ['general'])))->toBeGreaterThanOrEqual(15); // Sprint 45 done-when: all 15 industries
     foreach ($packs as $key => $pack) {
         expect(PackShape::problems($pack, ['urgent-job', 'whatsapp-enquiry', 'big-quote']))->toBe([], "pack {$key}");
         foreach ((array) ($pack['checks'] ?? []) as $check) {
