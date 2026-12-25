@@ -1,0 +1,55 @@
+{
+  "manifest": 1,
+  "key": "buddy",
+  "name": "My Buddy",
+  "description": "One friendly AI assistant across the hub: answers questions and does any task a person is allowed to do, by text or voice, in the app, on the phone and on WhatsApp. It shows what it will do and the person confirms before anything changes; everything is audited (ADR-0136).",
+  "summary": "Ask for anything; it does it once you say yes.",
+  "icon": "sparkles",
+  "version": "0.1.0",
+  "core": true,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Buddy\\Providers\\BuddyServiceProvider"
+  ],
+  "permissions": [
+    "buddy.settings.manage"
+  ],
+  "permission_details": {
+    "buddy.settings.manage": {
+      "label": "Name the assistant and choose its picture, tone and language",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ]
+  },
+  "audit_events": {
+    "buddy.plan.confirmed": "Confirmed something the assistant drafted",
+    "buddy.plan.cancelled": "Cancelled something the assistant drafted",
+    "buddy.settings.updated": "Changed the assistant's name, picture, tone or language"
+  },
+  "publishes": [],
+  "consumes": [],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Conversations with the assistant: what the person asked, what it answered and what they confirmed",
+      "personal": true
+    }
+  ],
+  "uses": [
+    "Every module's published actions",
+    "AI provider (drafting only; never for training)"
+  ],
+  "actions": []
+}

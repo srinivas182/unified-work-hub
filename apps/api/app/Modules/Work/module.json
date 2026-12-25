@@ -235,6 +235,48 @@
       "key": "work.key-dates",
       "label": "What key dates are coming up",
       "route": "api.v1.key-dates.index"
+    },
+    {
+      "key": "work.my-tasks",
+      "label": "What's on my plate: my tasks and jobs",
+      "route": "api.v1.tasks.mine"
+    },
+    {
+      "key": "work.find-jobs",
+      "label": "Find jobs (by words, status or who's on them)",
+      "route": "api.v1.jobs.index"
+    },
+    {
+      "key": "work.job",
+      "label": "Show one job with its tasks and comments",
+      "route": "api.v1.jobs.show"
+    },
+    {
+      "key": "work.create-job",
+      "label": "Add a job",
+      "route": "api.v1.jobs.store",
+      "permission": "work.job.create"
+    },
+    {
+      "key": "work.update-job",
+      "label": "Change a job: title, status, who's on it, due date",
+      "route": "api.v1.jobs.update"
+    },
+    {
+      "key": "work.add-task",
+      "label": "Add a task to a job",
+      "route": "api.v1.jobs.tasks.store"
+    },
+    {
+      "key": "work.update-task",
+      "label": "Change or finish a task",
+      "route": "api.v1.job-tasks.update"
+    },
+    {
+      "key": "work.comment",
+      "label": "Comment on a job",
+      "route": "api.v1.jobs.comments.store",
+      "permission": "work.comment.create"
     }
   ],
   "depends_on": [],

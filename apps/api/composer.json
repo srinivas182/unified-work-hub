@@ -76,7 +76,8 @@
         ],
         "openapi": [
             "@php artisan scramble:export",
-            "@php artisan developers:public-spec"
+            "@php artisan developers:public-spec",
+            "@php artisan buddy:actions"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

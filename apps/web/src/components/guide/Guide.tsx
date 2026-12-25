@@ -9,6 +9,10 @@ import { getJson } from '../../lib/jobs';
 import { readThemeChoice, setThemeChoice } from '../../lib/theme-mode';
 import { FeedbackForm } from '../../pages/feedback/IdeasPage';
 import { highlight, topicsFor, tourRole, tours, type GuideTopic } from './topics';
+import { BuddyChat } from '../buddy/BuddyChat';
+import { avatarIcons } from '../buddy/icons';
+import { buddyInfo } from '../../lib/buddy';
+import { useBranding } from '../../lib/branding-context';
 
 interface Prefs {
   theme: 'system' | 'light' | 'dark';
@@ -31,6 +35,18 @@ export function Guide() {
   const [step, setStep] = useState<number | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [feedback, setFeedback] = useState<'idea' | 'issue' | null>(null);
+  // Sprint 47B: one assistant. "Ask" talks to My Buddy; "Help" is the guide's topics and tours.
+  const { company } = useBranding();
+  const buddy = useQuery({
+    queryKey: ['buddy', company?.id],
+    queryFn: () => buddyInfo(company?.id),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+  const [tab, setTab] = useState<'ask' | 'help' | null>(null);
+  const shown = tab ?? (buddy.isSuccess ? 'ask' : 'help');
+  const persona = buddy.data?.persona;
+  const BuddyIcon = avatarIcons[persona?.avatar ?? 'sparkles'] ?? Sparkles;
   // Opened from the quick bar with a question ("Ask the guide: …").
   useEffect(() => {
     function onAsk(e: Event) {
@@ -146,14 +162,38 @@ export function Guide() {
         onClick={() => setOpen(!open)}
         className="fixed bottom-20 right-4 z-40 flex h-12 items-center gap-2 rounded-full md:bottom-6 md:right-6 md:h-14 bg-brand px-5 font-semibold text-brand-contrast shadow-lg"
       >
-        <Sparkles aria-hidden className="h-5 w-5" /> Guide
+        <BuddyIcon aria-hidden className="h-5 w-5" />{' '}
+        {persona ? (persona.nickname ?? persona.name) : 'Guide'}
       </button>
       {open ? (
         <aside
           aria-label="Guide"
-          className="fixed bottom-36 right-4 z-50 flex max-h-[70vh] w-[calc(100vw-2rem)] md:bottom-24 md:right-6 md:w-96 flex-col gap-3 overflow-auto rounded-lg border border-border bg-surface p-4 shadow-xl"
+          className="fixed bottom-36 right-4 z-50 flex max-h-[75vh] w-[calc(100vw-2rem)] md:bottom-24 md:right-6 md:w-[26rem] flex-col gap-3 overflow-auto rounded-lg border border-border bg-surface p-4 shadow-xl"
         >
-          {feedback ? (
+          {buddy.isSuccess ? (
+            <div
+              role="tablist"
+              className="flex gap-1 rounded-md bg-slate-100 p-1 text-sm dark:bg-slate-800"
+            >
+              {(['ask', 'help'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="tab"
+                  aria-selected={shown === t}
+                  onClick={() => setTab(t)}
+                  className={`flex-1 rounded px-2 py-1 font-semibold ${shown === t ? 'bg-surface shadow-sm' : 'text-text-muted'}`}
+                >
+                  {t === 'ask'
+                    ? `Ask ${persona?.nickname ?? persona?.name ?? 'Buddy'}`
+                    : 'Help and tours'}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {shown === 'ask' ? (
+            <BuddyChat companyId={company?.id} />
+          ) : feedback ? (
             <div className="flex flex-col gap-2">
               <button
                 type="button"
