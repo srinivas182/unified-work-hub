@@ -826,13 +826,13 @@ Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners
 **Deliverables**
 
 - [x] Items, locations and stock movements
-- [ ] Reorder alerts
+- [x] Reorder alerts
 - [ ] Linked to purchasing and jobs
 
 **Sub-sprints** (each with a leader review and a rating; see the definition of done)
 
 - [x] 40A: Items, places and stock movements ([ADR-0112](../adr/0112-stock-items-places-movements.md))
-- [ ] 40B: Reorder alerts and purchasing
+- [x] 40B: Reorder alerts and purchasing ([ADR-0113](../adr/0113-reorders-and-purchasing.md))
 - [ ] 40C: Parts on jobs, from the phone
 
 **Done when:** Using parts on a job reduces stock and triggers a reorder at the right level.

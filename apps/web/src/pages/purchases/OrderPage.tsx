@@ -166,7 +166,18 @@ export function OrderPage() {
             <tbody>
               {o.lines.map((l) => (
                 <tr key={l.id} className="border-b border-border/60">
-                  <td className="py-2">{l.description}</td>
+                  <td className="py-2">
+                    {l.description}
+                    {l.stock_item_id ? (
+                      <Link
+                        to={`/stock/items/${l.stock_item_id}`}
+                        title="When it arrives it goes into stock"
+                        className="ml-2 rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand"
+                      >
+                        Stock
+                      </Link>
+                    ) : null}
+                  </td>
                   <td className="py-2 pl-3 text-right whitespace-nowrap tabular-nums">
                     {formatQuantity(l.quantity_milli)}
                   </td>
@@ -375,11 +386,12 @@ function DraftEditor({
         prices_include_vat: inclusive,
         lines: lines
           .filter((l) => l.description.trim())
-          .map(({ description, quantity_milli, unit_price_minor, vat_code }) => ({
+          .map(({ description, quantity_milli, unit_price_minor, vat_code, stock_item_id }) => ({
             description,
             quantity_milli,
             unit_price_minor,
             vat_code,
+            stock_item_id: stock_item_id ?? null,
           })),
       }),
     );

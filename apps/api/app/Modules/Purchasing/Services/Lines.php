@@ -15,8 +15,8 @@ use App\Support\Money\Vat;
 final class Lines
 {
     /**
-     * @param  list<array{description: string, quantity_milli: int, unit?: string|null, unit_price_minor: int, vat_code?: string|null}>  $input
-     * @return array{lines: list<array{position: int, description: string, quantity_milli: int, unit: string|null, unit_price_minor: int, vat_code: string, vat_rate_bp: int, net_minor: int, vat_minor: int, total_minor: int}>, totals: array{subtotal_minor: int, vat_minor: int, total_minor: int}}
+     * @param  list<array{description: string, quantity_milli: int, unit?: string|null, unit_price_minor: int, vat_code?: string|null, stock_item_id?: string|null}>  $input
+     * @return array{lines: list<array{position: int, description: string, quantity_milli: int, unit: string|null, unit_price_minor: int, stock_item_id: string|null, vat_code: string, vat_rate_bp: int, net_minor: int, vat_minor: int, total_minor: int}>, totals: array{subtotal_minor: int, vat_minor: int, total_minor: int}}
      */
     public static function work(array $input, bool $registered, bool $inclusive): array
     {
@@ -31,18 +31,18 @@ final class Lines
                 'vat_code' => in_array($code, Vat::CODES, true) ? $code : 'standard'], $registered, $inclusive);
             $unit = isset($l['unit']) ? trim($l['unit']) : '';
             $lines[] = ['position' => count($lines), 'description' => mb_substr($description, 0, 500), 'quantity_milli' => $l['quantity_milli'], 'unit' => $unit === '' ? null : $unit,
-                'unit_price_minor' => $l['unit_price_minor']] + $worked;
+                'unit_price_minor' => $l['unit_price_minor'], 'stock_item_id' => isset($l['stock_item_id']) && is_string($l['stock_item_id']) ? $l['stock_item_id'] : null] + $worked;
         }
         $totals = Vat::totals($lines);
 
         return ['lines' => $lines, 'totals' => ['subtotal_minor' => $totals['subtotal_minor'], 'vat_minor' => $totals['vat_minor'], 'total_minor' => $totals['total_minor']]];
     }
 
-    /** @return array{id: string, description: string, quantity_milli: int, unit: string|null, unit_price_minor: int, vat_code: string, net_minor: int, vat_minor: int, total_minor: int} */
+    /** @return array{id: string, description: string, quantity_milli: int, unit: string|null, unit_price_minor: int, vat_code: string, net_minor: int, vat_minor: int, total_minor: int, stock_item_id: string|null} */
     public static function present(PurchaseRequestLine|PurchaseOrderLine $l): array
     {
         return ['id' => $l->id, 'description' => $l->description, 'quantity_milli' => $l->quantity_milli, 'unit' => $l->unit, 'unit_price_minor' => $l->unit_price_minor,
-            'vat_code' => $l->vat_code, 'net_minor' => $l->net_minor, 'vat_minor' => $l->vat_minor, 'total_minor' => $l->total_minor];
+            'vat_code' => $l->vat_code, 'net_minor' => $l->net_minor, 'vat_minor' => $l->vat_minor, 'total_minor' => $l->total_minor, 'stock_item_id' => $l->stock_item_id];
     }
 
     /** 2.5 for 2500 milli-units. */

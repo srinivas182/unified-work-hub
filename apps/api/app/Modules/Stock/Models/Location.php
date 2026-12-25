@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $kind
  * @property string|null $holder_id
  * @property bool $archived
+ * @property bool $receives_deliveries
  */
 final class Location extends Model
 {
@@ -28,10 +29,10 @@ final class Location extends Model
 
     protected $table = 'stock_locations';
 
-    protected $fillable = ['company_id', 'name', 'kind', 'holder_id', 'archived'];
+    protected $fillable = ['company_id', 'name', 'kind', 'holder_id', 'archived', 'receives_deliveries'];
 
     protected function casts(): array
     {
-        return ['archived' => 'boolean'];
+        return ['archived' => 'boolean', 'receives_deliveries' => 'boolean'];
     }
 }

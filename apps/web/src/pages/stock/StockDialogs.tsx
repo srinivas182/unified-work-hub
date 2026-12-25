@@ -15,6 +15,7 @@ import {
   type StockItem,
 } from '../../lib/stock';
 import { FormMessage } from '../auth/AuthLayout';
+import { SupplierPicker } from '../purchases/SupplierPicker';
 
 /* The stock forms (Sprint 40A): add an item or a place, receive, move and count. */
 
@@ -79,12 +80,18 @@ export function AddItemDialog({
 }) {
   const submit = useSubmit();
   const refresh = useRefresh();
+  const [supplier, setSupplier] = useState<{ name: string; id: string | null }>({
+    name: '',
+    id: null,
+  });
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const text = (k: string) => String(f.get(k) ?? '').trim();
     const r = await submit.run(() =>
       sendJson<{ data: StockItem }>('POST', 'stock/items', {
+        supplier_id: supplier.id,
+        supplier_name: supplier.name.trim() || null,
         company_id: companyId,
         name: text('name'),
         sku: text('sku'),
@@ -123,6 +130,15 @@ export function AddItemDialog({
         <Field label="Barcode" name="barcode" placeholder="Scan or type" error={e.barcode} />
         <Field label="Counted in" name="unit" placeholder="each, box, m, litre" error={e.unit} />
         <Field label="Group" name="category" placeholder="Cabling" error={e.category} />
+        <div className="sm:col-span-2">
+          <SupplierPicker
+            label="Usual supplier"
+            name={supplier.name}
+            supplierId={supplier.id}
+            placeholder="Who you reorder from"
+            onChange={(name, found) => setSupplier({ name, id: found?.id ?? null })}
+          />
+        </div>
         <Field
           label="Cost each (excl. VAT)"
           name="cost"

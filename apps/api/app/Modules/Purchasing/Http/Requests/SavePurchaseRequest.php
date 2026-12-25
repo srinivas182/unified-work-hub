@@ -31,6 +31,7 @@ final class SavePurchaseRequest extends FormRequest
             'lines.*.unit' => ['nullable', 'string', 'max:20'],
             'lines.*.unit_price_minor' => ['required', 'integer', 'min:0', 'max:10000000000'],
             'lines.*.vat_code' => ['sometimes', Rule::in(Vat::CODES)],
+            'lines.*.stock_item_id' => ['sometimes', 'nullable', 'uuid'],
             'photo_ids' => ['sometimes', 'array', 'max:8'],
             'photo_ids.*' => ['uuid'],
         ];

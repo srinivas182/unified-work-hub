@@ -128,7 +128,14 @@ export function RequestPage() {
           {r.lines.map((l) => (
             <li key={l.id} className="flex items-baseline justify-between gap-3 py-2">
               <span className="min-w-0">
-                <span className="block">{l.description}</span>
+                <span className="block">
+                  {l.description}
+                  {l.stock_item_id ? (
+                    <span className="ml-2 rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand">
+                      Restock
+                    </span>
+                  ) : null}
+                </span>
                 <span className="text-sm text-text-muted">
                   {formatQuantity(l.quantity_milli)} × {money(l.unit_price_minor)}
                 </span>

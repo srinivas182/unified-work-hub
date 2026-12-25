@@ -78,6 +78,7 @@ export interface StockPlace {
   holder_id: string | null;
   holder: string | null;
   archived: boolean;
+  receives_deliveries: boolean;
   lines: number;
   value_minor: number;
   low: number;
@@ -155,3 +156,40 @@ export const movementLabel: Record<MovementKind, string> = {
   adjusted: 'Corrected',
   counted: 'Counted',
 };
+
+export interface Reorder {
+  id: string;
+  kind: 'buy' | 'fill';
+  state: 'open' | 'requested';
+  item_id: string;
+  sku: string;
+  name: string;
+  unit: string;
+  place: string | null;
+  location_id: string | null;
+  on_hand_milli: number;
+  suggested_milli: number;
+  cost_minor: number;
+  supplier_id: string | null;
+  supplier: string | null;
+  in_store_milli: number;
+  request_id: string | null;
+  request_number: string | null;
+  raised_at: string;
+}
+
+export interface ReorderList {
+  buy: Reorder[];
+  fill: Reorder[];
+  requested: Reorder[];
+  from_place: { id: string; name: string } | null;
+}
+
+export function useReorders(companyId: string | undefined) {
+  return useQuery({
+    queryKey: ['stock', 'reorders', companyId],
+    queryFn: () =>
+      getJson<{ data: ReorderList }>(`stock/reorders?company_id=${companyId}`).then((r) => r.data),
+    enabled: !!companyId,
+  });
+}

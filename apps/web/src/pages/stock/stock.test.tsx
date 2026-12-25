@@ -45,6 +45,7 @@ const places: StockPlace[] = [
     holder_id: null,
     holder: null,
     archived: false,
+    receives_deliveries: true,
     lines: 1,
     value_minor: 360000,
     low: 0,
@@ -56,6 +57,7 @@ const places: StockPlace[] = [
     holder_id: 'u1',
     holder: 'Sipho',
     archived: false,
+    receives_deliveries: false,
     lines: 1,
     value_minor: 180000,
     low: 1,
@@ -159,5 +161,83 @@ describe('stock page', () => {
     await waitFor(() =>
       expect(within(dialog).getByPlaceholderText('Van 1 (Sipho)')).toBeInTheDocument(),
     );
+  });
+});
+
+describe('reorder', () => {
+  it('asks to buy what is running low from its usual supplier, at the chosen quantity', async () => {
+    let asked: Record<string, unknown> = {};
+    const low = {
+      id: 'r1',
+      kind: 'buy',
+      state: 'open',
+      item_id: 'i1',
+      sku: 'CAT6-305',
+      name: 'Cat6 cable, 305 m box',
+      unit: 'box',
+      place: null,
+      location_id: null,
+      on_hand_milli: 3000,
+      suggested_milli: 7000,
+      cost_minor: 180000,
+      supplier_id: 's1',
+      supplier: 'Rectron',
+      in_store_milli: 3000,
+      request_id: null,
+      request_number: null,
+      raised_at: '2026-12-22T10:00:00+02:00',
+    };
+    mockApi({
+      'GET /me': () => json({ data: me(['stock.item.view', 'stock.movement.record']) }),
+      'GET /stock/items': () =>
+        json({ data: [item()], summary: { items: 1, value_minor: 540000, low: 1, below_zero: 0 } }),
+      'GET /stock/locations': () => json({ data: places }),
+      'GET /stock/reorders': () =>
+        json({
+          data: {
+            buy: [low],
+            fill: [],
+            requested: [],
+            from_place: { id: 'p1', name: 'Main store' },
+          },
+        }),
+      'POST /stock/reorders/request': async (r) => {
+        asked = (await r.json()) as Record<string, unknown>;
+        return json(
+          {
+            data: [
+              {
+                id: 'pr1',
+                number: 'PR-0012',
+                status: 'approved',
+                total_minor: 1440000,
+                supplier: 'Rectron',
+                lines: 1,
+              },
+            ],
+          },
+          201,
+        );
+      },
+    });
+    renderRoutes([at('/stock', <StockPage />)], '/stock?view=reorder');
+    expect(await screen.findByRole('heading', { name: 'Rectron' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /^Reorder/ })).toHaveAttribute('aria-selected', 'true');
+    const box = screen.getByLabelText('How many Cat6 cable, 305 m box to order');
+    await userEvent.clear(box);
+    await userEvent.type(box, '8');
+    expect(screen.getByText('About R 14 400.00 excl. VAT')).toBeInTheDocument();
+    // Someone who can't dismiss doesn't see "Not now".
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Ask to buy it from Rectron' }));
+    expect(await screen.findByText(/approved and ready to order/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'PR-0012' })).toHaveAttribute(
+      'href',
+      '/purchases/requests/pr1',
+    );
+    expect(asked).toMatchObject({
+      send: true,
+      lines: [{ reorder_id: 'r1', quantity_milli: 8000 }],
+    });
   });
 });

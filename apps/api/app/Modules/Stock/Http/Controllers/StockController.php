@@ -7,6 +7,7 @@ namespace App\Modules\Stock\Http\Controllers;
 use App\Modules\Stock\Models\Location;
 use App\Modules\Stock\Services\Catalogue;
 use App\Modules\Stock\Services\Moves;
+use App\Modules\Stock\Services\Reorders;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -16,7 +17,7 @@ final readonly class StockController
 {
     public const QTY = ['required', 'integer', 'min:-1000000000000', 'max:1000000000000'];
 
-    public function __construct(private Catalogue $catalogue, private Moves $moves) {}
+    public function __construct(private Catalogue $catalogue, private Moves $moves, private Reorders $reorders) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -81,7 +82,8 @@ final readonly class StockController
 
     public function updateLocation(Request $request, string $location): JsonResponse
     {
-        $data = $request->validate(['name' => ['sometimes', 'string', 'min:2', 'max:80'], 'kind' => ['sometimes', Rule::in(Location::KINDS)], 'holder_id' => ['sometimes', 'nullable', 'uuid'], 'archived' => ['sometimes', 'boolean']]);
+        $data = $request->validate(['name' => ['sometimes', 'string', 'min:2', 'max:80'], 'kind' => ['sometimes', Rule::in(Location::KINDS)], 'holder_id' => ['sometimes', 'nullable', 'uuid'],
+            'archived' => ['sometimes', 'boolean'], 'receives_deliveries' => ['sometimes', 'boolean']]);
 
         return response()->json(['data' => $this->catalogue->updateLocation($location, $data)]);
     }
@@ -113,6 +115,27 @@ final readonly class StockController
         $lines = array_map(static fn (array $l): array => ['item_id' => (string) $l['item_id'], 'counted_milli' => (int) $l['counted_milli']], array_values((array) $data['lines']));
 
         return response()->json(['data' => $this->moves->count((string) $data['company_id'], (string) $data['location_id'], $lines)], 201);
+    }
+
+    public function reorders(Request $request): JsonResponse
+    {
+        return response()->json(['data' => $this->reorders->list((string) $request->validate(['company_id' => ['required', 'uuid']])['company_id'])]);
+    }
+
+    public function requestReorders(Request $request): JsonResponse
+    {
+        $data = $request->validate(['company_id' => ['required', 'uuid'], 'send' => ['sometimes', 'boolean'], 'lines' => ['required', 'array', 'min:1', 'max:200'],
+            'lines.*.reorder_id' => ['required', 'uuid'], 'lines.*.quantity_milli' => self::QTY]);
+        $lines = array_map(static fn (array $l): array => ['reorder_id' => (string) $l['reorder_id'], 'quantity_milli' => (int) $l['quantity_milli']], array_values((array) $data['lines']));
+
+        return response()->json(['data' => $this->reorders->request((string) $data['company_id'], $lines, (bool) ($data['send'] ?? true))], 201);
+    }
+
+    public function dismissReorder(string $reorder): JsonResponse
+    {
+        $this->reorders->dismiss($reorder);
+
+        return response()->json(null, 204);
     }
 
     /** @return array<string, list<mixed>> */
