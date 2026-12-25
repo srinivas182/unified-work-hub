@@ -1,0 +1,108 @@
+{
+  "manifest": 1,
+  "key": "field",
+  "name": "Field service",
+  "description": "Visits to a site for a job, a dispatch board where visits are dragged to a technician and a time, route order for the day, and a technician's phone that works without signal: on the way, arrived, the job card with photos and the client's signature, done (ADR-0118 to ADR-0120).",
+  "summary": "Book visits, dispatch technicians, and finish jobs on site, also with no signal.",
+  "icon": "map-pin",
+  "version": "0.1.0",
+  "core": false,
+  "roles": [
+    "cell"
+  ],
+  "providers": [
+    "App\\Modules\\Field\\Providers\\FieldServiceProvider"
+  ],
+  "permissions": [
+    "field.visit.dispatch",
+    "field.visit.work"
+  ],
+  "permission_details": {
+    "field.visit.dispatch": {
+      "label": "Book visits and give them to technicians",
+      "scope": "company"
+    },
+    "field.visit.work": {
+      "label": "Do your own visits",
+      "scope": "company"
+    }
+  },
+  "role_defaults": {
+    "group_admin": [
+      "*"
+    ],
+    "group_coordinator": [
+      "field.visit.dispatch",
+      "field.visit.work"
+    ],
+    "company_owner": [
+      "*"
+    ],
+    "company_admin": [
+      "*"
+    ],
+    "supervisor": [
+      "*"
+    ],
+    "job_lead": [
+      "field.visit.dispatch",
+      "field.visit.work"
+    ],
+    "staff": [
+      "field.visit.work"
+    ]
+  },
+  "audit_events": {
+    "field.visit.booked": "Booked a visit",
+    "field.visit.moved": "Moved a visit",
+    "field.visit.removed": "Removed a visit",
+    "field.visit.on_the_way": "On the way to a visit",
+    "field.visit.on_site": "Arrived at a visit",
+    "field.visit.done": "Finished a visit",
+    "field.visit.not_done": "Couldn't do a visit",
+    "field.route.ordered": "Put a day in route order"
+  },
+  "publishes": [],
+  "consumes": [],
+  "actions": [
+    {
+      "key": "field.board",
+      "label": "Show the dispatch board for a day",
+      "route": "api.v1.field.board",
+      "permission": "field.visit.dispatch"
+    },
+    {
+      "key": "field.book",
+      "label": "Book a visit on a job for a technician",
+      "route": "api.v1.field.visits.store",
+      "permission": "field.visit.dispatch"
+    },
+    {
+      "key": "field.mine",
+      "label": "Show my visits for today",
+      "route": "api.v1.field.mine",
+      "permission": "field.visit.work"
+    }
+  ],
+  "depends_on": [],
+  "stores": [
+    {
+      "what": "Visits: where, when, who went and what happened",
+      "personal": false
+    }
+  ],
+  "uses": [
+    "Jobs",
+    "AwayDays",
+    "VisitTime"
+  ],
+  "settings": [
+    {
+      "key": "close_job",
+      "label": "Mark the job done when its last visit is done",
+      "type": "boolean",
+      "default": true
+    }
+  ],
+  "default_on": false
+}

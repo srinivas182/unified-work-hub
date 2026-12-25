@@ -6,8 +6,10 @@ namespace App\Modules\Calendar\Providers;
 
 use App\Modules\Calendar\Console\SyncCalendars;
 use App\Modules\Calendar\Contracts\AwayTime;
+use App\Modules\Calendar\Contracts\VisitTime;
 use App\Modules\Calendar\Services\AwayBlocks;
 use App\Modules\Calendar\Services\CalendarIntegrationSource;
+use App\Modules\Calendar\Services\VisitBlocks;
 use App\Modules\Integrations\Contracts\IntegrationSource;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
@@ -18,6 +20,7 @@ final class CalendarServiceProvider extends ServiceProvider
     {
         $this->app->tag([CalendarIntegrationSource::class], IntegrationSource::TAG);
         $this->app->bind(AwayTime::class, AwayBlocks::class);
+        $this->app->bind(VisitTime::class, VisitBlocks::class);
     }
 
     public function boot(): void
