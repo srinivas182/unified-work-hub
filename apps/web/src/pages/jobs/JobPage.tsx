@@ -25,6 +25,7 @@ import { JobFields } from './JobFields';
 import { JobLinks } from './JobLinks';
 import { JobTime } from '../time/JobTime';
 import { JobCost } from '../time/JobCost';
+import { JobParts } from '../stock/JobParts';
 import { JobKeyDates } from './JobKeyDates';
 import { JobSite } from '../site/JobSite';
 import { JobRepair } from '../property/JobRepair';
@@ -186,6 +187,7 @@ export function JobPage() {
         {moduleOn(me.data, 'property', j.company_id) ? <JobRepair job={j} /> : null}
         {moduleOn(me.data, 'delivery', j.company_id) ? <JobStops job={j} /> : null}
         {moduleOn(me.data, 'devices', j.company_id) ? <JobDevices job={j} /> : null}
+        {moduleOn(me.data, 'stock', j.company_id) ? <JobParts job={j} /> : null}
         <JobCost job={j} />
         <JobFields
           jobId={j.id}

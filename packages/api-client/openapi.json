@@ -60441,6 +60441,435 @@
                 }
             }
         },
+        "/stock/jobs/{job}/parts": {
+            "get": {
+                "operationId": "v1.stock.jobs.parts",
+                "tags": [
+                    "Stock"
+                ],
+                "parameters": [
+                    {
+                        "name": "job",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "job_id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "lines": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "item_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "sku": {
+                                                                "type": "string"
+                                                            },
+                                                            "unit": {
+                                                                "type": "string"
+                                                            },
+                                                            "used_milli": {
+                                                                "type": "string"
+                                                            },
+                                                            "value_minor": {
+                                                                "type": "string"
+                                                            },
+                                                            "last_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "item_id",
+                                                            "name",
+                                                            "sku",
+                                                            "unit",
+                                                            "used_milli",
+                                                            "value_minor",
+                                                            "last_at"
+                                                        ]
+                                                    }
+                                                },
+                                                "total_minor": {
+                                                    "type": "number"
+                                                },
+                                                "my_place": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "kind": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "name",
+                                                        "kind"
+                                                    ]
+                                                },
+                                                "places": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "can_use": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "job_id",
+                                                "company_id",
+                                                "lines",
+                                                "total_minor",
+                                                "my_place",
+                                                "places",
+                                                "can_use"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.stock.jobs.parts.use",
+                "tags": [
+                    "Stock"
+                ],
+                "parameters": [
+                    {
+                        "name": "job",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "job_id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "lines": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "item_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "sku": {
+                                                                "type": "string"
+                                                            },
+                                                            "unit": {
+                                                                "type": "string"
+                                                            },
+                                                            "used_milli": {
+                                                                "type": "string"
+                                                            },
+                                                            "value_minor": {
+                                                                "type": "string"
+                                                            },
+                                                            "last_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "item_id",
+                                                            "name",
+                                                            "sku",
+                                                            "unit",
+                                                            "used_milli",
+                                                            "value_minor",
+                                                            "last_at"
+                                                        ]
+                                                    }
+                                                },
+                                                "total_minor": {
+                                                    "type": "number"
+                                                },
+                                                "my_place": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "kind": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "name",
+                                                        "kind"
+                                                    ]
+                                                },
+                                                "places": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "can_use": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "job_id",
+                                                "company_id",
+                                                "lines",
+                                                "total_minor",
+                                                "my_place",
+                                                "places",
+                                                "can_use"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/stock/jobs/{job}/parts/return": {
+            "post": {
+                "operationId": "v1.stock.jobs.parts.return",
+                "tags": [
+                    "Stock"
+                ],
+                "parameters": [
+                    {
+                        "name": "job",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "job_id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "lines": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "item_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "sku": {
+                                                                "type": "string"
+                                                            },
+                                                            "unit": {
+                                                                "type": "string"
+                                                            },
+                                                            "used_milli": {
+                                                                "type": "string"
+                                                            },
+                                                            "value_minor": {
+                                                                "type": "string"
+                                                            },
+                                                            "last_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "item_id",
+                                                            "name",
+                                                            "sku",
+                                                            "unit",
+                                                            "used_milli",
+                                                            "value_minor",
+                                                            "last_at"
+                                                        ]
+                                                    }
+                                                },
+                                                "total_minor": {
+                                                    "type": "number"
+                                                },
+                                                "my_place": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "kind": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "name",
+                                                        "kind"
+                                                    ]
+                                                },
+                                                "places": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "can_use": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "job_id",
+                                                "company_id",
+                                                "lines",
+                                                "total_minor",
+                                                "my_place",
+                                                "places",
+                                                "can_use"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/stock/reorders": {
             "get": {
                 "operationId": "v1.stock.reorders.index",

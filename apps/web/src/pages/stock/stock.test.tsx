@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { at, json, mockApi, renderRoutes } from '../../test/render';
 import { qty, toMilli, toMinor, type StockItem, type StockPlace } from '../../lib/stock';
 import { StockPage } from './StockPage';
+import { JobParts } from './JobParts';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -238,6 +239,64 @@ describe('reorder', () => {
     expect(asked).toMatchObject({
       send: true,
       lines: [{ reorder_id: 'r1', quantity_milli: 8000 }],
+    });
+  });
+});
+
+describe('parts on a job', () => {
+  it('uses parts from my van and shows what the job has used', async () => {
+    let used: Record<string, unknown> = {};
+    const parts = {
+      job_id: 'j1',
+      company_id: 'c1',
+      lines: [] as unknown[],
+      total_minor: 0,
+      my_place: { id: 'p2', name: 'Van 1 (Sipho)', kind: 'van' },
+      places: [
+        { id: 'p1', name: 'Main store', kind: 'store' },
+        { id: 'p2', name: 'Van 1 (Sipho)', kind: 'van' },
+      ],
+      can_use: true,
+    };
+    mockApi({
+      'GET /me': () => json({ data: me(['stock.item.view', 'stock.part.use']) }),
+      'GET /stock/jobs/j1/parts': () => json({ data: parts }),
+      'GET /stock/items': () =>
+        json({
+          data: [item({ here_milli: 2000 })],
+          summary: { items: 1, value_minor: 0, low: 0, below_zero: 0 },
+        }),
+      'POST /stock/jobs/j1/parts': async (r) => {
+        used = (await r.json()) as Record<string, unknown>;
+        parts.lines = [
+          {
+            item_id: 'i1',
+            name: 'Cat6 cable, 305 m box',
+            sku: 'CAT6-305',
+            unit: 'box',
+            used_milli: 2000,
+            value_minor: 360000,
+            last_at: null,
+          },
+        ];
+        parts.total_minor = 360000;
+        return json({ data: parts }, 201);
+      },
+    });
+    renderRoutes([at('/jobs/j1', <JobParts job={{ id: 'j1', company_id: 'c1' }} />)], '/jobs/j1');
+    expect(await screen.findByText(/They come off Van 1 \(Sipho\)/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Use parts/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Use parts on this job' });
+    await userEvent.type(within(dialog).getByLabelText('Add a part'), '6001234567890{Enter}');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'More Cat6 cable, 305 m box' }),
+    );
+    expect(within(dialog).getByText('2 box in Van 1 (Sipho)')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Use it' }));
+    expect(await screen.findAllByText('R 3 600.00')).toHaveLength(2); // the line and the total
+    expect(used).toMatchObject({
+      location_id: 'p2',
+      lines: [{ item_id: 'i1', quantity_milli: 2000 }],
     });
   });
 });

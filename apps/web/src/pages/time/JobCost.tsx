@@ -106,11 +106,15 @@ export function JobCost({ job }: { job: { id: string; company_id: string } }) {
         <div
           className="relative mt-1.5 flex h-3 overflow-hidden rounded-full bg-border"
           role="img"
-          aria-label={`Labour ${rand(c.labour.minor)}, purchases ${rand(c.purchases.spent_minor)}, on order ${rand(c.purchases.committed_minor)}${budget !== null ? `, budget ${rand(budget)}` : ''}`}
+          aria-label={`Labour ${rand(c.labour.minor)}, parts ${rand(c.parts?.minor ?? 0)}, purchases ${rand(c.purchases.spent_minor)}, on order ${rand(c.purchases.committed_minor)}${budget !== null ? `, budget ${rand(budget)}` : ''}`}
         >
           <span
             className={`${c.state === 'none' ? 'bg-brand' : words.bar}`}
             style={{ width: pct(c.labour.minor) }}
+          />
+          <span
+            className={`${c.state === 'none' ? 'bg-brand' : words.bar} ml-0.5 opacity-85`}
+            style={{ width: pct(c.parts?.minor ?? 0) }}
           />
           <span
             className={`${c.state === 'none' ? 'bg-brand' : words.bar} ml-0.5 opacity-70`}
@@ -142,6 +146,16 @@ export function JobCost({ job }: { job: { id: string; company_id: string } }) {
             <dd className="inline font-semibold text-text">{rand(c.labour.minor)}</dd> (
             {hours(c.labour.minutes)})
           </div>
+          {c.parts?.minor ? (
+            <div className="flex items-center gap-1">
+              <span
+                aria-hidden
+                className={`h-2.5 w-2.5 rounded-sm opacity-85 ${c.state === 'none' ? 'bg-brand' : words.bar}`}
+              />
+              <dt className="inline">Parts from stock </dt>
+              <dd className="inline font-semibold text-text">{rand(c.parts.minor)}</dd>
+            </div>
+          ) : null}
           <div className="flex items-center gap-1">
             <span
               aria-hidden

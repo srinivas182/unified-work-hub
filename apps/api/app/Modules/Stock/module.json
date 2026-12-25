@@ -88,7 +88,9 @@
     "stock.adjusted": "Corrected stock",
     "stock.counted": "Counted stock",
     "stock.reorder.requested": "Asked to buy stock that was running low",
-    "stock.reorder.dismissed": "Put off a reorder"
+    "stock.reorder.dismissed": "Put off a reorder",
+    "stock.parts.used": "Used parts on a job",
+    "stock.parts.returned": "Gave back parts a job didn't use"
   },
   "actions": [
     {
@@ -138,6 +140,18 @@
       "label": "Ask to buy what's running low from each item's supplier",
       "route": "api.v1.stock.reorders.request",
       "permission": "stock.movement.record"
+    },
+    {
+      "key": "stock.use-parts",
+      "label": "Use parts on a job, from my van or the store",
+      "route": "api.v1.stock.jobs.parts.use",
+      "permission": "stock.part.use"
+    },
+    {
+      "key": "stock.job-parts",
+      "label": "Show the parts used on a job",
+      "route": "api.v1.stock.jobs.parts",
+      "permission": "stock.item.view"
     }
   ],
   "publishes": [

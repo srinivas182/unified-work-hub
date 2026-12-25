@@ -24,7 +24,7 @@ final readonly class StockLedger
     /**
      * @param  int  $quantityMilli  signed: + into the place, − out of it
      * @param  int|null  $unitCostMinor  for stock coming in at a known price (received, returned); otherwise the item's cost
-     * @param  array{job_id?: string|null, order_id?: string|null, receipt_id?: string|null, pair_id?: string|null}  $refs
+     * @param  array{job_id?: string|null, order_id?: string|null, receipt_id?: string|null, pair_id?: string|null, client_ref?: string|null}  $refs
      */
     public function post(Item $item, string $locationId, string $kind, int $quantityMilli, ?int $unitCostMinor, array $refs, ?string $reason, ?string $userId, ?Carbon $at = null): Movement
     {
@@ -59,7 +59,7 @@ final readonly class StockLedger
             'company_id' => $item->company_id, 'item_id' => $item->id, 'location_id' => $locationId, 'kind' => $kind,
             'quantity_milli' => $quantityMilli, 'unit_cost_minor' => $cost, 'value_minor' => self::value($quantityMilli, $cost),
             'on_hand_after_milli' => $level->on_hand_milli, 'job_id' => $refs['job_id'] ?? null, 'order_id' => $refs['order_id'] ?? null,
-            'receipt_id' => $refs['receipt_id'] ?? null, 'pair_id' => $refs['pair_id'] ?? null,
+            'receipt_id' => $refs['receipt_id'] ?? null, 'pair_id' => $refs['pair_id'] ?? null, 'client_ref' => $refs['client_ref'] ?? null,
             'reason' => $reason !== null ? mb_substr($reason, 0, 200) : null, 'by_user' => $userId, 'occurred_at' => $at ?? Carbon::now(),
         ]);
     }

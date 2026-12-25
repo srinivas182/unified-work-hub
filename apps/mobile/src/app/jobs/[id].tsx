@@ -15,6 +15,7 @@ import {
 } from '@/lib/jobs';
 import { useMode } from '@/lib/useMode';
 import { TaskRow } from '@/components/TaskRow';
+import { JobParts } from '@/components/JobParts';
 import {
   changeStatus as changeStatusOffline,
   comment as commentOffline,
@@ -32,11 +33,18 @@ export default function JobScreen() {
   const theme = resolveTheme(undefined, useMode().mode);
   const [me, setMe] = useState<string | null>(null);
   const [siteOn, setSiteOn] = useState(false);
+  const [stockOn, setStockOn] = useState(false);
+  const [host, setHost] = useState<string | null>(null);
   useEffect(() => {
     void (async () => {
-      const host = await session.workspaceHost();
+      const h = await session.workspaceHost();
+      setHost(h);
+      if (!h) return;
+      const off = await modulesOff(clientFor(h));
       // Sprint 27B: the site log button shows where the Construction site module is on.
-      if (host) setSiteOn(!(await modulesOff(clientFor(host))).includes('site'));
+      setSiteOn(!off.includes('site'));
+      // Sprint 40C: parts used on the job, where Stock is on.
+      setStockOn(!off.includes('stock'));
     })();
   }, []);
   useEffect(() => {
@@ -216,6 +224,10 @@ export default function JobScreen() {
             />
           ))}
         </View>
+      ) : null}
+
+      {stockOn && host && id ? (
+        <JobParts api={clientFor(host)} jobId={id} theme={theme} onMessage={setMessage} />
       ) : null}
 
       <Text style={[css.label, { color: theme.colors.textMuted }]}>Conversation</Text>

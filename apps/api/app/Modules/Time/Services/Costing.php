@@ -11,6 +11,7 @@ use App\Modules\Identity\Contracts\People;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Purchasing\Contracts\JobPurchases;
 use App\Modules\Purchasing\Events\SupplierInvoiceConfirmed;
+use App\Modules\Stock\Contracts\JobMaterials;
 use App\Modules\Time\Models\JobBudget;
 use App\Modules\Time\Models\TimeEntry;
 use App\Modules\Time\Notifications\BudgetNews;
@@ -25,7 +26,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Live cost against budget (Sprint 24C, ADR-0056): labour from timesheets at
- * each entry's cost rate, plus purchases (spent and still on order), for a
+ * each entry's cost rate, parts used from stock (Sprint 40C), plus purchases (spent and still on order), for a
  * job or a project with its jobs. Billable hours become a draft invoice.
  */
 final readonly class Costing
@@ -36,6 +37,7 @@ final readonly class Costing
         private TimeAccess $access,
         private Jobs $jobs,
         private JobPurchases $purchases,
+        private JobMaterials $materials,
         private InvoiceDrafts $invoices,
         private People $people,
         private Organisations $organisations,
@@ -298,8 +300,9 @@ final readonly class Costing
             $buy['spent_minor'] += $p['spent_minor'];
             $buy['committed_minor'] += $p['committed_minor'];
         }
+        $parts = array_sum($this->materials->forJobs($ids));
         $budget = JobBudget::query()->where('job_id', $ref->id)->first();
-        $total = $labour + $buy['spent_minor'];
+        $total = $labour + $buy['spent_minor'] + $parts;
         $used = $budget?->budget_minor ? (int) floor(($total + $buy['committed_minor']) * 100 / $budget->budget_minor) : null;
         $hoursUsed = $budget?->budget_minutes ? (int) floor($minutes * 100 / $budget->budget_minutes) : null;
         $worst = max($used ?? -1, $hoursUsed ?? -1);
@@ -324,6 +327,7 @@ final readonly class Costing
         return $out + [
             'labour' => ['minutes' => $minutes, 'minor' => $labour, 'missing_rates' => $missingCost],
             'purchases' => $buy,
+            'parts' => ['minor' => $parts],
             'total_minor' => $total,
             'forecast_minor' => $total + $buy['committed_minor'],
             'billable' => ['minutes' => $billMinutes, 'minor' => $billMinor, 'missing_rates' => $missingBill],
