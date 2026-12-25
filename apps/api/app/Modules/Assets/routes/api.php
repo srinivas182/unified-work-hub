@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Assets\Http\Controllers\AssetController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void {
+    Route::get('assets', [AssetController::class, 'index'])->name('assets.index');
+    Route::post('assets', [AssetController::class, 'store'])->middleware('throttle:120,1')->name('assets.store');
+    Route::get('assets/maintenance', [AssetController::class, 'maintenance'])->name('assets.maintenance');
+    Route::get('assets/{asset}', [AssetController::class, 'show'])->whereUuid('asset')->name('assets.show');
+    Route::patch('assets/{asset}', [AssetController::class, 'update'])->whereUuid('asset')->name('assets.update');
+    Route::post('assets/{asset}/plans', [AssetController::class, 'addPlan'])->whereUuid('asset')->name('assets.plans.store');
+    Route::post('assets/{asset}/readings', [AssetController::class, 'reading'])->whereUuid('asset')->middleware('throttle:120,1')->name('assets.readings');
+    Route::post('assets/{asset}/log', [AssetController::class, 'log'])->whereUuid('asset')->middleware('throttle:60,1')->name('assets.log');
+    Route::patch('asset-plans/{plan}', [AssetController::class, 'updatePlan'])->whereUuid('plan')->name('assets.plans.update');
+    Route::post('asset-plans/{plan}/done', [AssetController::class, 'done'])->whereUuid('plan')->name('assets.plans.done');
+    Route::post('asset-plans/{plan}/job', [AssetController::class, 'makeJob'])->whereUuid('plan')->name('assets.plans.job');
+});

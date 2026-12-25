@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Assets\Http\Controllers;
+
+use App\Modules\Assets\Models\Asset;
+use App\Modules\Assets\Services\Maintenance;
+use App\Modules\Assets\Services\Register;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/** Equipment and vehicles, maintenance plans, readings and faults (Sprint 41A, ADR-0115). */
+final readonly class AssetController
+{
+    public const METER = ['integer', 'min:0', 'max:100000000'];
+
+    public function __construct(private Register $register, private Maintenance $maintenance) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        $data = $request->validate(['company_id' => ['required', 'uuid'], 'q' => ['nullable', 'string', 'max:100'], 'kind' => ['nullable', Rule::in(Asset::KINDS)], 'retired' => ['nullable', 'boolean']]);
+        $list = $this->register->list((string) $data['company_id'], $data['q'] ?? null, $data['kind'] ?? null, (bool) ($data['retired'] ?? false));
+
+        return response()->json(['data' => $list['assets'], 'summary' => $list['summary']]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate(['company_id' => ['required', 'uuid'], ...$this->rules(true)]);
+
+        return response()->json(['data' => $this->register->create((string) $data['company_id'], $data)], 201);
+    }
+
+    public function show(string $asset): JsonResponse
+    {
+        return response()->json(['data' => $this->register->show($asset)]);
+    }
+
+    public function update(Request $request, string $asset): JsonResponse
+    {
+        return response()->json(['data' => $this->register->update($asset, $request->validate($this->rules(false)))]);
+    }
+
+    public function maintenance(Request $request): JsonResponse
+    {
+        return response()->json(['data' => $this->maintenance->overview((string) $request->validate(['company_id' => ['required', 'uuid']])['company_id'])]);
+    }
+
+    public function addPlan(Request $request, string $asset): JsonResponse
+    {
+        return response()->json(['data' => $this->maintenance->addPlan($asset, $request->validate($this->planRules(true)))], 201);
+    }
+
+    public function updatePlan(Request $request, string $plan): JsonResponse
+    {
+        return response()->json(['data' => $this->maintenance->updatePlan($plan, $request->validate([...$this->planRules(false), 'active' => ['sometimes', 'boolean']]))]);
+    }
+
+    public function done(Request $request, string $plan): JsonResponse
+    {
+        $data = $request->validate(['on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'], 'meter' => ['nullable', ...self::METER],
+            'cost_minor' => ['nullable', 'integer', 'min:0', 'max:100000000000'], 'note' => ['nullable', 'string', 'max:400']]);
+
+        return response()->json(['data' => $this->maintenance->done($plan, $data['on'] ?? null, isset($data['meter']) ? (int) $data['meter'] : null,
+            isset($data['cost_minor']) ? (int) $data['cost_minor'] : null, $data['note'] ?? null)]);
+    }
+
+    public function makeJob(string $plan): JsonResponse
+    {
+        return response()->json(['data' => $this->maintenance->makeJobNow($plan)], 201);
+    }
+
+    public function reading(Request $request, string $asset): JsonResponse
+    {
+        $data = $request->validate(['reading' => ['required', ...self::METER], 'note' => ['nullable', 'string', 'max:200']]);
+
+        return response()->json(['data' => $this->maintenance->reading($asset, (int) $data['reading'], $data['note'] ?? null)], 201);
+    }
+
+    public function log(Request $request, string $asset): JsonResponse
+    {
+        $data = $request->validate(['kind' => ['required', Rule::in(['fault', 'repair', 'inspection', 'note'])], 'note' => ['required', 'string', 'min:3', 'max:500'],
+            'on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'], 'cost_minor' => ['nullable', 'integer', 'min:0', 'max:100000000000'], 'make_job' => ['sometimes', 'boolean']]);
+
+        return response()->json(['data' => $this->maintenance->log($asset, (string) $data['kind'], $data['on'] ?? null, trim((string) $data['note']),
+            isset($data['cost_minor']) ? (int) $data['cost_minor'] : null, (bool) ($data['make_job'] ?? false))], 201);
+    }
+
+    /** @return array<string, list<mixed>> */
+    private function rules(bool $creating): array
+    {
+        $req = $creating ? 'required' : 'sometimes';
+
+        return [
+            'name' => [$req, 'string', 'min:2', 'max:160'], 'tag' => ['sometimes', 'nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9][A-Za-z0-9._\/-]*$/'],
+            'kind' => [$creating ? 'sometimes' : 'sometimes', Rule::in(Asset::KINDS)], 'category' => ['sometimes', 'nullable', 'string', 'max:60'],
+            'make' => ['sometimes', 'nullable', 'string', 'max:60'], 'model' => ['sometimes', 'nullable', 'string', 'max:80'], 'serial' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'location' => ['sometimes', 'nullable', 'string', 'max:120'], 'holder_id' => ['sometimes', 'nullable', 'uuid'], 'status' => ['sometimes', Rule::in(Asset::STATUSES)],
+            'bought_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'], 'cost_minor' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000000000'],
+            'warranty_until' => ['sometimes', 'nullable', 'date_format:Y-m-d'], 'meter_unit' => ['sometimes', 'nullable', Rule::in(['km', 'hours'])],
+            'meter_reading' => ['sometimes', 'nullable', ...self::METER], 'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
+        ];
+    }
+
+    /** @return array<string, list<mixed>> */
+    private function planRules(bool $creating): array
+    {
+        return [
+            'name' => [$creating ? 'required' : 'sometimes', 'string', 'min:2', 'max:80'], 'every_months' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:120'],
+            'every_meter' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10000000'], 'last_done_on' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'last_done_meter' => ['sometimes', 'nullable', ...self::METER], 'next_due_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'next_due_meter' => ['sometimes', 'nullable', ...self::METER], 'lead_days' => ['sometimes', 'integer', 'min:0', 'max:180'],
+            'lead_meter' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:1000000'], 'make_job' => ['sometimes', 'boolean'], 'owner_id' => ['sometimes', 'nullable', 'uuid'],
+            'checklist' => ['sometimes', 'nullable', 'string', 'max:2000'],
+        ];
+    }
+}
