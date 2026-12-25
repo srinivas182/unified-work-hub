@@ -197,6 +197,10 @@ const CalendarSettingsPage = lazyPage(
 );
 const ChatPage = lazyPage(() => import('./pages/chat/ChatPage'), 'ChatPage');
 const RecurringPage = lazyPage(() => import('./pages/settings/RecurringPage'), 'RecurringPage');
+const DevelopersPage = lazyPage(
+  () => import('./pages/settings/developers/DevelopersPage'),
+  'DevelopersPage',
+);
 const IntegrationsPage = lazyPage(
   () => import('./pages/settings/IntegrationsPage'),
   'IntegrationsPage',
@@ -332,6 +336,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'inbox/:conversationId', element: <InboxPage /> },
           { path: 'settings/inbox', element: <InboxSettingsPage /> },
           { path: 'settings/integrations', element: <IntegrationsPage /> },
+          { path: 'settings/developers', element: <DevelopersPage /> },
           { path: 'settings/billing', element: <BillingSettingsPage /> },
           { path: 'settings/plan', element: <PlanPage /> },
           { path: 'keep', element: <KeepPage /> },

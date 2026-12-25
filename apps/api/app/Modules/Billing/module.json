@@ -217,5 +217,17 @@
   "uses": [
     "Clients",
     "Jobs"
-  ]
+  ],
+  "public_api": {
+    "billing.read": {
+      "label": "See invoices and quotes and download invoice PDFs",
+      "routes": [
+        "api.v1.billing.invoices.index",
+        "api.v1.billing.invoices.show",
+        "api.v1.billing.invoices.pdf",
+        "api.v1.billing.quotes.index",
+        "api.v1.billing.quotes.show"
+      ]
+    }
+  }
 }

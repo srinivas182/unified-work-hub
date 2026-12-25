@@ -62,6 +62,40 @@ final class ModuleRegistry
     }
 
     /**
+     * Every public API scope, by module order (Sprint 45B, ADR-0128).
+     *
+     * @return array<string, array{module: string, label: string, routes: list<string>}>
+     */
+    public function publicApi(): array
+    {
+        $scopes = [];
+        foreach ($this->all() as $module) {
+            foreach ($module->publicApi as $scope => $def) {
+                $scopes[$scope] = ['module' => $module->key, ...$def];
+            }
+        }
+
+        return $scopes;
+    }
+
+    /**
+     * The scope that opens each route to API keys.
+     *
+     * @return array<string, string>
+     */
+    public function publicRoutes(): array
+    {
+        $routes = [];
+        foreach ($this->publicApi() as $scope => $def) {
+            foreach ($def['routes'] as $route) {
+                $routes[$route] ??= $scope;
+            }
+        }
+
+        return $routes;
+    }
+
+    /**
      * Every permission declared by every module.
      *
      * @return list<string>

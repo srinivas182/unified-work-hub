@@ -6,6 +6,7 @@ namespace App\Modules\Audit\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Audit\Models\AuditEvent;
+use App\Support\Security\ApiKeyCaller;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Http\Request;
@@ -43,6 +44,11 @@ final readonly class DatabaseAuditTrail implements AuditTrail
 
         $request = app()->bound('request') ? app('request') : null;
         $agent = $request instanceof Request ? $request->userAgent() : null;
+        // Sprint 45B: what a partner's API key does is logged against its maker, naming the key.
+        $caller = $request instanceof Request ? $request->attributes->get(ApiKeyCaller::ATTRIBUTE) : null;
+        if ($caller instanceof ApiKeyCaller && $actorId === $caller->userId) {
+            $actorName = trim(($actorName ?? '').' via API key “'.$caller->name.'”');
+        }
 
         AuditEvent::create([
             'company_id' => $companyId,

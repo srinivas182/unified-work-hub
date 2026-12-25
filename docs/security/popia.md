@@ -241,6 +241,13 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 45B: Public API and webhooks
+
+- **What partners get:** with a key, only what its scopes open, in its one company, and never more than the person who made it may see.
+- **Webhooks carry ids, numbers and statuses only.** No names, amounts or contact details leave in a webhook; the partner fetches details with its key, under the same permissions. The delivery log keeps these thin payloads for 30 days.
+- **Key activity:** the route, the answer and the time of each request, kept 30 days. No request or response bodies.
+- **Keys and secrets:** keys are stored only as a hash. Signing secrets are encrypted, and both are shown once. The audit log names the key behind each change.
+
 ## Sprint 44B: POPIA records
 
 - **What we collect:** for a request, the person's name, how to reach them and what they asked; for a security compromise, what happened and how many people, never the affected people's details.

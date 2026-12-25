@@ -32,6 +32,7 @@ import {
   Palette,
   Palmtree,
   Plug,
+  Code,
   Receipt,
   ReceiptText,
   Repeat,
@@ -433,6 +434,14 @@ export const navGroups: NavGroup[] = [
         permission: 'integrations.connection.view',
         keywords:
           'connect payments paystack payfast ozow yoco email smtp gmail outlook whatsapp keys',
+      },
+      {
+        to: '/settings/developers',
+        module: 'developers',
+        label: 'Developers',
+        icon: Code,
+        permission: 'developers.api.manage',
+        keywords: 'api keys webhooks partner integration openapi token connect systems',
       },
       {
         to: '/settings/billing',

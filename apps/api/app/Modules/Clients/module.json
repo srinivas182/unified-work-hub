@@ -122,5 +122,22 @@
   ],
   "uses": [
     "Jobs (what the client sees of their open work)"
-  ]
+  ],
+  "public_api": {
+    "clients.read": {
+      "label": "See clients and their contacts",
+      "routes": [
+        "api.v1.clients.index",
+        "api.v1.clients.show"
+      ]
+    },
+    "clients.write": {
+      "label": "Add and update clients",
+      "routes": [
+        "api.v1.clients.store",
+        "api.v1.clients.update",
+        "api.v1.clients.contacts.store"
+      ]
+    }
+  }
 }

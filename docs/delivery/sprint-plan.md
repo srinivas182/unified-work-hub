@@ -936,7 +936,7 @@ Complete v1.0: wave 2 modules, 10 starter templates, more integrations, partners
 **Sub-sprints** (each with a leader review and a rating; see the definition of done)
 
 - [x] 45A: Starter templates batch 2 ([ADR-0127](../adr/0127-starter-templates-batch-2.md))
-- [ ] 45B: Public API and webhooks
+- [x] 45B: Public API and webhooks ([ADR-0128](../adr/0128-public-api-and-webhooks.md))
 - [ ] 45C: OneDrive, Google Drive and single sign-on
 - [ ] 45D: SARS e-invoicing (Peppol) add-on
 
