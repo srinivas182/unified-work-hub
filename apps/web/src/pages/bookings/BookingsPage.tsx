@@ -59,7 +59,10 @@ export function BookingsPage() {
         message="An owner can switch them on in Settings → Modules."
       />
     );
-  const link = `${globalThis.location?.origin ?? ''}/book/${company}`;
+  const link = new URL(
+    `/book/${encodeURIComponent(company)}`,
+    globalThis.location?.origin ?? 'http://localhost',
+  ).toString();
   const rows = (list.data ?? []).filter((b) => b.status === 'booked');
   const days = [
     ...new Set(
