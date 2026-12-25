@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $details
  * @property string|null $page
  * @property int $votes
+ * @property string|null $credit
  * @property string $status
  * @property string|null $reply
  * @property string|null $merged_into the item this one is the same as (Sprint 30C)
@@ -31,7 +32,7 @@ final class HqFeedback extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['id', 'group_id', 'cell', 'kind', 'title', 'details', 'page', 'votes', 'status', 'reply', 'merged_into'];
+    protected $fillable = ['id', 'group_id', 'cell', 'kind', 'title', 'details', 'page', 'votes', 'status', 'reply', 'merged_into', 'credit'];
 
     protected function casts(): array
     {

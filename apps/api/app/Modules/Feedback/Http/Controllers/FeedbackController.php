@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Feedback\Http\Controllers;
 
 use App\Modules\Feedback\Models\FeedbackItem;
+use App\Modules\Feedback\Services\Contributions;
 use App\Modules\Feedback\Services\Feedback;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -34,9 +35,11 @@ final readonly class FeedbackController
             'page' => ['nullable', 'string', 'max:200'],
             // "Mine is different" after we showed the ones like it (Sprint 30C).
             'different' => ['sometimes', 'boolean'],
+            // Sprint 46B: "Thank me by name in What's new".
+            'credit_me' => ['sometimes', 'boolean'],
         ]);
         $item = $this->feedback->submit((string) $data['kind'], (string) $data['title'], isset($data['details']) ? (string) $data['details'] : null,
-            isset($data['page']) ? (string) $data['page'] : null, (bool) ($data['different'] ?? false));
+            isset($data['page']) ? (string) $data['page'] : null, (bool) ($data['different'] ?? false), (bool) ($data['credit_me'] ?? false));
 
         return response()->json(['data' => $this->present(new Collection([$item]))[0]], 201);
     }
@@ -63,6 +66,12 @@ final readonly class FeedbackController
         $list = json_decode((string) config('uwh.changelog', '[]'), true);
 
         return response()->json(['data' => is_array($list) ? array_values(array_filter($list, 'is_array')) : []]);
+    }
+
+    /** Your ideas and issues, the rewards they earned and your badges (Sprint 46B). */
+    public function mine(Contributions $contributions): JsonResponse
+    {
+        return response()->json(['data' => $contributions->mine()]);
     }
 
     public function vote(string $item): JsonResponse

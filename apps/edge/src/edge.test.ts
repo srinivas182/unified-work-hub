@@ -128,6 +128,34 @@ describe('routing', () => {
     expect(seen[1]?.url).toBe('https://control.example/api/v1/workspaces/find');
   });
 
+  it('answers security.txt on any address, pointing at the bug bounty page', async () => {
+    const seen = captureFetch();
+    const response = await handle(
+      new Request('https://acme.uwh.example/.well-known/security.txt'),
+      env(),
+      () => Date.parse('2027-03-08T00:00:00Z'),
+    );
+    const text = await response.text();
+
+    expect(seen).toHaveLength(0);
+    expect(response.headers.get('Content-Type')).toContain('text/plain');
+    expect(text).toContain('Contact: https://app.uwh.example/security');
+    expect(text).toContain('Expires: 2027-09-04T00:00:00.000Z');
+  });
+
+  it('sends security reports and the hall of thanks to the control plane', async () => {
+    const seen = captureFetch();
+    await handle(
+      new Request('https://app.uwh.example/api/v1/security/reports', { method: 'POST' }),
+      env(),
+    );
+    await handle(new Request('https://app.uwh.example/api/v1/security/thanks'), env());
+
+    expect(seen[0]?.url).toBe('https://control.example/api/v1/security/reports');
+    expect(seen[0]?.headers.has('X-UWH-Tenant')).toBe(false);
+    expect(seen[1]?.url).toBe('https://control.example/api/v1/security/thanks');
+  });
+
   it('sends HQ and partner portal API calls to the control plane, without a tenant header', async () => {
     const seen = captureFetch();
     await handle(new Request('https://partners.uwh.example/api/v1/partners/me'), env());

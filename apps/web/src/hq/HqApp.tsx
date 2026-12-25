@@ -1,6 +1,7 @@
 import { createElement, useState, type FormEvent, type ReactNode } from 'react';
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router';
 import {
+  Bug,
   Activity,
   Blocks,
   Bot,
@@ -161,6 +162,7 @@ const nav: { to: string; label: string; icon: LucideIcon; ability?: string }[] =
   { to: '/status', label: 'Status page', icon: Activity },
   { to: '/quarantines', label: 'Quarantines', icon: ShieldAlert },
   { to: '/security-compromises', label: 'Security compromises', icon: Siren },
+  { to: '/security-reports', label: 'Security reports', icon: Bug, ability: 'security.manage' },
   { to: '/platform', label: 'Platform keys', icon: KeyRound, ability: 'platform.manage' },
   { to: '/sign-ups', label: 'Sign-ups', icon: UserPlus, ability: 'platform.manage' },
   { to: '/audit', label: 'HQ audit log', icon: ScrollText, ability: 'audit.view' },

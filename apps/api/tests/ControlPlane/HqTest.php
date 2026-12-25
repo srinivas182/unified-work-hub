@@ -12,6 +12,7 @@ use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Models\PlatformSetting;
 use App\Modules\Hq\Models\Subscription;
 use App\Modules\Hq\Notifications\DemoRequested;
+use App\Modules\Hq\Notifications\SecurityReportMail;
 use App\Modules\Hq\Services\PlatformSettings;
 use App\Support\Security\RequestSignature;
 use Illuminate\Database\QueryException;
@@ -640,4 +641,58 @@ it('publishes our Information Officer for the website’s privacy page (Sprint 3
     $feed = app(PlatformSettings::class)->feed();
     expect($feed['privacy.officer_name'])->toBe('Muzi Gatsheni')->and($feed['privacy.officer_email'])->toBe('privacy@example.co.za');
     hq('POST', 'platform/privacy/test')->assertOk()->assertJsonPath('data.ok', true);
+});
+
+it('thanks, in What’s new, the people who chose to be named for what it ships (Sprint 46B)', function (): void {
+    [$named, $quiet, $other] = [(string) Str::uuid7(), (string) Str::uuid7(), (string) Str::uuid7()];
+    HqFeedback::create(['id' => $named, 'group_id' => $this->group, 'cell' => 'za-1', 'kind' => 'idea', 'title' => 'Voice notes', 'votes' => 4, 'status' => 'done', 'credit' => 'Thandi at Ekasi iT Solutions']);
+    HqFeedback::create(['id' => $quiet, 'group_id' => $this->group, 'cell' => 'za-1', 'kind' => 'idea', 'title' => 'Voice notes too', 'votes' => 1, 'status' => 'done']);
+    HqFeedback::create(['id' => $other, 'group_id' => $this->group, 'cell' => 'za-1', 'kind' => 'issue', 'title' => 'Slow board', 'votes' => 0, 'status' => 'done', 'credit' => 'Sipho at Julocode']);
+
+    hqSignIn(hqStaff())->assertOk();
+    $this->cellCalls = [];
+    hq('POST', 'changelog', ['title' => 'Voice notes on jobs', 'body' => 'Hold the mic.', 'published_on' => '2027-03-08', 'feedback_ids' => [$named, $quiet, $other, $named]])->assertCreated();
+    hq('POST', 'changelog', ['title' => 'Bad', 'body' => 'x', 'published_on' => '2027-03-08', 'feedback_ids' => ['nope']])->assertUnprocessable();
+
+    $push = collect($this->cellCalls)->first(fn (Request $r): bool => str_ends_with($r->url(), '/platform/settings'));
+    $entries = json_decode((string) $push['settings']['changelog'], true);
+    expect($entries[0]['thanks'])->toBe(['Sipho at Julocode', 'Thandi at Ekasi iT Solutions']);
+});
+
+it('takes a security report from anyone, lets admins triage and reward it, and thanks the reporter if they agreed (Sprint 46B)', function (): void {
+    Notification::fake();
+    $shared = 'http://app.uwh.test/api/v1/security/';
+    $report = ['name' => 'Lerato Researcher', 'email' => 'Lerato@Example.org', 'title' => 'Invoice link shows another customer', 'details' => str_repeat('Steps to reproduce the problem. ', 3), 'affected' => '/invoices/123', 'credit' => true];
+    $this->postJson($shared.'reports', $report + ['website' => 'bot.example'])->assertUnprocessable();
+    $this->postJson($shared.'reports', ['name' => 'X'] + $report)->assertUnprocessable();
+    $ref = $this->postJson($shared.'reports', $report)->assertCreated()->json('data.reference');
+    expect($ref)->toMatch('/^SEC-[A-Z0-9]{5}$/');
+    Notification::assertSentTo(new AnonymousNotifiable, SecurityReportMail::class, fn (SecurityReportMail $n, array $c, AnonymousNotifiable $to): bool => $n->reference === $ref && $to->routes['mail'] === 'lerato@example.org' && $n->status === 'new');
+    expect($this->getJson($shared.'thanks')->assertOk()->json('data.thanks'))->toBe([]);
+
+    // Support staff don't see unfixed findings.
+    hqSignIn(hqStaff('support'))->assertOk();
+    hq('GET', 'security-reports')->assertForbidden();
+
+    hqSignIn(hqStaff('admin'))->assertOk();
+    $id = collect(hq('GET', 'security-reports?status=new')->assertOk()->json('data'))->firstWhere('reference', $ref)['id'];
+    hq('PATCH', "security-reports/{$id}", ['status' => 'valid'])->assertStatus(422)->assertJsonPath('type', fn ($t) => str_contains((string) $t, 'needs-severity'));
+    hq('PATCH', "security-reports/{$id}", ['status' => 'valid', 'severity' => 'high'])->assertOk()->assertJsonPath('data.reward_minor', 1500000);
+    hq('PATCH', "security-reports/{$id}", ['status' => 'fixed', 'paid' => true, 'note' => 'Fixed in today’s release.'])->assertOk()->assertJsonPath('data.status', 'fixed');
+    Notification::assertSentTo(new AnonymousNotifiable, SecurityReportMail::class, fn (SecurityReportMail $n): bool => $n->reference === $ref && $n->status === 'fixed');
+
+    $thanks = $this->getJson($shared.'thanks')->json('data');
+    expect($thanks['thanks'])->toHaveCount(1)
+        ->and($thanks['thanks'][0])->toMatchArray(['name' => 'Lerato Researcher', 'severity' => 'high'])
+        ->and(json_encode($thanks))->not->toContain('Invoice link')->not->toContain('lerato@')
+        ->and($thanks['rewards']['critical'])->toBe(4000000);
+});
+
+it('limits how often one address can report', function (): void {
+    Notification::fake();
+    $report = ['name' => 'Bot', 'email' => 'bot@example.org', 'title' => 'Spam spam spam', 'details' => str_repeat('spam ', 10)];
+    foreach (range(1, 5) as $i) {
+        $this->postJson('http://app.uwh.test/api/v1/security/reports', $report)->assertCreated();
+    }
+    $this->postJson('http://app.uwh.test/api/v1/security/reports', $report)->assertStatus(429);
 });

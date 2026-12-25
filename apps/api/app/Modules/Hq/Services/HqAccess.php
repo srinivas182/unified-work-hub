@@ -32,10 +32,13 @@ final class HqAccess
     /** Platform keys (Microsoft, Google, Meta, AI…), ADR-0043. */
     public const PLATFORM_MANAGE = 'platform.manage';
 
+    /** Security reports to the bug bounty: unfixed findings, so admins and owners only (ADR-0132). */
+    public const SECURITY_MANAGE = 'security.manage';
+
     /** @var array<string, list<string>> */
     private const ROLES = [
         HqStaff::ROLE_ADMIN => [self::CUSTOMERS_VIEW, self::CUSTOMERS_PAUSE, self::FEATURES_MANAGE, self::PACKAGES_MANAGE,
-            self::SUBSCRIPTIONS_MANAGE, self::REGISTRY_MANAGE, self::AUDIT_VIEW, self::PLATFORM_MANAGE],
+            self::SUBSCRIPTIONS_MANAGE, self::REGISTRY_MANAGE, self::AUDIT_VIEW, self::PLATFORM_MANAGE, self::SECURITY_MANAGE],
         HqStaff::ROLE_SUPPORT => [self::CUSTOMERS_VIEW, self::CUSTOMERS_PAUSE, self::FEATURES_MANAGE, self::AUDIT_VIEW],
         HqStaff::ROLE_FINANCE => [self::CUSTOMERS_VIEW, self::PACKAGES_MANAGE, self::SUBSCRIPTIONS_MANAGE, self::AUDIT_VIEW],
     ];
@@ -50,7 +53,7 @@ final class HqAccess
     {
         if ($staff->role === HqStaff::ROLE_OWNER) {
             return [self::CUSTOMERS_VIEW, self::CUSTOMERS_PAUSE, self::FEATURES_MANAGE, self::PACKAGES_MANAGE,
-                self::SUBSCRIPTIONS_MANAGE, self::REGISTRY_MANAGE, self::AUDIT_VIEW, self::STAFF_MANAGE, self::PLATFORM_MANAGE];
+                self::SUBSCRIPTIONS_MANAGE, self::REGISTRY_MANAGE, self::AUDIT_VIEW, self::STAFF_MANAGE, self::PLATFORM_MANAGE, self::SECURITY_MANAGE];
         }
 
         return self::ROLES[$staff->role] ?? [];

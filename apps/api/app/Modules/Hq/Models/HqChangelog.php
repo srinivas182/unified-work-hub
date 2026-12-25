@@ -17,6 +17,8 @@ use Illuminate\Support\Str;
  * @property string $body
  * @property Carbon $published_on
  * @property string|null $created_by
+ * @property list<string> $feedback_ids
+ * @property list<string> $thanks
  */
 final class HqChangelog extends Model
 {
@@ -24,11 +26,14 @@ final class HqChangelog extends Model
 
     protected $table = 'hq_changelog';
 
-    protected $fillable = ['title', 'body', 'published_on', 'created_by'];
+    /** @var array<string, mixed> */
+    protected $attributes = ['feedback_ids' => '[]', 'thanks' => '[]'];
+
+    protected $fillable = ['title', 'body', 'published_on', 'created_by', 'feedback_ids', 'thanks'];
 
     protected function casts(): array
     {
-        return ['published_on' => 'date'];
+        return ['published_on' => 'date', 'feedback_ids' => 'array', 'thanks' => 'array'];
     }
 
     public function newUniqueId(): string
@@ -40,6 +45,6 @@ final class HqChangelog extends Model
     public static function recent(int $limit): array
     {
         return array_values(self::query()->orderByDesc('published_on')->orderByDesc('created_at')->limit($limit)->get()
-            ->map(fn (self $c): array => ['id' => $c->id, 'title' => $c->title, 'body' => $c->body, 'published_on' => $c->published_on->toDateString()])->all());
+            ->map(fn (self $c): array => ['id' => $c->id, 'title' => $c->title, 'body' => $c->body, 'published_on' => $c->published_on->toDateString(), 'thanks' => $c->thanks])->all());
     }
 }

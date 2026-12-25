@@ -119,6 +119,55 @@ describe('IdeasPage', () => {
   });
 });
 
+describe('IdeasPage rewards (Sprint 46B)', () => {
+  it('shows your contributions and badges, and asks before thanking you by name', async () => {
+    const seen = mockApi({
+      'GET /feedback': () => json({ data: [idea], can_manage: false }),
+      'GET /feedback/mine': () =>
+        json({
+          data: {
+            counts: { shared: 3, taken_on: 2, shipped: 1 },
+            rewards_minor: 10000,
+            credited: 1,
+            badges: [
+              {
+                key: 'first_step',
+                name: 'First step',
+                why: 'Shared your first idea',
+                earned: true,
+              },
+              { key: 'bug_hunter', name: 'Bug hunter', why: 'Five issues taken on', earned: false },
+            ],
+          },
+        }),
+      'GET /feedback/similar': () => json({ data: [] }),
+      'POST /feedback': () => json({ data: { ...idea, id: 'f2' } }, 201),
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/ideas', <IdeasPage />)], '/ideas');
+    const panel = await screen.findByRole('region', { name: 'Your contributions' });
+    expect(panel).toHaveTextContent('R 100.00');
+    expect(panel).toHaveTextContent('1 of 2');
+    expect(within(panel).getByText('First step').parentElement ?? panel).toHaveTextContent(
+      'earned',
+    );
+    expect(panel).toHaveTextContent('not yet: Five issues taken on');
+
+    await user.click(screen.getByRole('button', { name: /Suggest an idea/ }));
+    const credit = screen.getByRole('checkbox', { name: /Thank me by name/ });
+    expect(credit).not.toBeChecked();
+    await user.click(credit);
+    await user.type(screen.getByLabelText('Your idea'), 'Offline photos');
+    await user.click(screen.getByRole('button', { name: 'Suggest it' }));
+    await screen.findByText(/Your idea is on the board/);
+    const body = (await seen
+      .find((r) => r.method === 'POST' && r.url.endsWith('/feedback'))!
+      .clone()
+      .json()) as { credit_me: boolean };
+    expect(body.credit_me).toBe(true);
+  });
+});
+
 describe('staff from a spreadsheet', () => {
   it('finds email addresses and cell numbers in any column, once', () => {
     const csv =

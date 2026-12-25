@@ -36,6 +36,7 @@ final readonly class FeedbackInboxController
             'page' => ['nullable', 'string', 'max:200'],
             'votes' => ['required', 'integer', 'min:0'],
             'status' => ['required', Rule::in(self::STATUSES)],
+            'credit' => ['nullable', 'string', 'max:120'],
         ]);
         $cell = (string) $request->attributes->get('uwh.key_id');
         $customer = $this->customers->find((string) $data['group_id']);
@@ -54,6 +55,7 @@ final readonly class FeedbackInboxController
             'details' => $data['details'] ?? null,
             'page' => $data['page'] ?? null,
             'votes' => (int) $data['votes'],
+            'credit' => isset($data['credit']) ? trim(strip_tags((string) $data['credit'])) : null,
         ] + ($existing === null ? ['status' => $data['status']] : []));
 
         return response()->json(['status' => 'received']);
@@ -76,7 +78,7 @@ final readonly class FeedbackInboxController
         $rewarded = HqReward::query()->whereIn('feedback_id', $items->pluck('id'))->whereIn('kind', ['idea', 'bug'])->pluck('amount_minor', 'feedback_id')->map(fn (mixed $v): int => (int) $v)->all();
         $merged = HqFeedback::query()->whereIn('merged_into', $items->pluck('id'))->selectRaw('merged_into, count(*) as n, sum(votes) as v')->groupBy('merged_into')->get()->keyBy('merged_into');
 
-        return response()->json(['data' => $items->map(fn (HqFeedback $f): array => $f->only(['id', 'kind', 'title', 'details', 'page', 'votes', 'status', 'reply', 'merged_into']) + [
+        return response()->json(['data' => $items->map(fn (HqFeedback $f): array => $f->only(['id', 'kind', 'title', 'details', 'page', 'votes', 'status', 'reply', 'merged_into', 'credit']) + [
             'workspace' => $names[$f->group_id] ?? null,
             'updated_at' => $f->updated_at?->toIso8601String(),
             // Asked for by other workspaces too, and how many votes in all (Sprint 30C).

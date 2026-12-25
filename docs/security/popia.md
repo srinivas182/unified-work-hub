@@ -241,6 +241,13 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 46B: Rewards v2 and the security bug bounty
+
+- **Thanks by name:** off unless the person ticks it, per idea or issue. Only their first name and workspace name are sent to HQ and shown in What's new. Never their email or surname.
+- **Badges and contributions:** worked out from the person's own ideas and issues; nothing new is stored; nobody else sees them.
+- **Security reports:** the researcher's name and email, to reply and pay the reward; the finding itself, seen only by HQ admins and owners.
+- **Hall of thanks:** a name and month, only for researchers who agreed. Never the finding or the email.
+
 ## Sprint 46A: Partner programme
 
 - **About partners:** the business name, the contact person's name and email, and what we owe them. A payout label (like "FNB •••• 4021") is allowed; full account numbers aren't.

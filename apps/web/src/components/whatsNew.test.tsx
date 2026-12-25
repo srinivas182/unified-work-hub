@@ -42,3 +42,28 @@ describe('WhatsNew', () => {
     expect(view.container).toBeEmptyDOMElement();
   });
 });
+
+describe('WhatsNew thanks (Sprint 46B)', () => {
+  it('thanks the people who asked, by the name they chose', async () => {
+    mockApi({
+      'GET /changelog': () =>
+        json({
+          data: [
+            {
+              id: 'c',
+              title: 'Voice notes on jobs',
+              body: 'Hold the mic.',
+              published_on: '2027-03-08',
+              thanks: ['Sipho at Julocode', 'Thandi at Ekasi iT Solutions'],
+            },
+          ],
+        }),
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/', <WhatsNew />)], '/');
+    await user.click(await screen.findByRole('button', { name: /What’s new/ }));
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'Thanks to Sipho at Julocode and Thandi at Ekasi iT Solutions for asking.',
+    );
+  });
+});

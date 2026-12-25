@@ -8,6 +8,13 @@ import { lastSeen, markSeen, unseenCount, type ChangelogEntry } from '../lib/fee
  * "What's new" (Sprint 30C): a gift icon with a dot when the team has shipped
  * something since you last looked; opens a short list, newest first.
  */
+/** "A, B and 3 others": short enough for a line. */
+function listNames(names: string[]): string {
+  if (names.length <= 3)
+    return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  return `${names.slice(0, 2).join(', ')} and ${names.length - 2} others`;
+}
+
 export function WhatsNew() {
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(lastSeen);
@@ -94,6 +101,11 @@ export function WhatsNew() {
                   })}
                 </span>
                 <p className="whitespace-pre-wrap text-text-muted">{e.body}</p>
+                {e.thanks && e.thanks.length > 0 ? (
+                  <p className="text-xs text-text-muted">
+                    <span aria-hidden>🙏 </span>Thanks to {listNames(e.thanks)} for asking.
+                  </p>
+                ) : null}
               </li>
             ))}
           </ul>

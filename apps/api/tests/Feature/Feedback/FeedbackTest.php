@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Feedback\Models\FeedbackItem;
 use App\Modules\Feedback\Notifications\IdeaAnswered;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -116,4 +117,40 @@ it('shows the reward HQ gave and thanks the people who asked, once (Sprint 30D)'
     Notification::assertSentToTimes($this->tech, IdeaAnswered::class, 1);
     Notification::assertSentTo($this->tech, IdeaAnswered::class, fn (IdeaAnswered $n): bool => $n->rewardLine() === 'Thank you: R100 comes off your workspace’s next invoice.'
         && str_contains((string) $n->toPush($this->tech)['body'], 'R100'));
+});
+
+it('thanks people by name only when they choose it, and shows their rewards and badges (Sprint 46B)', function (): void {
+    actAs($this->ws, $this->tech);
+    $named = api('POST', 'feedback', ['kind' => 'idea', 'title' => 'Voice notes on jobs', 'credit_me' => true])->assertCreated()->json('data');
+    $quiet = api('POST', 'feedback', ['kind' => 'issue', 'title' => 'Board is slow on my phone'])->assertCreated()->json('data');
+    $first = explode(' ', $this->tech->name)[0];
+
+    Http::assertSent(fn (Request $r): bool => str_contains($r->url(), "/feedback/{$named['id']}") && $r['credit'] === "{$first} at Gatsheni Holdings"
+        && ! str_contains($r->body(), (string) $this->tech->email));
+    Http::assertSent(fn (Request $r): bool => str_contains($r->url(), "/feedback/{$quiet['id']}") && $r['credit'] === null);
+
+    $groupPath = "/internal/v1/groups/{$this->ws->group->id}/feedback/";
+    fromControlPlane('PUT', $groupPath.$named['id'], ['status' => 'done', 'reply' => 'Live.', 'reward' => 10000])->assertOk();
+    fromControlPlane('PUT', $groupPath.$quiet['id'], ['status' => 'working'])->assertOk();
+
+    $mine = api('GET', 'feedback/mine')->assertOk()->json('data');
+    $earned = collect($mine['badges'])->where('earned', true)->pluck('key')->all();
+    expect($mine['counts'])->toBe(['shared' => 2, 'taken_on' => 2, 'shipped' => 1])
+        ->and($mine['rewards_minor'])->toBe(10000)
+        ->and($mine['credited'])->toBe(1)
+        ->and($earned)->toBe(['first_step', 'idea_planned', 'idea_shipped', 'bug_finder'])
+        ->and($mine['items'])->toHaveCount(2);
+
+    // Someone else's contributions aren't yours.
+    actAs($this->ws, $this->lead);
+    expect(api('GET', 'feedback/mine')->json('data.counts.shared'))->toBe(0);
+});
+
+it('never shows one workspace’s contributions in another', function (): void {
+    actAs($this->ws, $this->tech);
+    api('POST', 'feedback', ['kind' => 'idea', 'title' => 'Voice notes on jobs'])->assertCreated();
+    $other = Workspace::create('Julocode', ['Julocode']);
+    actAs($other, $other->owner);
+    expect($this->withHeader('Origin', 'http://'.$other->host())->getJson($other->url('feedback/mine'))->assertOk()->json('data.counts.shared'))->toBe(0);
+    $other->within(fn () => expect(FeedbackItem::query()->count())->toBe(0));
 });

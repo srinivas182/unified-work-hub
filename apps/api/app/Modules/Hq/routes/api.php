@@ -17,6 +17,7 @@ use App\Modules\Hq\Http\Controllers\QuarantineController;
 use App\Modules\Hq\Http\Controllers\RegistryController;
 use App\Modules\Hq\Http\Controllers\RewardsController;
 use App\Modules\Hq\Http\Controllers\SecurityCompromiseController;
+use App\Modules\Hq\Http\Controllers\SecurityReportController;
 use App\Modules\Hq\Http\Controllers\SignUpSettingsController;
 use App\Modules\Hq\Http\Controllers\WebsiteBotController;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,8 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('customers/{group}/pause', [CustomerController::class, 'pause'])->whereUuid('group')->name('customers.pause');
         Route::post('customers/{group}/resume', [CustomerController::class, 'resume'])->whereUuid('group')->name('customers.resume');
         Route::put('customers/{group}/subscription', [CustomerController::class, 'subscription'])->whereUuid('group')->name('customers.subscription');
+        Route::get('security-reports', [SecurityReportController::class, 'index'])->name('security-reports.index');
+        Route::patch('security-reports/{report}', [SecurityReportController::class, 'update'])->whereUuid('report')->middleware('throttle:60,1')->name('security-reports.update');
         Route::get('partners', [PartnersController::class, 'index'])->name('partners.index');
         Route::post('partners', [PartnersController::class, 'store'])->middleware('throttle:30,1')->name('partners.store');
         Route::get('partners/{partner}', [PartnersController::class, 'show'])->whereUuid('partner')->name('partners.show');
@@ -104,4 +107,10 @@ Route::prefix('partners')->name('partners.')->group(function (): void {
         Route::post('invitations', [PartnerPortalController::class, 'invite'])->middleware('throttle:30,1')->name('invitations');
         Route::post('sign-out', [PartnerPortalController::class, 'signOut'])->name('sign-out');
     });
+});
+
+// The security bug bounty, public on the app address (Sprint 46B, ADR-0132).
+Route::prefix('security')->name('security.')->group(function (): void {
+    Route::post('reports', [SecurityReportController::class, 'store'])->middleware('throttle:10,1')->name('reports.store');
+    Route::get('thanks', [SecurityReportController::class, 'thanks'])->middleware('throttle:60,1')->name('thanks');
 });

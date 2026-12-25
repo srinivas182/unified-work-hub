@@ -10,6 +10,16 @@ interface Entry {
   title: string;
   body: string;
   published_on: string;
+  thanks?: string[];
+}
+
+interface Shipped {
+  id: string;
+  kind: 'idea' | 'issue';
+  title: string;
+  workspace: string | null;
+  credit: string | null;
+  total_votes: number;
 }
 
 /** What's new: written here, shown in every workspace behind the gift icon (Sprint 30C). */
@@ -23,14 +33,28 @@ export function ChangelogPage() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
+  // Sprint 46B: the shipped ideas and issues this note is about, so it thanks the people behind them.
+  const [picked, setPicked] = useState<string[]>([]);
+  const shipped = useQuery({
+    queryKey: ['hq-feedback', 'done'],
+    queryFn: () => hq<{ data: Shipped[] }>('GET', 'feedback?status=done'),
+    enabled: canPublish,
+  });
+  const done = (shipped.data?.data ?? []).slice(0, 12);
+  const thanks = [
+    ...new Set(
+      done.filter((d) => picked.includes(d.id) && d.credit).map((d) => d.credit as string),
+    ),
+  ].sort();
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
 
   async function publish() {
     setBusy(true);
     try {
-      await hq('POST', 'changelog', { title, body, published_on: today });
+      await hq('POST', 'changelog', { title, body, published_on: today, feedback_ids: picked });
       setTitle('');
       setBody('');
+      setPicked([]);
       await queryClient.invalidateQueries({ queryKey: ['hq-changelog'] });
     } finally {
       setBusy(false);
@@ -69,6 +93,47 @@ export function ChangelogPage() {
               placeholder="One or two plain sentences: what you can do now."
               className="rounded-md border border-border bg-surface p-2"
             />
+            {done.length > 0 ? (
+              <fieldset className="flex flex-col gap-1 rounded-md border border-border p-2">
+                <legend className="px-1 text-xs text-text-muted">
+                  What does this ship? People who chose to be named are thanked.
+                </legend>
+                {done.map((d) => (
+                  <label key={d.id} className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={picked.includes(d.id)}
+                      onChange={(e) =>
+                        setPicked((p) =>
+                          e.target.checked ? [...p, d.id] : p.filter((x) => x !== d.id),
+                        )
+                      }
+                    />
+                    <span className="min-w-0 flex-1 truncate">
+                      {d.title}{' '}
+                      <span className="text-xs text-text-muted">
+                        · {d.kind === 'idea' ? `${d.total_votes} votes` : 'issue'}
+                        {d.workspace ? ` · ${d.workspace}` : ''}
+                      </span>
+                    </span>
+                    {d.credit ? (
+                      <span className="rounded-full bg-amber-100 px-2 text-xs text-amber-900">
+                        {d.credit}
+                      </span>
+                    ) : null}
+                  </label>
+                ))}
+              </fieldset>
+            ) : null}
+            {thanks.length > 0 ? (
+              <p className="text-xs text-text-muted">
+                Workspaces will see: “Thanks to{' '}
+                {thanks.length > 1
+                  ? `${thanks.slice(0, -1).join(', ')} and ${thanks.at(-1)}`
+                  : thanks[0]}{' '}
+                for asking.”
+              </p>
+            ) : null}
             <Button
               className="self-start"
               loading={busy}
@@ -88,6 +153,9 @@ export function ChangelogPage() {
                 <p className="font-semibold">{e.title}</p>
                 <p className="text-xs text-text-muted">{e.published_on}</p>
                 <p className="whitespace-pre-wrap text-text-muted">{e.body}</p>
+                {e.thanks && e.thanks.length > 0 ? (
+                  <p className="text-xs text-text-muted">Thanks to {e.thanks.join(', ')}</p>
+                ) : null}
               </div>
               {canPublish ? (
                 <button
