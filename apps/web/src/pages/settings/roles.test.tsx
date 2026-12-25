@@ -314,4 +314,26 @@ describe('audit log page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Show older' }));
     await waitFor(() => expect(screen.getAllByText('changed branding')).toHaveLength(2));
   });
+
+  it('filters to money only and asks for the CSV with the same filters', async () => {
+    const asked: string[] = [];
+    mockApi({
+      'GET /me': () => json({ data: admin }),
+      'GET /audit-events': (r) => {
+        asked.push(new URL(r.url).search);
+        return json({ data: [], next_cursor: null });
+      },
+      'GET /audit-events/export': (r) => {
+        asked.push(`export${new URL(r.url).search}`);
+        return new Response('When,Who', { status: 200, headers: { 'Content-Type': 'text/csv' } });
+      },
+    });
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    renderRoutes([at('/', <AuditLogPage />)], '/');
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Money only/ }));
+    await waitFor(() => expect(asked.some((q) => q.includes('area=finance'))).toBe(true));
+    await userEvent.click(screen.getByRole('button', { name: /Download for your accountant/ }));
+    await waitFor(() => expect(asked).toContain('export?area=finance'));
+  });
 });

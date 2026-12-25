@@ -62,7 +62,11 @@ final readonly class Vat201
         if (VatReturn::query()->where('company_id', $book->company_id)->exists() && $book->vat_category !== null && $book->vat_category !== $category) {
             throw new ProblemException(409, 'vat-category-fixed', 'Returns are already submitted', 'SARS sets your category. Change it here only if SARS moved you; ask support to help.');
         }
+        $before = $book->vat_category;
         $book->update(['vat_category' => $category]);
+        if ($before !== $category) {
+            $this->audit->record('accounting.vat.category_changed', 'company', $book->company_id, changes: ['before' => ['category' => $before], 'after' => ['category' => $category]], companyId: $book->company_id);
+        }
 
         return $book;
     }

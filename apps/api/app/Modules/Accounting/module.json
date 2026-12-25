@@ -97,7 +97,12 @@
     "accounting.move_over.customers": "Brought customers over from another accounting system",
     "accounting.move_over.invoices": "Brought unpaid invoices over from another accounting system",
     "accounting.payroll_source.chosen": "Chose the SimplePay company for payroll journals",
-    "accounting.payroll_journal.imported": "Brought in a payroll journal"
+    "accounting.payroll_journal.imported": "Brought in a payroll journal",
+    "accounting.bank_line.restored": "Put back an ignored bank line",
+    "accounting.vat.category_changed": "Changed the VAT period category",
+    "accounting.sync.issue_dismissed": "Dismissed a sync problem",
+    "accounting.budget.changed": "Changed a budget line",
+    "accounting.bank_account.changed": "Renamed a bank account"
   },
   "publishes": [],
   "consumes": [

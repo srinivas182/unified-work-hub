@@ -1,5 +1,6 @@
+import { downloadFrom } from '../../lib/download';
 import { useState } from 'react';
-import { ScrollText as ScrollTextIcon } from 'lucide-react';
+import { Download, ScrollText as ScrollTextIcon } from 'lucide-react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Button, Card, EmptyState } from '../../components/ui';
 import { api, unwrap, useMe } from '../../lib/api';
@@ -30,18 +31,26 @@ export function AuditLogPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [open, setOpen] = useState<string>();
+  const [finance, setFinance] = useState(
+    () => new URLSearchParams(window.location.search).get('area') === 'finance',
+  );
+  const [failed, setFailed] = useState(false);
+  const filters = {
+    ...(companyId ? { company_id: companyId } : {}),
+    ...(from ? { from } : {}),
+    ...(to ? { to } : {}),
+    ...(finance ? { area: 'finance' as const } : {}),
+  };
 
   const events = useInfiniteQuery({
-    queryKey: ['audit-events', companyId, from, to],
+    queryKey: ['audit-events', companyId, from, to, finance],
     initialPageParam: '',
     queryFn: async ({ pageParam }) =>
       unwrap(
         await api.GET('/audit-events', {
           params: {
             query: {
-              ...(companyId ? { company_id: companyId } : {}),
-              ...(from ? { from } : {}),
-              ...(to ? { to } : {}),
+              ...filters,
               ...(pageParam ? { cursor: pageParam } : {}),
             },
           },
@@ -89,6 +98,31 @@ export function AuditLogPage() {
               onChange={(e) => setTo(e.currentTarget.value)}
             />
           </label>
+          <label className="flex min-h-10 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={finance}
+              onChange={(e) => setFinance(e.currentTarget.checked)}
+            />
+            Money only (books, invoices, purchases, payroll)
+          </label>
+          <button
+            type="button"
+            onClick={async () =>
+              setFailed(
+                !(await downloadFrom(
+                  `audit-events/export?${new URLSearchParams(filters).toString()}`,
+                  finance ? 'Finance audit log.csv' : 'Audit log.csv',
+                )),
+              )
+            }
+            className="flex min-h-10 items-center gap-1.5 rounded-md border border-border px-3 hover:bg-background"
+          >
+            <Download aria-hidden className="h-4 w-4" /> Download for your accountant (CSV)
+          </button>
+          {failed ? (
+            <span className="self-center text-red-700">That didn’t download. Try again.</span>
+          ) : null}
         </div>
       </Card>
 
@@ -117,7 +151,7 @@ export function AuditLogPage() {
                 >
                   <span>
                     <span className="font-semibold">{e.actor.name ?? 'System'}</span>{' '}
-                    {e.label.toLowerCase()}
+                    {e.label.charAt(0).toLowerCase() + e.label.slice(1)}
                     <span className="block text-xs text-text-muted">
                       {companyNameOf(companies, e.company_id)} ·{' '}
                       {new Date(e.occurred_at).toLocaleString('en-ZA')}

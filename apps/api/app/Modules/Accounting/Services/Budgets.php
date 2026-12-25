@@ -127,6 +127,8 @@ final readonly class Budgets
                 DB::table('acc_budget_lines')->insert($rows);
             }
         });
+        $this->audit->record('accounting.budget.changed', 'budget', $budget->id, changes: ['after' => ['account' => $account->code.' '.$account->name, 'year_minor' => array_sum($amounts)]],
+            companyId: $budget->company_id);
     }
 
     public function delete(Budget $budget): void

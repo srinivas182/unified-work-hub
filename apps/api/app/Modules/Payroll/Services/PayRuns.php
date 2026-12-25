@@ -164,6 +164,7 @@ final readonly class PayRuns
             }
             $this->totals($run);
         });
+        $this->audit->record('payroll.run.refreshed', 'pay_run', $run->id, $run->company_id, ['after' => ['label' => $run->label]]);
 
         return $run->refresh();
     }
@@ -380,6 +381,7 @@ final readonly class PayRuns
         if ($run->approval_status === 'waiting' && $run->approval_request_id !== null) {
             $this->approvals->withdraw($run->approval_request_id);
             $run->update(['approval_status' => null, 'approval_request_id' => null]);
+            $this->audit->record('payroll.run.approval_withdrawn', 'pay_run', $run->id, $run->company_id, ['after' => ['label' => $run->label]]);
         }
 
         return $run->refresh();

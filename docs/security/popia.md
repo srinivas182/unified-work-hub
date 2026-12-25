@@ -241,6 +241,10 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 39B: Finance audit trail
+
+The audit log download carries who did what, when, from which IP address, and the recorded changes (never secrets or full account numbers, which are not logged). It needs the audit log permission, is never cached, and the download itself is recorded.
+
 ## Sprint 39A: Finance dashboard
 
 The dashboard shows totals from the books; the only names it shows are the customers who owe the most, already visible to the same people on the Customers tab.

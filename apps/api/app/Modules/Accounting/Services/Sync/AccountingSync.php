@@ -281,6 +281,7 @@ final readonly class AccountingSync
     public function dismiss(SyncIssue $issue): void
     {
         $issue->update(['resolved_at' => Carbon::now()]);
+        $this->audit->record('accounting.sync.issue_dismissed', 'sync_issue', $issue->id, companyId: $issue->company_id);
     }
 
     /** Stop syncing. The links stay, so connecting again never copies anything twice. */

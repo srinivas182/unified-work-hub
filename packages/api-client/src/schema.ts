@@ -536,6 +536,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit-events/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit log as a CSV for an accountant or auditor (Sprint 39B)
+         * @description The same filters as the list, newest first, up to 20 000 events. The
+         *     download is itself recorded.
+         */
+        get: operations["v1.audit-events.export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-settings": {
         parameters: {
             query?: never;
@@ -12089,6 +12110,7 @@ export interface operations {
                 actor_id?: string;
                 subject_id?: string;
                 action?: string;
+                area?: "finance";
                 from?: string;
                 to?: string;
                 per_page?: number;
@@ -12127,6 +12149,51 @@ export interface operations {
                         }[];
                         next_cursor: string | null;
                     };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.audit-events.export": {
+        parameters: {
+            query?: {
+                company_id?: string;
+                actor_id?: string;
+                subject_id?: string;
+                action?: string;
+                area?: "finance";
+                from?: string;
+                to?: string;
+                per_page?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Content-Disposition"?: "attachment; filename=\"Audit log.csv\"";
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv; charset=UTF-8": string;
                 };
             };
             401: components["responses"]["AuthenticationException"];
