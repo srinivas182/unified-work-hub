@@ -31,4 +31,11 @@ interface CellFleet
 
     /** @return array<string, mixed>|null */
     public function find(string $cellId): ?array;
+
+    /**
+     * How full the shared cells are, and whether to build another (Sprint 47A-3).
+     *
+     * @return array{capacity: int, open: int, room: int, fullest_open_percent: int, warn: bool}
+     */
+    public function capacity(): array;
 }

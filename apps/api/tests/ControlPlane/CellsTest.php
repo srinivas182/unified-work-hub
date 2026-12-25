@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\ControlPlane\Contracts\EdgeRoutePublisher;
 use App\Modules\ControlPlane\Models\Cell;
 use App\Modules\ControlPlane\Models\DirectoryGroup;
+use App\Modules\ControlPlane\Services\CellPlacement;
 use App\Modules\Hq\Models\HqAuditEvent;
 use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Models\PlatformSetting;
@@ -125,21 +126,22 @@ it('builds an enterprise cell in one step: HQ asks, the pipeline reports each st
 it('waits for the GitHub key, and starts again with a new ticket and key after a failure', function (): void {
     cellsStaff('admin');
     $made = cellsHq('POST', 'cells', ['group_id' => null, 'region' => 'fra1', 'size' => 'small'])->assertCreated()->json('data');
-    expect($made['started'])->toBeFalse()->and($made['message'])->toContain('Platform keys')->and($this->dispatched)->toBe([]);
+    expect($made['started'])->toBeFalse()->and($made['message'])->toContain('Platform keys')->and($this->dispatched)->toBe([])
+        ->and($made['cell'])->toMatchArray(['key' => 'za-2', 'kind' => 'shared']); // no customer: another shared cell
 
     githubKeys();
     cellsHq('POST', "cells/{$made['cell']['id']}/retry")->assertOk()->assertJsonPath('data.started', true);
     $first = (string) $this->dispatched[0]['inputs']['ticket'];
-    pipeline('za-e1', $first, 'secret')->assertOk();
-    pipeline('za-e1', $first, 'steps', ['step' => 'deploy', 'status' => 'failed', 'detail' => 'Rollout timed out'])->assertOk()->assertJsonPath('data.status', 'failed');
-    pipeline('za-e1', $first, 'steps', ['step' => 'deploy', 'status' => 'done'])->assertUnauthorized();
-    $oldKey = Cell::query()->where('key', 'za-e1')->firstOrFail()->signing_key;
+    pipeline('za-2', $first, 'secret')->assertOk();
+    pipeline('za-2', $first, 'steps', ['step' => 'deploy', 'status' => 'failed', 'detail' => 'Rollout timed out'])->assertOk()->assertJsonPath('data.status', 'failed');
+    pipeline('za-2', $first, 'steps', ['step' => 'deploy', 'status' => 'done'])->assertUnauthorized();
+    $oldKey = Cell::query()->where('key', 'za-2')->firstOrFail()->signing_key;
 
     cellsHq('POST', "cells/{$made['cell']['id']}/retry")->assertOk();
     $second = (string) $this->dispatched[1]['inputs']['ticket'];
     expect($second)->not->toBe($first);
-    pipeline('za-e1', $first, 'secret')->assertUnauthorized();
-    expect(pipeline('za-e1', $second, 'secret')->assertOk()->json('data.signing_key'))->not->toBe($oldKey);
+    pipeline('za-2', $first, 'secret')->assertUnauthorized();
+    expect(pipeline('za-2', $second, 'secret')->assertOk()->json('data.signing_key'))->not->toBe($oldKey);
 });
 
 it('lets only admins and owners build cells, checks the choices, and keeps the GitHub token off the cells', function (): void {
@@ -152,4 +154,33 @@ it('lets only admins and owners build cells, checks the choices, and keeps the G
     cellsHq('POST', 'cells', ['group_id' => (string) Str::uuid7(), 'region' => 'fra1', 'size' => 'small'])->assertNotFound();
 
     expect(app(PlatformSettings::class)->feed())->not->toHaveKey('provisioning.github_token')->not->toHaveKey('provisioning.github_repo');
+});
+
+it('sends new sign-ups to the open shared cell with most room, closes a cell at 90%, and warns HQ (Sprint 47A-3)', function (): void {
+    config(['uwh.cells.capacity_groups' => 10]);
+    $za1 = Cell::query()->where('key', 'za-1')->firstOrFail();
+    $za2 = Cell::create(['key' => 'za-2', 'region' => 'fra1', 'origin_url' => 'https://za-2.example', 'signing_key' => Str::random(64)]);
+    foreach (range(1, 7) as $i) {
+        DirectoryGroup::create(['group_id' => (string) Str::uuid7(), 'cell_id' => $za1->id, 'slug' => "a{$i}", 'status' => 'active']);
+    }
+    $placement = app(CellPlacement::class);
+    expect($placement->refresh())->toBe('za-2')
+        ->and($this->edgePuts['signup:cell'])->toBe(['cell' => 'za-2', 'group' => '', 'origin' => 'https://za-2.example']);
+
+    foreach (range(1, 9) as $i) {
+        DirectoryGroup::create(['group_id' => (string) Str::uuid7(), 'cell_id' => $za2->id, 'slug' => "b{$i}", 'status' => 'active']);
+    }
+    expect($placement->refresh())->toBe('za-1') // za-2 is 90% full: closed
+        ->and($za2->refresh()->accepts_new_groups)->toBeFalse();
+
+    cellsStaff('owner');
+    $cap = cellsHq('GET', 'cells')->assertOk()->json('capacity');
+    expect($cap)->toMatchArray(['capacity' => 10, 'open' => 1, 'room' => 2, 'warn' => false]);
+    $rows = collect(cellsHq('GET', 'cells')->json('data'))->keyBy('key');
+    expect($rows['za-1']['full_percent'])->toBe(80)->and($rows['za-2']['full_percent'])->toBe(90);
+
+    // Both full: nowhere open, and HQ is told to build another shared cell.
+    DirectoryGroup::create(['group_id' => (string) Str::uuid7(), 'cell_id' => $za1->id, 'slug' => 'a9', 'status' => 'active']);
+    expect($placement->refresh())->toBeNull();
+    expect(cellsHq('GET', 'cells')->json('capacity'))->toMatchArray(['open' => 0, 'warn' => true]);
 });

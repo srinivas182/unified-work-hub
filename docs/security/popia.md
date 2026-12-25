@@ -241,6 +241,11 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 47A-3: Scale test and ISO 27001 readiness
+
+- **Scale test data is synthetic** ("Scale workspace 1", made-up addresses and hashes) and rolled back at the end; no real personal information is used.
+- **Placement** uses only counts of workspaces per cell.
+
 ## Sprint 47A-2: Moving a workspace between cells
 
 - **What moves:** the workspace's rows and its people's accounts and sign-in records, from one of our cells to another, over signed calls. Nothing goes to anyone else.

@@ -23,7 +23,7 @@ final readonly class CellProvisioning implements CellFleet
     /** How long a ticket lasts: long enough for a slow cluster build. */
     private const TICKET_HOURS = 4;
 
-    public function __construct(private EdgeRoutePublisher $edge) {}
+    public function __construct(private EdgeRoutePublisher $edge, private CellPlacement $placement) {}
 
     public function all(): array
     {
@@ -31,6 +31,11 @@ final readonly class CellProvisioning implements CellFleet
 
         return array_values(Cell::query()->orderByRaw("case kind when 'shared' then 0 else 1 end")->orderBy('key')->get()
             ->map(fn (Cell $c): array => $this->present($c, (int) ($counts[$c->id] ?? 0)))->all());
+    }
+
+    public function capacity(): array
+    {
+        return $this->placement->summary();
     }
 
     public function find(string $cellId): ?array
@@ -49,11 +54,11 @@ final readonly class CellProvisioning implements CellFleet
             $prefix = self::prefix($spec['region']);
             // One new cell key at a time, so two requests can't take the same number.
             DB::select('select pg_advisory_xact_lock(4701)');
-            $n = Cell::query()->where('key', 'like', "{$prefix}-e%")->count() + 1;
-            while (Cell::query()->where('key', "{$prefix}-e{$n}")->exists()) {
-                $n++;
-            }
-            $key = "{$prefix}-e{$n}";
+            // Enterprise cells are za-e1, za-e2…; shared cells carry on from za-1, za-2…
+            $mark = $spec['kind'] === 'enterprise' ? 'e' : '';
+            $taken = Cell::query()->where('key', 'like', "{$prefix}-%")->pluck('key')
+                ->map(fn (string $k): ?int => preg_match('/^'.$prefix.'-'.$mark.'(\\d+)$/', $k, $m) === 1 ? (int) $m[1] : null)->filter()->max() ?? 0;
+            $key = "{$prefix}-{$mark}".($taken + 1);
             $cell = Cell::query()->create(['key' => $key, 'region' => $spec['region'], 'origin_url' => self::origin($key), 'signing_key' => Str::random(64),
                 'status' => 'provisioning', 'accepts_new_groups' => false, 'kind' => $spec['kind'], 'dedicated_group_id' => $spec['dedicated_group_id'],
                 'size' => $spec['size'], 'steps' => [], 'requested_by' => mb_substr($spec['requested_by'], 0, 120)]);
@@ -124,11 +129,13 @@ final readonly class CellProvisioning implements CellFleet
             if ($missing !== [] || $cell->secret_collected_at === null) {
                 throw new ProblemException(409, 'steps-missing', 'Steps missing', 'Every step must pass, and the key be collected, before the cell can go live.');
             }
-            $cell->forceFill(['status' => 'active', 'ready_at' => now(), 'provision_ticket_hash' => null]);
+            // A new shared cell opens to sign-ups once live; an enterprise cell never does.
+            $cell->forceFill(['status' => 'active', 'ready_at' => now(), 'provision_ticket_hash' => null, 'accepts_new_groups' => $cell->kind === 'shared']);
         }
         $cell->save();
         if ($live) {
             $this->edge->put("cell:{$cell->key}", ['cell' => $cell->key, 'group' => (string) $cell->dedicated_group_id, 'origin' => $cell->origin_url]);
+            $this->placement->refresh();
             CellReady::dispatch($cell->id, $cell->key, $cell->dedicated_group_id, (bool) $cell->getAttribute('move_group_when_ready'));
         }
 
@@ -161,6 +168,7 @@ final readonly class CellProvisioning implements CellFleet
 
         return ['id' => $c->id, 'key' => $c->key, 'region' => $c->region, 'kind' => $c->kind, 'size' => $c->size, 'status' => $c->status, 'accepts_new_groups' => $c->accepts_new_groups,
             'dedicated_group_id' => $c->dedicated_group_id, 'customers' => $customers, 'origin_url' => $c->origin_url,
+            'full_percent' => $c->kind === 'shared' ? (int) min(100, round($customers / CellPlacement::capacity() * 100)) : null,
             'steps' => array_map(fn (string $step): array => ['step' => $step] + (collect($c->steps)->firstWhere('step', $step) ?? ['status' => 'waiting', 'detail' => null, 'at' => null]), Cell::STEPS),
             'progress' => (int) round($done / count(Cell::STEPS) * 100), 'requested_by' => $c->requested_by, 'move_group_when_ready' => (bool) $c->getAttribute('move_group_when_ready'),
             'created_at' => $c->created_at?->toIso8601String(), 'ready_at' => $c->ready_at?->toIso8601String(), 'failed_at' => $c->failed_at?->toIso8601String()];
