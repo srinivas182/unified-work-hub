@@ -41,12 +41,12 @@ Details in the [competitor review](competitor-reviews/sprint-46b-rewards-bounty.
 - **Edge:** security calls go to the control plane without a tenant header; `security.txt` is served on a workspace address.
 - **Checks:**
 
-  | Check                                 | Result      |
-  | ------------------------------------- | ----------- |
-  | API tests                             | CHECK_API   |
-  | PHPStan level 8                       | 0 errors    |
-  | Turbo build, typecheck, lint and test | CHECK_TURBO |
-  | Formatting                            | Passed      |
+  | Check                                 | Result              |
+  | ------------------------------------- | ------------------- |
+  | API tests                             | 1022 of 1022 passed |
+  | PHPStan level 8                       | 0 errors            |
+  | Turbo build, typecheck, lint and test | 28 of 28            |
+  | Formatting                            | Passed              |
 
 ## Rating
 
