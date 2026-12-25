@@ -33,7 +33,8 @@ final readonly class EnterpriseCells
         if ($groupId !== null && $this->customers->find($groupId) === null) {
             throw new ProblemException(404, 'not-found', 'Customer not found', 'That customer doesn’t exist.');
         }
-        $made = $this->fleet->request(['kind' => 'enterprise', 'region' => $region, 'size' => $size, 'dedicated_group_id' => $groupId, 'requested_by' => $staff->name, 'move_group_when_ready' => $moveWhenReady]);
+        // No customer: a new shared cell, for more room (Sprint 47A-3).
+        $made = $this->fleet->request(['kind' => $groupId === null ? 'shared' : 'enterprise', 'region' => $region, 'size' => $size, 'dedicated_group_id' => $groupId, 'requested_by' => $staff->name, 'move_group_when_ready' => $moveWhenReady]);
         $this->audit->record('hq.cell.requested', 'cell', $made['id'], ['after' => ['key' => $made['key'], 'region' => $region, 'size' => $size, 'group' => $groupId]], $staff);
 
         return $this->start($made, $region, $size);

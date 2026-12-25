@@ -150,6 +150,22 @@ describe('routing', () => {
     expect(seen[1]?.url).toBe('https://control.example/api/v1/provisioning/cells/za-e1/steps');
   });
 
+  it('sends sign-ups to the cell the control plane chose, falling back to the default cell', async () => {
+    const seen = captureFetch();
+    const routes = {
+      'signup:cell': { cell: 'za-2', group: '', origin: 'https://za-2.cells.example' },
+      'cell:za-2': { cell: 'za-2', group: '', origin: 'https://za-2.cells.example' },
+    };
+    await handle(
+      new Request('https://app.uwh.example/api/v1/sign-up', { method: 'POST' }),
+      env(routes),
+    );
+    await handle(new Request('https://app.uwh.example/api/v1/sign-up', { method: 'POST' }), env());
+
+    expect(seen[0]?.url).toBe('https://za-2.cells.example/api/v1/sign-up');
+    expect(seen[1]?.url).toBe('https://za-1.cells.example/api/v1/sign-up');
+  });
+
   it('answers security.txt on any address, pointing at the bug bounty page', async () => {
     const seen = captureFetch();
     const response = await handle(

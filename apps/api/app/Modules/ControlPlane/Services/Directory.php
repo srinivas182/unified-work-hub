@@ -19,6 +19,7 @@ final readonly class Directory
     public function __construct(
         private EdgeRoutePublisher $edge,
         private FinderHasher $hasher,
+        private CellPlacement $placement,
     ) {}
 
     /**
@@ -41,6 +42,8 @@ final readonly class Directory
                 // Sprint 46A: the referral is only taken when the workspace first appears (first touch, never changed later).
                 $group = new DirectoryGroup(['group_id' => $groupId, 'cell_id' => $cell->id, 'referral_code' => $referralCode]);
                 DB::afterCommit(static fn () => event(new CustomerAdded($groupId, $referralCode)));
+                // Sprint 47A-3: a new workspace may fill its cell; send the next sign-up somewhere with room.
+                DB::afterCommit(fn () => $this->placement->refresh());
             }
             $group->fill(array_filter(['slug' => $slug, 'status' => $status, 'name' => $name, 'companies' => $companies], static fn (mixed $v): bool => $v !== null))->save();
 

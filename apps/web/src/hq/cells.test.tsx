@@ -32,6 +32,7 @@ const shared = {
   customers: 41,
   steps: steps(5),
   progress: 100,
+  full_percent: 2,
   requested_by: null,
   created_at: null,
   ready_at: null,
@@ -98,7 +99,7 @@ describe('CellsPage (Sprint 47A)', () => {
       '41 customers',
     );
 
-    await user.click(screen.getByRole('button', { name: /New enterprise cell/ }));
+    await user.click(screen.getByRole('button', { name: /New cell/ }));
     await user.type(screen.getByPlaceholderText('Type a customer’s name'), 'Mzansi');
     await user.click(await screen.findByRole('button', { name: /Mzansi Bank/ }));
     await user.click(screen.getByRole('radio', { name: /Medium/ }));

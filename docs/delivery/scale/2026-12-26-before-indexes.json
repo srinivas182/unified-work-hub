@@ -1,0 +1,72 @@
+{
+  "ran_at": "2026-12-25T20:28:41+00:00",
+  "machine": {
+    "cpus": 2,
+    "postgres": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+    "php": "8.3.6"
+  },
+  "design": {
+    "groups": 100000,
+    "cells": 50,
+    "groups_per_cell": 2000
+  },
+  "seconds": 9.7,
+  "results_ms": {
+    "Edge address lookup (host \u2192 cell)": {
+      "p50": 0.27,
+      "p95": 0.4,
+      "p99": 0.51,
+      "max": 0.77,
+      "n": 300
+    },
+    "Workspace finder (email \u2192 workspaces)": {
+      "p50": 6.66,
+      "p95": 7.31,
+      "p99": 7.99,
+      "max": 8.59,
+      "n": 300
+    },
+    "Where to place a sign-up (workspaces per cell)": {
+      "p50": 12.28,
+      "p95": 12.62,
+      "p99": 13.02,
+      "max": 13.02,
+      "n": 30
+    },
+    "HQ customer search (name contains)": {
+      "p50": 42.86,
+      "p95": 45.66,
+      "p99": 48.94,
+      "max": 48.94,
+      "n": 30
+    },
+    "Directory update from a cell (lock + update)": {
+      "p50": 0.21,
+      "p95": 0.26,
+      "p99": 0.31,
+      "max": 0.56,
+      "n": 300
+    },
+    "Address \u2192 workspace (every request)": {
+      "p50": 0.17,
+      "p95": 0.21,
+      "p99": 0.23,
+      "max": 0.56,
+      "n": 300
+    },
+    "A workspace\u2019s companies (row-level security on)": {
+      "p50": 0.34,
+      "p95": 0.42,
+      "p99": 0.64,
+      "max": 0.92,
+      "n": 300
+    },
+    "Latest 50 audit events (row-level security on)": {
+      "p50": 0.4,
+      "p95": 0.51,
+      "p99": 0.74,
+      "max": 0.78,
+      "n": 300
+    }
+  }
+}

@@ -25,7 +25,7 @@ final readonly class CellsController
         HqAccess::authorize(self::staff(), HqAccess::CUSTOMERS_VIEW);
         $sizes = (array) config('uwh.cells.sizes');
 
-        return response()->json(['data' => $this->fleet->all(), 'regions' => config('uwh.cells.regions'),
+        return response()->json(['data' => $this->fleet->all(), 'capacity' => $this->fleet->capacity(), 'regions' => config('uwh.cells.regions'),
             'sizes' => array_map(fn (string $k): array => ['key' => $k] + (array) $sizes[$k], array_keys($sizes))]);
     }
 

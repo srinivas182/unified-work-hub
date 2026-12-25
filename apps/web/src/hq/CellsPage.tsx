@@ -22,6 +22,7 @@ interface CellRow {
   customers: number;
   steps: { step: string; status: StepStatus; detail: string | null; at: string | null }[];
   progress: number;
+  full_percent: number | null;
   requested_by: string | null;
   created_at: string | null;
   ready_at: string | null;
@@ -35,8 +36,17 @@ interface Size {
   database: string;
 }
 
+interface Capacity {
+  capacity: number;
+  open: number;
+  room: number;
+  fullest_open_percent: number;
+  warn: boolean;
+}
+
 interface CellsResponse {
   data: CellRow[];
+  capacity: Capacity;
   regions: Record<string, string>;
   sizes: Size[];
 }
@@ -97,10 +107,16 @@ export function CellsPage() {
         </div>
         {canManage ? (
           <Button onClick={() => setAdding((v) => !v)}>
-            <Server aria-hidden className="h-4 w-4" /> New enterprise cell
+            <Server aria-hidden className="h-4 w-4" /> New cell
           </Button>
         ) : null}
       </div>
+      {list.data?.capacity ? (
+        <CapacityBar
+          capacity={list.data.capacity}
+          onBuild={canManage ? () => setAdding(true) : undefined}
+        />
+      ) : null}
       {adding && list.data ? (
         <NewCell
           regions={list.data.regions}
@@ -163,6 +179,24 @@ function CellCard({
             : ''}
         </span>
       </div>
+      {cell.kind === 'shared' && cell.status === 'active' && cell.full_percent !== null ? (
+        <div className="mt-2 flex items-center gap-2 text-xs text-text-muted">
+          <div
+            role="meter"
+            aria-label={`${cell.key} is ${cell.full_percent}% full`}
+            aria-valuenow={cell.full_percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+          >
+            <div
+              className={`h-full ${cell.full_percent >= 90 ? 'bg-red-500' : cell.full_percent >= 75 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+              style={{ width: `${cell.full_percent}%` }}
+            />
+          </div>
+          {cell.full_percent}% full
+        </div>
+      ) : null}
       {building ? (
         <div className="mt-3 flex flex-col gap-2">
           <div
@@ -253,7 +287,7 @@ function NewCell({
   }
 
   return (
-    <Card title="New enterprise cell">
+    <Card title="New cell">
       {result ? (
         <div className="flex flex-col gap-2 text-sm">
           <p role="status">{result}</p>
@@ -264,7 +298,10 @@ function NewCell({
       ) : (
         <div className="flex flex-col gap-3 text-sm">
           <label className="flex flex-col gap-1">
-            For which customer?
+            For one customer?{' '}
+            <span className="text-xs text-text-muted">
+              Leave empty for another shared cell, for more room.
+            </span>
             {customer ? (
               <span className="flex items-center gap-2">
                 <span className="font-semibold">{customer.name ?? customer.slug}</span>
@@ -367,5 +404,33 @@ function NewCell({
         </div>
       )}
     </Card>
+  );
+}
+
+/** How much room the open shared cells have (Sprint 47A-3): sign-ups go where there's most. */
+function CapacityBar({ capacity, onBuild }: { capacity: Capacity; onBuild?: () => void }) {
+  return (
+    <section
+      aria-label="Room for new customers"
+      className={`flex flex-wrap items-center gap-3 rounded-lg p-3 text-sm ${capacity.warn ? 'bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100' : 'bg-surface text-text'} border border-border`}
+    >
+      <span className="font-semibold">
+        {capacity.warn
+          ? capacity.open === 0
+            ? 'No shared cell takes new sign-ups.'
+            : 'Shared cells are nearly full.'
+          : `Room for ${capacity.room.toLocaleString('en-ZA')} more customers.`}
+      </span>
+      <span className="text-text-muted">
+        {capacity.open} open shared {capacity.open === 1 ? 'cell' : 'cells'} · each holds{' '}
+        {capacity.capacity.toLocaleString('en-ZA')} · closes to sign-ups at 90% · new sign-ups go to
+        the cell with most room
+      </span>
+      {capacity.warn && onBuild ? (
+        <Button className="ml-auto" onClick={onBuild}>
+          Build another shared cell
+        </Button>
+      ) : null}
+    </section>
   );
 }

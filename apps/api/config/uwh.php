@@ -43,6 +43,9 @@ return [
      | infra/terraform/environments/cell.
      */
     'cells' => [
+        // Sprint 47A-3: workspaces each shared cell is built for (100,000-group design: 50 cells), and when it closes to sign-ups.
+        'capacity_groups' => (int) env('UWH_CELL_CAPACITY_GROUPS', 2000),
+        'close_at' => 0.9,
         'origin_pattern' => env('UWH_CELL_ORIGIN_PATTERN', 'https://%s.cells.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost')),
         'regions' => [
             'fra1' => 'Frankfurt, Germany (for now, until a South African region)',

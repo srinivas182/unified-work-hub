@@ -118,7 +118,11 @@ export async function handle(
     ) {
       return fetch(forward(request, env.CONTROL_PLANE_ORIGIN, host));
     }
-    const origin = await cellOrigin(env, env.DEFAULT_CELL);
+    // New sign-ups go to the open shared cell with most room (ADR-0135), else the default cell.
+    const placed = await env.ROUTES.get<{ cell?: string }>('signup:cell', 'json');
+    const origin =
+      (typeof placed?.cell === 'string' ? await cellOrigin(env, placed.cell) : undefined) ??
+      (await cellOrigin(env, env.DEFAULT_CELL));
     if (origin === undefined)
       return problem(503, 'Temporarily unavailable', 'Please try again shortly.');
     return fetch(forward(request, origin, host));
