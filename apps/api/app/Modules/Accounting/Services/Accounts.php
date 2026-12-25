@@ -36,6 +36,22 @@ final readonly class Accounts
             ?? throw new ProblemException(409, 'missing-account', 'An account is missing', "The books need their “{$key}” account. Ask support to restore it.");
     }
 
+    /** Payroll deductions owed (2360): books set up before payroll get it the first time it's needed (Sprint 37C). */
+    public function payrollDeductions(string $companyId): Account
+    {
+        $found = Account::query()->where('company_id', $companyId)->where('system_key', 'payroll_deductions')->first();
+        if ($found !== null) {
+            return $found;
+        }
+        $code = '2360';
+        while (Account::query()->where('company_id', $companyId)->where('code', $code)->exists()) {
+            $code = (string) ((int) $code + 1);
+        }
+
+        return Account::query()->create(['company_id' => $companyId, 'code' => $code, 'name' => 'Payroll deductions owed', 'type' => 'liability', 'subtype' => 'payroll',
+            'system_key' => 'payroll_deductions', 'description' => 'Pension, medical aid and other amounts taken from pay, owed to the funds until paid.', 'intercompany' => false]);
+    }
+
     /** @param  array{code: string, name: string, type: string, subtype: string, description?: string|null, intercompany?: bool}  $data */
     public function create(string $companyId, array $data): Account
     {

@@ -39,7 +39,7 @@ final class Entry extends Model
     public const UPDATED_AT = null;
 
     /** Kinds people post by hand; the rest come from other modules. */
-    public const MANUAL_KINDS = ['manual', 'opening'];
+    public const MANUAL_KINDS = ['manual', 'opening', 'payroll_import']; // payroll brought in from elsewhere can be reversed and brought in again
 
     protected $table = 'acc_entries';
 
