@@ -85,7 +85,7 @@ export function AssetsPage() {
         ) : null}
         {company && !empty ? (
           <a
-            href={`/api/v1/assets/labels?company_id=${company}`}
+            href={`/api/v1/assets/labels?${new URLSearchParams({ company_id: company }).toString()}`}
             className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-semibold"
           >
             <QrCode aria-hidden className="h-4 w-4" /> Print labels

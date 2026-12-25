@@ -237,7 +237,7 @@ describe('equipment and vehicles', () => {
     );
     expect(screen.getByRole('link', { name: /Label/ })).toHaveAttribute(
       'href',
-      '/api/v1/assets/labels?company_id=c1&ids[]=a1',
+      '/api/v1/assets/labels?company_id=c1&ids%5B%5D=a1',
     );
 
     await userEvent.click(screen.getAllByRole('button', { name: /Log a trip/ })[0]!);

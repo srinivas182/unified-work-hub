@@ -116,7 +116,7 @@ export function AssetPage() {
             </Button>
           ) : null}
           <a
-            href={`/api/v1/assets/labels?company_id=${a.company_id}&ids[]=${a.id}`}
+            href={`/api/v1/assets/labels?${new URLSearchParams({ company_id: a.company_id, 'ids[]': a.id }).toString()}`}
             className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-semibold"
           >
             <QrCode aria-hidden className="h-4 w-4" /> Label
