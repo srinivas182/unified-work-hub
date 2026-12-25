@@ -41646,8 +41646,7 @@
                                                     ]
                                                 },
                                                 "fixes": {
-                                                    "type": "array",
-                                                    "items": {}
+                                                    "type": "string"
                                                 },
                                                 "sars": {
                                                     "type": "object",

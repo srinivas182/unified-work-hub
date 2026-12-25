@@ -28668,7 +28668,7 @@ export interface operations {
                             total: number;
                             ready: number;
                             percent: number | null;
-                            fixes: unknown[];
+                            fixes: string;
                             sars: {
                                 status: string;
                                 summary: string;
