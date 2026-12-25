@@ -1,5 +1,6 @@
 import {
   Boxes,
+  MapPin,
   Wrench,
   BadgeCheck,
   Blocks,
@@ -119,6 +120,14 @@ export const navGroups: NavGroup[] = [
         icon: CalendarDays,
         permission: 'calendar.event.view',
         keywords: 'schedule visits meetings',
+      },
+      {
+        to: '/visits',
+        label: 'Visits',
+        icon: MapPin,
+        permission: 'field.visit.dispatch',
+        module: 'field',
+        keywords: 'field service dispatch technicians site visits schedule route call-out',
       },
       {
         to: '/dispatch',

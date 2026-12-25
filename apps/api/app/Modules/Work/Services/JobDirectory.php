@@ -70,6 +70,27 @@ final readonly class JobDirectory implements Jobs
         $this->jobs->update($job, new JobInput(status: $status), $system);
     }
 
+    public function complete(string $jobId, bool $system = false): bool
+    {
+        $job = Job::query()->with('type')->find($jobId);
+        if (! $job instanceof Job || (! $system && ! $this->access->canView($job)) || ! in_array($job->status_category, ['open', 'active'], true)) {
+            return false;
+        }
+        $type = $job->type;
+        if (! $type instanceof JobType) {
+            return false;
+        }
+        foreach ($type->statuses as $s) {
+            if ($s['category'] === 'done') {
+                $this->jobs->update($job, new JobInput(status: $s['key']), $system);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function linkSameRequest(string $fromJobId, string $toJobId): void
     {
         $this->between->link($fromJobId, $toJobId);

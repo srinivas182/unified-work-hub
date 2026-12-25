@@ -30,6 +30,7 @@ import { JobKeyDates } from './JobKeyDates';
 import { JobSite } from '../site/JobSite';
 import { JobRepair } from '../property/JobRepair';
 import { JobStops } from '../delivery/JobStops';
+import { FieldVisits } from '../field/FieldVisits';
 import { JobDevices } from '../devices/JobDevices';
 import { moduleOn } from '../../lib/modules';
 import { TicketPanel } from '../desk/TicketPanel';
@@ -185,6 +186,7 @@ export function JobPage() {
         <JobKeyDates job={j} canChange={j.can.update} />
         {moduleOn(me.data, 'site', j.company_id) ? <JobSite job={j} /> : null}
         {moduleOn(me.data, 'property', j.company_id) ? <JobRepair job={j} /> : null}
+        {moduleOn(me.data, 'field', j.company_id) ? <FieldVisits job={j} /> : null}
         {moduleOn(me.data, 'delivery', j.company_id) ? <JobStops job={j} /> : null}
         {moduleOn(me.data, 'devices', j.company_id) ? <JobDevices job={j} /> : null}
         {moduleOn(me.data, 'stock', j.company_id) ? <JobParts job={j} /> : null}
@@ -209,7 +211,9 @@ export function JobPage() {
         {canSeeApprovals ? (
           <JobApprovals jobId={j.id} companyId={j.company_id} jobTitle={j.title} canAsk={canAsk} />
         ) : null}
-        {canSchedule ? <JobVisits jobId={j.id} companyId={j.company_id} /> : null}
+        {canSchedule && !moduleOn(me.data, 'field', j.company_id) ? (
+          <JobVisits jobId={j.id} companyId={j.company_id} />
+        ) : null}
         {canSeeDocs ? (
           <JobDocuments jobId={j.id} companyId={j.company_id} canManage={canMakeDocs} />
         ) : null}

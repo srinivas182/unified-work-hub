@@ -241,6 +241,13 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 42A: Field visits
+
+- **What a visit holds:** the site address, and the client contact's name and number for that visit, so the technician can find them. Nothing else about the client.
+- **Who can see it:** people who plan visits for the company, and the technician on that visit.
+- **Leave:** field service is told only that someone is away on a day, never the type of leave or the reason.
+- **Calendar:** visits go to the technician's own calendar, and to Outlook or Google only when they have connected it.
+
 ## Sprint 41C: Logbook, labels and the phone
 
 - **The logbook:** shows business trips in full. Private trips show kilometres only; no places, as SARS needs none.

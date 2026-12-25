@@ -184,6 +184,9 @@ interface Jobs
     /** Moves a job to one of its type's statuses; `system` for changes the platform makes. */
     public function setStatus(string $jobId, string $status, bool $system = false): void;
 
+    /** Moves a job to its type's first "done" status (Sprint 42A: the last field visit is done). False if it has none or is already closed. */
+    public function complete(string $jobId, bool $system = false): bool;
+
     /** Shows two jobs as the same request on each other's page. */
     public function linkSameRequest(string $fromJobId, string $toJobId): void;
 
