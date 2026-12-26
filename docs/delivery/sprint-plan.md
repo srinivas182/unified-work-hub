@@ -1106,7 +1106,8 @@ Open to South African businesses.
 
 - [x] 53D: sales, projects, my work, workflows, fleet and help articles; HQ cells, status page, quarantines, security compromises, security reports and sign-ups (ADR-0146)
 - [x] 53E: summary strips on detail pages: job, client, quote, invoice, unit, staff record, supplier, asset and contract (ADR-0146)
-- [ ] 53F: phone app polish, every screen and role
+- [x] 53F: phone app: numbers on 14 screens, summaries on job and equipment, Home with greeting and the trade's numbers, friendly empty screens, inbox rows with faces and times (ADR-0146)
+- [ ] 53H: the right visual for each number (meters, segmented bars, funnels, money lines, heatmaps, timelines, dumbbells, ranked lists), colour by meaning, web and phone
 - [ ] 53G: role-by-role walkthrough with a report and fixes
 
 **Done when:** every main page opens with its numbers and a chart, and each person sees only what they're allowed to.

@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Glance } from '@/components/Glance';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -66,6 +68,7 @@ export default function EquipmentScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <Stack.Screen options={{ title: 'Equipment' }} />
+      <Glance module="assets" theme={theme} />
       <View style={css.find}>
         <TextInput
           accessibilityLabel="Tag or registration"
@@ -102,9 +105,12 @@ export default function EquipmentScreen() {
 
       <Text style={[css.heading, { color: c.text }]}>What you have</Text>
       {rows.length === 0 && !loading ? (
-        <Text style={{ color: c.textMuted }}>
-          Nothing is with you. Scan a label to open any equipment or vehicle.
-        </Text>
+        <EmptyState
+          icon="construct-outline"
+          title="Nothing is with you"
+          text="Scan a label to open any equipment or vehicle."
+          theme={theme}
+        />
       ) : null}
       {rows.map((a) => (
         <Pressable

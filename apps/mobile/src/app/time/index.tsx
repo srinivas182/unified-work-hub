@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Glance } from '@/components/Glance';
 import { Stack, useFocusEffect } from 'expo-router';
 import {
   Pressable,
@@ -112,6 +113,7 @@ export default function TimeScreen() {
       }
     >
       <Stack.Screen options={{ title: 'Timesheet' }} />
+      <Glance module="time" theme={theme} companyId={company} />
       {summary ? (
         <Text style={{ color: theme.colors.textMuted }} accessibilityRole="summary">
           Today {hours(summary.totals[todayIndex] ?? 0)} · this week {hours(summary.total)}

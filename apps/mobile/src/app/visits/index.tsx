@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Glance } from '@/components/Glance';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
@@ -61,6 +63,7 @@ export default function MyVisitsScreen() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}
     >
       <Stack.Screen options={{ title: 'My visits' }} />
+      <Glance module="field" theme={theme} />
       {savedAt !== null ? (
         <View style={[css.banner, { backgroundColor: '#fef3c7', borderColor: '#f59e0b' }]}>
           <Ionicons name="cloud-offline-outline" size={18} color="#92400e" />
@@ -115,10 +118,12 @@ export default function MyVisitsScreen() {
         ))}
       </View>
       {rows.length === 0 && !loading ? (
-        <Text style={{ color: c.textMuted }}>
-          No visits {day === 0 ? 'today' : 'tomorrow'}. New ones show here as soon as they’re
-          booked.
-        </Text>
+        <EmptyState
+          icon="location-outline"
+          title={`No visits ${day === 0 ? 'today' : 'tomorrow'}`}
+          text="New ones show here as soon as they’re booked."
+          theme={theme}
+        />
       ) : null}
       {rows.length > 0 ? (
         <Text style={{ color: c.textMuted }}>

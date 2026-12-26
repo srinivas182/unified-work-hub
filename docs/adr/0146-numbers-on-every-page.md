@@ -68,6 +68,15 @@ Home had a dashboard, but most module pages opened straight onto a list. An owne
     - On quotes and invoices it sits above the printed document and never prints.
     - The client page's old tiles were removed: they repeated figures, and one still said "Arriving with Sprint 22". The strip now says how warm the contact is.
 
+## Sprint 53F: the phone app
+
+20. **The phone uses the same answers** (`insights/{module}`, `summary/{subject}/{id}`) through `Glance` and `Summary` components.
+    - Tiles come first, two to a row. The trend and split are one tap away ("Show trends"), so the day's work stays above the fold.
+    - A screen the person can't see numbers for shows none.
+21. **Home** scrolls now. It greets the person by name and time of day, then shows "My week at a glance" and the numbers for the company's trade. A module that's switched off answers "not found", so only the trade's own numbers appear.
+22. **Drivers** see "I delivered this week" in place of the fleet's vehicle papers, which are for dispatchers.
+23. **The web build of the phone app** (used for screen previews and demos) keeps sign-in in the open tab only (`sessionStorage`). Phones keep using the Keychain or Keystore (ADR-0014).
+
 ## Consequences
 
 - Sprints 53B and 53C add one class per module and one line per page.

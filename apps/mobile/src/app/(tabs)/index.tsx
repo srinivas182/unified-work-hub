@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Redirect, router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { asProblem, problemCode } from '@uwh/api-client';
 import { t } from '@uwh/i18n';
 import { resolveTheme } from '@/lib/theme';
@@ -15,6 +15,23 @@ import { flush, keepForOffline, myJobsOffline } from '@/lib/offline';
 import { registerForPush } from '@/lib/push';
 import { dueMessage } from '@/lib/twoFactor';
 import { useMode } from '@/lib/useMode';
+import { Glance } from '@/components/Glance';
+import { greeting } from '@/lib/greeting';
+
+/**
+ * The trade's own numbers on Home (Sprint 53F): an industry pack switches on its modules,
+ * and a module that's off for the company answers "not found", so only the trade's show.
+ */
+const INDUSTRY = [
+  { key: 'property', title: 'Properties at a glance' },
+  { key: 'delivery', title: 'Deliveries at a glance' },
+  { key: 'field', title: 'Visits at a glance' },
+  { key: 'bookings', title: 'Bookings at a glance' },
+];
+
+function today(): string {
+  return new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' });
+}
 
 type State =
   | { kind: 'loading' }
@@ -151,7 +168,10 @@ export default function MyWorkScreen() {
   }
 
   return (
-    <View style={[css.screen, { backgroundColor: theme.colors.background }]}>
+    <ScrollView
+      style={{ backgroundColor: theme.colors.background }}
+      contentContainerStyle={css.screen}
+    >
       {state.kind === 'ready' && state.offlineSince ? (
         <Text
           accessibilityRole="alert"
@@ -173,9 +193,8 @@ export default function MyWorkScreen() {
       {state.kind === 'ready' ? (
         <>
           <CompanyHeader company={active} fallbackName={state.workspace} theme={theme} />
-          <Text style={[css.hello, { color: theme.colors.textMuted }]}>
-            Signed in as {state.name}
-          </Text>
+          <Text style={[css.greeting, { color: theme.colors.text }]}>{greeting(state.name)}</Text>
+          <Text style={[css.hello, { color: theme.colors.textMuted }]}>{today()}</Text>
           {state.twoFactorDueAt ? (
             <Pressable
               accessibilityRole="button"
@@ -219,6 +238,21 @@ export default function MyWorkScreen() {
               ))}
             </View>
           ) : null}
+          <Glance
+            module="my-work"
+            theme={theme}
+            companyId={active?.id}
+            title="My week at a glance"
+          />
+          {INDUSTRY.map((m) => (
+            <Glance
+              key={m.key}
+              module={m.key}
+              theme={theme}
+              companyId={active?.id}
+              title={m.title}
+            />
+          ))}
         </>
       ) : null}
       {state.kind === 'ready' && state.tasks.length > 0 ? (
@@ -299,13 +333,14 @@ export default function MyWorkScreen() {
           <StatusBadge status="on_track" />
         </View>
       )}
-    </View>
+    </ScrollView>
   );
 }
 
 const css = StyleSheet.create({
   offline: { borderWidth: 1, borderRadius: 10, padding: 10 },
-  screen: { flex: 1, padding: 16, gap: 16 },
+  screen: { flexGrow: 1, padding: 16, gap: 16 },
+  greeting: { fontSize: 22, fontWeight: '800' },
   hello: { fontSize: 14 },
   switcher: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8 },

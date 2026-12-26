@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Glance } from '@/components/Glance';
 import { Stack, router } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -44,6 +45,7 @@ export default function MyDealsScreen() {
       }
     >
       <Stack.Screen options={{ title: 'My deals' }} />
+      <Glance module="sales" theme={theme} />
       <Text style={[css.summary, { color: theme.colors.textMuted }]}>
         {deals.length} open · {rands(total)}
       </Text>

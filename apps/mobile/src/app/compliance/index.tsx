@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { Glance } from '@/components/Glance';
 import { Stack, router, useFocusEffect } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -52,6 +53,7 @@ export default function ChecksScreen() {
       }
     >
       <Stack.Screen options={{ title: 'Checks' }} />
+      <Glance module="compliance" theme={theme} />
       {offline ? (
         <Text
           style={[

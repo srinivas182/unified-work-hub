@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Glance } from '@/components/Glance';
 import { Stack, router, useFocusEffect } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { clientFor, session } from '@/lib/api';
@@ -57,6 +59,7 @@ export default function PropertiesScreen() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}
     >
       <Stack.Screen options={{ title: 'Properties' }} />
+      <Glance module="property" theme={theme} />
       {note ? <Text style={{ color: '#92400e' }}>{note}</Text> : null}
       {units.map((u) => (
         <View
@@ -90,7 +93,12 @@ export default function PropertiesScreen() {
         </View>
       ))}
       {units.length === 0 && !loading ? (
-        <Text style={{ color: theme.colors.textMuted }}>No units yet. Add them on the web.</Text>
+        <EmptyState
+          icon="business-outline"
+          title="No units yet"
+          text="Add your buildings and units on the web; inspections then work here."
+          theme={theme}
+        />
       ) : null}
     </ScrollView>
   );

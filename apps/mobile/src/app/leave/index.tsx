@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Glance } from '@/components/Glance';
 import { Stack, useFocusEffect } from 'expo-router';
 import {
   Pressable,
@@ -119,6 +120,7 @@ export default function LeaveScreen() {
       }
     >
       <Stack.Screen options={{ title: 'Leave' }} />
+      <Glance module="leave" theme={theme} />
       {!loading && !data?.record ? (
         <Text style={{ color: theme.colors.text }}>
           You don’t have a staff record yet. Ask HR or the owner to add you with your start date.

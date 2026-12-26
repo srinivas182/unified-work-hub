@@ -42,6 +42,16 @@ it('counts people, newcomers and leavers by department, for people managers only
     api('GET', "insights/leave?company_id={$this->ekasi}")->assertOk();
 });
 
+it('shows a driver their own week instead of the fleet’s papers', function (): void {
+    $driver = $this->ws->addMember('staff', 'Ekasi iT Solutions');
+    actAs($this->ws, $driver);
+    $keys = collect(api('GET', "insights/delivery?company_id={$this->ekasi}")->assertOk()->json('data.kpis'))->pluck('key')->all();
+    expect($keys)->toContain('mine_done')->not->toContain('papers');
+
+    actAs($this->ws, $this->ws->owner);
+    expect(collect(api('GET', "insights/delivery?company_id={$this->ekasi}")->json('data.kpis'))->pluck('key')->all())->toContain('papers');
+});
+
 it('keeps guests and other workspaces out', function (): void {
     $guest = $this->ws->addMember('guest', 'Ekasi iT Solutions');
     actAs($this->ws, $guest);

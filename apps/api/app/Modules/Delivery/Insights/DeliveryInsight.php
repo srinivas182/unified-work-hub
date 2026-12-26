@@ -54,7 +54,10 @@ final readonly class DeliveryInsight implements ModuleInsight
                 Insight::kpi('today', 'Stops today', $todayStops()->count(), link: '/delivery'),
                 Insight::kpi('left', 'Still to do today', $todayStops()->whereNotIn('status', ['done', 'failed'])->count(), tone: 'warn'),
                 Insight::kpi('success', 'Delivered first time (30 days)', $all30 > 0 ? (int) round($done30 / $all30 * 100) : null, 'percent', $all30 > 0 && $done30 / $all30 < 0.95 ? 'warn' : 'good', hint: $all30 > 0 ? ($all30 - $done30).' failed' : null),
-                Insight::kpi('papers', 'Vehicle papers due in 30 days', $papers, tone: Insight::zeroIsGood($papers), hint: 'Licence disc, roadworthy or service'),
+                // Drivers see their own run; vehicle papers are for dispatchers only.
+                array_intersect($companies, $dispatch) !== []
+                    ? Insight::kpi('papers', 'Vehicle papers due in 30 days', $papers, tone: Insight::zeroIsGood($papers), hint: 'Licence disc, roadworthy or service')
+                    : Insight::kpi('mine_done', 'I delivered this week', $base()->where('status', 'done')->where('run_date', '>=', now(Insight::TZ)->startOfWeek()->toDateString())->count(), tone: 'good'),
             ],
             'series' => ['title' => 'Stops delivered each week', 'unit' => 'stops', 'points' => Insight::weekly($base()->where('status', 'done'), 'run_date', dateOnly: true)],
             'breakdown' => ['title' => 'Today, by where they stand', 'items' => Insight::byStatus($todayStops(), ['pending' => 'To do', 'arrived' => 'Driver there', 'done' => 'Delivered', 'failed' => 'Couldn’t deliver'])],
