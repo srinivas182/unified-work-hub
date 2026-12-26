@@ -1118,7 +1118,7 @@ From the [security review](../security/security-review-2026-12.md), 26 December 
 
 - [x] 54A: front door: the visitor's real address signed by the edge and the cells closed to anything else; one account capped whatever the address; Cloudflare's human check after a few misses; two-step required for owners, admins, finance and HR; browser protections on every page ([ADR-0150](../adr/0150-the-front-door.md))
 - [x] 54A-2: passkeys and a 30-minute idle sign-out for HQ staff; "confirm it's you" with a password, code or passkey before risky changes to money, access and data ([ADR-0151](../adr/0151-hq-passkeys-idle-and-confirm-it-is-you.md))
-- [ ] 54B: anti-phishing and abuse: lookalike bank and brand names held for HQ, limits for new workspaces, Report abuse, SPF/DKIM/DMARC, the human check on public forms, phishing warnings in the inbox
+- [x] 54B: phishing and abuse: names imitating banks, government and brands refused; no throwaway emails; the human check on every public form; a daily email cap for new workspaces; "Report it" on our emails, landing with HQ; a daily AI cap; phishing warnings and Report phishing in the inbox; SPF/DKIM/DMARC runbook ([ADR-0152](../adr/0152-phishing-and-abuse.md))
 - [ ] 54C: virus scanning, payroll bank changes approved, a key per customer, backups nobody can delete, a restore drill
 - [ ] 54D: pinned build steps, SBOM and signing, security alerts; then the outside penetration test
 

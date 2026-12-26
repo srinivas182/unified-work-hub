@@ -189,4 +189,16 @@ final readonly class ConversationController
             'Cache-Control' => 'private, no-store',
         ]);
     }
+
+    /**
+     * Report an email as phishing (Sprint 54B).
+     *
+     * Marks it for colleagues, closes the conversation and records who reported it.
+     */
+    public function reportPhishing(string $conversation, string $message, Conversations $conversations, InboxAccess $access): JsonResponse
+    {
+        $conversations->reportPhishing($access->conversation($conversation), $message);
+
+        return response()->json(['status' => 'reported']);
+    }
 }

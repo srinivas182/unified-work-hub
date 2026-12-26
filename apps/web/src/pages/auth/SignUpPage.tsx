@@ -5,6 +5,7 @@ import { ArrowLeft, Gift, Sparkles } from 'lucide-react';
 import { Button, Field } from '../../components/ui';
 import { api, unwrap } from '../../lib/api';
 import { field, useSubmit } from '../../lib/forms';
+import { useHumanCheck } from '../../lib/humanCheck';
 import { providerNames, type Provider } from '../../lib/signInOptions';
 import { AuthLayout, FormMessage } from './AuthLayout';
 import { ProviderMark } from './ProviderMark';
@@ -88,6 +89,8 @@ export function SignUpPage() {
     if (r) window.location.assign(r.data.url);
   }
 
+  const check = useHumanCheck(form);
+
   async function withEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -104,6 +107,7 @@ export function SignUpPage() {
             description: description.trim() || null,
             phone: phone || null,
             ...(ref ? { ref } : {}),
+            ...check.body,
           } as never,
         }),
       ),
@@ -274,7 +278,8 @@ export function SignUpPage() {
               error={form.fieldErrors.phone}
             />
             <FormMessage message={form.fieldErrors.company_name ?? form.fieldErrors.description} />
-            <Button type="submit" loading={form.busy}>
+            {check.widget}
+            <Button type="submit" loading={form.busy} disabled={check.waiting}>
               Create my hub
             </Button>
           </form>

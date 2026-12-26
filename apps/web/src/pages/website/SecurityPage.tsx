@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Award, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { getJson } from '../../lib/jobs';
+import { HumanCheck } from '../../components/HumanCheck';
 
 interface Thanks {
   thanks: { name: string; month: string; severity: string | null }[];
@@ -47,6 +48,9 @@ export function SecurityPage() {
   const [busy, setBusy] = useState(false);
   const [reference, setReference] = useState<string>();
   const [problem, setProblem] = useState<string>();
+  // Sprint 54B: the human check, when the server asks for it.
+  const [checkKey, setCheckKey] = useState<string>();
+  const [humanToken, setHumanToken] = useState('');
   const ready =
     form.name.trim().length >= 2 &&
     form.email.includes('@') &&
@@ -61,12 +65,22 @@ export function SecurityPage() {
       const response = await fetch(`${origin}/api/v1/security/reports`, {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, affected: form.affected || null }),
+        body: JSON.stringify({
+          ...form,
+          affected: form.affected || null,
+          ...(humanToken ? { human_check: humanToken } : {}),
+        }),
       });
       const body = (await response.json().catch(() => ({}))) as {
         data?: { reference: string };
         detail?: string;
+        type?: string;
+        site_key?: string;
       };
+      if (body.type?.endsWith('/human-check') && body.site_key) {
+        setCheckKey(body.site_key);
+        setHumanToken('');
+      }
       if (!response.ok || !body.data) {
         setProblem(body.detail ?? 'We couldn’t send that. Please check the form and try again.');
         return;
@@ -223,9 +237,14 @@ export function SecurityPage() {
                 {problem}
               </p>
             ) : null}
+            {checkKey ? (
+              <div className="sm:col-span-2">
+                <HumanCheck siteKey={checkKey} onToken={setHumanToken} />
+              </div>
+            ) : null}
             <button
               type="button"
-              disabled={!ready || busy}
+              disabled={!ready || busy || (Boolean(checkKey) && !humanToken)}
               onClick={() => void send()}
               className="min-h-11 rounded-md bg-brand px-4 font-semibold text-brand-contrast disabled:opacity-50 sm:col-span-2 sm:justify-self-start"
             >

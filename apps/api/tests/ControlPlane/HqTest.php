@@ -543,7 +543,7 @@ it('collects the website bot’s unanswered questions, turns them into answers f
 
     // POPIA: bookings go 90 days after the day.
     Carbon::setTestNow(Carbon::parse('2027-06-10 03:00', 'Africa/Johannesburg'));
-    $this->artisan('hq:purge-website')->expectsOutput('Deleted 1 demo bookings and 0 old questions.');
+    $this->artisan('hq:purge-website')->expectsOutput('Deleted 1 demo bookings, 0 old questions and 0 old abuse reports.');
     Carbon::setTestNow();
 });
 

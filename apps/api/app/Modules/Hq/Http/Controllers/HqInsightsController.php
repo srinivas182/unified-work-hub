@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hq\Http\Controllers;
 
 use App\Modules\ControlPlane\Contracts\Customers;
+use App\Modules\Hq\Models\HqAbuseReport;
 use App\Modules\Hq\Models\HqFeedback;
 use App\Modules\Hq\Models\HqIncident;
 use App\Modules\Hq\Models\HqQuarantine;
@@ -124,7 +125,8 @@ final readonly class HqInsightsController
                 Insight::kpi('active', 'Quarantined now', $active = HqQuarantine::query()->where('status', 'active')->count(), tone: $active > 0 ? 'bad' : 'good'),
                 Insight::kpi('requested', 'Waiting for a second person', $waiting = HqQuarantine::query()->where('status', 'requested')->count(), tone: $waiting > 0 ? 'warn' : 'neutral'),
                 Insight::kpi('released_90', 'Released in 90 days', HqQuarantine::query()->where('status', 'released')->where('released_at', '>=', now()->subDays(90))->count()),
-                Insight::kpi('total', 'All time', HqQuarantine::query()->count()),
+                // Sprint 54B (in place of "All time"): reports from the "Report it" link, waiting for someone to look.
+                Insight::kpi('reports', 'Reports waiting', $reports = HqAbuseReport::query()->where('status', 'new')->count(), tone: $reports > 0 ? 'warn' : 'good'),
             ],
             'series' => ['title' => 'Quarantines asked for each week', 'unit' => 'requests', 'points' => Insight::weekly(HqQuarantine::query(), 'requested_at')],
             'breakdown' => null,

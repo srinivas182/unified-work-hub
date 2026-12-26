@@ -10,12 +10,14 @@ use App\Modules\Organisation\Models\Company;
 use App\Modules\Organisation\Models\Domain;
 use App\Modules\Organisation\Models\Group;
 use App\Support\Http\ProblemException;
+use App\Support\Security\Lookalike;
 use App\Support\Tenancy\TenantContextManager;
 use App\Support\Tenancy\TenantResolver;
 use Illuminate\Contracts\Filesystem\Cloud;
 use Illuminate\Contracts\Filesystem\Factory as Filesystems;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /** Companies in the current group: adding, changing, branding and archiving. */
 final readonly class CompanyService
@@ -34,6 +36,7 @@ final readonly class CompanyService
     public function create(string $name): Company
     {
         $groupId = $this->groupId();
+        $this->assertNameAllowed($name);
         // Sprint 29A: the package may limit how many companies a group has.
         $this->entitlements->assertWithin('companies', Company::query()->count() + 1);
 
@@ -60,6 +63,7 @@ final readonly class CompanyService
 
     public function rename(Company $company, string $name, ?string $legalName): Company
     {
+        $this->assertNameAllowed($name, $legalName);
         $before = ['name' => $company->name, 'legal_name' => $company->legal_name];
         DB::transaction(function () use ($company, $name, $legalName, $before): void {
             $company->fill(['name' => $name, 'legal_name' => $legalName])->save();
@@ -154,6 +158,7 @@ final readonly class CompanyService
 
     public function renameGroup(string $name): void
     {
+        $this->assertNameAllowed($name);
         $group = Group::query()->firstOrFail();
         $before = $group->name;
         DB::transaction(function () use ($group, $name, $before): void {
@@ -161,6 +166,22 @@ final readonly class CompanyService
             $this->audit->record('organisation.group.renamed', 'group', $group->id,
                 changes: ['before' => ['name' => $before], 'after' => ['name' => $name]]);
         });
+    }
+
+    /**
+     * Sprint 54B (ADR-0152): a company can't be renamed to look like a bank,
+     * a government body or a big brand, unless the workspace already is that
+     * brand (we set those up after a check).
+     */
+    private function assertNameAllowed(?string ...$names): void
+    {
+        $group = Group::query()->first();
+        foreach (array_filter($names, static fn (?string $n): bool => $n !== null && $n !== '') as $name) {
+            $looksLike = Lookalike::name($name);
+            if ($looksLike !== null && ($group === null || Lookalike::name($group->name) !== $looksLike)) {
+                throw ValidationException::withMessages(['name' => "This name looks like {$looksLike}. To use it, WhatsApp us and we’ll check it with you first."]);
+            }
+        }
     }
 
     private function disk(): Cloud

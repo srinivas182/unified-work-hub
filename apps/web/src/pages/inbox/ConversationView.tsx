@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { can, companiesWhere } from '../../lib/permissions';
-import { Sparkles, TrendingUp } from 'lucide-react';
+import { ShieldAlert, Sparkles, TrendingUp } from 'lucide-react';
 import { toMinor } from '../../lib/approvals';
 import { draftFromInboxAudio, isAudio } from '../../lib/drafts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -178,7 +178,13 @@ export function ConversationView({ id }: { id: string }) {
       <ol className="flex flex-col gap-3">
         {c.messages.map((m) => (
           <li key={m.id}>
-            <MessageCard message={m} companyId={c.company_id ?? undefined} />
+            <MessageCard
+              message={m}
+              companyId={c.company_id ?? undefined}
+              conversationId={c.id}
+              canReport={c.can.reply}
+              onReported={refresh}
+            />
           </li>
         ))}
       </ol>
@@ -192,7 +198,95 @@ export function ConversationView({ id }: { id: string }) {
   );
 }
 
-function MessageCard({ message: m, companyId }: { message: InboxMessage; companyId?: string }) {
+/**
+ * Phishing warnings (Sprint 54B, ADR-0152): what looks wrong, in plain words,
+ * with what to do, and a button to report it for everyone.
+ */
+function SafetyBanner({
+  message: m,
+  conversationId,
+  canReport,
+  onReported,
+}: {
+  message: InboxMessage;
+  conversationId: string;
+  canReport: boolean;
+  onReported: () => void;
+}) {
+  const report = useSubmit();
+  const warnings = m.safety ?? [];
+  if (m.direction !== 'in' || (warnings.length === 0 && !m.reported)) return null;
+  if (m.reported)
+    return (
+      <p
+        role="status"
+        className="mb-3 flex items-center gap-2 rounded-md bg-danger/10 p-3 text-sm text-danger"
+      >
+        <ShieldAlert aria-hidden className="h-4 w-4 shrink-0" /> Reported as phishing. Don’t click
+        its links or open its attachments.
+      </p>
+    );
+  return (
+    <div
+      role="alert"
+      className="mb-3 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm"
+    >
+      <p className="flex items-center gap-2 font-semibold">
+        <ShieldAlert aria-hidden className="h-4 w-4 shrink-0 text-warning" /> Be careful with this
+        email
+      </p>
+      <ul className="mt-1 list-disc pl-6">
+        {warnings.map((w) => (
+          <li key={w.kind}>{w.text}</li>
+        ))}
+      </ul>
+      <p className="mt-1 text-text-muted">
+        Don’t click links, open attachments or pay anything until you’ve checked with the sender
+        another way.
+      </p>
+      {canReport ? (
+        <div className="mt-2 flex items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            loading={report.busy}
+            onClick={() =>
+              void report
+                .run(async () =>
+                  unwrap(
+                    await api.POST(
+                      '/inbox/conversations/{conversation}/messages/{message}/report-phishing' as never,
+                      {
+                        params: { path: { conversation: conversationId, message: m.id } },
+                      } as never,
+                    ),
+                  ),
+                )
+                .then((ok) => ok && onReported())
+            }
+          >
+            Report phishing
+          </Button>
+          <FormMessage message={report.message} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function MessageCard({
+  message: m,
+  companyId,
+  conversationId,
+  canReport,
+  onReported,
+}: {
+  message: InboxMessage;
+  companyId?: string;
+  conversationId: string;
+  canReport: boolean;
+  onReported: () => void;
+}) {
   const [showText, setShowText] = useState(false);
   const me = useMe();
   const navigate = useNavigate();
@@ -218,6 +312,12 @@ function MessageCard({ message: m, companyId }: { message: InboxMessage; company
         {new Date(m.sent_at).toLocaleString('en-ZA')}
         {mine && deliveryLabel[m.delivery] ? ` · ${deliveryLabel[m.delivery]}` : ''}
       </p>
+      <SafetyBanner
+        message={m}
+        conversationId={conversationId}
+        canReport={canReport}
+        onReported={onReported}
+      />
       {m.html && !showText ? (
         <iframe
           title={`Email from ${who(m.from)}`}

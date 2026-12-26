@@ -7,15 +7,21 @@ namespace App\Providers;
 use App\Support\Ai\AnthropicModel;
 use App\Support\Ai\DocumentReader;
 use App\Support\Ai\LanguageModel;
+use App\Support\Ai\MeteredLanguageModel;
 use App\Support\Ai\Transcriber;
 use App\Support\Ai\WhisperTranscriber;
 use App\Support\Features\FeatureFlags;
 use App\Support\Platform\PlatformConfig;
+use App\Support\Security\AbuseReportLink;
 use App\Support\Security\ConfigSigningKeys;
+use App\Support\Security\SendingLimit;
 use App\Support\Security\SigningKeys;
+use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -27,7 +33,8 @@ final class AppServiceProvider extends ServiceProvider
         // Cells accept internal requests only from the control plane. The
         // ControlPlane module rebinds this to per-cell keys on the control plane.
         $this->app->singletonIf(SigningKeys::class, ConfigSigningKeys::class);
-        $this->app->bind(LanguageModel::class, AnthropicModel::class);
+        // Sprint 54B: every AI request counts towards a daily cap.
+        $this->app->bind(LanguageModel::class, fn ($app): LanguageModel => new MeteredLanguageModel($app->make(AnthropicModel::class), $app->make(TenantContextManager::class)));
         $this->app->bind(DocumentReader::class, AnthropicModel::class);
         $this->app->bind(Transcriber::class, WhisperTranscriber::class);
     }
@@ -39,6 +46,10 @@ final class AppServiceProvider extends ServiceProvider
         Model::shouldBeStrict(! $this->app->isProduction());
 
         FeatureFlags::define();
+        // Sprint 54B (ADR-0152).
+        // A "Report it" link on email sent from our own address, then the daily cap per workspace.
+        Event::listen(MessageSending::class, [AbuseReportLink::class, 'handle']);
+        Event::listen(MessageSending::class, [SendingLimit::class, 'handle']);
 
         // Platform keys set in the HQ console (ADR-0043), on every request and
         // before every queued job, so changes apply without restarts.

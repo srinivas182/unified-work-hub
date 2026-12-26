@@ -29,5 +29,8 @@ final readonly class ParsedEmail
         public CarbonImmutable $date,
         public array $attachments,
         public bool $automated,
+        /** Sprint 54B: our receiving server's SPF, DKIM and DMARC verdicts. */
+        public ?string $authResults = null,
+        public ?string $replyTo = null,
     ) {}
 }

@@ -28,6 +28,12 @@ return [
      */
     'platform_domain' => env('UWH_PLATFORM_DOMAIN', 'uwh.localhost'),
 
+    // Sprint 54B (ADR-0152): daily caps against spam, phishing and runaway AI bills.
+    'sending' => [
+        'daily_limit' => (int) env('UWH_EMAIL_DAILY_LIMIT', 5000),
+        'new_daily_limit' => (int) env('UWH_EMAIL_NEW_DAILY_LIMIT', 300),
+    ],
+
     // HQ signs out after this many minutes without activity (Sprint 54A-2).
     'hq_idle_minutes' => (int) env('UWH_HQ_IDLE_MINUTES', 30),
 
@@ -762,6 +768,9 @@ return [
         'transcribe_key' => env('UWH_TRANSCRIBE_API_KEY'),
         'transcribe_model' => env('UWH_TRANSCRIBE_MODEL', 'whisper-1'),
         'max_audio_bytes' => 10 * 1024 * 1024,
+        // Sprint 54B (ADR-0152): daily caps on AI requests.
+        'daily_per_workspace' => (int) env('UWH_AI_DAILY_PER_WORKSPACE', 1000),
+        'daily_public' => (int) env('UWH_AI_DAILY_PUBLIC', 3000),
     ],
 
     // Approvals (ADR-0026).

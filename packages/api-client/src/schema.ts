@@ -3010,6 +3010,26 @@ export interface paths {
         patch: operations["v1.inbox.conversations.update"];
         trace?: never;
     };
+    "/inbox/conversations/{conversation}/messages/{message}/report-phishing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report an email as phishing (Sprint 54B)
+         * @description Marks it for colleagues, closes the conversation and records who reported it.
+         */
+        post: operations["v1.inbox.messages.report-phishing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inbox/conversations/{conversation}/replies": {
         parameters: {
             query?: never;
@@ -22774,6 +22794,44 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.inbox.messages.report-phishing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation: string;
+                message: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "reported";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.inbox.conversations.reply": {
         parameters: {
             query?: never;
@@ -33277,6 +33335,8 @@ export interface operations {
                             /** @description past_due when this month's payment didn't go through (Sprint 29C). */
                             package_status: string | null;
                             two_factor_due_at: string | null;
+                            /** @description Sprint 54B: today's email cap was reached, so the app can say why emails are waiting. */
+                            sending_paused: boolean;
                         };
                     };
                 };

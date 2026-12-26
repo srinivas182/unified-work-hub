@@ -39,6 +39,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $sent_by
  * @property string $delivery
  * @property Carbon $sent_at
+ * @property list<array{kind: string, text: string}>|null $safety
+ * @property Carbon|null $reported_at
+ * @property string|null $reported_by
  */
 final class Message extends Model
 {
@@ -53,12 +56,12 @@ final class Message extends Model
 
     protected $fillable = [
         'company_id', 'conversation_id', 'mailbox_id', 'direction', 'message_id', 'in_reply_to', 'references', 'external_id',
-        'from_email', 'from_phone', 'kind', 'from_name', 'to', 'cc', 'subject', 'text_body', 'html_body', 'snippet', 'sent_by', 'delivery', 'sent_at',
+        'from_email', 'from_phone', 'kind', 'from_name', 'to', 'cc', 'subject', 'text_body', 'html_body', 'snippet', 'sent_by', 'delivery', 'sent_at', 'safety',
     ];
 
     protected function casts(): array
     {
-        return ['to' => 'array', 'cc' => 'array', 'sent_at' => 'datetime'];
+        return ['to' => 'array', 'cc' => 'array', 'sent_at' => 'datetime', 'safety' => 'array', 'reported_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Conversation, $this> */

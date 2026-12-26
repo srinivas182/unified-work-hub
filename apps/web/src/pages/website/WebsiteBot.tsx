@@ -7,6 +7,7 @@ import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import { waLink } from '../../lib/whatsapp';
 import { FormMessage } from '../auth/AuthLayout';
+import { useHumanCheck } from '../../lib/humanCheck';
 
 type Suggest = 'build' | 'demo' | 'whatsapp';
 
@@ -259,6 +260,7 @@ function DemoForm({ onDone, onClose }: { onDone: (message: string) => void; onCl
   });
   const [day, setDay] = useState('');
   const [part, setPart] = useState<'morning' | 'afternoon'>('morning');
+  const check = useHumanCheck(form);
   const chosen = day || days.data?.data[0]?.day || '';
 
   async function send(e: FormEvent<HTMLFormElement>) {
@@ -278,6 +280,7 @@ function DemoForm({ onDone, onClose }: { onDone: (message: string) => void; onCl
             part,
             note: null,
             website: String(data.get('website') ?? ''),
+            ...check.body,
           } as never,
         }),
       ),
@@ -357,10 +360,11 @@ function DemoForm({ onDone, onClose }: { onDone: (message: string) => void; onCl
           form.message ?? form.fieldErrors.email ?? form.fieldErrors.phone ?? form.fieldErrors.name
         }
       />
+      {check.widget}
       <div className="flex gap-2">
         <button
           type="submit"
-          disabled={form.busy || !chosen}
+          disabled={form.busy || !chosen || check.waiting}
           className="min-h-10 flex-1 rounded-md bg-brand px-3 text-sm font-semibold text-brand-contrast disabled:opacity-50"
         >
           Book it

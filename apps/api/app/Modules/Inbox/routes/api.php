@@ -41,6 +41,7 @@ Route::middleware('tenant')->group(function (): void {
         Route::get('inbox/conversations', [ConversationController::class, 'index'])->name('inbox.conversations.index');
         Route::get('inbox/conversations/{conversation}', [ConversationController::class, 'show'])->whereUuid('conversation')->name('inbox.conversations.show');
         Route::patch('inbox/conversations/{conversation}', [ConversationController::class, 'update'])->whereUuid('conversation')->name('inbox.conversations.update');
+        Route::post('inbox/conversations/{conversation}/messages/{message}/report-phishing', [ConversationController::class, 'reportPhishing'])->whereUuid('conversation')->whereUuid('message')->middleware('throttle:30,1')->name('inbox.messages.report-phishing');
         Route::post('inbox/conversations/{conversation}/replies', [ConversationController::class, 'reply'])->whereUuid('conversation')->middleware('throttle:jobs')->name('inbox.conversations.reply');
         Route::post('inbox/conversations/{conversation}/template', [ConversationController::class, 'template'])->whereUuid('conversation')->middleware('throttle:jobs')->name('inbox.conversations.template');
         Route::post('inbox/conversations/{conversation}/job', [ConversationController::class, 'createJob'])->whereUuid('conversation')->middleware('throttle:jobs')->name('inbox.conversations.job');

@@ -25986,6 +25986,77 @@
                 }
             }
         },
+        "/inbox/conversations/{conversation}/messages/{message}/report-phishing": {
+            "post": {
+                "operationId": "v1.inbox.messages.report-phishing",
+                "description": "Marks it for colleagues, closes the conversation and records who reported it.",
+                "summary": "Report an email as phishing (Sprint 54B)",
+                "tags": [
+                    "Conversation"
+                ],
+                "parameters": [
+                    {
+                        "name": "conversation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "message",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "reported"
+                                        }
+                                    },
+                                    "required": [
+                                        "status"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/inbox/conversations/{conversation}/replies": {
             "post": {
                 "operationId": "v1.inbox.conversations.reply",
@@ -52536,6 +52607,10 @@
                                                         "string",
                                                         "null"
                                                     ]
+                                                },
+                                                "sending_paused": {
+                                                    "type": "boolean",
+                                                    "description": "Sprint 54B: today's email cap was reached, so the app can say why emails are waiting."
                                                 }
                                             },
                                             "required": [
@@ -52549,7 +52624,8 @@
                                                 "modules_locked",
                                                 "trial",
                                                 "package_status",
-                                                "two_factor_due_at"
+                                                "two_factor_due_at",
+                                                "sending_paused"
                                             ]
                                         }
                                     },

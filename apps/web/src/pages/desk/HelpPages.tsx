@@ -18,6 +18,7 @@ import { ratingWords, type ClientTicket } from '../../lib/desk';
 import { sendForm, sendJson } from '../../lib/quotes';
 import { MessagePhotos, PhotoPicker } from '../../components/Photos';
 import { checkPhotos, formWith } from '../../lib/photos';
+import { HumanCheck } from '../../components/HumanCheck';
 
 const card = 'rounded-xl bg-white p-4 shadow-sm sm:p-6';
 const input = 'min-h-11 rounded-md border border-slate-300 bg-white px-3 font-normal';
@@ -251,6 +252,8 @@ export function HelpPage() {
   const [photos, setPhotos] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [checkKey, setCheckKey] = useState<string>();
+  const [humanToken, setHumanToken] = useState('');
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
     setF({ ...f, [k]: e.target.value });
   if (page.isLoading)
@@ -288,6 +291,7 @@ export function HelpPage() {
               phone: f.phone || null,
               details: f.details || null,
               website: f.website || null,
+              ...(humanToken ? { human_check: humanToken } : {}),
             },
             photos,
           ),
@@ -298,10 +302,17 @@ export function HelpPage() {
           phone: f.phone || null,
           details: f.details || null,
           website: f.website || null,
+          ...(humanToken ? { human_check: humanToken } : {}),
         });
       }
       setSent(true);
     } catch (e) {
+      // Sprint 54B: the server asks for the human check; show it for the next try.
+      const p = e as { type?: string; site_key?: string };
+      if (p.type?.endsWith('/human-check') && p.site_key) {
+        setCheckKey(p.site_key);
+        setHumanToken('');
+      }
       setError(problem(e));
     } finally {
       setBusy(false);
@@ -404,12 +415,18 @@ export function HelpPage() {
               {error}
             </p>
           ) : null}
+          {checkKey ? (
+            <div className="sm:col-span-2">
+              <HumanCheck siteKey={checkKey} onToken={setHumanToken} />
+            </div>
+          ) : null}
           <div className="sm:col-span-2">
             <button
               type="button"
               onClick={() => void submit()}
               disabled={
                 busy ||
+                (Boolean(checkKey) && !humanToken) ||
                 f.title.trim().length < 3 ||
                 !f.email.includes('@') ||
                 f.name.trim().length < 2

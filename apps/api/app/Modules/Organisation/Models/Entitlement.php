@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
  * @property string $package_key
  * @property string $package_name
  * @property list<string> $modules
- * @property array{companies?: int|null, people?: int|null} $limits
+ * @property array{companies?: int|null, people?: int|null, email_daily_limit?: int|null} $limits
  * @property string $status
  * @property Carbon|null $trial_ends_on
  * @property int $trial_days

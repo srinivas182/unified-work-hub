@@ -122,6 +122,8 @@ export interface Me {
   package_status?: 'trial' | 'active' | 'past_due' | 'cancelled' | null;
   /** When two-step sign-in must be set up by, if the group requires it. */
   two_factor_due_at?: string | null;
+  /** Sprint 54B: today's email cap was reached. */
+  sending_paused?: boolean;
 }
 
 declare global {

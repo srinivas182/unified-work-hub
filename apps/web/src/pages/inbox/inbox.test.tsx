@@ -397,4 +397,51 @@ describe('InboxSettingsPage', () => {
       value_minor: 4200000,
     });
   });
+
+  it('warns about a phishing email in plain words and reports it for everyone (54B)', async () => {
+    let reported = false;
+    const phishy = () => ({
+      ...detail,
+      messages: [
+        {
+          ...(detail.messages as Record<string, unknown>[])[0],
+          from: { email: 'alerts@fnb-secure.com', name: 'FNB Fraud Desk' },
+          safety: reported
+            ? []
+            : [
+                {
+                  kind: 'lookalike_brand',
+                  text: 'The address fnb-secure.com looks like FNB, but it isn’t theirs.',
+                },
+                {
+                  kind: 'link_mismatch',
+                  text: 'A link shows fnb.co.za but goes to collect-payments.ru.',
+                },
+              ],
+          reported,
+        },
+      ],
+    });
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /inbox/mailboxes': () =>
+        json({ data: [mailbox], providers: { microsoft: false, google: false } }),
+      'GET /inbox/conversations': () => json({ data: [summary], next_cursor: null }),
+      'GET /inbox/conversations/cv1': () => json({ data: phishy() }),
+      'POST /inbox/conversations/cv1/messages/msg1/report-phishing': () => {
+        reported = true;
+        return json({ status: 'reported' });
+      },
+    });
+    renderRoutes([at('/inbox/:conversationId', <InboxPage />)], '/inbox/cv1');
+    const alert = await screen.findByRole('alert', { name: '' });
+    expect(alert).toHaveTextContent('Be careful with this email');
+    expect(alert).toHaveTextContent(
+      'The address fnb-secure.com looks like FNB, but it isn’t theirs.',
+    );
+    expect(alert).toHaveTextContent('A link shows fnb.co.za but goes to collect-payments.ru.');
+    await userEvent.click(screen.getByRole('button', { name: 'Report phishing' }));
+    expect(await screen.findByText(/Reported as phishing/)).toBeInTheDocument();
+    expect(seen.some((r) => r.url.endsWith('/report-phishing'))).toBe(true);
+  });
 });
