@@ -171,6 +171,7 @@ final readonly class CellProvisioning implements CellFleet
             'full_percent' => $c->kind === 'shared' ? (int) min(100, round($customers / CellPlacement::capacity() * 100)) : null,
             'steps' => array_map(fn (string $step): array => ['step' => $step] + (collect($c->steps)->firstWhere('step', $step) ?? ['status' => 'waiting', 'detail' => null, 'at' => null]), Cell::STEPS),
             'progress' => (int) round($done / count(Cell::STEPS) * 100), 'requested_by' => $c->requested_by, 'move_group_when_ready' => (bool) $c->getAttribute('move_group_when_ready'),
+            'safeguards_complete' => CellSafeguards::isComplete($c), 'in_country' => CellSafeguards::inCountry($c->region),
             'created_at' => $c->created_at?->toIso8601String(), 'ready_at' => $c->ready_at?->toIso8601String(), 'failed_at' => $c->failed_at?->toIso8601String()];
     }
 }

@@ -13,10 +13,12 @@ use App\Modules\Targets\Listeners\FollowJobTransfer;
 use App\Modules\Targets\Listeners\StartTimeTargets;
 use App\Modules\Targets\Services\TargetOverview;
 use App\Modules\Targets\Services\WorkingClock;
+use App\Modules\Targets\Setup\TargetSetupSection;
 use App\Modules\Work\Events\JobCreated;
 use App\Modules\Work\Events\JobPriorityChanged;
 use App\Modules\Work\Events\JobStatusChanged;
 use App\Modules\Work\Events\JobTransferred;
+use App\Support\Setup\SetupSection;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -25,6 +27,7 @@ final class TargetsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([TargetSetupSection::class], SetupSection::TAG);
         $this->app->scoped(WorkingClock::class);
         $this->app->bind(WorkingTime::class, WorkingClock::class);
         $this->app->bind(TimeTargets::class, TargetOverview::class);

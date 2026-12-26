@@ -14,6 +14,8 @@ use App\Modules\Work\Listeners\AddMessageToJobHistory;
 use App\Modules\Work\Listeners\ShareJobsWithNewGuest;
 use App\Modules\Work\Listeners\TellWhoAskedForWorkOrder;
 use App\Modules\Work\Services\JobDirectory;
+use App\Modules\Work\Setup\JobTypeSetupSection;
+use App\Support\Setup\SetupSection;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
@@ -25,6 +27,7 @@ final class WorkServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([JobTypeSetupSection::class], SetupSection::TAG);
         $this->app->bind(Jobs::class, JobDirectory::class);
     }
 

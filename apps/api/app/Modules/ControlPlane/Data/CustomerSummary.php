@@ -22,5 +22,7 @@ final readonly class CustomerSummary
         public int $companies,
         public ?Carbon $usageReportedAt,
         public ?Carbon $createdAt,
+        /** Sprint 48A: setup, ready or live (ADR-0139). */
+        public string $stage = 'live',
     ) {}
 }

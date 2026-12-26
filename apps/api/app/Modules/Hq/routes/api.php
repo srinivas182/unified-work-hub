@@ -46,6 +46,10 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('cells', [CellsController::class, 'store'])->middleware('throttle:10,1')->name('cells.store');
         Route::get('customers/{group}/moves', [CellsController::class, 'moves'])->whereUuid('group')->name('customers.moves');
         Route::post('customers/{group}/move', [CellsController::class, 'move'])->whereUuid('group')->middleware('throttle:10,1')->name('customers.move');
+        Route::get('cells/{cell}/safeguards', [CellsController::class, 'safeguards'])->whereUuid('cell')->name('cells.safeguards');
+        Route::put('cells/{cell}/safeguards/{key}', [CellsController::class, 'confirmSafeguard'])->whereUuid('cell')->where('key', '[a-z_]{3,40}')->middleware('throttle:30,1')->name('cells.safeguards.confirm');
+        Route::delete('cells/{cell}/safeguards/{key}', [CellsController::class, 'withdrawSafeguard'])->whereUuid('cell')->where('key', '[a-z_]{3,40}')->middleware('throttle:30,1')->name('cells.safeguards.withdraw');
+        Route::put('customers/{group}/stage', [CellsController::class, 'stage'])->whereUuid('group')->middleware('throttle:10,1')->name('customers.stage');
         Route::post('cells/{cell}/retry', [CellsController::class, 'retry'])->whereUuid('cell')->middleware('throttle:10,1')->name('cells.retry');
         Route::get('security-reports', [SecurityReportController::class, 'index'])->name('security-reports.index');
         Route::patch('security-reports/{report}', [SecurityReportController::class, 'update'])->whereUuid('report')->middleware('throttle:60,1')->name('security-reports.update');

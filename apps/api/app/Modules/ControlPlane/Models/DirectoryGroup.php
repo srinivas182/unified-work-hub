@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property string $cell_id
  * @property string $slug
  * @property string $status
+ * @property string $stage
  * @property string|null $name
  * @property int $paid_seats
  * @property int $guests

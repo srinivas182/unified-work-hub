@@ -140,6 +140,7 @@
 | 0136 | [My Buddy, one assistant that drafts and the person confirms](0136-my-buddy.md)                                                         | Accepted                         |
 | 0137 | [Company, group and HQ assistants](0137-company-group-and-hq-assistants.md)                                                             | Accepted                         |
 | 0138 | [My Buddy on the phone and WhatsApp, and the acceptance run](0138-buddy-on-the-phone-and-whatsapp.md)                                   | Accepted                         |
+| 0139 | [Hosting safeguards before real information, and copying a set-up](0139-hosting-safeguards-and-copying-a-setup.md)                      | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

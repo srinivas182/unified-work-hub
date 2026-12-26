@@ -69,6 +69,8 @@ export interface Subscription {
 
 export interface Customer {
   id: string;
+  /** Sprint 48A: setup, ready or live. */
+  stage?: 'setup' | 'ready' | 'live';
   name: string | null;
   slug: string;
   status: 'trial' | 'active' | 'suspended' | 'quarantined';
