@@ -1022,8 +1022,8 @@ Go live with Gatsheni Holdings, Ekasi iT Solutions and Julocode on the finished 
 
 **Deliverables**
 
-- [ ] POPIA hosting safeguards in place for real personal information
-- [ ] Production set-up for all three companies from their staging set-up
+- [ ] POPIA hosting safeguards in place for real personal information (48A built the checklist in HQ and the stage gate, [ADR-0139](../adr/0139-hosting-safeguards-and-copying-a-setup.md); still to do: sign the agreements and confirm each item with evidence)
+- [ ] Production set-up for all three companies from their staging set-up (48A built Settings → Copy set-up; still to do: run it once production is up)
 - [ ] Real data imported; staff invited
 - [ ] Baseline recorded
 

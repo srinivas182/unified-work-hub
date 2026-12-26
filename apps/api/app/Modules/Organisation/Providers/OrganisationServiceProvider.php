@@ -10,6 +10,7 @@ use App\Modules\Organisation\Contracts\Entitlements;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Organisation\Contracts\WorkspaceMove;
 use App\Modules\Organisation\Contracts\WorkspacePause;
+use App\Modules\Organisation\Contracts\WorkspaceStage;
 use App\Modules\Organisation\Contracts\WorkspaceState;
 use App\Modules\Organisation\Events\GroupCreated;
 use App\Modules\Organisation\Jobs\HoldWhileQuarantined;
@@ -17,12 +18,15 @@ use App\Modules\Organisation\Listeners\QueueDirectorySync;
 use App\Modules\Organisation\Services\CompanyModules;
 use App\Modules\Organisation\Services\DomainTenantResolver;
 use App\Modules\Organisation\Services\GroupMoveState;
+use App\Modules\Organisation\Services\GroupStage;
 use App\Modules\Organisation\Services\GroupStatusService;
 use App\Modules\Organisation\Services\OrganisationService;
 use App\Modules\Organisation\Services\PackageEntitlements;
 use App\Modules\Organisation\Services\Subscription;
 use App\Modules\Organisation\Services\WordingForModules;
+use App\Modules\Organisation\Setup\CompanySetupSection;
 use App\Support\Modules\ModuleSwitches;
+use App\Support\Setup\SetupSection;
 use App\Support\Tenancy\TenantResolver;
 use Illuminate\Bus\Dispatcher;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -35,6 +39,7 @@ final class OrganisationServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([CompanySetupSection::class], SetupSection::TAG);
         $this->app->scoped(Organisations::class, OrganisationService::class);
         $this->app->bind(CompanyWording::class, WordingForModules::class);
         $this->app->scoped(PackageEntitlements::class);
@@ -47,6 +52,7 @@ final class OrganisationServiceProvider extends ServiceProvider
         $this->app->scoped(ModuleSwitches::class, fn ($app): CompanyModules => $app->make(CompanyModules::class));
         $this->app->singleton(TenantResolver::class, DomainTenantResolver::class);
         $this->app->bind(WorkspaceMove::class, GroupMoveState::class);
+        $this->app->bind(WorkspaceStage::class, GroupStage::class);
     }
 
     public function boot(): void

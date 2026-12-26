@@ -7,6 +7,7 @@ import { useSubmit } from '../lib/forms';
 import { useDebounced } from '../lib/useDebounced';
 import { hq, type Customer } from './client';
 import { useHqCan } from './hooks';
+import { SafeguardsPanel } from './SafeguardsPanel';
 
 type StepStatus = 'waiting' | 'running' | 'done' | 'failed';
 
@@ -23,6 +24,8 @@ interface CellRow {
   steps: { step: string; status: StepStatus; detail: string | null; at: string | null }[];
   progress: number;
   full_percent: number | null;
+  safeguards_complete: boolean;
+  in_country: boolean;
   requested_by: string | null;
   created_at: string | null;
   ready_at: string | null;
@@ -196,6 +199,13 @@ function CellCard({
           </div>
           {cell.full_percent}% full
         </div>
+      ) : null}
+      {cell.status === 'active' ? (
+        <SafeguardsPanel
+          cellId={cell.id}
+          complete={cell.safeguards_complete}
+          canManage={canManage}
+        />
       ) : null}
       {building ? (
         <div className="mt-3 flex flex-col gap-2">

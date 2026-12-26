@@ -141,6 +141,7 @@ final readonly class CustomerDirectory implements Customers
             companies: $g->companies,
             usageReportedAt: $g->usage_reported_at,
             createdAt: $g->created_at,
+            stage: (string) ($g->getAttribute('stage') ?? 'live'),
         );
     }
 }

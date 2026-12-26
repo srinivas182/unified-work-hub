@@ -241,6 +241,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 48A: Hosting safeguards and copying a set-up
+
+- **Section 72 and ADR-0010:** a cell outside South Africa takes real personal information only after HQ confirms six safeguards: an operator agreement, encryption at rest, a breach plan, an information officer, a written cross-border basis, and customers told where their information is kept. A South African region needs the first four.
+- **Stage gate:** workspaces move from setup to ready to live only through HQ, and ready and live are refused until the cell's safeguards are confirmed. Each confirmation is audited with a note of the evidence.
+- **Set-up files hold no personal information:** no people, inboxes, contact details, clients, messages or files. Named people in workflows become "the job's owner". The file is checked for changes and only the group's owner or admins can use it.
+
 ## Sprint 47B-3: My Buddy on the phone and WhatsApp
 
 - **WhatsApp is off until the company switches it on,** and only answers staff from their own work number; customers' messages are never sent to the assistant.

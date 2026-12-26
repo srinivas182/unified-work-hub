@@ -25,6 +25,7 @@ final readonly class HqPresenter
             'name' => $c->name,
             'slug' => $c->slug,
             'status' => $c->status,
+            'stage' => $c->stage,
             'cell' => $c->cell,
             'region' => $c->region,
             'host' => $c->primaryHost,

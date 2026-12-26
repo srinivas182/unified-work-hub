@@ -38,6 +38,10 @@ final readonly class CellPlacement
                 $cell->forceFill(['accepts_new_groups' => false])->save();
             }
             $room = $capacity - $n;
+            // Sprint 48A: once real sign-ups open, only cells with every hosting safeguard confirmed take them.
+            if ((bool) config('uwh.cells.require_safeguards', false) && ! CellSafeguards::isComplete($cell)) {
+                continue;
+            }
             if ($cell->accepts_new_groups && $room > $bestRoom) {
                 [$best, $bestRoom] = [$cell, $room];
             }

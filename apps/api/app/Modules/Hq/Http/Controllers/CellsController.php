@@ -6,6 +6,7 @@ namespace App\Modules\Hq\Http\Controllers;
 
 use App\Modules\ControlPlane\Contracts\CellFleet;
 use App\Modules\ControlPlane\Contracts\GroupMoves;
+use App\Modules\ControlPlane\Contracts\Safeguards;
 use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Services\Cells\EnterpriseCells;
 use App\Modules\Hq\Services\HqAccess;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Auth;
 /** HQ → Cells: every cell, and an enterprise cell in one step (Sprint 47A, ADR-0133). */
 final readonly class CellsController
 {
-    public function __construct(private CellFleet $fleet, private EnterpriseCells $enterprise, private GroupMoves $moves, private HqAudit $audit) {}
+    public function __construct(private CellFleet $fleet, private EnterpriseCells $enterprise, private GroupMoves $moves, private HqAudit $audit, private Safeguards $safeguards) {}
 
     public function index(): JsonResponse
     {
@@ -63,6 +64,47 @@ final readonly class CellsController
         HqAccess::authorize($staff, HqAccess::CELLS_MANAGE);
 
         return response()->json(['data' => $this->enterprise->retry($cell, $staff)]);
+    }
+
+    /** What must be true before the cell holds real personal information (Sprint 48A, ADR-0139). */
+    public function safeguards(string $cell): JsonResponse
+    {
+        HqAccess::authorize(self::staff(), HqAccess::CUSTOMERS_VIEW);
+
+        return response()->json(['data' => $this->safeguards->checklist($cell)]);
+    }
+
+    public function confirmSafeguard(Request $request, string $cell, string $key): JsonResponse
+    {
+        $staff = self::staff();
+        HqAccess::authorize($staff, HqAccess::CELLS_MANAGE);
+        $d = $request->validate(['note' => ['required', 'string', 'min:5', 'max:1000']]);
+        $this->safeguards->confirm($cell, $key, (string) $d['note'], $staff->name);
+        $this->audit->record('hq.cell.safeguard_confirmed', 'cell', $cell, ['after' => ['key' => $key, 'note' => $d['note']]], $staff);
+
+        return response()->json(['data' => $this->safeguards->checklist($cell)]);
+    }
+
+    public function withdrawSafeguard(string $cell, string $key): JsonResponse
+    {
+        $staff = self::staff();
+        HqAccess::authorize($staff, HqAccess::CELLS_MANAGE);
+        $this->safeguards->withdraw($cell, $key);
+        $this->audit->record('hq.cell.safeguard_withdrawn', 'cell', $cell, ['before' => ['key' => $key]], $staff);
+
+        return response()->json(['data' => $this->safeguards->checklist($cell)]);
+    }
+
+    /** Set-up, ready for real information, or live (Sprint 48A). Ready and live need the cell's safeguards. */
+    public function stage(Request $request, string $group): JsonResponse
+    {
+        $staff = self::staff();
+        HqAccess::authorize($staff, HqAccess::CELLS_MANAGE);
+        $d = $request->validate(['stage' => ['required', 'in:setup,ready,live']]);
+        $this->safeguards->setStage($group, (string) $d['stage']);
+        $this->audit->record('hq.customer.stage_changed', 'customer', $group, ['after' => ['stage' => $d['stage']]], $staff);
+
+        return response()->json(['data' => ['stage' => $d['stage']]]);
     }
 
     private static function staff(): HqStaff

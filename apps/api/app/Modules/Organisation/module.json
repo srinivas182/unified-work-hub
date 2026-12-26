@@ -109,6 +109,7 @@
   },
   "audit_events": {
     "organisation.group.renamed": "Renamed the group",
+    "organisation.group.stage_changed": "Moved the workspace between set-up, ready for real information and live",
     "organisation.company.created": "Added a company",
     "organisation.company.renamed": "Renamed a company",
     "organisation.company.archived": "Archived a company",

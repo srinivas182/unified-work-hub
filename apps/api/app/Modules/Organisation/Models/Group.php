@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $timezone
  * @property string $default_locale
  * @property string|null $move_state
+ * @property string $stage
  */
 final class Group extends Model
 {

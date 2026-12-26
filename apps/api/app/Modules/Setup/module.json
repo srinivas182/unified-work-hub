@@ -35,7 +35,9 @@
     ]
   },
   "audit_events": {
-    "setup.company.applied": "Set up a company from an industry pack"
+    "setup.company.applied": "Set up a company from an industry pack",
+    "setup.bundle.exported": "Downloaded the workspace’s set-up",
+    "setup.bundle.applied": "Copied a set-up from another workspace"
   },
   "publishes": [],
   "consumes": [

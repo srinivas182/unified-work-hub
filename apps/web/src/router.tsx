@@ -114,6 +114,7 @@ const PublicTrackingPage = lazyPage(
 const DispatchPage = lazyPage(() => import('./pages/delivery/DispatchPage'), 'DispatchPage');
 const KeyDatesPage = lazyPage(() => import('./pages/keydates/KeyDatesPage'), 'KeyDatesPage');
 const ModulesPage = lazyPage(() => import('./pages/settings/ModulesPage'), 'ModulesPage');
+const CopySetupPage = lazyPage(() => import('./pages/settings/CopySetupPage'), 'CopySetupPage');
 const StaffRecordPage = lazyPage(() => import('./pages/staff/StaffRecordPage'), 'StaffRecordPage');
 const ArticleEditor = lazyPage(() => import('./pages/desk/ArticlesPage'), 'ArticleEditor');
 const ArticlesPage = lazyPage(() => import('./pages/desk/ArticlesPage'), 'ArticlesPage');
@@ -298,6 +299,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'settings/recurring', element: <RecurringPage /> },
           { path: 'settings/leave', element: <LeaveSettingsPage /> },
           { path: 'settings/modules', element: <ModulesPage /> },
+          { path: 'settings/copy-setup', element: <CopySetupPage /> },
           { path: 'key-dates', element: <KeyDatesPage /> },
           { path: 'dispatch', element: <DispatchPage /> },
           { path: 'fleet', element: <FleetPage /> },

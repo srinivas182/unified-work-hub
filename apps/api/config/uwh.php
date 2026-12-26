@@ -47,6 +47,10 @@ return [
         'capacity_groups' => (int) env('UWH_CELL_CAPACITY_GROUPS', 2000),
         'close_at' => 0.9,
         'origin_pattern' => env('UWH_CELL_ORIGIN_PATTERN', 'https://%s.cells.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost')),
+        // Sprint 48A (ADR-0139): regions inside South Africa, where POPIA section 72 doesn't apply.
+        'in_country_regions' => ['jnb1', 'af-south-1', 'southafricanorth', 'southafricawest', 'africa-south1'],
+        // Sprint 48A: when true, sign-ups only go to cells with every hosting safeguard confirmed (switched on at launch).
+        'require_safeguards' => (bool) env('UWH_REQUIRE_SAFEGUARDS', false),
         'regions' => [
             'fra1' => 'Frankfurt, Germany (for now, until a South African region)',
         ],
