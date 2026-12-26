@@ -48,10 +48,10 @@ final readonly class SalesInsight implements ModuleInsight
                 Insight::kpi('pipeline', 'Open deals', (int) $open->sum('value_minor'), 'rands', hint: $open->count().' deals', link: '/sales'),
                 Insight::kpi('weighted', 'Likely to close', $weighted, 'rands', hint: 'Each deal times its stage’s chance'),
                 Insight::kpi('won_month', 'Won this month', (int) $deals()->where('status', 'won')->where('closed_at', '>=', Insight::startOfMonth())->sum('value_minor'), 'rands', 'good'),
-                Insight::kpi('win_rate', 'Win rate (90 days)', $all > 0 ? (int) round($won / $all * 100) : null, 'percent', $all > 0 && $won / $all < 0.25 ? 'warn' : 'good', hint: "{$won} of {$all} closed"),
+                Insight::target(Insight::kpi('win_rate', 'Win rate (90 days)', $all > 0 ? (int) round($won / $all * 100) : null, 'percent', $all > 0 && $won / $all < 0.35 ? 'warn' : 'good', hint: "{$won} of {$all} closed"), 35),
             ],
             'series' => ['title' => 'Won each week', 'unit' => 'rands', 'points' => Insight::weeklyRands($deals()->where('status', 'won'), 'closed_at', 'value_minor')],
-            'breakdown' => $byStage !== [] ? ['title' => 'Open deals by stage', 'format' => 'rands', 'items' => array_map(fn (string $k, int $v): array => ['label' => $k, 'value' => (int) round($v / 100)], array_keys($byStage), array_values($byStage))] : null,
+            'breakdown' => $byStage !== [] ? ['title' => 'Open deals by stage', 'kind' => 'segments',  'format' => 'rands', 'items' => array_map(fn (string $k, int $v): array => ['label' => $k, 'value' => (int) round($v / 100)], array_keys($byStage), array_values($byStage))] : null,
         ];
     }
 }

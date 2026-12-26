@@ -43,8 +43,8 @@ final readonly class InboxInsight implements ModuleInsight
                 Insight::kpi('waiting', 'Waiting over a day', (int) ($row->waiting ?? 0), tone: Insight::zeroIsGood((int) ($row->waiting ?? 0))),
                 Insight::kpi('new_week', 'New this week', (int) ($row->new_week ?? 0)),
             ],
-            'series' => ['title' => 'New conversations each week', 'unit' => 'conversations', 'points' => Insight::weekly($base(), 'created_at')],
-            'breakdown' => ['title' => 'Open by channel', 'items' => array_values(array_map(fn (string $k, mixed $n): array => ['label' => $words[$k] ?? ucfirst($k), 'value' => (int) $n], array_keys($channels->all()), $channels->all()))],
+            'series' => ['kpi' => 'new_week', 'title' => 'New conversations each week', 'unit' => 'conversations', 'points' => Insight::weekly($base(), 'created_at')],
+            'breakdown' => ['title' => 'Open by channel', 'kind' => 'segments',  'items' => array_values(array_map(fn (string $k, mixed $n): array => ['label' => $words[$k] ?? ucfirst($k), 'value' => (int) $n], array_keys($channels->all()), $channels->all()))],
         ];
     }
 }

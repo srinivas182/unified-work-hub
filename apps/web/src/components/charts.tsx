@@ -208,10 +208,13 @@ export function SeriesBars({
   label = short,
   format = String,
   onPick,
+  emphasiseLast = false,
 }: {
   points: { key: string; value: number }[];
   title: string;
   unit: string;
+  /** Sprint 53H: the latest bar in full colour, earlier ones lighter (this week stands out). */
+  emphasiseLast?: boolean;
   label?: (key: string) => string;
   /** How a value reads in text, for example as rands. */
   format?: (value: number) => string;
@@ -282,7 +285,15 @@ export function SeriesBars({
                   <path
                     d={roundedTop(cx - bar / 2, y(p.value), bar, h)}
                     fill="var(--series-1)"
-                    opacity={hover === null || hover === i ? 1 : 0.45}
+                    opacity={
+                      hover !== null
+                        ? hover === i
+                          ? 1
+                          : 0.35
+                        : emphasiseLast && i < points.length - 1
+                          ? 0.55
+                          : 1
+                    }
                   />
                 ) : null}
                 {i % Math.ceil(points.length / 6) === 0 || i === points.length - 1 ? (

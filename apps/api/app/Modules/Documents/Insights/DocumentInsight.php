@@ -43,7 +43,7 @@ final readonly class DocumentInsight implements ModuleInsight
                 Insight::kpi('days', 'Average time to sign', $avg !== null ? round((float) $avg, 1) : null, 'days'),
             ],
             'series' => ['title' => 'Documents signed each week', 'unit' => 'documents', 'points' => Insight::weekly($base()->where('status', 'signed'), 'completed_at')],
-            'breakdown' => ['title' => 'Everything, by where it stands', 'items' => Insight::byStatus($base(), ['draft' => 'Drafts', 'out_for_signature' => 'Out for signature', 'signed' => 'Signed', 'declined' => 'Declined', 'voided' => 'Cancelled'])],
+            'breakdown' => ['title' => 'Everything, by where it stands', 'kind' => 'segments',  'items' => Insight::byStatus($base(), ['draft' => 'Drafts', 'out_for_signature' => 'Out for signature', 'signed' => 'Signed', 'declined' => 'Declined', 'voided' => 'Cancelled'])],
         ];
     }
 

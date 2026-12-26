@@ -59,11 +59,11 @@ final readonly class TimeInsight implements ModuleInsight
             'kpis' => [
                 Insight::kpi('week', 'Hours this week', $hours($base()->where('worked_on', '>=', Insight::startOfWeek()->setTimezone(Insight::TZ)->toDateString())), 'hours', link: '/time'),
                 Insight::kpi('month', 'Hours this month', round($monthMinutes / 60, 1), 'hours'),
-                Insight::kpi('billable', 'Billable this month', $monthMinutes > 0 ? (int) round($billable / $monthMinutes * 100) : null, 'percent', $monthMinutes > 0 && $billable / $monthMinutes < 0.6 ? 'warn' : 'good'),
+                Insight::target(Insight::kpi('billable', 'Billable this month', $monthMinutes > 0 ? (int) round($billable / $monthMinutes * 100) : null, 'percent', $monthMinutes > 0 && $billable / $monthMinutes < 0.75 ? 'warn' : 'good'), 75),
                 Insight::kpi('running', 'Clocks running now', $running),
             ],
-            'series' => ['title' => 'Hours each week', 'unit' => 'hours', 'points' => array_map(fn (array $p): array => ['key' => $p['key'], 'value' => round($p['value'] / 60, 1)], Insight::weekly($base(), 'worked_on', sum: 'minutes', dateOnly: true))],
-            'breakdown' => count($team) > 1 ? ['title' => 'This week, by person (hours)', 'items' => array_values(array_map(fn (string $u, mixed $m): array => ['label' => $names[$u] ?? 'Someone', 'value' => round((int) $m / 60, 1)], array_keys($team->all()), $team->all()))] : null,
+            'series' => ['kpi' => 'week', 'title' => 'Hours each week', 'unit' => 'hours', 'points' => array_map(fn (array $p): array => ['key' => $p['key'], 'value' => round($p['value'] / 60, 1)], Insight::weekly($base(), 'worked_on', sum: 'minutes', dateOnly: true))],
+            'breakdown' => count($team) > 1 ? ['title' => 'This week, by person (hours)', 'kind' => 'ranked', 'people' => true,  'items' => array_values(array_map(fn (string $u, mixed $m): array => ['label' => $names[$u] ?? 'Someone', 'value' => round((int) $m / 60, 1)], array_keys($team->all()), $team->all()))] : null,
         ];
     }
 

@@ -46,6 +46,8 @@ final readonly class FieldInsight implements ModuleInsight
         $areas = $base()->where('starts_at', '>=', Insight::startOfWeek())->where('starts_at', '<', Insight::startOfWeek()->addWeek())->whereNotNull('area')
             ->toBase()->selectRaw('area, count(*) as n')->groupBy('area')->orderByDesc('n')->limit(6)->pluck('n', 'area');
 
+        $heatmap = Insight::weekHours($base()->whereNotNull('starts_at'), 'starts_at', 'When visits happen (last 8 weeks)');
+
         return [
             'kpis' => [
                 Insight::kpi('today', 'Visits today', $base()->whereBetween('starts_at', [$dayStart, $dayEnd])->count(), link: '/field'),
@@ -53,8 +55,9 @@ final readonly class FieldInsight implements ModuleInsight
                 Insight::kpi('unassigned', 'Nobody sent yet', $unassigned, tone: Insight::zeroIsGood($unassigned)),
                 Insight::kpi('done_week', 'Finished this week', $base()->where('status', 'done')->where('finished_at', '>=', Insight::startOfWeek())->count(), tone: 'good'),
             ],
-            'series' => ['title' => 'Visits finished each week', 'unit' => 'visits', 'points' => Insight::weekly($base()->where('status', 'done'), 'finished_at')],
+            'series' => ['kpi' => 'done_week', 'title' => 'Visits finished each week', 'unit' => 'visits', 'points' => Insight::weekly($base()->where('status', 'done'), 'finished_at')],
             'breakdown' => count($areas) > 0 ? ['title' => 'This week, by area', 'items' => array_values(array_map(fn (string $k, mixed $n): array => ['label' => $k, 'value' => (int) $n], array_keys($areas->all()), $areas->all()))] : null,
+            'heatmap' => $heatmap,
         ];
     }
 

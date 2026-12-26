@@ -45,7 +45,7 @@ final readonly class WorkflowInsight implements ModuleInsight
                 Insight::kpi('waiting', 'Waiting on someone now', $runs()->where('status', 'running')->whereNotNull('waiting_kind')->count()),
                 Insight::kpi('failed', 'Stopped with a problem (7 days)', $failed, tone: Insight::zeroIsGood($failed)),
             ],
-            'series' => ['title' => 'Runs each week', 'unit' => 'runs', 'points' => Insight::weekly($runs(), 'created_at')],
+            'series' => ['kpi' => 'week', 'title' => 'Runs each week', 'unit' => 'runs', 'points' => Insight::weekly($runs(), 'created_at')],
             'breakdown' => count($by) > 0 ? ['title' => 'This month, by workflow', 'items' => array_values(array_map(fn (string $k, mixed $n): array => ['label' => (string) ($names[$k] ?? 'Workflow'), 'value' => (int) $n], array_keys($by->all()), $by->all()))] : null,
         ];
     }

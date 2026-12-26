@@ -42,6 +42,13 @@ final readonly class FleetInsight implements ModuleInsight
         }
         $dueTotal = array_sum(array_column($due, 'value'));
 
+        $timeline = Insight::timeline('Papers due', $vehicles()->get(['registration', 'disc_expires_on', 'roadworthy_expires_on', 'service_due_on'])
+            ->flatMap(fn (Vehicle $v): array => array_values(array_filter([
+                $v->disc_expires_on !== null && $v->disc_expires_on->lte(now()->addDays(90)) ? [$v->disc_expires_on, $v->registration.': licence disc'] : null,
+                $v->roadworthy_expires_on !== null && $v->roadworthy_expires_on->lte(now()->addDays(90)) ? [$v->roadworthy_expires_on, $v->registration.': roadworthy'] : null,
+                $v->service_due_on !== null && $v->service_due_on->lte(now()->addDays(90)) ? [$v->service_due_on, $v->registration.': service'] : null,
+            ]))));
+
         return [
             'kpis' => [
                 Insight::kpi('vehicles', 'Vehicles', $vehicles()->count(), link: '/fleet'),
@@ -51,6 +58,7 @@ final readonly class FleetInsight implements ModuleInsight
             ],
             'series' => null,
             'breakdown' => $dueTotal > 0 ? ['title' => 'Due in 30 days, by paper', 'items' => array_values(array_filter($due, fn (array $i): bool => $i['value'] > 0))] : null,
+            'timeline' => $timeline,
         ];
     }
 }

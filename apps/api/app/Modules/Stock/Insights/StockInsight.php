@@ -58,7 +58,7 @@ final readonly class StockInsight implements ModuleInsight
                 Insight::kpi('value', 'Stock value at cost', $value, 'rands'),
                 Insight::kpi('moves_week', 'Moves this week', $moves()->where('created_at', '>=', Insight::startOfWeek())->count()),
             ],
-            'series' => ['title' => 'Stock moves each week', 'unit' => 'moves', 'points' => Insight::weekly($moves(), 'created_at')],
+            'series' => ['kpi' => 'moves_week', 'title' => 'Stock moves each week', 'unit' => 'moves', 'points' => Insight::weekly($moves(), 'created_at')],
             'breakdown' => $value > 0 ? ['title' => 'Value by category', 'format' => 'rands', 'items' => array_map(fn (string $k, int $v): array => ['label' => $k, 'value' => (int) round($v / 100)], array_slice(array_keys($byCat), 0, 6), array_slice(array_values($byCat), 0, 6))] : null,
         ];
     }

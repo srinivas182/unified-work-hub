@@ -39,6 +39,10 @@ final readonly class ContractInsight implements ModuleInsight
         $by = $active()->toBase()->selectRaw('party_kind, count(*) as n')->groupBy('party_kind')->pluck('n', 'party_kind');
         $words = ['client' => 'With clients', 'supplier' => 'With suppliers', 'other' => 'Other'];
 
+        $timeline = Insight::timeline('Notice dates coming up', $active()->whereNotNull('ends_on')->where('ends_on', '>=', $today->toDateString())->get(['title', 'ends_on', 'notice_days'])
+            ->filter(fn (Contract $c): bool => $c->ends_on !== null && $c->ends_on->copy()->subDays($c->notice_days)->lte($today->copy()->addDays(120)))
+            ->map(fn (Contract $c): array => [$c->ends_on?->copy()->subDays($c->notice_days) ?? $today, $c->title]));
+
         return [
             'kpis' => [
                 Insight::kpi('active', 'Active contracts', $active()->count(), link: '/contracts'),
@@ -48,6 +52,7 @@ final readonly class ContractInsight implements ModuleInsight
             ],
             'series' => null,
             'breakdown' => ['title' => 'Active, by who they’re with', 'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => $words[$k], 'value' => (int) ($by[$k] ?? 0)], array_keys($words)), fn (array $i): bool => $i['value'] > 0))],
+            'timeline' => $timeline,
         ];
     }
 }

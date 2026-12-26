@@ -60,7 +60,7 @@ final readonly class LeaveInsight implements ModuleInsight
                 Insight::kpi('days_year', 'Days taken this year', round((float) $approved()->where('starts_on', '>=', $yearStart)->sum('days'), 1), 'days'),
             ],
             'series' => ['title' => 'Days of leave starting each week', 'unit' => 'days', 'points' => Insight::weekly($approved(), 'starts_on', sum: 'days', dateOnly: true)],
-            'breakdown' => count($byType) > 0 ? ['title' => 'This year, by type (days)', 'items' => array_values(array_map(fn (string $k, mixed $d): array => ['label' => (string) ($types[$k] ?? 'Other'), 'value' => round((float) $d, 1)], array_keys($byType->all()), $byType->all()))] : null,
+            'breakdown' => count($byType) > 0 ? ['title' => 'This year, by type (days)', 'kind' => 'segments',  'items' => array_values(array_map(fn (string $k, mixed $d): array => ['label' => (string) ($types[$k] ?? 'Other'), 'value' => round((float) $d, 1)], array_keys($byType->all()), $byType->all()))] : null,
         ];
     }
 

@@ -309,7 +309,7 @@ export function FieldBoardPage() {
                     className="relative h-24"
                     style={{
                       backgroundImage:
-                        'linear-gradient(to right, var(--color-border) 1px, transparent 1px)',
+                        'linear-gradient(to right, var(--uwh-color-border) 1px, transparent 1px)',
                       backgroundSize: `${100 / DAY_HOURS}% 100%`,
                     }}
                   >

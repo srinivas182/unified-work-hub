@@ -148,6 +148,7 @@
 | 0144 | [Launch readiness](0144-launch-readiness.md)                                                                                            | Accepted                         |
 | 0145 | [Public launch](0145-public-launch.md)                                                                                                  | Accepted                         |
 | 0146 | [Numbers on every page](0146-numbers-on-every-page.md)                                                                                  | Accepted                         |
+| 0147 | [The right visual for each number](0147-the-right-visual-for-each-number.md)                                                            | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

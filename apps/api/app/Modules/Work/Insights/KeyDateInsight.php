@@ -40,7 +40,7 @@ final readonly class KeyDateInsight implements ModuleInsight
                 Insight::kpi('month', 'Due in 30 days', $open()->whereBetween('due_on', [$today, now(Insight::TZ)->addDays(30)->toDateString()])->count()),
                 Insight::kpi('done_month', 'Done this month', $base()->where('done_at', '>=', Insight::startOfMonth())->count(), tone: 'good'),
             ],
-            'series' => ['title' => 'Key dates done each week', 'unit' => 'dates', 'points' => Insight::weekly($base()->whereNotNull('done_at'), 'done_at')],
+            'series' => ['kpi' => 'done_month', 'title' => 'Key dates done each week', 'unit' => 'dates', 'points' => Insight::weekly($base()->whereNotNull('done_at'), 'done_at')],
             'breakdown' => null,
         ];
     }

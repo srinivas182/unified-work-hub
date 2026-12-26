@@ -24,6 +24,93 @@ final class Insight
         return ['key' => $key, 'label' => $label, 'value' => $value, 'format' => $format, 'tone' => $tone, 'hint' => $hint, 'link' => $link];
     }
 
+    /**
+     * Gives the KPI a series names (`series.kpi`) that series as its trend line (Sprint 53H).
+     *
+     * @param  array<string, mixed>  $insights
+     * @return array<string, mixed>
+     */
+    public static function decorate(array $insights): array
+    {
+        $series = $insights['series'] ?? null;
+        if (! is_array($series) || ! is_string($series['kpi'] ?? null) || ! is_array($series['points'] ?? null) || ! is_array($insights['kpis'] ?? null)) {
+            return $insights;
+        }
+        $points = array_values(array_filter($series['points'], fn (mixed $p): bool => is_array($p) && is_string($p['key'] ?? null) && (is_int($p['value'] ?? null) || is_float($p['value'] ?? null))));
+        foreach ($insights['kpis'] as $i => $kpi) {
+            if (is_array($kpi) && ($kpi['key'] ?? null) === $series['kpi']) {
+                $values = array_map(fn (array $p): int|float => $p['value'], $points);
+                $n = count($values);
+                $prev = $n > 1 ? $values[$n - 2] : 0;
+                $insights['kpis'][$i] = $kpi + ['spark' => $values, 'delta' => $prev > 0 ? (int) round((($values[$n - 1] ?? 0) - $prev) / $prev * 100) : null];
+            }
+        }
+
+        return $insights;
+    }
+
+    /**
+     * How busy each weekday and hour was over the last N weeks, in South African time (Sprint 53H):
+     * rows Monday to Sunday, columns 07:00 to 18:00.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @param  literal-string  $column
+     * @return array{title: string, rows: list<string>, cols: list<string>, values: list<list<int>>}
+     */
+    public static function weekHours(Builder $query, string $column, string $title, int $weeks = 8): array
+    {
+        $from = Carbon::now(self::TZ)->startOfWeek()->subWeeks($weeks - 1)->utc();
+        $at = $column." at time zone 'Africa/Johannesburg'";
+        $rows = (clone $query)->toBase()->where($column, '>=', $from)
+            ->selectRaw('extract(isodow from '.$at.')::int as d, extract(hour from '.$at.')::int as h, count(*) as n')
+            ->groupBy('d', 'h')->get();
+        $values = array_fill(0, 7, array_fill(0, 12, 0));
+        foreach ($rows as $r) {
+            $d = (int) $r->d - 1;
+            $h = (int) $r->h - 7;
+            if ($d >= 0 && $d < 7 && $h >= 0 && $h < 12) {
+                $values[$d][$h] = (int) $r->n;
+            }
+        }
+
+        return ['title' => $title, 'rows' => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            'cols' => array_map(fn (int $h): string => sprintf('%02d', $h), range(7, 18)), 'values' => $values];
+    }
+
+    /**
+     * Upcoming dates for a timeline strip, soonest first (Sprint 53H). A date already past is "bad",
+     * within 30 days "warn", later "neutral".
+     *
+     * @param  iterable<array{0: \DateTimeInterface|string, 1: string}>  $dates  pairs of date and label
+     * @return array{title: string, items: list<array{date: string, label: string, tone: string}>}
+     */
+    public static function timeline(string $title, iterable $dates, int $limit = 8): array
+    {
+        $today = Carbon::now(self::TZ)->startOfDay();
+        $items = [];
+        foreach ($dates as [$date, $label]) {
+            $d = $date instanceof \DateTimeInterface ? Carbon::instance(\DateTime::createFromInterface($date))->setTimezone(self::TZ) : Carbon::parse($date, self::TZ);
+            $days = (int) $today->diffInDays($d->copy()->startOfDay(), false);
+            $items[] = ['date' => $d->toDateString(), 'label' => $label, 'tone' => $days < 0 ? 'bad' : ($days <= 30 ? 'warn' : 'neutral')];
+        }
+        usort($items, fn (array $a, array $b): int => strcmp($a['date'], $b['date']));
+
+        return ['title' => $title, 'items' => array_slice($items, 0, $limit)];
+    }
+
+    /**
+     * Marks a target on a percent KPI's meter (Sprint 53H).
+     *
+     * @param  array{key: string, label: string, value: int|float|null, format: string, tone: string, hint: string|null, link: string|null}  $kpi
+     * @return array{key: string, label: string, value: int|float|null, format: string, tone: string, hint: string|null, link: string|null, target: int|float}
+     */
+    public static function target(array $kpi, int|float $target): array
+    {
+        return $kpi + ['target' => $target];
+    }
+
     /** "bad" when the value is above zero, else "good": for things that should be zero. */
     public static function zeroIsGood(int|float|null $value): string
     {

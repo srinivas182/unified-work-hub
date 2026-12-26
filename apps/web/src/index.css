@@ -80,10 +80,32 @@ body {
 :root {
   --series-1: #257de0;
   --series-2: #f47230;
+  /* Sprint 53H: the validated categorical slots, in fixed order (dataviz palette), and a
+     one-hue ramp for "how much" (heatmaps), light to dark. */
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --seq-1: #e8f1fd;
+  --seq-2: #b6d5f8;
+  --seq-3: #84b9f3;
+  --seq-4: #519ced;
+  --seq-5: #2370cd;
+  --seq-6: #0f4a96;
 }
 [data-theme='dark'] {
   --series-1: #338ced;
   --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --seq-1: #16243a;
+  --seq-2: #0f4a96;
+  --seq-3: #1b64be;
+  --seq-4: #338ced;
+  --seq-5: #6aabf1;
+  --seq-6: #b6d5f8;
 }
 
 /* Quotes print as the page alone (Sprint 22A): "Print or save as PDF". */

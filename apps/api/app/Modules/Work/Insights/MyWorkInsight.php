@@ -46,8 +46,8 @@ final readonly class MyWorkInsight implements ModuleInsight
                 Insight::kpi('tasks', 'Checklist items for me', $tasks),
                 Insight::kpi('done_week', 'I finished this week', $mine()->where('status_category', 'done')->where('closed_at', '>=', Insight::startOfWeek())->count(), tone: 'good'),
             ],
-            'series' => ['title' => 'Jobs I finished each week', 'unit' => 'jobs', 'points' => Insight::weekly($mine()->where('status_category', 'done'), 'closed_at')],
-            'breakdown' => ['title' => 'My open jobs by priority', 'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => $words[$k], 'value' => (int) ($by[$k] ?? 0)], array_keys($words)), fn (array $i): bool => $i['value'] > 0))],
+            'series' => ['kpi' => 'done_week', 'title' => 'Jobs I finished each week', 'unit' => 'jobs', 'points' => Insight::weekly($mine()->where('status_category', 'done'), 'closed_at')],
+            'breakdown' => ['title' => 'My open jobs by priority', 'kind' => 'segments',  'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => $words[$k], 'value' => (int) ($by[$k] ?? 0)], array_keys($words)), fn (array $i): bool => $i['value'] > 0))],
         ];
     }
 }

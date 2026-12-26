@@ -48,8 +48,8 @@ final readonly class DeskInsight implements ModuleInsight
                     hint: $ratings->count().' ratings'),
                 Insight::kpi('articles', 'Help articles published', Article::query()->whereIn('company_id', $companies)->where('status', Article::PUBLISHED)->count()),
             ],
-            'series' => ['title' => 'New tickets each week', 'unit' => 'tickets', 'points' => Insight::weekly($base(), 'created_at')],
-            'breakdown' => ['title' => 'This month, by how they came in', 'items' => array_values(array_map(fn (string $k, mixed $n): array => ['label' => $words[$k] ?? ucfirst($k), 'value' => (int) $n], array_keys($channels->all()), $channels->all()))],
+            'series' => ['kpi' => 'new_week', 'title' => 'New tickets each week', 'unit' => 'tickets', 'points' => Insight::weekly($base(), 'created_at')],
+            'breakdown' => ['title' => 'This month, by how they came in', 'kind' => 'segments',  'items' => array_values(array_map(fn (string $k, mixed $n): array => ['label' => $words[$k] ?? ucfirst($k), 'value' => (int) $n], array_keys($channels->all()), $channels->all()))],
         ];
     }
 }

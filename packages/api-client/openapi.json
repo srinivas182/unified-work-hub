@@ -40819,7 +40819,8 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "type": "string"
+                                            "type": "object",
+                                            "additionalProperties": {}
                                         }
                                     },
                                     "required": [

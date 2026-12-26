@@ -28526,7 +28526,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: string;
+                        data: {
+                            [key: string]: unknown;
+                        };
                     };
                 };
             };

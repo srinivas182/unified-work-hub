@@ -48,10 +48,10 @@ final readonly class ArticleInsight implements ModuleInsight
                 Insight::kpi('published', 'Published', $published()->count(), link: '/desk/articles'),
                 Insight::kpi('drafts', 'Drafts to check', $drafts = $base()->where('status', Article::DRAFT)->count(), tone: $drafts > 0 ? 'warn' : 'neutral', hint: 'Written by AI or staff; a person publishes'),
                 Insight::kpi('views', 'Times read', (int) $published()->sum('views')),
-                Insight::kpi('helpful', 'Found it helpful', $yes + $no > 0 ? (int) round($yes / ($yes + $no) * 100) : null, 'percent', $yes + $no > 0 && $yes / ($yes + $no) < 0.7 ? 'warn' : 'good', hint: ($yes + $no).' answers'),
+                Insight::target(Insight::kpi('helpful', 'Found it helpful', $yes + $no > 0 ? (int) round($yes / ($yes + $no) * 100) : null, 'percent', $yes + $no > 0 && $yes / ($yes + $no) < 0.8 ? 'warn' : 'good', hint: ($yes + $no).' answers'), 80),
             ],
             'series' => ['title' => 'Articles published each week', 'unit' => 'articles', 'points' => Insight::weekly($published(), 'published_at')],
-            'breakdown' => $top->isNotEmpty() ? ['title' => 'Most read', 'items' => array_values($top->map(fn (Article $a): array => ['label' => $a->title, 'value' => $a->views])->all())] : null,
+            'breakdown' => $top->isNotEmpty() ? ['title' => 'Most read', 'kind' => 'ranked',  'items' => array_values($top->map(fn (Article $a): array => ['label' => $a->title, 'value' => $a->views])->all())] : null,
         ];
     }
 }
