@@ -86,7 +86,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "this" {
 resource "aws_s3_bucket_policy" "this" {
   bucket = aws_s3_bucket.this.id
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [
       {
         Sid       = "HttpsOnly"
@@ -109,10 +109,10 @@ resource "aws_iam_user" "writer" {
 }
 
 resource "aws_iam_user_policy" "writer" {
-  name   = "add-backups-only"
-  user   = aws_iam_user.writer.name
+  name = "add-backups-only"
+  user = aws_iam_user.writer.name
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [
       {
         Sid      = "AddOnly"
