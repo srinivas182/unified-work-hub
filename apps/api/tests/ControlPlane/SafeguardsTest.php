@@ -9,6 +9,7 @@ use App\Modules\ControlPlane\Models\DirectoryGroup;
 use App\Modules\ControlPlane\Services\CellPlacement;
 use App\Modules\Hq\Models\HqAuditEvent;
 use App\Modules\Hq\Models\HqStaff;
+use App\Support\Security\RequestSignature;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -117,4 +118,32 @@ it('sends sign-ups only to cells with every safeguard once that rule is on', fun
     }
     // za-2 has more room but isn't safeguarded yet, so za-1 takes the sign-ups.
     expect(app(CellPlacement::class)->refresh())->toBe('za-1')->and($this->edgePuts['signup:cell']['cell'])->toBe('za-1');
+});
+
+/* Sprint 49A (ADR-0141): the owner's "We're live" reaches HQ's pilot board. */
+function liveSignedPut(string $path, string $keyId, string $secret): TestResponse
+{
+    $headers = RequestSignature::headers($keyId, $secret, 'PUT', $path, '[]');
+
+    return test()->call('PUT', 'http://control.uwh.test'.$path, [], [], [],
+        collect($headers)->mapWithKeys(fn ($v, $k) => ['HTTP_'.strtoupper(str_replace('-', '_', $k)) => $v])->all()
+            + ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], '[]');
+}
+
+it('takes a go-live report only from the workspace’s own cell, and only once HQ marked it ready', function (): void {
+    $path = "/internal/v1/directory/groups/{$this->group}/live";
+    DirectoryGroup::query()->whereKey($this->group)->update(['stage' => 'setup']);
+    liveSignedPut($path, 'za-1', $this->fra->signing_key)->assertStatus(409);
+
+    DirectoryGroup::query()->whereKey($this->group)->update(['stage' => 'ready']);
+    $other = Cell::create(['key' => 'za-2', 'region' => 'jnb1', 'origin_url' => 'https://za-2.example', 'signing_key' => Str::random(64)]);
+    liveSignedPut($path, 'za-2', $other->signing_key)->assertStatus(409);
+    liveSignedPut($path, 'za-1', 'not-the-key')->assertUnauthorized();
+
+    liveSignedPut($path, 'za-1', $this->fra->signing_key)->assertOk();
+    $group = DirectoryGroup::query()->findOrFail($this->group);
+    expect($group->stage)->toBe('live')->and($group->went_live_at)->not->toBeNull();
+    $first = $group->went_live_at;
+    liveSignedPut($path, 'za-1', $this->fra->signing_key)->assertOk();
+    expect(DirectoryGroup::query()->findOrFail($this->group)->went_live_at?->equalTo($first))->toBeTrue();
 });

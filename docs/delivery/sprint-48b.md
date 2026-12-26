@@ -49,12 +49,12 @@ Details in the [competitor review](competitor-reviews/sprint-48b-import-and-base
   - Staff see and record nothing; another workspace sees none of it.
 - **Checks:**
 
-  | Check                                 | Result      |
-  | ------------------------------------- | ----------- |
+  | Check                                 | Result              |
+  | ------------------------------------- | ------------------- |
   | API tests                             | 1059 of 1059 passed |
-  | PHPStan level 8                       | 0 errors    |
+  | PHPStan level 8                       | 0 errors            |
   | Turbo build, typecheck, lint and test | 28 of 28            |
-  | Formatting                            | Passed      |
+  | Formatting                            | Passed              |
 
 ## Rating
 

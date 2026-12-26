@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string $slug
  * @property string $status
  * @property string $stage
+ * @property Carbon|null $went_live_at
  * @property string|null $name
  * @property int $paid_seats
  * @property int $guests
@@ -38,7 +39,7 @@ final class DirectoryGroup extends Model
 
     protected function casts(): array
     {
-        return ['paid_seats' => 'integer', 'guests' => 'integer', 'companies' => 'integer', 'usage_reported_at' => 'datetime'];
+        return ['paid_seats' => 'integer', 'guests' => 'integer', 'companies' => 'integer', 'usage_reported_at' => 'datetime', 'went_live_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Cell, $this> */

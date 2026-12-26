@@ -1037,7 +1037,7 @@ Go live with Gatsheni Holdings, Ekasi iT Solutions and Julocode on the finished 
 
 **Deliverables**
 
-- [ ] Go live with Gatsheni Holdings, Ekasi iT Solutions and Julocode
+- [ ] Go live with Gatsheni Holdings, Ekasi iT Solutions and Julocode (49A built Settings → Go live, [ADR-0141](../adr/0141-go-live.md); still to do: press it in production)
 - [ ] Daily support channel on WhatsApp
 - [ ] Fast fixes from pilot feedback
 - [ ] Weekly check-ins with each company

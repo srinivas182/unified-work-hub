@@ -48,6 +48,14 @@ final readonly class DirectoryController
         return response()->json(['status' => 'synced']);
     }
 
+    /** A workspace went live (Sprint 49A). */
+    public function syncLive(Request $request, string $group): JsonResponse
+    {
+        $this->directory->syncLive((string) $request->attributes->get('uwh.key_id'), $group);
+
+        return response()->json(['stage' => 'live']);
+    }
+
     /** A cell adds or removes people for the workspace finder. */
     public function syncPeople(Request $request, string $group): JsonResponse
     {

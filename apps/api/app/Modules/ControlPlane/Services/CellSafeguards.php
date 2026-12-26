@@ -97,7 +97,7 @@ final readonly class CellSafeguards implements Safeguards
             throw new ProblemException(409, 'safeguards-missing', 'Hosting safeguards not confirmed', "Real information can’t go into cell {$cell->key} yet. Still to confirm: ".implode('; ', $missing).'.', ['missing' => $missing]);
         }
         $this->cells->put($cell, "groups/{$groupId}/stage", ['stage' => $stage]);
-        $group->forceFill(['stage' => $stage])->save();
+        $group->forceFill(['stage' => $stage] + ($stage === 'live' && $group->went_live_at === null ? ['went_live_at' => now()] : []))->save();
     }
 
     private function cell(string $cellId): Cell
