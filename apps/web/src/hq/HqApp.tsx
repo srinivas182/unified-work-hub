@@ -1,6 +1,7 @@
 import { createElement, useState, type FormEvent, type ReactNode } from 'react';
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router';
 import {
+  Rocket,
   ClipboardCheck,
   Flag,
   Bug,
@@ -159,6 +160,7 @@ const nav: { to: string; label: string; icon: LucideIcon; ability?: string }[] =
   { to: '/customers', label: 'Customers', icon: Building2 },
   { to: '/pilot', label: 'Pilot', icon: Flag },
   { to: '/launch-scope', label: 'Launch scope', icon: ClipboardCheck },
+  { to: '/launch-readiness', label: 'Launch readiness', icon: Rocket },
   { to: '/cells', label: 'Cells', icon: Server },
   { to: '/packages', label: 'Packages', icon: Package },
   { to: '/partners', label: 'Partners', icon: Handshake, ability: 'customers.view' },

@@ -241,6 +241,11 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 51: Launch review
+
+- **Self-review against the eight conditions**, with evidence and what's open before launch: [popia-launch-review.md](popia-launch-review.md). A privacy lawyer still reviews it, and that's a launch check in HQ.
+- **The load test uses synthetic people only**, made inside the staging cell by the pipeline. The command refuses to run on production.
+
 ## Sprint 48B: Importing real data and the starting point
 
 - **Bulk imports of people, clients and jobs** are refused until HQ moves the workspace to "ready", which needs the cell's safeguards (ADR-0139).

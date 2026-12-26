@@ -1,21 +1,20 @@
-# Baseline load test against staging (synthetic data only). Run by hand.
+# Load test to the launch targets against staging (Sprint 51, ADR-0144). Synthetic data only.
+# Started from HQ → Launch readiness ("Run on staging"), or here. Nobody runs a command by hand:
+# the workflow makes the synthetic workspace inside the staging cell, runs k6, and reports.
 name: Load test
 
 on:
   workflow_dispatch:
     inputs:
-      base_url:
-        description: Workspace address on staging (https://…)
-        required: true
-      prefix:
-        description: Account prefix printed by uwh:load-test-workspace (e.g. loadtest-20261222101500-)
-        required: true
+      cluster:
+        description: Staging Kubernetes cluster
+        default: uwh-staging
       people:
         description: Number of synthetic people
         default: '200'
       vus:
-        description: Concurrent people
-        default: '50'
+        description: People at once
+        default: '200'
       duration:
         description: Steady-state duration
         default: '10m'
@@ -26,19 +25,49 @@ permissions:
 jobs:
   k6:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    environment: staging
     steps:
       - uses: actions/checkout@v4
+      - uses: digitalocean/action-doctl@v2
+        with: { token: '${{ secrets.DIGITALOCEAN_TOKEN }}' }
+      - name: Make the synthetic workspace in staging
+        id: prepare
+        run: |
+          set -euo pipefail
+          doctl kubernetes cluster kubeconfig save "${{ inputs.cluster }}"
+          OUT="$(kubectl -n uwh exec deploy/uwh-web -- php artisan uwh:load-test-workspace --people='${{ inputs.people }}' --json | tail -n 1)"
+          PASSWORD="$(echo "$OUT" | jq -r .password)"
+          echo "::add-mask::$PASSWORD"
+          {
+            echo "base_url=$(echo "$OUT" | jq -r .base_url)"
+            echo "prefix=$(echo "$OUT" | jq -r .prefix)"
+            echo "password=$PASSWORD"
+          } >> "$GITHUB_OUTPUT"
       - uses: grafana/setup-k6-action@v1
-      - name: Run
+      - name: Run to the launch targets (p95 under 500 ms, p99 under 1.5 s, under 1% errors)
         env:
-          BASE_URL: ${{ inputs.base_url }}
-          PREFIX: ${{ inputs.prefix }}
+          BASE_URL: ${{ steps.prepare.outputs.base_url }}
+          PREFIX: ${{ steps.prepare.outputs.prefix }}
           PEOPLE: ${{ inputs.people }}
           VUS: ${{ inputs.vus }}
           DURATION: ${{ inputs.duration }}
-          PASSWORD: ${{ secrets.LOAD_TEST_PASSWORD }}
+          PASSWORD: ${{ steps.prepare.outputs.password }}
         run: k6 run --summary-export=summary.json tests/load/workspace.js
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f summary.json ]; then
+            {
+              echo "## Load test on staging"
+              echo "| Measure | Result |"
+              echo "| --- | --- |"
+              echo "| People at once | ${{ inputs.vus }} |"
+              echo "| p95 | $(jq -r '.metrics.http_req_duration["p(95)"] | floor' summary.json) ms |"
+              echo "| p99 | $(jq -r '.metrics.http_req_duration["p(99)"] // 0 | floor' summary.json) ms |"
+              echo "| Failed requests | $(jq -r '(.metrics.http_req_failed.value // 0) * 100 | . * 100 | floor / 100' summary.json)% |"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

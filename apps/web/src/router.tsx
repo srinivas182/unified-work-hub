@@ -160,6 +160,11 @@ const BuildPage = lazyPage(() => import('./pages/website/WebsitePages'), 'BuildP
 const StatusPage = lazyPage(() => import('./pages/website/StatusPage'), 'StatusPage');
 const WebsiteSecurityPage = lazyPage(() => import('./pages/website/SecurityPage'), 'SecurityPage');
 const PrivacyPage = lazyPage(() => import('./pages/website/PrivacyPage'), 'PrivacyPage');
+const HelpCentrePage = lazyPage(() => import('./pages/website/HelpCentre'), 'HelpCentrePage');
+const HelpCentreArticlePage = lazyPage(
+  () => import('./pages/website/HelpCentre'),
+  'HelpCentreArticlePage',
+);
 const PlanPage = lazyPage(() => import('./pages/settings/PlanPage'), 'PlanPage');
 const CreditsPage = lazyPage(() => import('./pages/settings/CreditsPage'), 'CreditsPage');
 const BillingSettingsPage = lazyPage(
@@ -237,6 +242,8 @@ export const sharedRoutes: RouteObject[] = [
   { path: '/status', element: <StatusPage /> },
   { path: '/privacy', element: <PrivacyPage /> },
   { path: '/security', element: <WebsiteSecurityPage /> },
+  { path: '/help-centre', element: <HelpCentrePage /> },
+  { path: '/help-centre/:slug', element: <HelpCentreArticlePage /> },
   { path: '/sign-up', element: <SignUpPage /> },
   { path: '/sign-up/confirm', element: <ConfirmSignUpPage /> },
   { path: '/find-workspace', element: <FindWorkspacePage /> },
@@ -265,6 +272,8 @@ export const workspaceRoutes: RouteObject[] = [
   { path: '/s/:token', element: <SupplierPortalPage /> },
   { path: '/book/:companyId', element: <PublicBookingPage /> },
   { path: '/booking/:token', element: <ManageBookingPage /> },
+  { path: '/help-centre', element: <HelpCentrePage /> },
+  { path: '/help-centre/:slug', element: <HelpCentreArticlePage /> },
   { path: '/help/:companyId', element: <HelpPage /> },
   { path: '/help/:companyId/a/:articleId', element: <HelpArticlePage /> },
   { path: '/help/t/:token', element: <ClientTicketsPage /> },

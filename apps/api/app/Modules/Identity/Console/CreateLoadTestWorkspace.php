@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
  */
 final class CreateLoadTestWorkspace extends Command
 {
-    protected $signature = 'uwh:load-test-workspace {--people=200 : Staff accounts to create}';
+    protected $signature = 'uwh:load-test-workspace {--people=200 : Staff accounts to create} {--json : One line of JSON for the load-test pipeline}';
 
     protected $description = 'Create a synthetic workspace with many people for load testing (not on production)';
 
@@ -59,6 +59,12 @@ final class CreateLoadTestWorkspace extends Command
             return $group;
         });
 
+        if ((bool) $this->option('json')) {
+            // Sprint 51: read by the load-test workflow, which masks the password in its log.
+            $this->line(json_encode(['base_url' => "https://{$group->primaryHost}", 'prefix' => "loadtest-{$tag}-", 'people' => $people, 'password' => $password], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+
+            return self::SUCCESS;
+        }
         $this->info("Workspace: https://{$group->primaryHost}");
         $this->info("Accounts: loadtest-{$tag}-0@example.invalid (owner) to loadtest-{$tag}-{$people}@example.invalid");
         $this->info("Password for all of them: {$password}");
