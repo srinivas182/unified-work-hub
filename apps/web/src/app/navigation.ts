@@ -1,4 +1,5 @@
 import {
+  Trophy,
   Rocket,
   Flag,
   FileSpreadsheet,
@@ -365,6 +366,13 @@ export const navGroups: NavGroup[] = [
         icon: Rocket,
         permission: 'setup.company.run',
         keywords: 'go live launch pilot ready checklist real work start',
+      },
+      {
+        to: '/settings/pilot-results',
+        label: 'Pilot results',
+        icon: Trophy,
+        permission: 'setup.company.run',
+        keywords: 'pilot results report before after compare improvement pdf',
       },
       {
         to: '/settings/starting-point',

@@ -144,6 +144,7 @@
 | 0140 | [Import centre and the pilot’s starting point](0140-import-centre-and-pilot-baseline.md)                                                | Accepted                         |
 | 0141 | [Go live](0141-go-live.md)                                                                                                              | Accepted                         |
 | 0142 | [Pilot board, weekly check-ins and fast fixes](0142-pilot-board-check-ins-and-fast-fixes.md)                                            | Accepted                         |
+| 0143 | [Pilot results and the launch scope](0143-pilot-results-and-launch-scope.md)                                                            | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

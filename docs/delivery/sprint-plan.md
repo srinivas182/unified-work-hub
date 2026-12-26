@@ -1052,9 +1052,9 @@ Go live with Gatsheni Holdings, Ekasi iT Solutions and Julocode on the finished 
 
 **Deliverables**
 
-- [ ] Fix and polish from pilot feedback
-- [ ] Results against the baseline
-- [ ] Confirm launch scope
+- [ ] Fix and polish from pilot feedback (ongoing during the pilot through HQ → Pilot, ADR-0142)
+- [x] Results against the baseline (Settings → Pilot results with a PDF report, [ADR-0143](../adr/0143-pilot-results-and-launch-scope.md); the numbers come once the pilot runs)
+- [x] Confirm launch scope (HQ → Launch scope, ADR-0143; Muzi confirms it there)
 
 **Done when:** Pilot results report shared with Muzi; launch scope confirmed. Milestone M8.
 
