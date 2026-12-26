@@ -9,6 +9,7 @@ use App\Modules\Hq\Http\Controllers\FeedbackInboxController;
 use App\Modules\Hq\Http\Controllers\HqAuthController;
 use App\Modules\Hq\Http\Controllers\HqBuddyController;
 use App\Modules\Hq\Http\Controllers\IncidentController;
+use App\Modules\Hq\Http\Controllers\LaunchReadinessController;
 use App\Modules\Hq\Http\Controllers\LaunchScopeController;
 use App\Modules\Hq\Http\Controllers\OverviewController;
 use App\Modules\Hq\Http\Controllers\PackageController;
@@ -48,6 +49,9 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('cells', [CellsController::class, 'store'])->middleware('throttle:10,1')->name('cells.store');
         Route::get('customers/{group}/moves', [CellsController::class, 'moves'])->whereUuid('group')->name('customers.moves');
         Route::post('customers/{group}/move', [CellsController::class, 'move'])->whereUuid('group')->middleware('throttle:10,1')->name('customers.move');
+        Route::get('launch-readiness', [LaunchReadinessController::class, 'index'])->name('launch-readiness.index');
+        Route::put('launch-readiness/{key}', [LaunchReadinessController::class, 'confirm'])->where('key', '[a-z_]{3,40}')->middleware('throttle:30,1')->name('launch-readiness.confirm');
+        Route::post('launch-readiness/load-test', [LaunchReadinessController::class, 'loadTest'])->middleware('throttle:5,1')->name('launch-readiness.load-test');
         Route::get('launch-scope', [LaunchScopeController::class, 'index'])->name('launch-scope.index');
         Route::put('launch-scope/items', [LaunchScopeController::class, 'decideMany'])->middleware('throttle:30,1')->name('launch-scope.decide-many');
         Route::put('launch-scope/items/{key}', [LaunchScopeController::class, 'decide'])->where('key', '(module|pack):[a-z0-9_-]{2,60}')->middleware('throttle:60,1')->name('launch-scope.decide');

@@ -289,6 +289,14 @@ export function Guide() {
                   <li className="text-sm text-text-muted">Nothing found. Try other words.</li>
                 ) : null}
               </ul>
+              <a
+                href="/help-centre"
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm font-semibold text-brand underline"
+              >
+                Open the help centre: step-by-step articles
+              </a>
               <div className="flex flex-wrap gap-2 border-t border-border pt-3">
                 <Button variant="secondary" onClick={() => setFeedback('idea')}>
                   Suggest an idea

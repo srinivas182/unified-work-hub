@@ -621,9 +621,9 @@ Five full industry packs, packages and billing, website and feedback portal, bui
 **Deliverables**
 
 - [x] Internal penetration test and fixes ([report](../security/pen-test-2026-12.md), [ADR-0082](../adr/0082-security-guards-in-ci.md))
-- [ ] Independent penetration test by an outside firm, before launch (brief: the internal report)
+- [ ] Independent penetration test by an outside firm, before launch (brief written: [pen-test-brief.md](../security/pen-test-brief.md); still to do: book the firm, then confirm in HQ → Launch readiness)
 - [x] Disaster-recovery drill, single-group restore and public status page ([runbook](../operations/disaster-recovery.md), [ADR-0083](../adr/0083-recovery-drill-group-restore-and-status-page.md))
-- [ ] Load test to launch targets on staging (script fixed and smoke-tested in Sprint 31B; the 200-person run needs staging)
+- [ ] Load test to launch targets on staging (Sprint 51: started from HQ → Launch readiness with no manual command, [ADR-0144](../adr/0144-launch-readiness.md); still to do: run it once staging is up)
 - [x] Quarantine tool for any group ([ADR-0084](../adr/0084-workspace-quarantine.md), [runbook](../operations/quarantine.md))
 - [x] POPIA self-review and fixes: download my data, deletion requests, security-compromise log, Information Officer on `/privacy`, record of processing, PAIA manual draft ([ADR-0085](../adr/0085-popia-self-service-rights-and-breach-log.md), [findings](../security/popia.md#sprint-31d-popia-review))
 - [ ] Independent POPIA review by a privacy lawyer, before launch (brief: the findings, record of processing and PAIA manual)
@@ -1074,8 +1074,8 @@ Open to South African businesses.
 - [ ] Independent penetration test by an outside firm, before launch (brief: the internal report)
 - [x] Disaster-recovery drill, single-group restore and public status page ([runbook](../operations/disaster-recovery.md), [ADR-0083](../adr/0083-recovery-drill-group-restore-and-status-page.md))
 - [ ] Load test to launch targets on staging (script fixed and smoke-tested in Sprint 31B; the 200-person run needs staging)
-- [ ] POPIA review; help centre; support processes
-- [ ] Founding businesses confirm each of the 15 industries fits
+- [x] POPIA review; help centre; support processes ([self-review](../security/popia-launch-review.md), `/help-centre`, [support](../operations/support.md); the lawyer’s review is a launch check)
+- [ ] Founding businesses confirm each of the 15 industries fits (recorded in HQ → Launch scope → Industries; still to do: each founding business confirms)
 
 **Done when:** All launch checks passed.
 

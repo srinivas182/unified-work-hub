@@ -45,12 +45,12 @@ Details in the [competitor review](competitor-reviews/sprint-50-pilot-results-an
 - **Industry fit:** support records "Ekasi iT Solutions" for IT services and can take it back. Modules can't be confirmed this way, and support can't decide scope.
 - **Checks:**
 
-  | Check                                 | Result      |
-  | ------------------------------------- | ----------- |
+  | Check                                 | Result              |
+  | ------------------------------------- | ------------------- |
   | API tests                             | 1069 of 1069 passed |
-  | PHPStan level 8                       | 0 errors    |
+  | PHPStan level 8                       | 0 errors            |
   | Turbo build, typecheck, lint and test | 28 of 28            |
-  | Formatting                            | Passed      |
+  | Formatting                            | Passed              |
 
 ## Rating
 

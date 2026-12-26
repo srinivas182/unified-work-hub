@@ -29,9 +29,11 @@ export const options = {
       gracefulRampDown: '30s',
     },
   },
+  // Sprint 51: the launch targets, with p99 in the summary for HQ.
+  summaryTrendStats: ['avg', 'p(95)', 'p(99)', 'max'],
   thresholds: {
     http_req_failed: ['rate<0.01'],
-    'http_req_duration{kind:read}': ['p(95)<500'],
+    'http_req_duration{kind:read}': ['p(95)<500', 'p(99)<1500'],
     'http_req_duration{kind:sign_in}': ['p(95)<1500'],
   },
 };
