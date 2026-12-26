@@ -124,6 +124,10 @@ const StartingPointPage = lazyPage(
   'StartingPointPage',
 );
 const GoLivePage = lazyPage(() => import('./pages/settings/GoLivePage'), 'GoLivePage');
+const PilotResultsPage = lazyPage(
+  () => import('./pages/settings/PilotResultsPage'),
+  'PilotResultsPage',
+);
 const StaffRecordPage = lazyPage(() => import('./pages/staff/StaffRecordPage'), 'StaffRecordPage');
 const ArticleEditor = lazyPage(() => import('./pages/desk/ArticlesPage'), 'ArticleEditor');
 const ArticlesPage = lazyPage(() => import('./pages/desk/ArticlesPage'), 'ArticlesPage');
@@ -312,6 +316,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'settings/import', element: <ImportCentrePage /> },
           { path: 'settings/starting-point', element: <StartingPointPage /> },
           { path: 'settings/go-live', element: <GoLivePage /> },
+          { path: 'settings/pilot-results', element: <PilotResultsPage /> },
           { path: 'key-dates', element: <KeyDatesPage /> },
           { path: 'dispatch', element: <DispatchPage /> },
           { path: 'fleet', element: <FleetPage /> },

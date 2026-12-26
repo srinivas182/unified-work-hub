@@ -7594,6 +7594,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/setup/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.setup.results.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setup/results/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.setup.results.pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setup/results/{company}/after": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.setup.results.after"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounting/mappings": {
         parameters: {
             query?: never;
@@ -35855,6 +35903,157 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.setup.results.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            company_id: string;
+                            company: string;
+                            before_on: string | null;
+                            go_live_on: string | null;
+                            latest_on: string | null;
+                            weeks: number;
+                            compare: {
+                                key: string;
+                                label: string;
+                                unit: string;
+                                before: number | null;
+                                now: number | null;
+                                /** @enum {string|null} */
+                                source: "answered" | "measured" | null;
+                                better: boolean | null;
+                                change_percent: number | null;
+                            }[];
+                            trend: unknown[];
+                            after: string | null;
+                            after_on: string | null;
+                            improved: number;
+                            compared: number;
+                        }[];
+                        questions: {
+                            key: string;
+                            label: string;
+                            max: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.setup.results.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Content-Disposition"?: "attachment; filename=\"pilot-results.pdf\"";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.setup.results.after": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    values: {
+                        changed?: string | null;
+                    };
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            company_id: string;
+                            company: string;
+                            before_on: string | null;
+                            go_live_on: string | null;
+                            latest_on: string | null;
+                            weeks: number;
+                            compare: {
+                                key: string;
+                                label: string;
+                                unit: string;
+                                before: number | null;
+                                now: number | null;
+                                /** @enum {string|null} */
+                                source: "answered" | "measured" | null;
+                                better: boolean | null;
+                                change_percent: number | null;
+                            }[];
+                            trend: unknown[];
+                            after: string | null;
+                            after_on: string | null;
+                            improved: number;
+                            compared: number;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.accounting.mappings.index": {

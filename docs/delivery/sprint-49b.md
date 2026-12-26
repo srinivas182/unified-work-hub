@@ -37,12 +37,12 @@ Details in the [competitor review](competitor-reviews/sprint-49b-pilot-board.md)
 - **Permissions:** finance can see but not change; admins can't add a customer that doesn't exist.
 - **Checks:**
 
-  | Check                                 | Result      |
-  | ------------------------------------- | ----------- |
+  | Check                                 | Result              |
+  | ------------------------------------- | ------------------- |
   | API tests                             | 1065 of 1065 passed |
-  | PHPStan level 8                       | 0 errors    |
+  | PHPStan level 8                       | 0 errors            |
   | Turbo build, typecheck, lint and test | 28 of 28            |
-  | Formatting                            | Passed      |
+  | Formatting                            | Passed              |
 
 ## Rating
 
