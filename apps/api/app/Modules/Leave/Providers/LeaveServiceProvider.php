@@ -14,8 +14,10 @@ use App\Modules\Leave\Services\AwayDaysLookup;
 use App\Modules\Leave\Services\LeaveForPayLookup;
 use App\Modules\Leave\Services\LeaveRequests;
 use App\Modules\Leave\Services\Ledger;
+use App\Modules\Leave\Summaries\StaffLeaveSummary;
 use App\Support\Insights\ModuleInsight;
 use App\Support\Privacy\PersonalDataSources;
+use App\Support\Summaries\RecordSummary;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,6 +25,7 @@ final class LeaveServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([StaffLeaveSummary::class], RecordSummary::TAG);
         $this->app->tag([LeaveInsight::class], ModuleInsight::TAG);
         $this->app->bind(LeaveForPay::class, LeaveForPayLookup::class);
         $this->app->bind(AwayDays::class, AwayDaysLookup::class);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { SummaryStrip } from '../../components/SummaryStrip';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -361,6 +362,10 @@ function Editor({ initial }: { initial: Quote }) {
           }
         />
       ) : null}
+
+      <div className="mx-auto w-full max-w-[860px] print:hidden">
+        <SummaryStrip subject="quote" id={initial.id} />
+      </div>
 
       <article
         data-print-page

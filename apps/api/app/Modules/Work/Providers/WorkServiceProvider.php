@@ -19,8 +19,11 @@ use App\Modules\Work\Listeners\ShareJobsWithNewGuest;
 use App\Modules\Work\Listeners\TellWhoAskedForWorkOrder;
 use App\Modules\Work\Services\JobDirectory;
 use App\Modules\Work\Setup\JobTypeSetupSection;
+use App\Modules\Work\Summaries\ClientJobsSummary;
+use App\Modules\Work\Summaries\JobSummary;
 use App\Support\Insights\ModuleInsight;
 use App\Support\Setup\SetupSection;
+use App\Support\Summaries\RecordSummary;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
@@ -32,6 +35,7 @@ final class WorkServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([JobSummary::class, ClientJobsSummary::class], RecordSummary::TAG);
         $this->app->tag([JobInsight::class, KeyDateInsight::class, ProjectInsight::class, MyWorkInsight::class], ModuleInsight::TAG);
         $this->app->tag([JobTypeSetupSection::class], SetupSection::TAG);
         $this->app->bind(Jobs::class, JobDirectory::class);

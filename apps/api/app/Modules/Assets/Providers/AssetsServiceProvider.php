@@ -8,9 +8,11 @@ use App\Modules\Assets\Console\RunAssetsDueCommand;
 use App\Modules\Assets\Insights\AssetInsight;
 use App\Modules\Assets\Privacy\TripsPersonalData;
 use App\Modules\Assets\Services\Maintenance;
+use App\Modules\Assets\Summaries\AssetSummary;
 use App\Modules\Work\Events\JobClosed;
 use App\Support\Insights\ModuleInsight;
 use App\Support\Privacy\PersonalDataSources;
+use App\Support\Summaries\RecordSummary;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
@@ -23,6 +25,7 @@ final class AssetsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([AssetSummary::class], RecordSummary::TAG);
         $this->app->tag([AssetInsight::class], ModuleInsight::TAG);
         $this->app->tag([TripsPersonalData::class], PersonalDataSources::TAG);
     }

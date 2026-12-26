@@ -16,7 +16,9 @@ use App\Modules\Time\Services\ApprovedTimeLookup;
 use App\Modules\Time\Services\Costing;
 use App\Modules\Time\Services\JobHoursLookup;
 use App\Modules\Time\Services\Timesheets;
+use App\Modules\Time\Summaries\JobTimeSummary;
 use App\Support\Insights\ModuleInsight;
+use App\Support\Summaries\RecordSummary;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -24,6 +26,7 @@ final class TimeServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([JobTimeSummary::class], RecordSummary::TAG);
         $this->app->tag([TimeInsight::class], ModuleInsight::TAG);
         $this->app->bind(JobHours::class, JobHoursLookup::class);
         $this->app->bind(ApprovedTime::class, ApprovedTimeLookup::class);

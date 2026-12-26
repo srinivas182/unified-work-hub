@@ -1105,7 +1105,7 @@ Open to South African businesses.
 - [x] 53C: property, delivery, field visits, bookings, assets, compliance, leave, staff and key dates on their pages; client devices and documents on Home; Home shows the numbers for the business's industry (ADR-0146)
 
 - [x] 53D: sales, projects, my work, workflows, fleet and help articles; HQ cells, status page, quarantines, security compromises, security reports and sign-ups (ADR-0146)
-- [ ] 53E: summary strips on detail pages (job, client, quote, invoice, unit, staff record, supplier, asset)
+- [x] 53E: summary strips on detail pages: job, client, quote, invoice, unit, staff record, supplier, asset and contract (ADR-0146)
 - [ ] 53F: phone app polish, every screen and role
 - [ ] 53G: role-by-role walkthrough with a report and fixes
 

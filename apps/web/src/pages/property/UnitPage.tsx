@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SummaryStrip } from '../../components/SummaryStrip';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -81,6 +82,7 @@ export function UnitPage() {
           </Button>
         ) : null}
       </header>
+      <SummaryStrip subject="unit" id={id} />
       {editing ? (
         <UnitForm
           unit={u}

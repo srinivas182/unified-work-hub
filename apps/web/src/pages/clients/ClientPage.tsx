@@ -1,4 +1,5 @@
 import { ClientDocuments } from './ClientDocuments';
+import { SummaryStrip } from '../../components/SummaryStrip';
 import { ClientIt } from '../devices/ClientIt';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
@@ -28,9 +29,7 @@ import { api, unwrap } from '../../lib/api';
 import { useCompanies } from '../../lib/branding-context';
 import { dayLabel } from '../../lib/chat';
 import {
-  sinceWords,
   useClientPage,
-  warmth,
   type ClientContact,
   type TimelineItem,
   type TimelineKind,
@@ -79,12 +78,11 @@ export function ClientPage() {
       <EmptyState title="Client not found" message="They may not be shared with your company." />
     );
   }
-  const { client, contacts, timeline, stats } = page.data;
+  const { client, contacts, timeline } = page.data;
   const shown = timeline.filter((t) => {
     const f = filters.find((x) => x.key === filter);
     return !f || !('kinds' in f) || (f.kinds as readonly string[]).includes(t.kind);
   });
-  const heat = warmth(stats.last_contact_at);
   const primary = contacts.find((c) => c.is_primary);
   const email = primary?.email ?? client.emails[0];
   const phone = primary?.phone ?? client.phones[0];
@@ -175,24 +173,7 @@ export function ClientPage() {
           {client.shared ? 'Shared with the group' : 'Only companies that serve them'}
         </button>
       </header>
-
-      <section aria-label="At a glance" className="grid gap-3 sm:grid-cols-4">
-        <Tile label="Open jobs" value={String(stats.open_jobs)} hint={`${stats.jobs} in all`} />
-        <Tile label="Open conversations" value={String(stats.open_conversations)} />
-        <Tile
-          label="Last contact"
-          value={sinceWords(stats.last_contact_at)}
-          hint={
-            heat === 'warm'
-              ? 'Warm'
-              : heat === 'cooling'
-                ? 'Cooling: get in touch soon'
-                : 'Cold: time to call'
-          }
-          tone={heat}
-        />
-        <Tile label="Quotes and invoices" value="Soon" hint="Arriving with Sprint 22" />
-      </section>
+      <SummaryStrip subject="client" id={clientId} />
 
       <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
         <section aria-label="Timeline" className="flex flex-col gap-3">
@@ -227,34 +208,6 @@ export function ClientPage() {
           onChange={refresh}
         />
       </div>
-    </div>
-  );
-}
-
-function Tile({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  tone?: 'warm' | 'cooling' | 'cold';
-}) {
-  const toneClass =
-    tone === 'warm'
-      ? 'text-success'
-      : tone === 'cooling'
-        ? 'text-warning'
-        : tone === 'cold'
-          ? 'text-danger'
-          : '';
-  return (
-    <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">{label}</p>
-      <p className={`text-2xl font-bold ${toneClass}`}>{value}</p>
-      {hint ? <p className="text-xs text-text-muted">{hint}</p> : null}
     </div>
   );
 }

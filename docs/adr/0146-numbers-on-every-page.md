@@ -54,6 +54,20 @@ Home had a dashboard, but most module pages opened straight onto a list. An owne
     - Help articles: drafts to check, reads and helpfulness.
 16. **More HQ pages:** cells, status page (uptime counts major incidents only), quarantines, security compromises (customers and Regulator not told yet), security reports (`security.manage`) and sign-ups (`platform.manage`). Each HQ page checks the same ability as the page itself.
 
+## Sprint 53E: summaries on record pages
+
+17. **`RecordSummary`** (tag `uwh.summaries`). A module either owns a kind of record (job, client, supplier, unit, asset, contract, staff, quote or invoice) or adds figures to one. `GET /api/v1/summary/{subject}/{id}` asks the owner first. If the owner can't see the record, the answer is 404, the same as for a record that doesn't exist.
+18. **Other modules add their own figures** only under their own permissions:
+    - Time adds hours to a job, for people who can see the team's time.
+    - Purchasing adds money spent and on order to a job.
+    - Work adds open and finished jobs to a client.
+    - Billing adds what the client owes and what was invoiced to a client.
+    - Leave adds leave to a staff record, for the person, their manager or a leave manager.
+    - If a module answers null, the strip leaves those figures out.
+19. **On the web,** `SummaryStrip` wraps its figures so labels stay readable.
+    - On quotes and invoices it sits above the printed document and never prints.
+    - The client page's old tiles were removed: they repeated figures, and one still said "Arriving with Sprint 22". The strip now says how warm the contact is.
+
 ## Consequences
 
 - Sprints 53B and 53C add one class per module and one line per page.

@@ -6,7 +6,9 @@ namespace App\Modules\Property\Providers;
 
 use App\Modules\Property\Console\SendLeaseRemindersCommand;
 use App\Modules\Property\Insights\PropertyInsight;
+use App\Modules\Property\Summaries\UnitSummary;
 use App\Support\Insights\ModuleInsight;
+use App\Support\Summaries\RecordSummary;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -15,6 +17,7 @@ final class PropertyServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([UnitSummary::class], RecordSummary::TAG);
         $this->app->tag([PropertyInsight::class], ModuleInsight::TAG);
     }
 

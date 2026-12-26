@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SummaryStrip } from '../../components/SummaryStrip';
 import { Link, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Gauge, Pencil, Plus, QrCode, Route, TriangleAlert } from 'lucide-react';
@@ -128,6 +129,7 @@ export function AssetPage() {
           ) : null}
         </div>
       </header>
+      <SummaryStrip subject="asset" id={id} />
       <FormMessage message={submit.message} />
 
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
