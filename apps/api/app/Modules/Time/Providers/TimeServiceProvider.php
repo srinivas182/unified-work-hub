@@ -10,11 +10,13 @@ use App\Modules\Purchasing\Events\SupplierInvoiceConfirmed;
 use App\Modules\Site\Events\VariationApproved;
 use App\Modules\Time\Contracts\ApprovedTime;
 use App\Modules\Time\Contracts\JobHours;
+use App\Modules\Time\Insights\TimeInsight;
 use App\Modules\Time\Listeners\GrowBudgetForVariation;
 use App\Modules\Time\Services\ApprovedTimeLookup;
 use App\Modules\Time\Services\Costing;
 use App\Modules\Time\Services\JobHoursLookup;
 use App\Modules\Time\Services\Timesheets;
+use App\Support\Insights\ModuleInsight;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +24,7 @@ final class TimeServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([TimeInsight::class], ModuleInsight::TAG);
         $this->app->bind(JobHours::class, JobHoursLookup::class);
         $this->app->bind(ApprovedTime::class, ApprovedTimeLookup::class);
     }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link, useSearchParams } from 'react-router';
 import { ChevronLeft, ChevronRight, Timer } from 'lucide-react';
 import { useMe } from '../../lib/api';
@@ -100,6 +101,8 @@ export function TimePage() {
           ) : null}
         </div>
       </header>
+
+      <ModuleKpis module="time" companyId={company} />
 
       {company && teamIds.includes(company) ? (
         <div role="tablist" aria-label="Whose time" className="flex gap-1 border-b border-border">

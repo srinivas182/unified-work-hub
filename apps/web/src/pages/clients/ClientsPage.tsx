@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Contact as ContactIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -54,6 +55,7 @@ export function ClientsPage() {
           </span>
         ) : null}
       </div>
+      <ModuleKpis module="clients" />
       <input
         aria-label="Search clients"
         className={input}

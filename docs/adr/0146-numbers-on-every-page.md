@@ -1,0 +1,32 @@
+# ADR-0146: Numbers on every page
+
+- **Status:** Accepted
+- **Date:** 2026-12-26
+- **Sprint:** 53A
+- **Builds on:** ADR-0006 (modules talk through contracts), Sprint 12 (dashboards), Sprint 20B (charts), ADR-0021 (HQ console).
+
+## Context
+
+Home had a dashboard, but most module pages opened straight onto a list. An owner couldn't see at a glance how many jobs were late, how long approvals had been waiting or whether clients were happy, without opening reports. Field-service and help-desk leaders put these numbers at the top of each page.
+
+## Decision
+
+1. **One shape for every module:** `ModuleInsight` (tag `uwh.insights`) returns:
+   - `kpis`: up to five tiles, each with a label, value, format (count, percent, hours, days, rands in cents), tone (good, warn, bad, neutral), an optional hint and an optional link to the list behind it;
+   - `series`: eight weeks, Monday to Sunday in South African time;
+   - `breakdown`: one split, such as open jobs by priority.
+2. **Each module owns its numbers** in `Modules/{Module}/Insights` and tags them in its own provider. Home only finds the tagged class (`GET /api/v1/insights/{module}?company_id=`). No module reads another module's tables.
+3. **The person's own access decides the numbers:**
+   - jobs through `JobQuery`, conversations through `InboxAccess`, approvals through `ApprovalAccess`, clients through `Clients::visible`;
+   - the service desk needs `work.job.view` and refuses guests;
+   - the timesheet shows the team's hours only to people with `time.team.view`; everyone else sees only their own hours.
+   - Names in a breakdown come through `People::names`; no user ids reach the browser.
+4. **A switched-off module answers 404.** An unknown module answers 404.
+5. **HQ** has `GET /hq/insights/{customers|feedback|partners|packages}`, for anyone with `customers.view`. It returns counts only: no customer names, no idea titles.
+6. **On the web,** `ModuleKpis` shows the tiles, the trend and the split. It reuses the Sprint 20B charts, so there's a table view and keyboard tooltips. "Hide numbers" is remembered per page in the browser. On the inbox the tiles are compact, and the trend is one click away. If the person has no access, the section shows nothing.
+
+## Consequences
+
+- Sprints 53B and 53C add one class per module and one line per page.
+- Each call costs a few aggregate queries on indexed columns. The browser caches the answer for a minute.
+- Tone is a hint for the eye. The screen reader text says it in words ("needs attention").

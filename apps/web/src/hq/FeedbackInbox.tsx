@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import type { ModuleInsights } from '../lib/insights';
+import { ModuleKpis } from '../components/ModuleKpis';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from '../components/ui';
 import { hq, money } from './client';
@@ -55,6 +57,10 @@ export function FeedbackInboxPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <h1 className="text-2xl font-bold">Ideas and issues</h1>
+      <ModuleKpis
+        module="hq-feedback"
+        load={async () => (await hq<{ data: ModuleInsights }>('GET', 'insights/feedback')).data}
+      />
       <div className="flex gap-2">
         {(['idea', 'issue'] as const).map((k) => (
           <button

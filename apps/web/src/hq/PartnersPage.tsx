@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import type { ModuleInsights } from '../lib/insights';
+import { ModuleKpis } from '../components/ModuleKpis';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Handshake, Plus } from 'lucide-react';
 import { Button, Field } from '../components/ui';
@@ -81,6 +83,11 @@ export function PartnersPage() {
           </Button>
         ) : null}
       </header>
+
+      <ModuleKpis
+        module="hq-partners"
+        load={async () => (await hq<{ data: ModuleInsights }>('GET', 'insights/partners')).data}
+      />
 
       {adding ? (
         <form

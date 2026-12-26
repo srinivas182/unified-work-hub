@@ -8,6 +8,7 @@ use App\Modules\Hq\Http\Controllers\CustomerController;
 use App\Modules\Hq\Http\Controllers\FeedbackInboxController;
 use App\Modules\Hq\Http\Controllers\HqAuthController;
 use App\Modules\Hq\Http\Controllers\HqBuddyController;
+use App\Modules\Hq\Http\Controllers\HqInsightsController;
 use App\Modules\Hq\Http\Controllers\IncidentController;
 use App\Modules\Hq\Http\Controllers\LaunchController;
 use App\Modules\Hq\Http\Controllers\LaunchReadinessController;
@@ -40,6 +41,7 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('two-factor/confirm', [HqAuthController::class, 'confirmTwoFactor'])->name('two-factor.confirm');
 
         Route::get('overview', OverviewController::class)->name('overview');
+        Route::get('insights/{page}', HqInsightsController::class)->where('page', '[a-z-]{2,30}')->middleware('throttle:120,1')->name('insights');
         Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('customers/{group}', [CustomerController::class, 'show'])->whereUuid('group')->name('customers.show');
         Route::post('customers/{group}/pause', [CustomerController::class, 'pause'])->whereUuid('group')->name('customers.pause');

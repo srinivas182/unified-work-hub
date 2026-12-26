@@ -1,4 +1,5 @@
 import { CustomFieldInputs } from '../../components/CustomFieldsForm';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import {
   Briefcase as BriefcaseIcon,
   CalendarRange,
@@ -160,6 +161,7 @@ export function JobsPage() {
           </button>
         </p>
       ) : null}
+      <ModuleKpis module="work" companyId={filters.company_id} />
       <div className="flex flex-wrap gap-2" aria-label="Filters">
         <input
           type="search"

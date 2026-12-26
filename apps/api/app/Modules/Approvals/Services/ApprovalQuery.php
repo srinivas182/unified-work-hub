@@ -32,6 +32,12 @@ final readonly class ApprovalQuery
             ->latest()->limit(200)->get();
     }
 
+    /** Sprint 53A: waiting for me in one company, or everywhere. */
+    public function waitingCountIn(?string $companyId): int
+    {
+        return $this->waitingForMe($this->access->visible(ApprovalRequest::query())->when($companyId !== null, fn (Builder $q) => $q->where('company_id', $companyId)))->count();
+    }
+
     public function waitingCount(): int
     {
         return $this->waitingForMe($this->access->visible(ApprovalRequest::query()))->count();

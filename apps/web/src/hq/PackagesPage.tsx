@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import type { ModuleInsights } from '../lib/insights';
+import { ModuleKpis } from '../components/ModuleKpis';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Field } from '../components/ui';
 import { field, useSubmit } from '../lib/forms';
@@ -48,6 +50,10 @@ export function PackagesPage() {
           </Button>
         ) : null}
       </div>
+      <ModuleKpis
+        module="hq-packages"
+        load={async () => (await hq<{ data: ModuleInsights }>('GET', 'insights/packages')).data}
+      />
       <FormMessage message={action.message} />
       {editing ? (
         <PackageEditor

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import {
   BriefcaseBusiness,
   CheckCheck,
@@ -117,6 +118,9 @@ export function InboxPage() {
 
   return (
     <div className="grid h-full gap-4 lg:grid-cols-[24rem_1fr]">
+      <div className="lg:col-span-2">
+        <ModuleKpis module="inbox" title="Inbox at a glance" compact />
+      </div>
       {help ? (
         <div
           role="dialog"
