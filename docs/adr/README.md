@@ -143,6 +143,7 @@
 | 0139 | [Hosting safeguards before real information, and copying a set-up](0139-hosting-safeguards-and-copying-a-setup.md)                      | Accepted                         |
 | 0140 | [Import centre and the pilot’s starting point](0140-import-centre-and-pilot-baseline.md)                                                | Accepted                         |
 | 0141 | [Go live](0141-go-live.md)                                                                                                              | Accepted                         |
+| 0142 | [Pilot board, weekly check-ins and fast fixes](0142-pilot-board-check-ins-and-fast-fixes.md)                                            | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

@@ -18,6 +18,7 @@ const SecurityCompromisesPage = lazyPage(
 );
 const SecurityReportsPage = lazyPage(() => import('./SecurityReportsPage'), 'SecurityReportsPage');
 const CellsPage = lazyPage(() => import('./CellsPage'), 'CellsPage');
+const PilotPage = lazyPage(() => import('./PilotPage'), 'PilotPage');
 const OverviewPage = lazyPage(() => import('./OverviewPage'), 'OverviewPage');
 const PlatformPage = lazyPage(() => import('./PlatformPage'), 'PlatformPage');
 const SignUpsPage = lazyPage(() => import('./SignUpsPage'), 'SignUpsPage');
@@ -35,6 +36,7 @@ export const hqRoutes: RouteObject[] = [
       { path: 'customers', element: <CustomersPage /> },
       { path: 'customers/:groupId', element: <CustomerPage /> },
       { path: 'cells', element: <CellsPage /> },
+      { path: 'pilot', element: <PilotPage /> },
       { path: 'packages', element: <PackagesPage /> },
       { path: 'registry', element: <RegistryPage /> },
       { path: 'registry/templates/:key', element: <TemplateStudioPage /> },

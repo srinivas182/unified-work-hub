@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property string|null $reply
  * @property string|null $merged_into the item this one is the same as (Sprint 30C)
+ * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 final class HqFeedback extends Model

@@ -8,6 +8,7 @@ import { hq, money, type Customer, type Package } from './client';
 import { useHqCan } from './hooks';
 import { CustomerCellCard } from './CustomerCellCard';
 import { CustomerStageCard } from './CustomerStageCard';
+import { CheckInsCard } from './CheckInsCard';
 
 const selectClass = 'min-h-11 rounded-md border border-border bg-surface px-3 font-normal';
 const statusLabel: Record<Customer['status'], string> = {
@@ -199,6 +200,7 @@ export function CustomerPage() {
       </Card>
 
       <CustomerStageCard groupId={c.id} stage={c.stage ?? 'live'} />
+      <CheckInsCard groupId={c.id} />
       <CustomerCellCard groupId={c.id} cell={c.cell} />
 
       <Card title="Package and seats">
