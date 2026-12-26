@@ -141,6 +141,7 @@
 | 0137 | [Company, group and HQ assistants](0137-company-group-and-hq-assistants.md)                                                             | Accepted                         |
 | 0138 | [My Buddy on the phone and WhatsApp, and the acceptance run](0138-buddy-on-the-phone-and-whatsapp.md)                                   | Accepted                         |
 | 0139 | [Hosting safeguards before real information, and copying a set-up](0139-hosting-safeguards-and-copying-a-setup.md)                      | Accepted                         |
+| 0140 | [Import centre and the pilot’s starting point](0140-import-centre-and-pilot-baseline.md)                                                | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

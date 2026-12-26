@@ -1190,6 +1190,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/setup/baseline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.setup.baseline.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setup/baseline/{company}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["v1.setup.baseline.save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setup/baseline/{company}/measure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.setup.baseline.measure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/billing/settings": {
         parameters: {
             query?: never;
@@ -5052,6 +5100,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/invitations/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite staff from a spreadsheet (Sprint 48B): first a check of every row, then the invitations */
+        post: operations["v1.invitations.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/invitations/bulk": {
         parameters: {
             query?: never;
@@ -5813,6 +5878,22 @@ export interface paths {
         post?: never;
         /** Stop sharing a job with a guest */
         delete: operations["v1.jobs.guests.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.jobs.import"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -16462,6 +16543,153 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.setup.baseline.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            company_id: string;
+                            company: string;
+                            before: {
+                                values: string;
+                                taken_at: string;
+                            } | null;
+                            measured: unknown[];
+                        }[];
+                        questions: {
+                            key: string;
+                            label: string;
+                            help: string;
+                            unit: string;
+                            max: string;
+                            measured: string;
+                        }[];
+                        tools: [
+                            "WhatsApp groups",
+                            "Email",
+                            "Excel or Google Sheets",
+                            "Paper or a whiteboard",
+                            "Accounting software",
+                            "Another system"
+                        ];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.setup.baseline.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    values: {
+                        tools?: string[] | null;
+                        pain?: string | null;
+                    };
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            company_id: string;
+                            company: string;
+                            before: {
+                                values: string;
+                                taken_at: string;
+                            } | null;
+                            measured: unknown[];
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.setup.baseline.measure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            jobs_open: number;
+                            jobs_overdue: number;
+                            jobs_created_7d: number;
+                            jobs_done_7d: number;
+                            late_percent: number | null;
+                            targets_finished_30d: number;
+                            inbox_open: number;
+                            inbox_waiting_over_day: number;
+                            approvals_pending: number;
+                            approval_wait_days: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -28478,6 +28706,68 @@ export interface operations {
             };
         };
     };
+    "v1.invitations.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 1024 kilobytes.
+                     */
+                    file: string;
+                    /** Format: uuid */
+                    company_id?: string | null;
+                    role?: string | null;
+                    save?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            rows: {
+                                row: number;
+                                contact: string;
+                                company: string | null;
+                                role: string | null;
+                                status: string;
+                                message: string;
+                            }[];
+                            ready: number;
+                            invited: number;
+                            errors: number;
+                            saved: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.invitations.bulk": {
         parameters: {
             query?: never;
@@ -30216,6 +30506,68 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.jobs.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 2048 kilobytes.
+                     */
+                    file: string;
+                    /** Format: uuid */
+                    company_id: string;
+                    save?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            rows: {
+                                row: number;
+                                title: string;
+                                company: string | null;
+                                client: string | null;
+                                who: string | null;
+                                status: string;
+                                message: string;
+                            }[];
+                            ready: number;
+                            added: number;
+                            errors: number;
+                            saved: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.tasks.mine": {
@@ -32529,6 +32881,8 @@ export interface operations {
                                     id: string;
                                     name: string;
                                 }[];
+                                /** @description Sprint 48A/B: setup (sample information only), ready or live. */
+                                stage: string;
                             } | null;
                             memberships: {
                                 company_id: string | null;

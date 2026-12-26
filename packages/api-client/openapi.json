@@ -10025,6 +10025,393 @@
                 }
             }
         },
+        "/setup/baseline": {
+            "get": {
+                "operationId": "v1.setup.baseline.index",
+                "tags": [
+                    "Baseline"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "company_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "company": {
+                                                        "type": "string"
+                                                    },
+                                                    "before": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "values": {
+                                                                "type": "string"
+                                                            },
+                                                            "taken_at": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "values",
+                                                            "taken_at"
+                                                        ]
+                                                    },
+                                                    "measured": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    }
+                                                },
+                                                "required": [
+                                                    "company_id",
+                                                    "company",
+                                                    "before",
+                                                    "measured"
+                                                ]
+                                            }
+                                        },
+                                        "questions": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "help": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string"
+                                                    },
+                                                    "max": {
+                                                        "type": "string"
+                                                    },
+                                                    "measured": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "key",
+                                                    "label",
+                                                    "help",
+                                                    "unit",
+                                                    "max",
+                                                    "measured"
+                                                ]
+                                            }
+                                        },
+                                        "tools": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                                {
+                                                    "type": "string",
+                                                    "const": "WhatsApp groups"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "Email"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "Excel or Google Sheets"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "Paper or a whiteboard"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "Accounting software"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "Another system"
+                                                }
+                                            ],
+                                            "minItems": 6,
+                                            "maxItems": 6
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "questions",
+                                        "tools"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/setup/baseline/{company}": {
+            "put": {
+                "operationId": "v1.setup.baseline.save",
+                "tags": [
+                    "Baseline"
+                ],
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "values": {
+                                        "type": "object",
+                                        "properties": {
+                                            "tools": {
+                                                "type": [
+                                                    "array",
+                                                    "null"
+                                                ],
+                                                "items": {
+                                                    "type": "string",
+                                                    "maxLength": 60
+                                                },
+                                                "maxItems": 10
+                                            },
+                                            "pain": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 500
+                                            }
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "values"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "company_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "company": {
+                                                        "type": "string"
+                                                    },
+                                                    "before": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "values": {
+                                                                "type": "string"
+                                                            },
+                                                            "taken_at": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "values",
+                                                            "taken_at"
+                                                        ]
+                                                    },
+                                                    "measured": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    }
+                                                },
+                                                "required": [
+                                                    "company_id",
+                                                    "company",
+                                                    "before",
+                                                    "measured"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/setup/baseline/{company}/measure": {
+            "post": {
+                "operationId": "v1.setup.baseline.measure",
+                "tags": [
+                    "Baseline"
+                ],
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "jobs_open": {
+                                                    "type": "integer"
+                                                },
+                                                "jobs_overdue": {
+                                                    "type": "integer"
+                                                },
+                                                "jobs_created_7d": {
+                                                    "type": "integer"
+                                                },
+                                                "jobs_done_7d": {
+                                                    "type": "integer"
+                                                },
+                                                "late_percent": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "targets_finished_30d": {
+                                                    "type": "integer"
+                                                },
+                                                "inbox_open": {
+                                                    "type": "integer"
+                                                },
+                                                "inbox_waiting_over_day": {
+                                                    "type": "integer"
+                                                },
+                                                "approvals_pending": {
+                                                    "type": "integer"
+                                                },
+                                                "approval_wait_days": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "jobs_open",
+                                                "jobs_overdue",
+                                                "jobs_created_7d",
+                                                "jobs_done_7d",
+                                                "late_percent",
+                                                "targets_finished_30d",
+                                                "inbox_open",
+                                                "inbox_waiting_over_day",
+                                                "approvals_pending",
+                                                "approval_wait_days"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/billing/settings": {
             "get": {
                 "operationId": "v1.billing.settings",
@@ -41087,6 +41474,159 @@
                 }
             }
         },
+        "/invitations/import": {
+            "post": {
+                "operationId": "v1.invitations.import",
+                "summary": "Invite staff from a spreadsheet (Sprint 48B): first a check of every row, then the invitations",
+                "tags": [
+                    "Invitation"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 1024 kilobytes."
+                                    },
+                                    "company_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uuid"
+                                    },
+                                    "role": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 40
+                                    },
+                                    "save": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "rows": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "row": {
+                                                                "type": "integer"
+                                                            },
+                                                            "contact": {
+                                                                "type": "string"
+                                                            },
+                                                            "company": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "role": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "status": {
+                                                                "type": "string"
+                                                            },
+                                                            "message": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "row",
+                                                            "contact",
+                                                            "company",
+                                                            "role",
+                                                            "status",
+                                                            "message"
+                                                        ]
+                                                    }
+                                                },
+                                                "ready": {
+                                                    "type": "integer"
+                                                },
+                                                "invited": {
+                                                    "type": "integer"
+                                                },
+                                                "errors": {
+                                                    "type": "integer"
+                                                },
+                                                "saved": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "rows",
+                                                "ready",
+                                                "invited",
+                                                "errors",
+                                                "saved"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/invitations/bulk": {
             "post": {
                 "operationId": "v1.invitations.bulk",
@@ -45204,6 +45744,156 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/jobs/import": {
+            "post": {
+                "operationId": "v1.jobs.import",
+                "tags": [
+                    "JobImport"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 2048 kilobytes."
+                                    },
+                                    "company_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "save": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "file",
+                                    "company_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "rows": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "row": {
+                                                                "type": "integer"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "company": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "client": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "who": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "status": {
+                                                                "type": "string"
+                                                            },
+                                                            "message": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "row",
+                                                            "title",
+                                                            "company",
+                                                            "client",
+                                                            "who",
+                                                            "status",
+                                                            "message"
+                                                        ]
+                                                    }
+                                                },
+                                                "ready": {
+                                                    "type": "integer"
+                                                },
+                                                "added": {
+                                                    "type": "integer"
+                                                },
+                                                "errors": {
+                                                    "type": "integer"
+                                                },
+                                                "saved": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "rows",
+                                                "ready",
+                                                "added",
+                                                "errors",
+                                                "saved"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -51269,12 +51959,17 @@
                                                                     "name"
                                                                 ]
                                                             }
+                                                        },
+                                                        "stage": {
+                                                            "type": "string",
+                                                            "description": "Sprint 48A/B: setup (sample information only), ready or live."
                                                         }
                                                     },
                                                     "required": [
                                                         "name",
                                                         "host",
-                                                        "companies"
+                                                        "companies",
+                                                        "stage"
                                                     ]
                                                 },
                                                 "memberships": {

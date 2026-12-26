@@ -116,6 +116,7 @@ Route::middleware(['tenant'])->group(function (): void {
 
         Route::get('invitations', [InvitationController::class, 'index'])->name('invitations.index');
         Route::post('invitations', [InvitationController::class, 'store'])->middleware('throttle:invitations')->name('invitations.store');
+        Route::post('invitations/import', [InvitationController::class, 'import'])->middleware('throttle:uploads')->name('invitations.import');
         Route::post('invitations/bulk', [InvitationController::class, 'bulk'])->middleware('throttle:bulk-invitations')->name('invitations.bulk');
         Route::get('invite-links', [InviteLinkController::class, 'index'])->name('invite-links.index');
         Route::post('invite-links', [InviteLinkController::class, 'store'])->middleware('throttle:invitations')->name('invite-links.store');

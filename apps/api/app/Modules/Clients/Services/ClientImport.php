@@ -9,6 +9,7 @@ use App\Modules\Clients\Models\Client;
 use App\Modules\Clients\Permissions;
 use App\Modules\Identity\Contracts\Access;
 use App\Modules\Organisation\Contracts\Organisations;
+use App\Modules\Organisation\Contracts\WorkspaceStage;
 use App\Support\Http\ProblemException;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Support\Facades\DB;
@@ -24,13 +25,17 @@ final readonly class ClientImport
 {
     public const MAX_ROWS = 2000;
 
-    public function __construct(private Access $access, private AuthFactory $auth, private Organisations $organisations, private AuditTrail $audit) {}
+    public function __construct(private Access $access, private AuthFactory $auth, private Organisations $organisations, private AuditTrail $audit, private WorkspaceStage $stage) {}
 
     /**
      * @return array{rows: list<array{row: int, name: string, contact: string, company: string|null, status: string, message: string}>, new: int, added_to_company: int, errors: int, saved: bool}
      */
     public function run(string $csv, ?string $defaultCompany, bool $save): array
     {
+        // Sprint 48B (ADR-0139): real client lists only once the workspace's hosting safeguards are confirmed.
+        if (! $this->stage->allowsRealData()) {
+            throw new ProblemException(409, 'real-data-not-yet', 'Not yet', 'Real client lists can be imported once Unified Work Hub confirms the hosting safeguards for your workspace. Until then, add a few made-up clients to try things out.');
+        }
         $mine = array_values(array_filter($this->access->companiesWhere(Permissions::MANAGE), fn (string $c): bool => ! $this->access->isGuestIn($c)));
         if ($mine === []) {
             throw new ProblemException(403, 'forbidden', 'Not allowed', 'You can’t add clients.');

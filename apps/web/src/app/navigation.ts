@@ -1,4 +1,6 @@
 import {
+  Flag,
+  FileSpreadsheet,
   BadgeCheck,
   Blocks,
   Boxes,
@@ -348,6 +350,20 @@ export const navGroups: NavGroup[] = [
         icon: Copy,
         permission: 'setup.company.run',
         keywords: 'copy set-up setup staging production practice live export import move workspace',
+      },
+      {
+        to: '/settings/import',
+        label: 'Bring your data in',
+        icon: FileSpreadsheet,
+        permission: 'identity.invitation.create',
+        keywords: 'import spreadsheet csv excel staff clients jobs move over migrate upload invite',
+      },
+      {
+        to: '/settings/starting-point',
+        label: 'Starting point',
+        icon: Flag,
+        permission: 'setup.company.run',
+        keywords: 'baseline pilot before after measure results starting point numbers',
       },
     ],
   },

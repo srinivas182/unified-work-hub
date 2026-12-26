@@ -178,6 +178,7 @@
     ]
   },
   "audit_events": {
+    "work.jobs.imported": "Added open jobs from a spreadsheet",
     "work.job.created": "Created a job",
     "work.job.archived": "Archived a job",
     "work.job.restored": "Restored a job",

@@ -37,7 +37,8 @@
   "audit_events": {
     "setup.company.applied": "Set up a company from an industry pack",
     "setup.bundle.exported": "Downloaded the workspace’s set-up",
-    "setup.bundle.applied": "Copied a set-up from another workspace"
+    "setup.bundle.applied": "Copied a set-up from another workspace",
+    "setup.baseline.saved": "Recorded how a company works before the pilot"
   },
   "publishes": [],
   "consumes": [
@@ -51,11 +52,16 @@
       "personal": false
     },
     {
+      "what": "Pilot starting point: the owner's estimates and counts measured by the app",
+      "personal": false
+    },
+    {
       "what": "Sign-up details for getting-started tips (owner's cell number, cleared when tips stop)",
       "personal": true
     }
   ],
   "uses": [
-    "ComplianceStarters"
+    "ComplianceStarters",
+    "Jobs, TimeTargets, InboxOverview and ApprovalsOverview (counts for the pilot's starting point)"
   ]
 }
