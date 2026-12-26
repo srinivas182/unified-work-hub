@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SummaryStrip } from '../../components/SummaryStrip';
 import { Link, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ClipboardList, Mail, MessageCircle, Phone, UserMinus } from 'lucide-react';
@@ -38,6 +39,7 @@ function RecordView({ r }: { r: StaffRecord }) {
         </div>
         <span className={`rounded-full px-3 py-1 text-sm font-semibold ${s.tone}`}>{s.label}</span>
       </header>
+      <SummaryStrip subject="staff" id={r.id} />
       <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
         <div className="flex flex-col gap-4">
           <Checklists r={r} />

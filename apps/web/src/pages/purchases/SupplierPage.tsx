@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { SummaryStrip } from '../../components/SummaryStrip';
 import { Link, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, FileText, Link2, Upload } from 'lucide-react';
@@ -69,6 +70,7 @@ export function SupplierPage() {
           <DocChip label="Tax clearance" state={s.document_status.tax_clearance} />
         </div>
       </header>
+      <SummaryStrip subject="supplier" id={supplierId} />
 
       {s.can_manage ? (
         <section className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4 shadow-sm">

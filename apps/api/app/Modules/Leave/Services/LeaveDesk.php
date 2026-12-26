@@ -326,6 +326,16 @@ final readonly class LeaveDesk
         return $out;
     }
 
+    /** Sprint 53E: the staff record if the signed-in person may see its leave, otherwise null. */
+    public function seeRecord(string $recordId): ?StaffRef
+    {
+        try {
+            return $this->visibleRecord($recordId);
+        } catch (ProblemException) {
+            return null;
+        }
+    }
+
     private function visibleRecord(string $recordId): StaffRef
     {
         $s = $this->staff->find($recordId);

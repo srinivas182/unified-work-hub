@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { SummaryStrip } from '../../components/SummaryStrip';
 import { Link, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Field } from '../../components/ui';
@@ -163,6 +164,7 @@ export function JobPage() {
           )}
         </div>
         <JobTimeTarget jobId={j.id} />
+        <SummaryStrip subject="job" id={j.id} />
         <TicketPanel jobId={j.id} />
         {j.project || (j.project_jobs ?? 0) > 0 || j.can.update ? (
           <Link

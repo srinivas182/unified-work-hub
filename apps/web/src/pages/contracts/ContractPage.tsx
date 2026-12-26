@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { SummaryStrip } from '../../components/SummaryStrip';
 import { Link, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -98,6 +99,7 @@ export function ContractPage() {
           </Button>
         ) : null}
       </header>
+      <SummaryStrip subject="contract" id={id} />
 
       <section className={`flex flex-col gap-3 rounded-lg border p-4 ${banner[line.tone]}`}>
         <p className="text-base font-semibold">{line.text}</p>

@@ -8,7 +8,9 @@ use App\Modules\Clients\Console\ExpireClientDocumentsCommand;
 use App\Modules\Clients\Contracts\ClientDirectory;
 use App\Modules\Clients\Insights\ClientInsight;
 use App\Modules\Clients\Services\Directory;
+use App\Modules\Clients\Summaries\ClientSummary;
 use App\Support\Insights\ModuleInsight;
+use App\Support\Summaries\RecordSummary;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -16,6 +18,7 @@ final class ClientsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([ClientSummary::class], RecordSummary::TAG);
         $this->app->tag([ClientInsight::class], ModuleInsight::TAG);
         $this->app->bind(ClientDirectory::class, Directory::class);
     }

@@ -21,7 +21,10 @@ use App\Modules\Purchasing\Services\PurchaseDocumentsService;
 use App\Modules\Purchasing\Services\PurchaseRequests;
 use App\Modules\Purchasing\Services\StockPurchasingService;
 use App\Modules\Purchasing\Services\WebhookEvents;
+use App\Modules\Purchasing\Summaries\JobPurchaseSummary;
+use App\Modules\Purchasing\Summaries\SupplierSummary;
 use App\Support\Insights\ModuleInsight;
+use App\Support\Summaries\RecordSummary;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -29,6 +32,7 @@ final class PurchasingServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([JobPurchaseSummary::class, SupplierSummary::class], RecordSummary::TAG);
         $this->app->tag([PurchaseInsight::class], ModuleInsight::TAG);
         $this->app->bind(InputVat::class, InputVatReport::class);
         $this->app->bind(PurchaseDocuments::class, PurchaseDocumentsService::class);

@@ -6,7 +6,9 @@ namespace App\Modules\Contracts\Providers;
 
 use App\Modules\Contracts\Console\RunContractsDueCommand;
 use App\Modules\Contracts\Insights\ContractInsight;
+use App\Modules\Contracts\Summaries\ContractSummary;
 use App\Support\Insights\ModuleInsight;
+use App\Support\Summaries\RecordSummary;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -15,6 +17,7 @@ final class ContractsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([ContractSummary::class], RecordSummary::TAG);
         $this->app->tag([ContractInsight::class], ModuleInsight::TAG);
     }
 

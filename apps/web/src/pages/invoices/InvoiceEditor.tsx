@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { SummaryStrip } from '../../components/SummaryStrip';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -411,6 +412,10 @@ function Editor({ initial }: { initial: Invoice }) {
           }}
         />
       ) : null}
+
+      <div className="mx-auto w-full max-w-[860px] print:hidden">
+        <SummaryStrip subject="invoice" id={initial.id} />
+      </div>
 
       {!credit && doc.status === 'issued' ? (
         <PaymentPanel
