@@ -22,6 +22,11 @@ final readonly class DeskInsight implements ModuleInsight
         return 'desk';
     }
 
+    public function switchKey(): string
+    {
+        return 'desk';
+    }
+
     public function insights(?string $companyId): array
     {
         $mine = array_values(array_filter($this->access->companiesWhere('work.job.view'), fn (string $c): bool => ! $this->access->isGuestIn($c)));

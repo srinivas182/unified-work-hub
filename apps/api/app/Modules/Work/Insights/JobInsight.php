@@ -19,6 +19,11 @@ final readonly class JobInsight implements ModuleInsight
         return 'work';
     }
 
+    public function switchKey(): string
+    {
+        return 'work';
+    }
+
     public function insights(?string $companyId): array
     {
         $base = fn () => $this->query->build(['company_id' => $companyId]);

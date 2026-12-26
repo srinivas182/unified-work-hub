@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link, useNavigate } from 'react-router';
 import { FileText, Plus, Search, Settings2 } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
@@ -84,6 +85,7 @@ export function QuotesPage() {
           ) : null}
         </div>
       </header>
+      {company ? <ModuleKpis module="quotes" companyId={company} /> : null}
       <FormMessage message={start.message} />
 
       <label className="relative max-w-sm">

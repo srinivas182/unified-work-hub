@@ -12,14 +12,17 @@ use Illuminate\Auth\Access\AuthorizationException;
  * security). Modules tag their insight with "uwh.insights" in their service provider.
  *
  * @phpstan-type Kpi array{key: string, label: string, value: int|float|null, format: string, tone: string, hint: string|null, link: string|null}
- * @phpstan-type Insights array{kpis: list<Kpi>, series: array{title: string, unit: string, points: list<array{key: string, value: int|float}>}|null, breakdown: array{title: string, items: list<array{label: string, value: int|float}>}|null}
+ * @phpstan-type Insights array{kpis: list<Kpi>, series: array{title: string, unit: string, points: list<array{key: string, value: int|float}>}|null, breakdown: array{title: string, format?: string, items: list<array{label: string, value: int|float}>}|null}
  */
 interface ModuleInsight
 {
     public const TAG = 'uwh.insights';
 
-    /** The module's key, as in module.json. */
+    /** The page's key in `GET insights/{key}`, for example `quotes`. */
     public function module(): string;
+
+    /** The module.json key that switches this page on or off, for example `billing` (Sprint 53B). */
+    public function switchKey(): string;
 
     /**
      * @return Insights

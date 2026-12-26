@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { HandCoins, Paperclip, Plus } from 'lucide-react';
@@ -80,6 +81,9 @@ export function ExpensesPage() {
           <Plus aria-hidden className="h-4 w-4" /> Claim an expense
         </Button>
       </header>
+      {company ? (
+        <ModuleKpis module="expenses" companyId={company} title="Trends" tiles={false} />
+      ) : null}
 
       {tabs.length > 1 ? (
         <div

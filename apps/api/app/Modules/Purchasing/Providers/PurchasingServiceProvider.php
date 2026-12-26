@@ -13,6 +13,7 @@ use App\Modules\Purchasing\Contracts\StockPurchasing;
 use App\Modules\Purchasing\Events\GoodsReceived;
 use App\Modules\Purchasing\Events\PurchaseOrderSent;
 use App\Modules\Purchasing\Events\SupplierInvoiceConfirmed;
+use App\Modules\Purchasing\Insights\PurchaseInsight;
 use App\Modules\Purchasing\Services\InputVatReport;
 use App\Modules\Purchasing\Services\InvoiceInbox;
 use App\Modules\Purchasing\Services\JobPurchaseTotals;
@@ -20,6 +21,7 @@ use App\Modules\Purchasing\Services\PurchaseDocumentsService;
 use App\Modules\Purchasing\Services\PurchaseRequests;
 use App\Modules\Purchasing\Services\StockPurchasingService;
 use App\Modules\Purchasing\Services\WebhookEvents;
+use App\Support\Insights\ModuleInsight;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -27,6 +29,7 @@ final class PurchasingServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([PurchaseInsight::class], ModuleInsight::TAG);
         $this->app->bind(InputVat::class, InputVatReport::class);
         $this->app->bind(PurchaseDocuments::class, PurchaseDocumentsService::class);
         $this->app->bind(JobPurchases::class, JobPurchaseTotals::class);

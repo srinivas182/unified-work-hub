@@ -99,6 +99,37 @@ describe('module numbers', () => {
     );
   });
 
+  it('shows only the trend and split, in rands, where a page has its own number cards', async () => {
+    mockApi({
+      'GET /insights/stock': () =>
+        json({
+          data: {
+            kpis: [
+              {
+                key: 'items',
+                label: 'Items',
+                value: 286,
+                format: 'count',
+                tone: 'neutral',
+                hint: null,
+                link: null,
+              },
+            ],
+            series: null,
+            breakdown: {
+              title: 'Value by category',
+              format: 'rands',
+              items: [{ label: 'Cabling', value: 121900 }],
+            },
+          },
+        }),
+    });
+    renderRoutes([at('/', <ModuleKpis module="stock" tiles={false} title="Trends" />)], '/');
+    expect(await screen.findByText('Value by category')).toBeInTheDocument();
+    expect(screen.getByText(/R 121.900/)).toBeInTheDocument();
+    expect(screen.queryByText('286')).not.toBeInTheDocument();
+  });
+
   it('formats money from cents, percentages, days and empty values', () => {
     expect(formatKpi(1234500, 'rands')).toMatch(/12\s?345/);
     expect(formatKpi(87, 'percent')).toBe('87%');

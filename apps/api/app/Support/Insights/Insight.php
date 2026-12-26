@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Insights;
 
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
@@ -57,6 +58,36 @@ final class Insight
         }
 
         return $out;
+    }
+
+    /**
+     * The companies to count: the one asked for if the person may see it, otherwise all they may see.
+     *
+     * @param  list<string>  $allowed
+     * @return list<string>
+     *
+     * @throws AuthorizationException when that leaves none
+     */
+    public static function companies(array $allowed, ?string $companyId, string $message = 'You can’t see these numbers here.'): array
+    {
+        $out = $companyId !== null ? array_values(array_intersect($allowed, [$companyId])) : array_values(array_unique($allowed));
+
+        return $out === [] ? throw new AuthorizationException($message) : $out;
+    }
+
+    /**
+     * Weekly sums of a money column, in whole rands, for a chart.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @param  literal-string  $column
+     * @param  literal-string  $sum
+     * @return list<array{key: string, value: int|float}>
+     */
+    public static function weeklyRands(Builder $query, string $column, string $sum, bool $dateOnly = false): array
+    {
+        return array_map(fn (array $p): array => ['key' => $p['key'], 'value' => (int) round($p['value'] / 100)], self::weekly($query, $column, sum: $sum, dateOnly: $dateOnly));
     }
 
     public static function startOfToday(): Carbon

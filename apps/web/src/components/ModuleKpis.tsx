@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { BarList, SeriesBars } from './charts';
 import { getJson } from '../lib/jobs';
-import { formatKpi, type InsightKpi, type ModuleInsights } from '../lib/insights';
+import { formatKpi, formatRands, type InsightKpi, type ModuleInsights } from '../lib/insights';
 
 /**
  * The numbers at the top of a module's main page (Sprint 53A, ADR-0146): a row of
@@ -87,6 +87,7 @@ export function ModuleKpis({
   title = 'At a glance',
   load,
   compact = false,
+  tiles = true,
 }: {
   /** The module key, for example `work` or `inbox`. */
   module: string;
@@ -97,6 +98,8 @@ export function ModuleKpis({
   load?: () => Promise<ModuleInsights>;
   /** Tiles only, with the trend one click away: for busy working screens like the inbox. */
   compact?: boolean;
+  /** Leave the tiles out where the page already has its own number cards: the trend and split only. */
+  tiles?: boolean;
 }) {
   const storageKey = `uwh.kpis.${module}.open`;
   const [open, setOpen] = useState<boolean>(() => {
@@ -134,6 +137,7 @@ export function ModuleKpis({
   const d = q.data;
   const hasSeries = !!d?.series && d.series.points.some((p) => p.value > 0);
   const hasSplit = !!d?.breakdown && d.breakdown.items.length > 0;
+  if (d && !tiles && !hasSeries && !hasSplit) return null;
 
   return (
     <section aria-label={title} className="flex flex-col gap-3">
@@ -145,7 +149,7 @@ export function ModuleKpis({
           aria-expanded={open}
           className="flex items-center gap-1 rounded px-2 py-1 text-sm text-text-muted hover:bg-surface-muted hover:text-text"
         >
-          {open ? 'Hide numbers' : 'Show numbers'}
+          {open ? (tiles ? 'Hide numbers' : 'Hide trends') : tiles ? 'Show numbers' : 'Show trends'}
           {open ? (
             <ChevronUp aria-hidden className="h-4 w-4" />
           ) : (
@@ -157,13 +161,15 @@ export function ModuleKpis({
         <Skeleton />
       ) : (
         <>
-          <div
-            className={`grid grid-cols-2 gap-3 ${d.kpis.length >= 5 ? 'md:grid-cols-3 xl:grid-cols-5' : 'md:grid-cols-4'}`}
-          >
-            {d.kpis.map((k) => (
-              <KpiTile key={k.key} k={k} />
-            ))}
-          </div>
+          {tiles ? (
+            <div
+              className={`grid grid-cols-2 gap-3 ${d.kpis.length >= 5 ? 'md:grid-cols-3 xl:grid-cols-5' : 'md:grid-cols-4'}`}
+            >
+              {d.kpis.map((k) => (
+                <KpiTile key={k.key} k={k} />
+              ))}
+            </div>
+          ) : null}
           {compact && (hasSeries || hasSplit) ? (
             <button
               type="button"
@@ -185,6 +191,7 @@ export function ModuleKpis({
                     title={d.series.title}
                     unit={d.series.unit}
                     label={weekLabel}
+                    {...(d.series.unit === 'rands' ? { format: formatRands } : {})}
                   />
                 </div>
               ) : null}
@@ -193,6 +200,7 @@ export function ModuleKpis({
                   <BarList
                     title={d.breakdown.title}
                     unit=""
+                    {...(d.breakdown.format === 'rands' ? { format: formatRands } : {})}
                     rows={d.breakdown.items.map((i) => ({
                       key: i.label,
                       label: i.label,

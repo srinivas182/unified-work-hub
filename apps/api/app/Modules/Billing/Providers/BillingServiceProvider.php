@@ -10,6 +10,8 @@ use App\Modules\Billing\Console\SendPaymentRemindersCommand;
 use App\Modules\Billing\Contracts\BusinessDirectory;
 use App\Modules\Billing\Contracts\InvoiceDrafts;
 use App\Modules\Billing\Contracts\SalesDocuments;
+use App\Modules\Billing\Insights\InvoiceInsight;
+use App\Modules\Billing\Insights\QuoteInsight;
 use App\Modules\Billing\Services\BillingClientTimeline;
 use App\Modules\Billing\Services\BusinessLookup;
 use App\Modules\Billing\Services\InvoiceDraftsService;
@@ -18,6 +20,7 @@ use App\Modules\Billing\Services\QuoteSending;
 use App\Modules\Billing\Services\SalesDocumentsService;
 use App\Modules\Clients\Contracts\ClientTimelineSource;
 use App\Modules\Inbox\Events\WhatsAppActionPressed;
+use App\Support\Insights\ModuleInsight;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -26,6 +29,7 @@ final class BillingServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([QuoteInsight::class, InvoiceInsight::class], ModuleInsight::TAG);
         $this->app->tag([BillingClientTimeline::class], ClientTimelineSource::TAG);
         $this->app->bind(BusinessDirectory::class, BusinessLookup::class);
         $this->app->bind(InvoiceDrafts::class, InvoiceDraftsService::class);

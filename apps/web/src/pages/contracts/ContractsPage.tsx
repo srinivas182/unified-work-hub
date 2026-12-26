@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link, useNavigate } from 'react-router';
 import { AlarmClock, FileSignature, Paperclip, Plus, RefreshCw } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
@@ -102,6 +103,9 @@ export function ContractsPage() {
           </Button>
         ) : null}
       </header>
+      {company ? (
+        <ModuleKpis module="contracts" companyId={company} title="Trends" tiles={false} />
+      ) : null}
 
       {s && rows.length > 0 ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
