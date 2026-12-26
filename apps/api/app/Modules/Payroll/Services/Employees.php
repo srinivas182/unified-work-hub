@@ -30,6 +30,27 @@ final readonly class Employees
     public const BRANCHES = ['absa' => '632005', 'capitec' => '470010', 'fnb' => '250655', 'nedbank' => '198765', 'standard_bank' => '051001', 'discovery' => '679000',
         'investec' => '580105', 'tymebank' => '678910', 'african_bank' => '430000', 'bidvest' => '462005'];
 
+    /**
+     * Whether a change would change where this person is paid: a new account
+     * number, or a different bank, branch or account type (Sprint 54A-2).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function changesBank(Employee $e, array $data): bool
+    {
+        $account = isset($data['bank_account']) ? preg_replace('/\D/', '', (string) $data['bank_account']) : '';
+        if ($account !== '' && $account !== $e->bank_account) {
+            return true;
+        }
+        foreach (['bank', 'bank_branch', 'bank_account_type'] as $field) {
+            if (isset($data[$field]) && (string) $data[$field] !== (string) $e->{$field} && $e->bank_account !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function __construct(private PayrollAccess $access, private PayrollSetup $setup, private StaffDirectory $staff, private AuditTrail $audit) {}
 
     /**

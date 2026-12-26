@@ -44,6 +44,8 @@
         <!-- Sprint 54A: fixtures sign in without two-step; the rule's own tests set this date. -->
         <env name="UWH_PRIVILEGED_2FA_FROM" value="2099-01-01"/>
         <env name="UWH_EDGE_REQUIRE_CLIENT" value="false"/>
+        <env name="UWH_RECENT_AUTH" value="false"/>
+        <env name="UWH_HQ_IDLE_MINUTES" value="525600"/>
         <env name="UWH_CONTROL_PLANE_KEY" value="test-control-plane-key-0123456789abcdef"/>
         <env name="UWH_FINDER_KEY" value="test-finder-key-0123456789abcdef0123456789"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

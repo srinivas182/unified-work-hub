@@ -11,6 +11,7 @@ use App\Modules\Payroll\Services\PayItems;
 use App\Modules\Payroll\Services\PayPreview;
 use App\Modules\Payroll\Services\PayrollAccess;
 use App\Modules\Payroll\Services\PayrollSetup;
+use App\Support\Security\RecentAuth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -91,7 +92,11 @@ final readonly class PayrollController
     {
         $company = $this->company($request);
         $staff = (string) $request->validate(['staff_record_id' => ['required', 'uuid']])['staff_record_id'];
-        $employee = $this->employees->add($company, $staff, $this->payData($request));
+        $data = $this->payData($request);
+        if (($data['bank_account'] ?? '') !== '') {
+            RecentAuth::require($request); // where salaries are paid: confirm it's you (Sprint 54A-2)
+        }
+        $employee = $this->employees->add($company, $staff, $data);
 
         return response()->json(['data' => $this->employees->show($employee)], 201);
     }
@@ -104,7 +109,11 @@ final readonly class PayrollController
     public function updateEmployee(Request $request, string $employee): JsonResponse
     {
         $model = $this->employees->find($employee);
-        $this->employees->update($model, $this->payData($request));
+        $data = $this->payData($request);
+        if (Employees::changesBank($model, $data)) {
+            RecentAuth::require($request); // where salaries are paid: confirm it's you (Sprint 54A-2)
+        }
+        $this->employees->update($model, $data);
 
         return response()->json(['data' => $this->employees->show($model->refresh())]);
     }

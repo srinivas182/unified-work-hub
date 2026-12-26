@@ -1,7 +1,17 @@
-import { createElement, useState, type FormEvent, type ReactNode } from 'react';
-import { NavLink, Navigate, Outlet, useNavigate } from 'react-router';
+import {
+  createElement,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+import { NavLink, Navigate, Outlet, useNavigate, useSearchParams } from 'react-router';
 import {
   DoorOpen,
+  Fingerprint,
+  ShieldCheck,
   Rocket,
   ClipboardCheck,
   Flag,
@@ -32,6 +42,7 @@ import { field, useSubmit } from '../lib/forms';
 import { FormMessage } from '../pages/auth/AuthLayout';
 import { hq } from './client';
 import { useHqMe } from './hooks';
+import { getPasskey, passkeysSupported } from '../lib/passkeys';
 import { HqBuddy } from './HqBuddy';
 
 function Centered({ title, children }: { title: string; children: ReactNode }) {
@@ -52,6 +63,35 @@ export function HqSignInPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const form = useSubmit();
+  const [params] = useSearchParams();
+  const idle = params.get('reason') === 'idle';
+
+  async function withPasskey() {
+    const result = await form.run(async () => {
+      const start = (
+        await hq<{ data: { ticket: string; options: Record<string, unknown> } }>(
+          'POST',
+          'sign-in/passkey/options',
+        )
+      ).data;
+      let credential: Record<string, unknown>;
+      try {
+        credential = await getPasskey(start.options);
+      } catch {
+        throw {
+          type: 'about:blank',
+          title: 'Passkey not used',
+          status: 400,
+          detail:
+            'Your device didn’t use a passkey. Try again, or use your email, password and code.',
+        };
+      }
+      return hq('POST', 'sign-in/passkey', { ticket: start.ticket, credential });
+    });
+    if (!result) return;
+    await queryClient.invalidateQueries({ queryKey: ['hq-me'] });
+    navigate('/customers');
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -70,6 +110,19 @@ export function HqSignInPage() {
 
   return (
     <Centered title="Sign in">
+      {idle && !form.message ? (
+        <p role="status" className="mb-4 rounded-md bg-background p-3 text-sm">
+          You were signed out after 30 minutes without activity, to keep HQ safe.
+        </p>
+      ) : null}
+      {passkeysSupported() ? (
+        <>
+          <Button type="button" loading={form.busy} onClick={() => void withPasskey()}>
+            <Fingerprint aria-hidden className="h-5 w-5" /> Sign in with a passkey
+          </Button>
+          <p className="my-4 text-center text-xs text-text-muted">or with your password and code</p>
+        </>
+      ) : null}
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
         <FormMessage message={form.message} />
         <Field name="email" type="email" label="Email" autoComplete="username" required />
@@ -186,16 +239,82 @@ const nav: { to: string; label: string; icon: LucideIcon; ability?: string }[] =
     ability: 'platform.manage',
   },
   { to: '/audit', label: 'HQ audit log', icon: ScrollText, ability: 'audit.view' },
+  { to: '/my-sign-in', label: 'My sign-in', icon: ShieldCheck },
 ];
+
+/** HQ signs out after 30 minutes without activity; the server enforces it too (Sprint 54A-2). */
+export const HQ_IDLE_MS = 30 * 60_000;
+const HQ_WARN_MS = 2 * 60_000;
+
+function useIdleSignOut(signOut: () => void): { warn: boolean; stay: () => void } {
+  const last = useRef(0);
+  const pinged = useRef(0);
+  const [warn, setWarn] = useState(false);
+  useEffect(() => {
+    last.current = Date.now();
+    pinged.current = Date.now();
+    const bump = () => {
+      last.current = Date.now();
+    };
+    const events = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
+    for (const e of events) window.addEventListener(e, bump, { passive: true });
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      const idle = now - last.current;
+      if (idle >= HQ_IDLE_MS) {
+        signOut();
+        return;
+      }
+      setWarn(idle >= HQ_IDLE_MS - HQ_WARN_MS);
+      // Someone reading a page makes no requests: tell the server they're still here.
+      if (idle < 60_000 && now - pinged.current > 5 * 60_000) {
+        pinged.current = now;
+        void hq('GET', 'me').catch(() => undefined);
+      }
+    }, 10_000);
+    return () => {
+      for (const e of events) window.removeEventListener(e, bump);
+      window.clearInterval(timer);
+    };
+  }, [signOut]);
+  return {
+    warn,
+    stay: () => {
+      last.current = Date.now();
+      pinged.current = Date.now();
+      setWarn(false);
+      void hq('GET', 'me').catch(() => undefined);
+    },
+  };
+}
 
 export function HqShell() {
   const me = useHqMe();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
+  const idleSignOut = useCallback(() => {
+    void hq('POST', 'sign-out')
+      .catch(() => undefined)
+      .finally(() => {
+        queryClient.clear();
+        navigate('/sign-in?reason=idle');
+      });
+  }, [queryClient, navigate]);
+  const idle = useIdleSignOut(idleSignOut);
 
   if (me.isLoading) return <p className="p-10 text-sm text-text-muted">Loading…</p>;
-  if (me.error) return <Navigate to="/sign-in" replace />;
+  if (me.error)
+    return (
+      <Navigate
+        to={
+          (me.error as { type?: string }).type?.endsWith('/hq-idle')
+            ? '/sign-in?reason=idle'
+            : '/sign-in'
+        }
+        replace
+      />
+    );
   if (me.data?.two_factor_setup_required) return <Navigate to="/two-factor" replace />;
   const staff = me.data?.data;
   const links = (onPick?: () => void) =>
@@ -262,6 +381,25 @@ export function HqShell() {
           >
             {links(() => setMenuOpen(false))}
           </nav>
+        ) : null}
+        {idle.warn ? (
+          <div
+            role="alertdialog"
+            aria-labelledby="hq-idle-title"
+            className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-lg bg-[#0A1424] p-4 text-white shadow-xl"
+          >
+            <div className="flex-1">
+              <p id="hq-idle-title" className="font-semibold">
+                Still there?
+              </p>
+              <p className="text-sm text-slate-300">
+                HQ signs out in 2 minutes to keep customers safe.
+              </p>
+            </div>
+            <Button type="button" onClick={idle.stay}>
+              Stay signed in
+            </Button>
+          </div>
         ) : null}
         <Outlet />
       </main>

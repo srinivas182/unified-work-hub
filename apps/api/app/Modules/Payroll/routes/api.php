@@ -22,7 +22,7 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::post('payroll/runs', [PayRunController::class, 'store'])->middleware('throttle:jobs')->name('payroll.runs.store');
     Route::get('payroll/runs/{run}', [PayRunController::class, 'show'])->whereUuid('run')->name('payroll.runs.show');
     Route::post('payroll/runs/{run}/refresh', [PayRunController::class, 'refresh'])->whereUuid('run')->name('payroll.runs.refresh');
-    Route::post('payroll/runs/{run}/finalise', [PayRunController::class, 'finalise'])->whereUuid('run')->name('payroll.runs.finalise');
+    Route::post('payroll/runs/{run}/finalise', [PayRunController::class, 'finalise'])->whereUuid('run')->middleware('recent-auth')->name('payroll.runs.finalise');
     Route::post('payroll/runs/{run}/approval', [PayRunController::class, 'askApproval'])->whereUuid('run')->name('payroll.runs.approval');
     Route::delete('payroll/runs/{run}/approval', [PayRunController::class, 'withdrawApproval'])->whereUuid('run')->name('payroll.runs.approval.withdraw');
     Route::delete('payroll/runs/{run}', [PayRunController::class, 'destroy'])->whereUuid('run')->name('payroll.runs.destroy');

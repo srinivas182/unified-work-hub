@@ -68,7 +68,7 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::post('accounting/bank-accounts/{bankAccount}/months/{month}/sign-off', [BankReconcileController::class, 'signOff'])->whereUuid('bankAccount')->where('month', '[0-9]{4}-[0-9]{2}')->name('accounting.bank-accounts.sign-off');
     Route::post('accounting/bank-accounts/{bankAccount}/months/{month}/undo', [BankReconcileController::class, 'undo'])->whereUuid('bankAccount')->where('month', '[0-9]{4}-[0-9]{2}')->name('accounting.bank-accounts.undo-sign-off');
     Route::get('accounting/bank-accounts/{bankAccount}/feed', [BankReconcileController::class, 'feed'])->whereUuid('bankAccount')->name('accounting.bank-accounts.feed');
-    Route::post('accounting/bank-accounts/{bankAccount}/feed/connect', [BankReconcileController::class, 'connect'])->whereUuid('bankAccount')->middleware('throttle:10,1')->name('accounting.bank-accounts.feed.connect');
+    Route::post('accounting/bank-accounts/{bankAccount}/feed/connect', [BankReconcileController::class, 'connect'])->whereUuid('bankAccount')->middleware(['throttle:10,1', 'recent-auth'])->name('accounting.bank-accounts.feed.connect');
     Route::post('accounting/bank-accounts/{bankAccount}/feed/sync', [BankReconcileController::class, 'sync'])->whereUuid('bankAccount')->middleware('throttle:jobs')->name('accounting.bank-accounts.feed.sync');
     Route::delete('accounting/bank-accounts/{bankAccount}/feed', [BankReconcileController::class, 'disconnect'])->whereUuid('bankAccount')->name('accounting.bank-accounts.feed.disconnect');
     Route::get('accounting/sync', [AccountingSyncController::class, 'show'])->name('accounting.sync.show');

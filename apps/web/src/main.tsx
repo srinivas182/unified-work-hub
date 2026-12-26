@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router';
 import { preloadCurrentPage, router } from './router';
 import { BrandingProvider } from './lib/branding';
+import { ConfirmItIsYouDialog } from './components/ConfirmItIsYou';
 import './index.css';
 
 const queryClient = new QueryClient();
@@ -14,6 +15,7 @@ createRoot(document.getElementById('root') as HTMLElement).render(
     <QueryClientProvider client={queryClient}>
       <BrandingProvider>
         <RouterProvider router={router} />
+        <ConfirmItIsYouDialog />
       </BrandingProvider>
     </QueryClientProvider>
   </StrictMode>,

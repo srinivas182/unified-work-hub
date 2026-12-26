@@ -10,6 +10,7 @@ use App\Modules\Hq\Http\Controllers\FeedbackInboxController;
 use App\Modules\Hq\Http\Controllers\HqAuthController;
 use App\Modules\Hq\Http\Controllers\HqBuddyController;
 use App\Modules\Hq\Http\Controllers\HqInsightsController;
+use App\Modules\Hq\Http\Controllers\HqPasskeyController;
 use App\Modules\Hq\Http\Controllers\IncidentController;
 use App\Modules\Hq\Http\Controllers\LaunchController;
 use App\Modules\Hq\Http\Controllers\LaunchReadinessController;
@@ -33,6 +34,8 @@ use Illuminate\Support\Facades\Route;
 // HQ console on the control plane (ADR-0021).
 Route::prefix('hq')->name('hq.')->group(function (): void {
     Route::post('sign-in', [HqAuthController::class, 'store'])->middleware('throttle:hq-sign-in')->name('sign-in');
+    Route::post('sign-in/passkey/options', [HqPasskeyController::class, 'signInOptions'])->middleware('throttle:hq-sign-in')->name('sign-in.passkey.options');
+    Route::post('sign-in/passkey', [HqPasskeyController::class, 'signIn'])->middleware('throttle:hq-sign-in')->name('sign-in.passkey');
     Route::post('webhooks/paystack', PaystackWebhookController::class)->middleware('throttle:120,1')->name('webhooks.paystack');
 
     Route::middleware('hq')->group(function (): void {
@@ -40,6 +43,10 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('sign-out', [HqAuthController::class, 'destroy'])->name('sign-out');
         Route::post('two-factor', [HqAuthController::class, 'beginTwoFactor'])->name('two-factor.begin');
         Route::post('two-factor/confirm', [HqAuthController::class, 'confirmTwoFactor'])->name('two-factor.confirm');
+        Route::get('passkeys', [HqPasskeyController::class, 'index'])->name('passkeys.index');
+        Route::post('passkeys/options', [HqPasskeyController::class, 'options'])->middleware('throttle:10,1')->name('passkeys.options');
+        Route::post('passkeys', [HqPasskeyController::class, 'store'])->middleware('throttle:10,1')->name('passkeys.store');
+        Route::delete('passkeys/{passkey}', [HqPasskeyController::class, 'destroy'])->whereUuid('passkey')->name('passkeys.destroy');
 
         Route::get('overview', OverviewController::class)->name('overview');
         Route::get('insights/{page}', HqInsightsController::class)->where('page', '[a-z-]{2,30}')->middleware('throttle:120,1')->name('insights');
