@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Work\Http\Controllers\JobController;
 use App\Modules\Work\Http\Controllers\JobConversationController;
+use App\Modules\Work\Http\Controllers\JobImportController;
 use App\Modules\Work\Http\Controllers\JobTaskController;
 use App\Modules\Work\Http\Controllers\KeyDateController;
 use App\Modules\Work\Http\Controllers\RecurringWorkController;
@@ -21,6 +22,7 @@ Route::middleware('tenant')->group(function (): void {
         Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');
         Route::patch('jobs/bulk', [JobController::class, 'bulk'])->name('jobs.bulk');
         Route::get('jobs/board', [JobController::class, 'board'])->name('jobs.board');
+        Route::post('jobs/import', JobImportController::class)->middleware('throttle:uploads')->name('jobs.import');
         Route::post('jobs', [JobController::class, 'store'])->middleware('throttle:jobs')->name('jobs.store');
         Route::get('jobs/{job}', [JobController::class, 'show'])->whereUuid('job')->name('jobs.show');
         Route::get('projects', [TimelineController::class, 'projects'])->name('projects.index');

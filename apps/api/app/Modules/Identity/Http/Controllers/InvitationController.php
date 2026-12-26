@@ -13,10 +13,12 @@ use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Permissions;
 use App\Modules\Identity\Services\InvitationService;
+use App\Modules\Identity\Services\StaffImport;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Http\ProblemException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 
 final readonly class InvitationController
@@ -92,6 +94,26 @@ final readonly class InvitationController
             'invited' => count(array_filter($results, static fn (array $r): bool => $r['status'] === 'invited')),
             'failed' => count(array_filter($results, static fn (array $r): bool => $r['status'] === 'failed')),
         ]);
+    }
+
+    /**
+     * Invite staff from a spreadsheet (Sprint 48B): first a check of every row, then the invitations.
+     *
+     * @response array{data: array{rows: list<array{row: int, contact: string, company: string|null, role: string|null, status: string, message: string}>, ready: int, invited: int, errors: int, saved: bool}}
+     */
+    public function import(Request $request, StaffImport $import): JsonResponse
+    {
+        $data = $request->validate([
+            'file' => ['required', 'file', 'max:1024', 'mimes:csv,txt'],
+            'company_id' => ['nullable', 'uuid'],
+            'role' => ['nullable', 'string', 'max:40'],
+            'save' => ['sometimes', 'boolean'],
+        ]);
+        $file = $request->file('file');
+        $csv = $file instanceof UploadedFile ? (string) file_get_contents($file->getRealPath()) : '';
+
+        return response()->json(['data' => $import->run(self::actor($request), $csv, isset($data['company_id']) ? (string) $data['company_id'] : null,
+            isset($data['role']) ? (string) $data['role'] : 'staff', (bool) ($data['save'] ?? false))]);
     }
 
     /** Cancel an invitation. */

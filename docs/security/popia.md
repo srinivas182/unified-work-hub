@@ -241,6 +241,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 48B: Importing real data and the starting point
+
+- **Bulk imports of people, clients and jobs** are refused until HQ moves the workspace to "ready", which needs the cell's safeguards (ADR-0139).
+- **Only what's needed is read:** contact, company and role for staff; contact for clients; work details for jobs. Unused columns are listed and ignored, never stored.
+- **The starting point holds counts and the owner's estimates only:** no names, messages or clients.
+
 ## Sprint 48A: Hosting safeguards and copying a set-up
 
 - **Section 72 and ADR-0010:** a cell outside South Africa takes real personal information only after HQ confirms six safeguards: an operator agreement, encryption at rest, a breach plan, an information officer, a written cross-border basis, and customers told where their information is kept. A South African region needs the first four.

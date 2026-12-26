@@ -101,7 +101,8 @@ describe('CopySetupPage (Sprint 48A)', () => {
       'Workflows (arrive switched off): 1 added',
     );
     const apply = calls.find((r) => r.url.endsWith('/setup/bundle/apply'));
-    expect((await apply?.clone().json()).companies).toEqual({ c1: 'p1', c2: 'p2' });
+    const sent = (await apply!.clone().json()) as { companies: Record<string, string> };
+    expect(sent.companies).toEqual({ c1: 'p1', c2: 'p2' });
   });
 
   it('tells a company owner that only the group owner or admins can copy the whole set-up', async () => {

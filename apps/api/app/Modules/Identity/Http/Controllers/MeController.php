@@ -13,6 +13,7 @@ use App\Modules\Identity\Services\SignUpService;
 use App\Modules\Identity\Services\TwoFactorPolicy;
 use App\Modules\Organisation\Contracts\Entitlements;
 use App\Modules\Organisation\Contracts\Organisations;
+use App\Modules\Organisation\Contracts\WorkspaceStage;
 use App\Support\Modules\ModuleSwitches;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Http\JsonResponse;
@@ -35,6 +36,7 @@ final class MeController
         TenantContextManager $tenancy,
         ModuleSwitches $modules,
         Entitlements $entitlements,
+        WorkspaceStage $stage,
     ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
@@ -61,6 +63,8 @@ final class MeController
                 'name' => $group->name,
                 'host' => $group->primaryHost,
                 'companies' => collect($group->companies)->map(fn (string $name, string $id): array => ['id' => $id, 'name' => $name])->values()->all(),
+                // Sprint 48A/B: setup (sample information only), ready or live.
+                'stage' => $stage->current(),
             ],
             'memberships' => $memberships,
             // What the person may do, so screens can hide what they can't (the API still checks every call).

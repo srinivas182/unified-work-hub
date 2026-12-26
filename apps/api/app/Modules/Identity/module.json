@@ -138,6 +138,7 @@
     "identity.two_factor.disabled": "Turned off two-step sign-in",
     "identity.devices.signed_out": "Signed out other devices",
     "identity.invitation.created": "Invited someone",
+    "identity.staff.imported": "Invited staff from a spreadsheet",
     "identity.invitation.cancelled": "Cancelled an invitation",
     "identity.invitation.accepted": "Accepted an invitation",
     "identity.invite_link.created": "Created an invite link",

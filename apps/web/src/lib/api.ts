@@ -86,7 +86,13 @@ export interface Me {
     email_verified: boolean;
     two_factor_enabled: boolean;
   };
-  workspace: { name: string; host: string; companies: { id: string; name: string }[] } | null;
+  workspace: {
+    name: string;
+    host: string;
+    companies: { id: string; name: string }[];
+    /** Sprint 48: setup (sample information only), ready or live. */
+    stage?: 'setup' | 'ready' | 'live';
+  } | null;
   memberships: {
     company_id: string | null;
     role: string;
