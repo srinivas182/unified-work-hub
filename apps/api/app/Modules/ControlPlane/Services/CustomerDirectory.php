@@ -5,15 +5,47 @@ declare(strict_types=1);
 namespace App\Modules\ControlPlane\Services;
 
 use App\Modules\ControlPlane\Contracts\Customers;
+use App\Modules\ControlPlane\Contracts\CustomHostnameProvider;
+use App\Modules\ControlPlane\Contracts\EdgeRoutePublisher;
 use App\Modules\ControlPlane\Data\CustomerSummary;
 use App\Modules\ControlPlane\Models\Cell;
+use App\Modules\ControlPlane\Models\CustomHostname;
 use App\Modules\ControlPlane\Models\DirectoryGroup;
+use App\Modules\ControlPlane\Models\DirectoryHost;
+use App\Modules\ControlPlane\Models\FinderEntry;
+use App\Support\Http\ProblemException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 final readonly class CustomerDirectory implements Customers
 {
-    public function __construct(private CellClient $cells) {}
+    public function __construct(private CellClient $cells, private EdgeRoutePublisher $edge, private CustomHostnameProvider $hostnames) {}
+
+    public function erase(string $groupId): array
+    {
+        $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);
+        // The cell first: if it can't erase, nothing here changes and HQ tries again tomorrow.
+        $out = $this->cells->post($group->cell ?? throw new \LogicException('Group without a cell.'), "groups/{$groupId}/erase", ['confirm' => $groupId], 600)->json('data');
+        foreach (CustomHostname::query()->where('group_id', $groupId)->get() as $custom) {
+            if ($custom->provider_id !== null) {
+                $this->hostnames->delete($custom->provider_id);
+            }
+        }
+        $hosts = DirectoryHost::query()->where('group_id', $groupId)->pluck('host')->all();
+        foreach ($hosts as $host) {
+            $this->edge->delete((string) $host);
+        }
+        DB::transaction(function () use ($groupId, $group): void {
+            CustomHostname::query()->where('group_id', $groupId)->delete();
+            DirectoryHost::query()->where('group_id', $groupId)->delete();
+            FinderEntry::query()->where('group_id', $groupId)->delete();
+            // The address is free again; the row stays for the invoices.
+            $group->forceFill(['status' => 'deleted', 'slug' => 'deleted-'.substr(str_replace('-', '', $groupId), -20)])->save();
+        });
+
+        return ['files' => is_array($out) ? (int) ($out['files'] ?? 0) : 0];
+    }
 
     public function search(?string $query, ?string $status, int $perPage = 50): LengthAwarePaginator
     {
@@ -88,6 +120,9 @@ final readonly class CustomerDirectory implements Customers
     public function setStatus(string $groupId, string $status, ?string $reason, ?string $message = null): void
     {
         $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);
+        if ($group->status === 'deleted') {
+            throw new ProblemException(409, 'deleted', 'Deleted', 'This workspace was deleted after it cancelled.');
+        }
         $this->cells->put($group->cell ?? throw new \LogicException('Group without a cell.'), "groups/{$groupId}/status", ['status' => $status, 'reason' => $reason, 'message' => $message]);
         // The cell reports back through the directory; record it now so HQ sees it at once.
         $group->forceFill(['status' => $status])->save();
@@ -110,24 +145,36 @@ final readonly class CustomerDirectory implements Customers
     public function pushEntitlements(string $groupId, array $entitlements): void
     {
         $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);
+        if ($group->status === 'deleted') {
+            throw new ProblemException(409, 'deleted', 'Deleted', 'This workspace was deleted after it cancelled.');
+        }
         $this->cells->put($group->cell ?? throw new \LogicException('Group without a cell.'), "groups/{$groupId}/entitlements", $entitlements);
     }
 
     public function pushCredit(string $groupId, string $reference, array $split): void
     {
         $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);
+        if ($group->status === 'deleted') {
+            throw new ProblemException(409, 'deleted', 'Deleted', 'This workspace was deleted after it cancelled.');
+        }
         $this->cells->put($group->cell ?? throw new \LogicException('Group without a cell.'), "groups/{$groupId}/credits/topups/{$reference}", ['split' => $split]);
     }
 
     public function pushFeedback(string $groupId, string $itemId, string $status, ?string $reply, ?int $rewardMinor = null): void
     {
         $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);
+        if ($group->status === 'deleted') {
+            throw new ProblemException(409, 'deleted', 'Deleted', 'This workspace was deleted after it cancelled.');
+        }
         $this->cells->put($group->cell ?? throw new \LogicException('Group without a cell.'), "groups/{$groupId}/feedback/{$itemId}", ['status' => $status, 'reply' => $reply, 'reward' => $rewardMinor]);
     }
 
     public function pushSecurityNotice(string $groupId, string $noticeId, array $notice): void
     {
         $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);
+        if ($group->status === 'deleted') {
+            throw new ProblemException(409, 'deleted', 'Deleted', 'This workspace was deleted after it cancelled.');
+        }
         $this->cells->put($group->cell ?? throw new \LogicException('Group without a cell.'), "groups/{$groupId}/security-notices/{$noticeId}", $notice);
     }
 

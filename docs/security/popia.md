@@ -96,15 +96,15 @@ Answers never reveal whether an email address or cell number has an account: sig
 
 ## Retention defaults (configurable)
 
-| Data                          | Default                                                                                                                     |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Audit events                  | 1 year (each group can choose 90 days to 7 years); `audit:prune` daily                                                      |
-| Financial and payroll records | 5 years minimum (per tax law; confirm with accountant)                                                                      |
-| Staff and leave records       | 3 years after the last entry (BCEA s31)                                                                                     |
-| Messages and jobs             | Life of subscription + 90 days, then deleted (automatic deletion after cancellation not built yet; see Sprint 31D findings) |
-| Deleted users' personal data  | Erased or blanked when the owners approve, within 30 days of asking, unless legally retained                                |
-| "Download my data" copies     | 7 days; `identity:purge-privacy-exports` daily                                                                              |
-| Backups                       | 35 days rolling (bucket lifecycle)                                                                                          |
+| Data                          | Default                                                                                                                                                                           |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Audit events                  | 1 year (each group can choose 90 days to 7 years); `audit:prune` daily                                                                                                            |
+| Financial and payroll records | 5 years minimum (per tax law; confirm with accountant)                                                                                                                            |
+| Staff and leave records       | 3 years after the last entry (BCEA s31)                                                                                                                                           |
+| Messages and jobs             | Life of subscription + 90 days, then deleted by `hq:delete-cancelled-data` after two emails (Sprint 53I, ADR-0149). HQ can switch this off (on by default); invoices stay for tax |
+| Deleted users' personal data  | Erased or blanked when the owners approve, within 30 days of asking, unless legally retained                                                                                      |
+| "Download my data" copies     | 7 days; `identity:purge-privacy-exports` daily                                                                                                                                    |
+| Backups                       | 35 days rolling (bucket lifecycle)                                                                                                                                                |
 
 ## Sprint 21A: Integrations
 
@@ -524,7 +524,7 @@ Self-review against the eight conditions, with fixes. The independent review by 
 - **Retention checked:**
   - **Fixed:** the audit default here said 7 years; the code keeps 1 year (groups choose 90 days to 7 years). The table now matches the code. Staff and leave records (3 years) and download copies (7 days) were added.
   - **Matches:** backups (35 days); website questions (purged daily).
-  - **Open:** deleting a group's data automatically 90 days after it cancels isn't built yet. Until it is, a cancelled group's data stays until it's deleted by hand. This is a known gap, listed on the plan, and must close before launch.
+  - **Closed in Sprint 53I (ADR-0149):** a group's data is deleted automatically 90 days after it cancels, after an email about 30 days before and a last one 7 days before. The cell deletes every row, the people who belong to no other workspace, and every file. HQ keeps the invoices and billing name, because tax law asks for them, but drops card and debit-order tokens. HQ → Cancelled workspaces has one switch, on by default; switched off, nothing is deleted and the page warns what that means.
 - **Minimum data.** The copy holds only the person's own rows. The breach email to owners carries what happened and what may be affected, but never the affected people's details.
 
 ## Sprint 31C: Quarantine

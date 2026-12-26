@@ -78,4 +78,14 @@ interface Customers
     public function pushSecurityNotice(string $groupId, string $noticeId, array $notice): void;
 
     public function pushFeedback(string $groupId, string $itemId, string $status, ?string $reply, ?int $rewardMinor = null): void;
+
+    /**
+     * Deletes a cancelled workspace everywhere (Sprint 53I, ADR-0149): its cell
+     * erases every row and file, then its addresses, finder entries and routes
+     * go here. The directory row stays, marked deleted, because invoices (kept
+     * for tax) point at it.
+     *
+     * @return array{files: int}
+     */
+    public function erase(string $groupId): array;
 }

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Hq\Http\Controllers\CancelledDataController;
 use App\Modules\Hq\Http\Controllers\CellsController;
 use App\Modules\Hq\Http\Controllers\ChangelogController;
 use App\Modules\Hq\Http\Controllers\CustomerController;
@@ -102,6 +103,8 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
 
         Route::get('platform', [PlatformController::class, 'index'])->name('platform.index');
         Route::get('sign-ups', [SignUpSettingsController::class, 'show'])->name('sign-ups.show');
+        Route::get('cancelled-data', [CancelledDataController::class, 'show'])->name('cancelled-data.show');
+        Route::put('cancelled-data', [CancelledDataController::class, 'update'])->middleware('throttle:10,1')->name('cancelled-data.update');
         Route::put('sign-ups', [SignUpSettingsController::class, 'update'])->middleware('throttle:20,1')->name('sign-ups.update');
         Route::put('platform/{group}', [PlatformController::class, 'update'])->whereIn('group', ['microsoft', 'google', 'meta', 'ai', 'transcribe', 'paystack', 'billing', 'whatsapp_prices', 'our_whatsapp', 'expo', 'privacy'])->middleware('throttle:20,1')->name('platform.update');
         Route::post('platform/{group}/test', [PlatformController::class, 'test'])->whereIn('group', ['microsoft', 'google', 'meta', 'ai', 'transcribe', 'paystack', 'billing', 'whatsapp_prices', 'our_whatsapp', 'expo', 'privacy'])->middleware('throttle:20,1')->name('platform.test');
