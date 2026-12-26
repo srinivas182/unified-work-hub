@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 // The client's side (Sprint 25B): a public help page per company and a private link per requester.
 Route::middleware(['tenant', 'throttle:signing'])->group(function (): void {
     Route::get('help/{company}', [ClientPortalController::class, 'page'])->whereUuid('company')->name('desk.help.page');
-    Route::post('help/{company}', [ClientPortalController::class, 'submit'])->whereUuid('company')->middleware('throttle:6,10')->name('desk.help.submit');
+    Route::post('help/{company}', [ClientPortalController::class, 'submit'])->whereUuid('company')->middleware(['throttle:6,10', 'human-check'])->name('desk.help.submit');
     Route::get('help/{company}/articles', [ClientPortalController::class, 'articles'])->whereUuid('company')->name('desk.help.articles');
     Route::get('help/{company}/articles/{article}', [ClientPortalController::class, 'article'])->whereUuid('company')->whereUuid('article')->name('desk.help.article');
     Route::post('help/{company}/articles/{article}/vote', [ClientPortalController::class, 'vote'])->whereUuid('company')->whereUuid('article')->middleware('throttle:20,1')->name('desk.help.vote');

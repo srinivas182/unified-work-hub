@@ -8,12 +8,14 @@ use App\Modules\Identity\Jobs\SendDemoRequestToHq;
 use App\Modules\Identity\Notifications\DemoBooked;
 use App\Modules\Identity\Services\Website\WebsiteBot;
 use App\Support\Identifiers\PhoneNumber;
+use App\Support\Security\DisposableEmail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** The website bot and demo booking (Sprint 30E, ADR-0081). Public, rate-limited, no account needed. */
 final readonly class WebsiteBotController
@@ -85,6 +87,9 @@ final readonly class WebsiteBotController
             'note' => ['nullable', 'string', 'max:500'],
             'website' => ['present', 'max:0'], // left empty by people; bots fill it in
         ]);
+        if (isset($data['email']) && DisposableEmail::is((string) $data['email'])) {
+            throw ValidationException::withMessages(['email' => 'Please use an email address you’ll keep, so we can confirm the time.']);
+        }
         $request = [
             'name' => trim(strip_tags((string) $data['name'])),
             'email' => isset($data['email']) ? mb_strtolower(trim((string) $data['email'])) : null,

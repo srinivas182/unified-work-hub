@@ -20,6 +20,7 @@ import { rand } from '../../lib/plan';
 import { waLink } from '../../lib/whatsapp';
 import { FormMessage } from '../auth/AuthLayout';
 import { WebsiteBot } from './WebsiteBot';
+import { useHumanCheck } from '../../lib/humanCheck';
 
 interface WebsitePackage {
   key: string;
@@ -355,6 +356,7 @@ export function BuildPage() {
   const [name, setName] = useState('');
   const form = useSubmit();
   const options = useOptions();
+  const check = useHumanCheck(form);
 
   async function build(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -362,7 +364,12 @@ export function BuildPage() {
     const r = await form.run(async () =>
       unwrap(
         await api.POST('/website/demo', {
-          body: { description: words.trim(), company_name: name.trim() || null, website: honeypot },
+          body: {
+            description: words.trim(),
+            company_name: name.trim() || null,
+            website: honeypot,
+            ...check.body,
+          } as never,
         }),
       ),
     );
@@ -424,10 +431,13 @@ export function BuildPage() {
             className="absolute -left-[9999px] h-px w-px opacity-0"
             defaultValue=""
           />
-          <FormMessage message={form.message ?? form.fieldErrors.description} />
+          <FormMessage
+            message={form.message ?? form.fieldErrors.company_name ?? form.fieldErrors.description}
+          />
+          {check.widget}
           <button
             type="submit"
-            disabled={words.trim().length < 10 || form.busy}
+            disabled={words.trim().length < 10 || form.busy || check.waiting}
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-brand font-semibold text-brand-contrast disabled:opacity-50"
           >
             {form.busy ? 'Building your hub…' : 'Build my hub'}

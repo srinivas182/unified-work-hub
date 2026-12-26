@@ -159,6 +159,10 @@ const WebsiteHome = lazyPage(() => import('./pages/website/WebsitePages'), 'Webs
 const BuildPage = lazyPage(() => import('./pages/website/WebsitePages'), 'BuildPage');
 const StatusPage = lazyPage(() => import('./pages/website/StatusPage'), 'StatusPage');
 const WebsiteSecurityPage = lazyPage(() => import('./pages/website/SecurityPage'), 'SecurityPage');
+const ReportAbusePage = lazyPage(
+  () => import('./pages/website/ReportAbusePage'),
+  'ReportAbusePage',
+);
 const PrivacyPage = lazyPage(() => import('./pages/website/PrivacyPage'), 'PrivacyPage');
 const HelpCentrePage = lazyPage(() => import('./pages/website/HelpCentre'), 'HelpCentrePage');
 const HelpCentreArticlePage = lazyPage(
@@ -242,6 +246,7 @@ export const sharedRoutes: RouteObject[] = [
   { path: '/status', element: <StatusPage /> },
   { path: '/privacy', element: <PrivacyPage /> },
   { path: '/security', element: <WebsiteSecurityPage /> },
+  { path: '/report-abuse', element: <ReportAbusePage /> },
   { path: '/help-centre', element: <HelpCentrePage /> },
   { path: '/help-centre/:slug', element: <HelpCentreArticlePage /> },
   { path: '/sign-up', element: <SignUpPage /> },

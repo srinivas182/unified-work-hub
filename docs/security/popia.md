@@ -241,6 +241,12 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 54B: Phishing and abuse
+
+- **Abuse reports** keep only what the reporter chooses to give: the reason, optional details and an optional email. The network address is kept as a one-way hash, to spot floods. Handled reports are deleted a year later.
+- **Phishing warnings** are worked out from the email's own headers and links as it arrives; nothing is sent anywhere else.
+- **Throwaway email addresses** are refused at sign-up, so we can always reach the account holder about their data.
+
 ## Sprint 52: Public launch
 
 - **Sign-ups only to safeguarded cells** from launch: HQ switches this on in the same step that opens sign-ups.

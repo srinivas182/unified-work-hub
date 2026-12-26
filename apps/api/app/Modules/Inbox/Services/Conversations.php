@@ -179,6 +179,24 @@ final readonly class Conversations
         return $conversation;
     }
 
+    /**
+     * Someone reports an email as phishing (Sprint 54B): it's marked so
+     * colleagues see it, the conversation is closed, and it's audited.
+     */
+    public function reportPhishing(Conversation $conversation, string $messageId): Message
+    {
+        $this->access->assert(Permissions::REPLY, $conversation->company_id, 'You can’t work on these emails.');
+        $message = Message::query()->where('conversation_id', $conversation->id)->where('direction', 'in')->whereKey($messageId)->first()
+            ?? throw new ProblemException(404, 'not-found', 'Not found', 'That email isn’t in this conversation.');
+        $message->forceFill(['reported_at' => now(), 'reported_by' => $this->access->userId()])->save();
+        $conversation->forceFill(['status' => 'closed'])->save();
+        $this->audit->record('inbox.message.reported_phishing', 'inbox_message', $message->id, $conversation->company_id,
+            ['after' => ['from' => MailSafety::domainOf((string) $message->from_email), 'warnings' => count($message->safety ?? [])]]);
+        broadcast(new InboxChanged($conversation->company_id, $conversation->id));
+
+        return $message;
+    }
+
     /** Turns the email into a job in its company (or a chosen company, for the group's inbox). */
     public function createJob(Conversation $conversation, ?string $companyId, ?string $title, ?string $ownerId, bool $asTicket = false): JobRef
     {

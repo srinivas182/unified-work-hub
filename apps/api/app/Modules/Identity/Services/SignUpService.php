@@ -18,9 +18,12 @@ use App\Modules\Organisation\Data\GroupSummary;
 use App\Modules\Organisation\Data\NewGroup;
 use App\Support\Http\ProblemException;
 use App\Support\Identifiers\Identifier;
+use App\Support\Security\DisposableEmail;
+use App\Support\Security\Lookalike;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Sign-up in two steps, so nothing is created for an address its owner
@@ -49,6 +52,7 @@ final readonly class SignUpService
         }
         $referral = self::referral($referral);
         $email = mb_strtolower(trim($email));
+        self::assertAllowed($email, $companyName);
         $description = self::clean($description);
         $phone = $phone !== null && trim($phone) !== '' ? Identifier::normalisePhone($phone) : null;
 
@@ -122,6 +126,7 @@ final readonly class SignUpService
     public function createConfirmed(string $name, string $email, string $companyName, ?string $description, string $method, ?string $referral = null): ?SignUpResult
     {
         $email = mb_strtolower(trim($email));
+        self::assertAllowed($email, $companyName);
         if ($this->users->emailTaken($email)) {
             Notification::route('mail', $email)->notify(new AccountAlreadyExists([WebUrl::to(WebUrl::sharedHost(), 'find-workspace')]));
 
@@ -142,6 +147,7 @@ final readonly class SignUpService
      */
     public function createDemo(string $companyName, ?string $description): SignUpResult
     {
+        self::assertAllowed(null, $companyName);
         $email = 'demo-'.bin2hex(random_bytes(12)).'@'.self::DEMO_DOMAIN;
 
         return $this->createWorkspace('You', $email, Hash::make(SecretToken::generate()), $companyName, self::clean($description), null, 'demo', null);
@@ -153,6 +159,22 @@ final readonly class SignUpService
         $code = $code !== null ? strtoupper(trim($code)) : '';
 
         return preg_match('/^[A-Z0-9-]{4,16}$/', $code) === 1 ? $code : null;
+    }
+
+    /**
+     * Sprint 54B (ADR-0152): no throwaway email addresses, and no workspace
+     * named like a bank, a government body or a big brand. Those are set up by
+     * us after a check, so the platform can't be used to phish in their name.
+     */
+    public static function assertAllowed(?string $email, string $companyName): void
+    {
+        if ($email !== null && DisposableEmail::is($email)) {
+            throw ValidationException::withMessages(['email' => 'Please use an email address you’ll keep. We send your account details there.']);
+        }
+        $looksLike = Lookalike::name($companyName);
+        if ($looksLike !== null) {
+            throw ValidationException::withMessages(['company_name' => "This name looks like {$looksLike}, so we can’t create it here. If you’re from {$looksLike}, WhatsApp us and we’ll set you up after a quick check."]);
+        }
     }
 
     public static function isDemo(?string $email): bool

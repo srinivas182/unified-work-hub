@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Flag } from 'lucide-react';
 import { ModuleKpis } from '../components/ModuleKpis';
 import type { ModuleInsights } from '../lib/insights';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -40,6 +41,17 @@ const field = 'rounded-md border border-border bg-surface p-2';
  * evidence, someone else approves, and it's lifted with a note. The
  * workspace stays readable; nothing can be changed or sent meanwhile.
  */
+interface AbuseReport {
+  id: string;
+  group_id: string | null;
+  workspace: string | null;
+  reports_30_days: number;
+  kind: 'phishing' | 'spam' | 'scam' | 'other';
+  details: string | null;
+  reporter_email: string | null;
+  created_at: string;
+}
+
 export function QuarantinesPage() {
   const canAct = useHqCan('customers.pause');
   const me = useHqMe();
@@ -56,6 +68,26 @@ export function QuarantinesPage() {
     enabled: canAct && search.trim().length >= 2,
   });
   const [draft, setDraft] = useState({ group_id: '', reason: '', evidence: '', message: '' });
+  const reports = useQuery({
+    queryKey: ['hq-abuse-reports'],
+    queryFn: () => hq<{ data: AbuseReport[] }>('GET', 'abuse-reports'),
+  });
+  async function closeReport(id: string, status: 'handled' | 'dismissed') {
+    const ok = await form.run(() => hq('PATCH', `abuse-reports/${id}`, { status }));
+    if (ok) await queryClient.invalidateQueries({ queryKey: ['hq-abuse-reports'] });
+  }
+  /** Starts a quarantine request from a report: the workspace and the evidence filled in. */
+  function fromReport(r: AbuseReport) {
+    setSearch(r.workspace ?? '');
+    setDraft({
+      group_id: r.group_id ?? '',
+      reason: `People reported its emails as ${r.kind} (${r.reports_30_days} in 30 days).`,
+      evidence: `Abuse report ${r.id} on ${new Date(r.created_at).toLocaleDateString('en-ZA')}: ${r.details ?? 'no details given'}`,
+      message: '',
+    });
+    void closeReport(r.id, 'handled');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
   const [notes, setNotes] = useState<Record<string, string>>({});
   const set = (data: { data: Quarantine[] }) => queryClient.setQueryData(['hq-quarantines'], data);
 
@@ -92,6 +124,57 @@ export function QuarantinesPage() {
         load={async () => (await hq<{ data: ModuleInsights }>('GET', 'insights/quarantines')).data}
       />
       <FormMessage message={form.message} />
+      <Card title={`Reports from the public (${reports.data?.data.length ?? 0})`}>
+        <p className="mb-2 text-sm text-text-muted">
+          From the “Report it” link in emails our customers send. Reports never quarantine anyone by
+          themselves; you decide.
+        </p>
+        {(reports.data?.data ?? []).length === 0 ? (
+          <p className="text-sm text-text-muted">Nothing waiting.</p>
+        ) : (
+          <ul className="divide-y divide-border text-sm">
+            {(reports.data?.data ?? []).map((r) => (
+              <li key={r.id} className="flex flex-wrap items-start gap-3 py-2">
+                <Flag aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
+                <div className="min-w-48 flex-1">
+                  <p className="font-semibold">
+                    {r.workspace ?? 'Unknown sender (link not genuine)'}{' '}
+                    <span className="rounded-full bg-danger/10 px-2 py-0.5 text-xs text-danger capitalize">
+                      {r.kind}
+                    </span>
+                    {r.reports_30_days > 1 ? (
+                      <span className="ml-1 text-xs text-text-muted">
+                        {r.reports_30_days} reports in 30 days
+                      </span>
+                    ) : null}
+                  </p>
+                  {r.details ? <p className="text-text-muted">{r.details}</p> : null}
+                  <p className="text-xs text-text-muted">
+                    {new Date(r.created_at).toLocaleString('en-ZA')}
+                    {r.reporter_email ? ` · from ${r.reporter_email}` : ''}
+                  </p>
+                </div>
+                {canAct ? (
+                  <div className="flex gap-2">
+                    {r.group_id ? (
+                      <Button type="button" variant="secondary" onClick={() => fromReport(r)}>
+                        Ask to quarantine
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => void closeReport(r.id, 'dismissed')}
+                    >
+                      Dismiss
+                    </Button>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
       {canAct ? (
         <Card title="Ask to quarantine a workspace">
           <div className="flex flex-col gap-2 text-sm">

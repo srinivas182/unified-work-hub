@@ -32,6 +32,7 @@ final readonly class InboundMail
         private People $people,
         private InboxLinks $links,
         private Organisations $organisations,
+        private MailSafety $safety,
     ) {}
 
     public function receive(Mailbox $mailbox, string $raw, ?string $threadKey = null, ?string $externalId = null): ?Message
@@ -44,7 +45,11 @@ final readonly class InboundMail
             return null;
         }
 
-        [$message, $conversation, $isNew, $notify] = DB::transaction(function () use ($mailbox, $email, $threadKey, $externalId): array {
+        // Sprint 54B: phishing warnings, worked out before storing.
+        $own = array_values(array_unique(array_filter([MailSafety::domainOf($mailbox->address), MailSafety::domainOf((string) $mailbox->public_address)])));
+        $warnings = $this->safety->assess($email, $own);
+
+        [$message, $conversation, $isNew, $notify] = DB::transaction(function () use ($mailbox, $email, $threadKey, $externalId, $warnings): array {
             $conversation = $this->findConversation($mailbox, $email, $threadKey);
             $isNew = $conversation === null;
             $conversation ??= Conversation::create([
@@ -78,6 +83,7 @@ final readonly class InboundMail
                 'snippet' => $this->snippet($text),
                 'delivery' => 'received',
                 'sent_at' => $email->date,
+                'safety' => $warnings === [] ? null : $warnings,
             ]);
             $this->storeAttachments($mailbox, $message, $email);
 

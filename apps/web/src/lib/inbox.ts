@@ -48,6 +48,9 @@ export interface InboxMessage {
   delivery: 'received' | 'queued' | 'sent' | 'delivered' | 'read' | 'failed';
   sent_at: string;
   attachments: { id: string; name: string; mime: string; size: number }[];
+  /** Sprint 54B: phishing warnings in plain words, and whether someone reported it. */
+  safety?: { kind: string; text: string }[];
+  reported?: boolean;
 }
 
 export interface ConversationDetail extends ConversationSummary {

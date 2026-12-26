@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Hq\Http\Controllers\AbuseReportController;
 use App\Modules\Hq\Http\Controllers\CancelledDataController;
 use App\Modules\Hq\Http\Controllers\CellsController;
 use App\Modules\Hq\Http\Controllers\ChangelogController;
@@ -126,6 +127,8 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('security-compromises/{compromise}/regulator', [SecurityCompromiseController::class, 'regulator'])->whereUuid('compromise')->name('security-compromises.regulator');
         Route::post('security-compromises/{compromise}/contain', [SecurityCompromiseController::class, 'contain'])->whereUuid('compromise')->name('security-compromises.contain');
         Route::post('security-compromises/{compromise}/close', [SecurityCompromiseController::class, 'close'])->whereUuid('compromise')->name('security-compromises.close');
+        Route::get('abuse-reports', [AbuseReportController::class, 'index'])->name('abuse-reports.index');
+        Route::patch('abuse-reports/{report}', [AbuseReportController::class, 'update'])->whereUuid('report')->middleware('throttle:60,1')->name('abuse-reports.update');
         Route::get('quarantines', [QuarantineController::class, 'index'])->name('quarantines.index');
         Route::post('quarantines', [QuarantineController::class, 'store'])->name('quarantines.store');
         Route::post('quarantines/{quarantine}/approve', [QuarantineController::class, 'approve'])->whereUuid('quarantine')->name('quarantines.approve');
@@ -157,6 +160,7 @@ Route::prefix('partners')->name('partners.')->group(function (): void {
 
 // The security bug bounty, public on the app address (Sprint 46B, ADR-0132).
 Route::prefix('security')->name('security.')->group(function (): void {
-    Route::post('reports', [SecurityReportController::class, 'store'])->middleware('throttle:10,1')->name('reports.store');
+    Route::post('reports', [SecurityReportController::class, 'store'])->middleware(['throttle:10,1', 'human-check'])->name('reports.store');
+    Route::post('abuse-reports', [AbuseReportController::class, 'store'])->middleware(['throttle:10,1', 'human-check'])->name('abuse-reports.store');
     Route::get('thanks', [SecurityReportController::class, 'thanks'])->middleware('throttle:60,1')->name('thanks');
 });

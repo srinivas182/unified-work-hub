@@ -17,6 +17,23 @@ export function TrialBar() {
   const me = useMe();
   const trial = me.data?.trial;
   if (!me.data?.permissions?.owner) return null;
+  // Sprint 54B: today's email cap was reached; emails wait until tomorrow.
+  if (me.data.sending_paused)
+    return (
+      <div
+        role="alert"
+        className="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900"
+      >
+        <AlertTriangle aria-hidden className="h-4 w-4 shrink-0" />
+        <span className="flex-1">
+          <strong>You’ve sent today’s emails.</strong> New workspaces can send a set number each day
+          until the first payment, so nobody can misuse a free hub. More go out tomorrow.
+        </span>
+        <Link to="/settings/plan" className="font-semibold underline">
+          Choose a package
+        </Link>
+      </div>
+    );
   if (me.data.package_status === 'past_due')
     return (
       <div

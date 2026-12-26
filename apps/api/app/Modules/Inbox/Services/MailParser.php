@@ -65,6 +65,11 @@ final class MailParser
             date: $sentAt,
             attachments: $attachments,
             automated: $auto !== 'no' || in_array($precedence, ['bulk', 'auto_reply', 'junk', 'list'], true),
+            // The top one is added by the server that received it for us; lower ones could be forged.
+            // Cloudflare Email Routing records its checks as ARC-Authentication-Results.
+            authResults: ($auth = $message->getHeader('Authentication-Results') ?? $message->getHeader('ARC-Authentication-Results')) !== null
+                ? mb_substr($auth->getRawValue(), 0, 2000) : null,
+            replyTo: $this->addresses($message, 'Reply-To')[0]['email'] ?? null,
         );
     }
 

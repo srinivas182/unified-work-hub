@@ -125,6 +125,9 @@ final readonly class InboxPresenter
                 'sent_by' => $m->sent_by === null ? null : ['id' => $m->sent_by, 'name' => $names[$m->sent_by] ?? null],
                 'delivery' => $m->delivery,
                 'sent_at' => $m->sent_at->toIso8601String(),
+                // Sprint 54B: phishing warnings, and whether someone reported it.
+                'safety' => $m->safety ?? [],
+                'reported' => $m->reported_at !== null,
                 'attachments' => $m->attachments->map(fn (Attachment $a): array => [
                     'id' => $a->id, 'name' => $a->name, 'mime' => $a->mime, 'size' => $a->size,
                 ])->values()->all(),
