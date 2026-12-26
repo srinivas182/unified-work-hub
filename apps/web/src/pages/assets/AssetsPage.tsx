@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link, useNavigate } from 'react-router';
 import { CalendarClock, Plus, QrCode, Search, TriangleAlert, Truck, Wrench } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
@@ -97,6 +98,7 @@ export function AssetsPage() {
           </Button>
         ) : null}
       </header>
+      {company ? <ModuleKpis module="assets" companyId={company} /> : null}
 
       {manages && company && (s?.vans_to_move ?? 0) > 0 ? (
         <section className="flex flex-wrap items-center gap-3 rounded-lg border border-brand/30 bg-brand/5 p-4">

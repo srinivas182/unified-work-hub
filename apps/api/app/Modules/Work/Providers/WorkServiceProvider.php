@@ -11,6 +11,7 @@ use App\Modules\Work\Console\SendKeyDateRemindersCommand;
 use App\Modules\Work\Contracts\Jobs;
 use App\Modules\Work\Events\JobClosed;
 use App\Modules\Work\Insights\JobInsight;
+use App\Modules\Work\Insights\KeyDateInsight;
 use App\Modules\Work\Listeners\AddMessageToJobHistory;
 use App\Modules\Work\Listeners\ShareJobsWithNewGuest;
 use App\Modules\Work\Listeners\TellWhoAskedForWorkOrder;
@@ -29,7 +30,7 @@ final class WorkServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->tag([JobInsight::class], ModuleInsight::TAG);
+        $this->app->tag([JobInsight::class, KeyDateInsight::class], ModuleInsight::TAG);
         $this->app->tag([JobTypeSetupSection::class], SetupSection::TAG);
         $this->app->bind(Jobs::class, JobDirectory::class);
     }

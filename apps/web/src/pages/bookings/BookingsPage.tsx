@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarCheck, Copy, ExternalLink, Plus, X } from 'lucide-react';
@@ -100,6 +101,7 @@ export function BookingsPage() {
           </Button>
         ) : null}
       </header>
+      {company ? <ModuleKpis module="bookings" companyId={company} /> : null}
 
       <section
         className={`flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm ${enabled ? 'border-emerald-300 bg-emerald-50' : 'border-amber-300 bg-amber-50'}`}

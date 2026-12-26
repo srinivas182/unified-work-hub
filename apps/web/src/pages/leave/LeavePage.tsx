@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -75,6 +76,7 @@ export function LeavePage() {
           </Link>
         ) : null}
       </header>
+      <ModuleKpis module="leave" />
       {showTeam ? (
         <div
           role="tablist"

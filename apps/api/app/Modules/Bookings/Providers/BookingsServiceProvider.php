@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Bookings\Providers;
 
 use App\Modules\Bookings\Console\SendBookingRemindersCommand;
+use App\Modules\Bookings\Insights\BookingInsight;
+use App\Support\Insights\ModuleInsight;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
@@ -14,7 +16,10 @@ use Illuminate\Support\ServiceProvider;
 /** Online bookings (Sprint 43A, ADR-0121). */
 final class BookingsServiceProvider extends ServiceProvider
 {
-    public function register(): void {}
+    public function register(): void
+    {
+        $this->app->tag([BookingInsight::class], ModuleInsight::TAG);
+    }
 
     public function boot(): void
     {

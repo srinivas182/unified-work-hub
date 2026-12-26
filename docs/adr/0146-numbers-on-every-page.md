@@ -36,6 +36,13 @@ Home had a dashboard, but most module pages opened straight onto a list. An owne
    - Contracts count a notice date that has passed but the contract hasn't ended, because that is the one that needs a decision now.
 10. **Pages that already had number cards with actions** (expenses, stock, contracts) show the trend and split only (`tiles={false}`), titled "Trends", so no number appears twice.
 
+## Sprint 53C: industry and people pages
+
+11. **More pages:** properties, dispatch, visits, bookings, compliance, assets, leave, staff and key dates (under `work`). Client devices and documents have no page of their own, so they show on Home.
+12. **Home by industry:** an industry pack switches on its modules. Home shows the first two industry modules that are on for the company: property, delivery, field, bookings, devices, compliance, assets, then documents. These use the compact tiles. With no module list, Home shows nothing rather than guess.
+13. **Own work:** drivers see their own stops, technicians their own visits and staff their own leave. Dispatchers and leave managers see the company. Staff numbers are for `staff.record.manage` only.
+14. Splits by status or kind use `Insight::byStatus`, with plain words for each value.
+
 ## Consequences
 
 - Sprints 53B and 53C add one class per module and one line per page.

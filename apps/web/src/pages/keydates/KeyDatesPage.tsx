@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link } from 'react-router';
 import { AlertTriangle, CalendarClock } from 'lucide-react';
 import {
@@ -77,6 +78,7 @@ export function KeyDatesPage() {
           </label>
         </div>
       </header>
+      <ModuleKpis module="keydates" />
       {overdue.length ? (
         <section aria-label="Overdue" className="rounded-xl border border-red-200 bg-red-50 p-4">
           <h2 className="mb-2 flex items-center gap-1.5 font-semibold text-red-900">

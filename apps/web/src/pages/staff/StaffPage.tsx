@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, IdCard, MessageCircle, UserPlus, X } from 'lucide-react';
@@ -73,6 +74,7 @@ export function StaffPage() {
           ) : null}
         </div>
       </header>
+      {company ? <ModuleKpis module="staff" companyId={company} /> : null}
 
       {adding && data && company ? (
         <AddStarter

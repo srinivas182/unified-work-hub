@@ -90,6 +90,26 @@ final class Insight
         return array_map(fn (array $p): array => ['key' => $p['key'], 'value' => (int) round($p['value'] / 100)], self::weekly($query, $column, sum: $sum, dateOnly: $dateOnly));
     }
 
+    /**
+     * Counts by status (or kind), largest first, in plain words, for a split.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @param  array<string, string>  $words
+     * @return list<array{label: string, value: int}>
+     */
+    public static function byStatus(Builder $query, array $words, string $column = 'status'): array
+    {
+        $rows = $query->toBase()->selectRaw($column === 'kind' ? 'kind as k, count(*) as n' : 'status as k, count(*) as n')->groupBy('k')->orderByDesc('n')->limit(6)->pluck('n', 'k');
+        $out = [];
+        foreach ($rows as $k => $n) {
+            $out[] = ['label' => $words[(string) $k] ?? ucfirst(str_replace('_', ' ', (string) $k)), 'value' => (int) $n];
+        }
+
+        return $out;
+    }
+
     public static function startOfToday(): Carbon
     {
         return Carbon::now(self::TZ)->startOfDay()->utc();

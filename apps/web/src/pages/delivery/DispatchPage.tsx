@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { useQueryClient } from '@tanstack/react-query';
 import { ListOrdered, Truck } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
@@ -165,6 +166,7 @@ export function DispatchPage() {
           />
         </div>
       </header>
+      {company ? <ModuleKpis module="delivery" companyId={company} /> : null}
       {total ? (
         <div className="flex flex-wrap gap-2 text-sm">
           <span className="rounded-full bg-surface px-3 py-1 shadow-sm">

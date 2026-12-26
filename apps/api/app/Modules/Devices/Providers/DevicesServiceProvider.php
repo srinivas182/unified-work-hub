@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Devices\Providers;
 
 use App\Modules\Devices\Console\RunDevicesDueCommand;
+use App\Modules\Devices\Insights\DeviceInsight;
 use App\Modules\Devices\Services\ContractTargets;
+use App\Support\Insights\ModuleInsight;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -14,6 +16,7 @@ final class DevicesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([DeviceInsight::class], ModuleInsight::TAG);
         // The client's contract sets the time targets on their tickets (Targets asks every tagged source).
         $this->app->tag([ContractTargets::class], 'uwh.target-overrides');
     }

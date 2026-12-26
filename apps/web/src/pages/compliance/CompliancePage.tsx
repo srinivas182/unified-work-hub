@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Award, CircleAlert, CircleCheck, Plus, ShieldCheck, Upload } from 'lucide-react';
@@ -90,6 +91,7 @@ export function CompliancePage() {
           </select>
         ) : null}
       </header>
+      {company ? <ModuleKpis module="compliance" companyId={company} /> : null}
       {o ? (
         <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
           <Tile
