@@ -148,6 +148,50 @@ final readonly class GroupMove
         $this->disk()->delete(self::path($moveId, $groupId));
     }
 
+    /**
+     * Deletes a cancelled workspace for good (Sprint 53I, ADR-0149): every row,
+     * its people who belong to no other workspace here, and its files on every
+     * file disk. Only for a group whose package HQ has marked cancelled, so a
+     * mistaken call can't erase a paying customer.
+     *
+     * @return array{rows: bool, files: int}
+     */
+    public function erase(string $groupId): array
+    {
+        $db = $this->owner();
+        // Read as that group: row-level security is forced on this table.
+        $status = $db->transaction(function () use ($db, $groupId): mixed {
+            $db->select("select set_config('app.group_id', ?, true)", [$groupId]);
+
+            return $db->table('organisation_entitlements')->where('group_id', $groupId)->value('status');
+        });
+        if ($status !== 'cancelled') {
+            throw new ProblemException(409, 'not-cancelled', 'Not cancelled', 'Only a cancelled workspace can be deleted.');
+        }
+        $files = 0;
+        foreach (self::fileDisks() as $disk) {
+            $store = Storage::disk($disk);
+            foreach (["{$groupId}", "documents/{$groupId}", "privacy/{$groupId}"] as $folder) {
+                if ($store->directoryExists($folder)) {
+                    $files += count($store->allFiles($folder));
+                    $store->deleteDirectory($folder);
+                }
+            }
+        }
+        $this->remove($groupId, []);
+
+        return ['rows' => true, 'files' => $files];
+    }
+
+    /** @return list<string> Every disk the modules keep a workspace's files on (each keyed by group id). */
+    private static function fileDisks(): array
+    {
+        $disks = [config('uwh.work.attachments_disk', 'local'), config('uwh.inbox.attachments_disk', 'local'), config('uwh.purchasing.disk', 'local'),
+            config('uwh.documents.disk', 'local'), config('uwh.branding.disk', 'brand'), config('uwh.privacy.disk', 'local')];
+
+        return array_values(array_unique(array_filter(array_map(strval(...), $disks), fn (string $d): bool => $d !== '')));
+    }
+
     /** @param list<string> $keep */
     private function remove(string $groupId, array $keep): void
     {

@@ -11,6 +11,7 @@ What personal information Unified Work Hub processes, why, where, and for how lo
 | Staff accounts, roles, sign-in details | The customer's staff      | Running the workspace; security   | The group's cell (South Africa) | While a member; blanked on approved deletion |
 | Staff records, leave                   | The customer's staff      | Employment administration         | The group's cell                | 3 years after leaving (BCEA s31)             |
 | Messages: email, WhatsApp, chat        | Staff, clients, suppliers | Doing the work                    | The group's cell                | "Messages and jobs" retention                |
+| Everything in a cancelled workspace    | All of the above          | None after cancelling             | The group's cell                | 90 days after cancelling, then deleted       |
 | Clients and contacts                   | Clients' people           | Serving clients                   | The group's cell                | "Messages and jobs" retention                |
 | Documents, photos, signatures          | Staff, clients            | Quotes, agreements, proof of work | The group's cell, private disk  | "Messages and jobs" retention                |
 | Audit log                              | Staff                     | Accountability, security          | The group's cell                | 90 days to 7 years (default 1 year)          |

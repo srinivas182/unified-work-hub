@@ -463,7 +463,9 @@ final readonly class Billing
         $this->audit->record('hq.billing.ended', 'customer', $sub->group_id, ['after' => ['why' => $why, 'package' => $after?->key]]);
         $account = BillingAccount::query()->find($sub->group_id);
         if ($account !== null) {
-            Notification::route('mail', $account->email)->notify(new BillingNotice($why === 'unpaid' ? 'ended-unpaid' : 'ended', $this->billingUrl($sub->group_id), detail: $after?->name));
+            // No free package to land on: the workspace is cancelled; 53I's emails come before anything is deleted.
+            $kind = $after === null ? 'cancelled' : ($why === 'unpaid' ? 'ended-unpaid' : 'ended');
+            Notification::route('mail', $account->email)->notify(new BillingNotice($kind, $this->billingUrl($sub->group_id), detail: $after?->name));
         }
     }
 

@@ -39,6 +39,14 @@ final readonly class InternalMoveController
         return response()->json(['data' => ['tables' => $this->moves->import((string) $d['group_id'], (string) base64_decode((string) $d['archive'], true), (string) $d['sha256'], $expected)]]);
     }
 
+    /** HQ deletes a workspace 90 days after it cancelled (Sprint 53I, ADR-0149). */
+    public function erase(Request $request, string $group): JsonResponse
+    {
+        $request->validate(['confirm' => ['required', 'uuid', Rule::in([$group])]]);
+
+        return response()->json(['data' => $this->moves->erase($group)]);
+    }
+
     public function finish(Request $request, string $move): JsonResponse
     {
         $d = $request->validate(['group_id' => ['required', 'uuid'], 'outcome' => ['required', Rule::in(['moved', 'cancelled', 'discard'])]]);

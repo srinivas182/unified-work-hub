@@ -9,6 +9,7 @@ use App\Modules\ControlPlane\Events\CustomerAdded;
 use App\Modules\ControlPlane\Events\GroupMoved;
 use App\Modules\Hq\Console\CheckCells;
 use App\Modules\Hq\Console\CreateHqStaff;
+use App\Modules\Hq\Console\DeleteCancelledData;
 use App\Modules\Hq\Console\EndSignUpTrials;
 use App\Modules\Hq\Console\PurgeWebsiteRecords;
 use App\Modules\Hq\Console\RunBilling;
@@ -39,7 +40,7 @@ final class HqServiceProvider extends ServiceProvider
         Event::listen(CellReady::class, RecordCellReady::class);
         Event::listen(GroupMoved::class, RecordGroupMoved::class);
         if ($this->app->runningInConsole()) {
-            $this->commands([CreateHqStaff::class, EndSignUpTrials::class, RunBilling::class, PurgeWebsiteRecords::class, CheckCells::class]);
+            $this->commands([CreateHqStaff::class, EndSignUpTrials::class, RunBilling::class, PurgeWebsiteRecords::class, CheckCells::class, DeleteCancelledData::class]);
         }
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             // Before anyone opens their hub, so the package is right for the day (Sprint 29B).
@@ -49,6 +50,8 @@ final class HqServiceProvider extends ServiceProvider
             // POPIA retention for website demo bookings and questions (Sprint 30E).
             // The public status page: every cell checked each minute (Sprint 31B).
             $schedule->command('hq:check-cells')->everyMinute()->onOneServer()->withoutOverlapping();
+            // POPIA (Sprint 53I): emails, then deletions due; does nothing while HQ's switch is off.
+            $schedule->command('hq:delete-cancelled-data')->dailyAt('03:10')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
             $schedule->command('hq:purge-website')->dailyAt('02:40')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
         });
     }

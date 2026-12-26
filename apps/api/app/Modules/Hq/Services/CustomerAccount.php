@@ -37,8 +37,12 @@ final readonly class CustomerAccount
 
         $subscription = DB::transaction(function () use ($groupId, $package, $seats, $status, $trialEndsOn, $current): Subscription {
             $before = $current?->only(['package_id', 'seats', 'status']);
+            // Sprint 53I: the 90 days count from the day it became cancelled; coming back clears them.
+            $clock = $status === 'cancelled'
+                ? ['cancelled_on' => $current?->status === 'cancelled' && $current->cancelled_on !== null ? $current->cancelled_on : now('Africa/Johannesburg')->toDateString()]
+                : ['cancelled_on' => null, 'deletion_warned_on' => null, 'deletion_final_on' => null];
             $subscription = Subscription::query()->updateOrCreate(['group_id' => $groupId],
-                ['package_id' => $package->id, 'seats' => $seats, 'status' => $status, 'trial_ends_on' => $trialEndsOn]);
+                ['package_id' => $package->id, 'seats' => $seats, 'status' => $status, 'trial_ends_on' => $trialEndsOn] + $clock);
             $this->audit->record('hq.subscription.changed', 'customer', $groupId,
                 ['before' => $before, 'after' => ['package' => "{$package->key} v{$package->version}", 'seats' => $seats, 'status' => $status]]);
 
@@ -126,8 +130,12 @@ final readonly class CustomerAccount
 
     private function assertCustomer(string $groupId): void
     {
-        if ($this->customers->find($groupId) === null) {
+        $customer = $this->customers->find($groupId);
+        if ($customer === null) {
             throw new ProblemException(404, 'not-found', 'Not found', 'No customer with this id.');
+        }
+        if ($customer->status === 'deleted') {
+            throw new ProblemException(409, 'deleted', 'Deleted', 'This workspace was deleted after it cancelled. They can sign up again.');
         }
     }
 

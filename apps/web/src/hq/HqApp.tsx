@@ -23,6 +23,7 @@ import {
   UserPlus,
   Siren,
   Menu,
+  Trash2,
   X,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -178,6 +179,12 @@ const nav: { to: string; label: string; icon: LucideIcon; ability?: string }[] =
   { to: '/security-reports', label: 'Security reports', icon: Bug, ability: 'security.manage' },
   { to: '/platform', label: 'Platform keys', icon: KeyRound, ability: 'platform.manage' },
   { to: '/sign-ups', label: 'Sign-ups', icon: UserPlus, ability: 'platform.manage' },
+  {
+    to: '/cancelled-workspaces',
+    label: 'Cancelled workspaces',
+    icon: Trash2,
+    ability: 'platform.manage',
+  },
   { to: '/audit', label: 'HQ audit log', icon: ScrollText, ability: 'audit.view' },
 ];
 

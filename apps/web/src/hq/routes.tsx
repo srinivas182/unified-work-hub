@@ -25,6 +25,7 @@ const LaunchPage = lazyPage(() => import('./LaunchPage'), 'LaunchPage');
 const OverviewPage = lazyPage(() => import('./OverviewPage'), 'OverviewPage');
 const PlatformPage = lazyPage(() => import('./PlatformPage'), 'PlatformPage');
 const SignUpsPage = lazyPage(() => import('./SignUpsPage'), 'SignUpsPage');
+const CancelledDataPage = lazyPage(() => import('./CancelledDataPage'), 'CancelledDataPage');
 const PartnersPage = lazyPage(() => import('./PartnersPage'), 'PartnersPage');
 
 export const hqRoutes: RouteObject[] = [
@@ -56,6 +57,7 @@ export const hqRoutes: RouteObject[] = [
       { path: 'audit', element: <HqAuditPage /> },
       { path: 'platform', element: <PlatformPage /> },
       { path: 'sign-ups', element: <SignUpsPage /> },
+      { path: 'cancelled-workspaces', element: <CancelledDataPage /> },
       { path: 'partners', element: <PartnersPage /> },
     ],
   },

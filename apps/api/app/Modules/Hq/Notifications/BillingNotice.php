@@ -19,7 +19,7 @@ final class BillingNotice extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    /** @param  'paid'|'failed'|'ended'|'ended-unpaid'  $kind */
+    /** @param  'paid'|'failed'|'ended'|'ended-unpaid'|'cancelled'  $kind */
     public function __construct(
         public string $kind,
         public string $billingUrl,
@@ -43,6 +43,7 @@ final class BillingNotice extends Notification implements ShouldQueue
             'paid' => "Invoice {$this->number}: paid, thank you",
             'failed' => 'We couldn’t take this month’s payment',
             'ended-unpaid' => 'Your package has changed: your work is safe',
+            'cancelled' => 'Your package has ended',
             default => 'Your paid package has ended: your work is safe',
         };
     }
@@ -63,6 +64,12 @@ final class BillingNotice extends Notification implements ShouldQueue
             }
 
             return $mail;
+        }
+
+        if ($this->kind === 'cancelled') {
+            return $mail->line('Your package has ended. Your work is still there for now, and you can sign in to take copies of anything you want to keep.')
+                ->line('We’ll email you before anything is deleted. Choose a package any time to carry on.')
+                ->action('Choose a package', $this->billingUrl);
         }
 
         return $mail->line($this->kind === 'ended-unpaid'
