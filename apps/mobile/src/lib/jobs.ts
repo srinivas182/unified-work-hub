@@ -59,7 +59,7 @@ export interface Status {
 /** "My work": jobs I own that aren't finished, soonest deadline first. */
 export async function myJobs(api: ApiClient): Promise<Job[]> {
   const { data } = await api
-    .GET('/jobs', { params: { query: { owner: 'me', open: true, sort: 'due' } as never } })
+    .GET('/jobs', { params: { query: { owner: 'me', open: 1, sort: 'due' } as never } })
     .catch(() => ({ data: undefined }));
   return data ? (data as unknown as { data: Job[] }).data : [];
 }

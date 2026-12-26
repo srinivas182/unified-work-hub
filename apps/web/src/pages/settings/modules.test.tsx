@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { at, json, mockApi, renderRoutes } from '../../test/render';
-import { moduleOn, type CompanyModule } from '../../lib/modules';
+import { moduleOn, usableSomewhere, type CompanyModule } from '../../lib/modules';
 import type { Me } from '../../lib/api';
 import { ModulesPage } from './ModulesPage';
 
@@ -55,7 +55,39 @@ describe('which modules show in the menu', () => {
         ],
       },
     } as unknown as Me;
-    expect(moduleOn(two, 'leave')).toBe(true);
+    // On in c2, but the person only works in c1 (Sprint 53G): still hidden.
+    expect(moduleOn(two, 'leave')).toBe(false);
+    const both = {
+      ...two,
+      permissions: { ...me.permissions, companies: { c1: [], c2: [] } },
+    } as unknown as Me;
+    expect(moduleOn(both, 'leave')).toBe(true);
+  });
+
+  it('shows a menu item only where the module is on and the person may use it', () => {
+    const m = {
+      ...me,
+      workspace: {
+        ...me.workspace,
+        companies: [
+          { id: 'c1', name: 'Ekasi' },
+          { id: 'c2', name: 'Shisa Nyama' },
+        ],
+      },
+      permissions: {
+        ...me.permissions,
+        companies: { c1: ['work.job.view'], c2: ['bookings.view'] },
+      },
+      modules_off: { c1: ['bookings'], c2: [] },
+    } as unknown as Me;
+    expect(usableSomewhere(m, 'bookings.view', 'bookings')).toBe(true);
+    expect(usableSomewhere(m, 'work.job.view', 'bookings')).toBe(false);
+    const techOnly = {
+      ...m,
+      permissions: { ...m.permissions, companies: { c1: ['work.job.view'] } },
+    } as unknown as Me;
+    expect(usableSomewhere(techOnly, undefined, 'bookings')).toBe(false);
+    expect(usableSomewhere(techOnly, 'work.job.view')).toBe(true);
   });
 });
 

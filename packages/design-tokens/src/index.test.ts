@@ -76,3 +76,11 @@ describe('dark theme', () => {
     expect(createCompanyTheme({ primaryColor: '#7C3AED' }, darkTheme).colors.brand).toBe('#7C3AED');
   });
 });
+
+describe('default brand (Sprint 53G)', () => {
+  it('passes AA contrast with its button text', () => {
+    expect(
+      contrastRatio(defaultTheme.colors.brand, defaultTheme.colors.brandContrast),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+});

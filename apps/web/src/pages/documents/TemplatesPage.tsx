@@ -5,7 +5,7 @@ import { api, unwrap, useMe } from '../../lib/api';
 import type { DocumentTemplate } from '../../lib/documents';
 import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { FormMessage } from '../auth/AuthLayout';
 
 const starter = `# Service agreement
@@ -28,7 +28,7 @@ export function TemplatesPage() {
     queryKey: ['document-templates'],
     queryFn: async () => (await getJson<{ data: DocumentTemplate[] }>('document-templates')).data,
   });
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
+  const companies = memberCompanies(me.data).filter((c) =>
     companiesWhere(me.data, 'documents.template.manage').includes(c.id),
   );
 

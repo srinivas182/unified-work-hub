@@ -40,7 +40,7 @@ import {
   type JobSummary,
   type SavedView,
 } from '../../lib/jobs';
-import { can, companiesWhere } from '../../lib/permissions';
+import { can, companiesWhere, memberCompanies } from '../../lib/permissions';
 import { FormMessage } from '../auth/AuthLayout';
 
 const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
@@ -756,7 +756,7 @@ function NewJob({ onDone }: { onDone: () => void }) {
   const queryClient = useQueryClient();
   const form = useSubmit();
   const allowed = companiesWhere(me.data, 'work.job.create');
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) => allowed.includes(c.id));
+  const companies = memberCompanies(me.data).filter((c) => allowed.includes(c.id));
   const [companyId, setCompanyId] = useState(companies[0]?.id ?? '');
   const types = useJobTypes(companyId);
   const [typeId, setTypeId] = useState('');

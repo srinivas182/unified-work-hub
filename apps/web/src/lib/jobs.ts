@@ -304,6 +304,15 @@ export function term(
   return wording?.[key] ?? (key === 'job.plural' ? 'jobs' : 'job');
 }
 
+/** Our own wording in a sentence (Sprint 53G): "Open jobs" → "Open tickets" for an IT company. */
+export function sayJobs(text: string, wording: Record<string, string> | undefined): string {
+  // One pass, so a word like "job cards" isn't reworded twice.
+  return text.replace(/\bjob(s?)\b/gi, (m: string, s: string) => {
+    const own = term(wording, s ? 'job.plural' : 'job.singular');
+    return m[0] === m[0]!.toUpperCase() ? capitalise(own) : own;
+  });
+}
+
 export function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

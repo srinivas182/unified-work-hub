@@ -8,7 +8,7 @@ import { useMe } from '../../lib/api';
 import { rand } from '../../lib/bookings';
 import { useSubmit } from '../../lib/forms';
 import { moduleOn } from '../../lib/modules';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { sendJson } from '../../lib/quotes';
 import { toMinor } from '../../lib/stock';
 import {
@@ -29,9 +29,7 @@ type Tab = 'mine' | 'team' | 'settings';
 export function ExpensesPage() {
   const me = useMe();
   const navigate = useNavigate();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
-    moduleOn(me.data, 'expenses', c.id),
-  );
+  const companies = memberCompanies(me.data).filter((c) => moduleOn(me.data, 'expenses', c.id));
   const [companyId, setCompanyId] = useState('');
   const company = companyId || companies[0]?.id || '';
   const seesAll = companiesWhere(me.data, 'expenses.claim.view_all')

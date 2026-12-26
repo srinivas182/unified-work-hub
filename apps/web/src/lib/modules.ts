@@ -34,6 +34,7 @@ import {
   Workflow,
 } from 'lucide-react';
 import type { Me } from './api';
+import { can, memberCompanies } from './permissions';
 import { getJson } from './jobs';
 
 /** One setting a module declares; Settings → Modules draws the form from these (ADR-0065). */
@@ -127,7 +128,24 @@ export function moduleOn(me: Me | undefined, key: string, companyId?: string): b
   const off = me?.modules_off;
   if (!off) return true;
   if (companyId) return !(off[companyId] ?? []).includes(key);
-  const companies = me?.workspace?.companies.map((c) => c.id) ?? Object.keys(off);
+  const companies = me?.workspace ? memberCompanies(me).map((c) => c.id) : Object.keys(off);
   if (companies.length === 0) return true;
   return companies.some((id) => !(off[id] ?? []).includes(key));
+}
+
+/**
+ * Whether a menu item can be used anywhere (Sprint 53G): one company the person
+ * works in has the module on and gives them the permission. Checking the two
+ * separately showed Bookings to an IT technician because another company in
+ * the group takes bookings.
+ */
+export function usableSomewhere(me: Me | undefined, permission?: string, module?: string): boolean {
+  const companies = memberCompanies(me);
+  if (!me?.permissions || companies.length === 0) {
+    return (!permission || can(me, permission)) && (!module || moduleOn(me, module));
+  }
+  if (permission && me.permissions.group.includes(permission) && !module) return true;
+  return companies.some(
+    (c) => (!permission || can(me, permission, c.id)) && (!module || moduleOn(me, module, c.id)),
+  );
 }

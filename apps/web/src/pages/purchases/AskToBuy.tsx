@@ -5,7 +5,7 @@ import { ArrowLeft, Send, Sparkles } from 'lucide-react';
 import { Button } from '../../components/ui';
 import { useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { money, newKey, sendJson } from '../../lib/quotes';
 import {
   blankDraftLine,
@@ -52,7 +52,7 @@ function AskForm({
   startCompany: string | null;
 }) {
   const me = useMe();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
+  const companies = memberCompanies(me.data).filter((c) =>
     companiesWhere(me.data, 'purchasing.request.create').includes(c.id),
   );
   const [companyId, setCompanyId] = useState<string>();

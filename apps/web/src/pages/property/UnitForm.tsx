@@ -1,3 +1,4 @@
+import { memberCompanies } from '../../lib/permissions';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Field } from '../../components/ui';
@@ -22,9 +23,7 @@ export function UnitForm({
   const me = useMe();
   const queryClient = useQueryClient();
   const { busy, fieldErrors, message, run } = useSubmit();
-  const names = Object.fromEntries(
-    (me.data?.workspace?.companies ?? []).map((c) => [c.id, c.name]),
-  );
+  const names = Object.fromEntries(memberCompanies(me.data).map((c) => [c.id, c.name]));
   const [companyId, setCompanyId] = useState(unit?.company_id ?? companies[0] ?? '');
   const [f, setF] = useState({
     building: unit?.building ?? '',

@@ -11,12 +11,17 @@ use App\Modules\Purchasing\Models\SupplierInvoice;
 use App\Modules\Purchasing\Permissions;
 use App\Support\Insights\Insight;
 use App\Support\Insights\ModuleInsight;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Database\Eloquent\Builder;
 
-/** Purchases: open orders and what's still to arrive, requests to approve, supplier invoices to check (Sprint 53B, ADR-0146). */
+/**
+ * Purchases: open orders and what's still to arrive, requests to approve, supplier invoices to check (Sprint 53B, ADR-0146).
+ *
+ * @phpstan-import-type Insights from ModuleInsight
+ */
 final readonly class PurchaseInsight implements ModuleInsight
 {
-    public function __construct(private Access $access) {}
+    public function __construct(private Access $access, private AuthFactory $auth) {}
 
     public function module(): string
     {
@@ -31,6 +36,9 @@ final readonly class PurchaseInsight implements ModuleInsight
     public function insights(?string $companyId): array
     {
         $allowed = array_values(array_filter($this->access->companiesWhere(Permissions::VIEW), fn (string $c): bool => ! $this->access->isGuestIn($c)));
+        if ($allowed === [] || ($companyId !== null && ! in_array($companyId, $allowed, true))) {
+            return $this->mine($companyId);
+        }
         $companies = Insight::companies($allowed, $companyId, 'You can’t see purchases here.');
         $orders = fn (): Builder => PurchaseOrder::query()->whereIn('company_id', $companies);
         $open = $orders()->whereIn('status', [PurchaseOrder::SENT, PurchaseOrder::PART_RECEIVED]);
@@ -50,6 +58,33 @@ final readonly class PurchaseInsight implements ModuleInsight
             ],
             'series' => ['title' => 'Ordered each week', 'unit' => 'rands', 'points' => Insight::weeklyRands($orders()->whereNotNull('sent_at'), 'sent_at', 'total_minor')],
             'breakdown' => ['title' => 'Orders by where they stand', 'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => $words[$k], 'value' => (int) ($by[$k] ?? 0)], array_keys($words)), fn (array $i): bool => $i['value'] > 0))],
+        ];
+    }
+
+    /**
+     * People who ask to buy but don't see every purchase (a technician): their
+     * own requests (Sprint 53G). The 53G walkthrough found their Purchases
+     * screen asking for numbers they weren't allowed to see.
+     *
+     * @return Insights
+     */
+    private function mine(?string $companyId): array
+    {
+        $allowed = array_values(array_filter($this->access->companiesWhere(Permissions::REQUEST), fn (string $c): bool => ! $this->access->isGuestIn($c)));
+        $companies = Insight::companies($allowed, $companyId, 'You can’t see purchases here.');
+        $me = (string) ($this->auth->guard()->id() ?? throw new \LogicException('Not signed in.'));
+        $mine = fn (): Builder => PurchaseRequest::query()->whereIn('company_id', $companies)->where('requested_by', $me);
+        $waiting = $mine()->where('status', PurchaseRequest::AWAITING_APPROVAL)->count();
+        $month = Insight::startOfMonth();
+
+        return [
+            'kpis' => [
+                Insight::kpi('waiting', 'My requests waiting for a yes', $waiting, tone: $waiting > 0 ? 'warn' : 'neutral'),
+                Insight::kpi('approved', 'Approved this month', $mine()->whereIn('status', [PurchaseRequest::APPROVED, PurchaseRequest::ORDERED])->where('decided_at', '>=', $month)->count(), tone: 'good'),
+                Insight::kpi('declined', 'Turned down this month', $mine()->where('status', PurchaseRequest::DECLINED)->where('decided_at', '>=', $month)->count()),
+            ],
+            'series' => null,
+            'breakdown' => null,
         ];
     }
 }

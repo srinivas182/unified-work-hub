@@ -1,3 +1,4 @@
+import { isHqHost } from '../hq/client';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ThemeProvider } from '../theme/ThemeProvider';
@@ -31,7 +32,8 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     queryKey: ['workspace'],
     queryFn: async () =>
       (unwrap(await api.GET('/workspace')) as unknown as { data: Workspace }).data,
-    enabled: !isSharedHost(),
+    // HQ runs on the control plane, which has no workspace (Sprint 53G).
+    enabled: !isSharedHost() && !isHqHost(),
     retry: false,
     staleTime: 5 * 60_000,
   });

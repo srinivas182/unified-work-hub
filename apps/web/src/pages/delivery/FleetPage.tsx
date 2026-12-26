@@ -1,3 +1,4 @@
+import { memberCompanies } from '../../lib/permissions';
 import { useState } from 'react';
 import { ModuleKpis } from '../../components/ModuleKpis';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -69,9 +70,7 @@ function Dates({ dates }: { dates: DateState[] }) {
 export function FleetPage() {
   const me = useMe();
   const queryClient = useQueryClient();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
-    moduleOn(me.data, 'delivery', c.id),
-  );
+  const companies = memberCompanies(me.data).filter((c) => moduleOn(me.data, 'delivery', c.id));
   const company = companies[0]?.id ?? '';
   const q = useQuery({
     enabled: company !== '',

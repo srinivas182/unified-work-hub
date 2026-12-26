@@ -13,7 +13,7 @@ import {
   useVatSummary,
   type Invoice,
 } from '../../lib/invoices';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { money, sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 import { longDate } from '../quotes/paperUtils';
@@ -23,7 +23,7 @@ import { WhoOwesUs } from './WhoOwesUs';
 /** Invoices and credit notes, and the VAT summary for any period (Sprint 22C). */
 export function InvoicesPage() {
   const me = useMe();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
+  const companies = memberCompanies(me.data).filter((c) =>
     companiesWhere(me.data, 'billing.quote.view').includes(c.id),
   );
   const [companyId, setCompanyId] = useState<string>();

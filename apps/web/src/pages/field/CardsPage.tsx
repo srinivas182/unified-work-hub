@@ -1,3 +1,4 @@
+import { memberCompanies } from '../../lib/permissions';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -23,9 +24,7 @@ import { FormMessage } from '../auth/AuthLayout';
  */
 export function CardsPage() {
   const me = useMe();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
-    moduleOn(me.data, 'field', c.id),
-  );
+  const companies = memberCompanies(me.data).filter((c) => moduleOn(me.data, 'field', c.id));
   const [companyId, setCompanyId] = useState('');
   const company = companyId || companies[0]?.id || '';
   const cards = useCards(company);

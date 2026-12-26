@@ -1,3 +1,4 @@
+import { memberCompanyIds } from './modules';
 import type { ApiClient } from '@uwh/api-client';
 
 /* Expense claims on the phone (Sprint 43C, ADR-0123). */
@@ -46,19 +47,27 @@ interface MeBody {
   data?: {
     workspace?: { companies?: { id: string; name: string }[] };
     modules_off?: Record<string, string[]>;
+    permissions?: { owner: boolean; group: string[]; companies: Record<string, string[]> };
   };
 }
 
-/** The first company where a module (Expenses by default) is on. */
+/**
+ * The first company the person works in where a module (Expenses by default)
+ * is on. Sprint 53G: it used to check Expenses whatever module was asked, and
+ * looked at every company in the group, so a shop assistant's Checks screen
+ * asked another company for its checks.
+ */
 export async function expenseCompany(
   api: ApiClient,
   module = 'expenses',
 ): Promise<{ id: string; name: string } | null> {
   const { data } = await api.GET('/me').catch(() => ({ data: undefined }));
   const me = (data as unknown as MeBody | undefined)?.data;
+  const member = memberCompanyIds(me);
   return (
     (me?.workspace?.companies ?? []).find(
-      (c) => !(me?.modules_off?.[c.id] ?? []).includes('expenses'),
+      (c) =>
+        (!member || member.includes(c.id)) && !(me?.modules_off?.[c.id] ?? []).includes(module),
     ) ?? null
   );
 }

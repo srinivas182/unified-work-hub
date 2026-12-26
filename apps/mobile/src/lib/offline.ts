@@ -447,7 +447,7 @@ export async function myJobsOffline(
   api: ApiClient,
 ): Promise<{ jobs: Job[]; offline: boolean; savedAt: string | null }> {
   const result = await reached(() =>
-    api.GET('/jobs', { params: { query: { owner: 'me', open: true, sort: 'due' } as never } }),
+    api.GET('/jobs', { params: { query: { owner: 'me', open: 1, sort: 'due' } as never } }),
   );
   if (result.ok && result.value.data) {
     const jobs = (result.value.data as unknown as { data: Job[] }).data;

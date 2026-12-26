@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { clientFor, session } from '@/lib/api';
 import { signOut } from '@/lib/auth';
-import { modulesOff } from '@/lib/modules';
+import { menuAccess } from '@/lib/modules';
 import { forgetPush } from '@/lib/push';
 import { resolveTheme } from '@/lib/theme';
 import { useMode } from '@/lib/useMode';
@@ -13,7 +13,15 @@ type IconName = keyof typeof Ionicons.glyphMap;
 
 const groups: {
   title: string;
-  items: { label: string; hint: string; icon: IconName; to: Href; module?: string }[];
+  items: {
+    label: string;
+    hint: string;
+    icon: IconName;
+    to: Href;
+    module?: string;
+    /** Hidden without it (Sprint 53G), like the web menu. */
+    permission?: string;
+  }[];
 }[] = [
   {
     title: 'Work',
@@ -25,6 +33,7 @@ const groups: {
         icon: 'trending-up-outline',
         to: '/sales',
         module: 'sales',
+        permission: 'sales.deal.view',
       },
       {
         label: 'Purchases',
@@ -32,6 +41,7 @@ const groups: {
         icon: 'cart-outline',
         to: '/purchases',
         module: 'purchasing',
+        permission: 'purchasing.request.create',
       },
       {
         label: 'Checks',
@@ -39,6 +49,7 @@ const groups: {
         icon: 'shield-checkmark-outline',
         to: '/compliance',
         module: 'compliance',
+        permission: 'compliance.check.do',
       },
       {
         label: 'Expenses',
@@ -46,6 +57,7 @@ const groups: {
         icon: 'wallet-outline',
         to: '/expenses',
         module: 'expenses',
+        permission: 'expenses.claim.create',
       },
       {
         label: 'Timesheet',
@@ -53,6 +65,7 @@ const groups: {
         icon: 'time-outline',
         to: '/time',
         module: 'time',
+        permission: 'time.entry.log',
       },
       {
         label: 'My run',
@@ -67,6 +80,7 @@ const groups: {
         icon: 'business-outline',
         to: '/properties',
         module: 'property',
+        permission: 'property.inspections.do',
       },
       {
         label: 'My visits',
@@ -132,12 +146,15 @@ const groups: {
 /** Everything that isn't in the bottom bar, grouped, with icons (Sprint 20A). */
 export default function MoreScreen() {
   const theme = resolveTheme(undefined, useMode().mode);
-  const [off, setOff] = useState<string[]>([]);
+  const [access, setAccess] = useState<{ off: string[]; perms: string[] | null }>({
+    off: [],
+    perms: null,
+  });
   useFocusEffect(
     useCallback(() => {
       void (async () => {
         const host = await session.workspaceHost();
-        if (host) setOff(await modulesOff(clientFor(host)));
+        if (host) setAccess(await menuAccess(clientFor(host)));
       })();
     }, []),
   );
@@ -159,7 +176,11 @@ export default function MoreScreen() {
       {groups
         .map((group) => ({
           ...group,
-          items: group.items.filter((i) => !i.module || !off.includes(i.module)),
+          items: group.items.filter(
+            (i) =>
+              (!i.module || !access.off.includes(i.module)) &&
+              (!i.permission || access.perms === null || access.perms.includes(i.permission)),
+          ),
         }))
         .map((g) => (
           <View key={g.title} style={css.group}>

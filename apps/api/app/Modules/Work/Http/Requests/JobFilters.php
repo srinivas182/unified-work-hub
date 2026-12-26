@@ -12,6 +12,21 @@ use Illuminate\Validation\Rule;
 /** Filters shared by the list, board and timeline (and stored in saved views). */
 final class JobFilters extends FormRequest
 {
+    /**
+     * Query strings carry text: `open=true` from the phone app must mean the
+     * same as `open=1` from the web (Sprint 53G found the phone's own jobs
+     * list failing on it).
+     */
+    protected function prepareForValidation(): void
+    {
+        foreach (['watching', 'open', 'archived'] as $key) {
+            $value = $this->query($key);
+            if (is_string($value) && in_array(strtolower($value), ['true', 'false'], true)) {
+                $this->merge([$key => strtolower($value) === 'true']);
+            }
+        }
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

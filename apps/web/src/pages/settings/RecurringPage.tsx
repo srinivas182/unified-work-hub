@@ -15,7 +15,7 @@ import {
 import { Avatar, Button, Card, EmptyState, Field } from '../../components/ui';
 import { api, unwrap, useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { useAssignable } from '../../lib/jobs';
 import {
   everyWords,
@@ -36,7 +36,7 @@ const blank =
  */
 export function RecurringPage() {
   const me = useMe();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
+  const companies = memberCompanies(me.data).filter((c) =>
     companiesWhere(me.data, 'work.job.create').includes(c.id),
   );
   const recurring = useRecurringJobs();

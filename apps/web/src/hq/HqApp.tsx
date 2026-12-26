@@ -22,6 +22,8 @@ import {
   type LucideIcon,
   UserPlus,
   Siren,
+  Menu,
+  X,
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Field } from '../components/ui';
@@ -183,31 +185,35 @@ export function HqShell() {
   const me = useHqMe();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   if (me.isLoading) return <p className="p-10 text-sm text-text-muted">Loading…</p>;
   if (me.error) return <Navigate to="/sign-in" replace />;
   if (me.data?.two_factor_setup_required) return <Navigate to="/two-factor" replace />;
   const staff = me.data?.data;
+  const links = (onPick?: () => void) =>
+    nav
+      .filter((n) => !n.ability || staff?.abilities.includes(n.ability))
+      .map((n) => (
+        <NavLink
+          onClick={onPick}
+          key={n.to}
+          to={n.to}
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded-md px-3 py-2 text-sm ${isActive ? 'bg-white/10 font-semibold text-white' : 'hover:bg-white/5'}`
+          }
+        >
+          {createElement(n.icon, { 'aria-hidden': true, className: 'h-4 w-4' })}
+          {n.label}
+        </NavLink>
+      ));
 
   return (
     <div className="flex min-h-screen">
       <aside className="hidden w-60 flex-col gap-6 bg-[#0A1424] p-4 text-slate-200 md:flex">
         <div className="font-bold text-white">Unified Work Hub HQ</div>
         <nav aria-label="HQ" className="flex flex-col gap-1">
-          {nav
-            .filter((n) => !n.ability || staff?.abilities.includes(n.ability))
-            .map((n) => (
-              <NavLink
-                key={n.to}
-                to={n.to}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-md px-3 py-2 text-sm ${isActive ? 'bg-white/10 font-semibold text-white' : 'hover:bg-white/5'}`
-                }
-              >
-                {createElement(n.icon, { 'aria-hidden': true, className: 'h-4 w-4' })}
-                {n.label}
-              </NavLink>
-            ))}
+          {links()}
         </nav>
         <div className="mt-auto text-xs">
           <p className="font-semibold text-white">{staff?.name}</p>
@@ -227,6 +233,29 @@ export function HqShell() {
         </div>
       </aside>
       <main className="flex-1 p-6 md:p-10">
+        {/* Phones (Sprint 53G): the side menu is hidden below md, so HQ needs its own menu button. */}
+        <div className="-mx-6 -mt-6 mb-4 flex items-center justify-between bg-[#0A1424] px-4 py-3 text-white md:hidden">
+          <span className="font-bold">Unified Work Hub HQ</span>
+          <button
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="hq-phone-menu"
+            onClick={() => setMenuOpen((o) => !o)}
+            className="flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold hover:bg-white/10"
+          >
+            {createElement(menuOpen ? X : Menu, { 'aria-hidden': true, className: 'h-5 w-5' })}
+            {menuOpen ? 'Close menu' : 'Menu'}
+          </button>
+        </div>
+        {menuOpen ? (
+          <nav
+            id="hq-phone-menu"
+            aria-label="HQ menu"
+            className="-mx-6 -mt-4 mb-4 flex flex-col gap-1 bg-[#0A1424] px-4 pb-4 text-slate-200 md:hidden"
+          >
+            {links(() => setMenuOpen(false))}
+          </nav>
+        ) : null}
         <Outlet />
       </main>
       {me.data?.data.abilities.includes('customers.view') ? <HqBuddy /> : null}

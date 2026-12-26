@@ -58,6 +58,21 @@ it('shows staff their own claims, finance everyone’s', function (): void {
         ->and($all['breakdown']['items'][0]['value'])->toBe(650);
 });
 
+it('shows people who ask to buy their own requests, not every purchase (53G)', function (): void {
+    $thabo = $this->ws->addMember('staff', 'Ekasi iT Solutions');
+    $sipho = $this->ws->addMember('staff', 'Ekasi iT Solutions');
+    foreach ([$thabo, $sipho] as $who) {
+        actAs($this->ws, $who);
+        api('POST', 'purchasing/requests', ['company_id' => $this->ekasi, 'title' => 'Cable', 'ask' => true, 'supplier_name' => 'Builders Warehouse',
+            'lines' => [['description' => 'Cat6 cable', 'quantity_milli' => 1000, 'unit_price_minor' => 50000]]])->assertCreated();
+    }
+    actAs($this->ws, $thabo);
+    $mine = collect(api('GET', "insights/purchasing?company_id={$this->ekasi}")->assertOk()->json('data.kpis'))->pluck('value', 'key');
+
+    expect($mine->keys()->all())->toBe(['waiting', 'approved', 'declined'])
+        ->and($mine['waiting'])->toBe(1);
+});
+
 it('keeps payroll to payroll managers, and another workspace out', function (): void {
     $staff = $this->ws->addMember('staff', 'Ekasi iT Solutions');
     actAs($this->ws, $staff);

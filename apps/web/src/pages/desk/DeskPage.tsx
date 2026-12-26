@@ -16,7 +16,7 @@ import {
   type TicketCard,
 } from '../../lib/desk';
 import { useSubmit } from '../../lib/forms';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 
@@ -39,7 +39,7 @@ export function DeskPage() {
       ...companiesWhere(me.data, 'work.job.view-own'),
     ]),
   ];
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) => ids.includes(c.id));
+  const companies = memberCompanies(me.data).filter((c) => ids.includes(c.id));
   const [companyId, setCompanyId] = useState<string>();
   const company = companyId ?? companies[0]?.id;
   const [filter, setFilter] = useState<'all' | 'mine' | 'unassigned'>('all');

@@ -65,4 +65,48 @@ describe('first steps', () => {
     );
     expect(screen.getByRole('link', { name: /Something hard or missing/ })).toBeInTheDocument();
   });
+
+  it('follows the company picked on Home and names it when there are several (53G)', async () => {
+    const seen = mockApi({
+      'GET /me': () =>
+        json({
+          data: {
+            ...me,
+            workspace: {
+              ...me.workspace,
+              companies: [
+                { id: 'c1', name: 'Ekasi iT Solutions' },
+                { id: 'c2', name: 'Bright Start ECD Centre' },
+              ],
+            },
+            permissions: { ...me.permissions, owner: true },
+          },
+        }),
+      'GET /companies': () =>
+        json({
+          data: [
+            { id: 'c1', name: 'Ekasi iT Solutions' },
+            { id: 'c2', name: 'Bright Start ECD Centre' },
+          ],
+          wording_terms: {},
+        }),
+      'GET /setup/first-steps': () =>
+        json({
+          data: {
+            pack: 'it-services',
+            pack_name: 'IT support and networks',
+            started_at: null,
+            done: 0,
+            total: 1,
+            minutes_to_finish: null,
+            steps: [
+              { key: 'a', label: 'Add a client', link: '/clients', done_at: null, minutes: null },
+            ],
+          },
+        }),
+    });
+    renderRoutes([at('/', <FirstSteps companyId="c1" />)], '/');
+    expect(await screen.findByText(/for Ekasi iT Solutions/)).toBeInTheDocument();
+    expect(seen.some((r) => r.url.includes('first-steps?company_id=c1'))).toBe(true);
+  });
 });

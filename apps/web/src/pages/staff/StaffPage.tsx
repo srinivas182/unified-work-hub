@@ -1,3 +1,4 @@
+import { memberCompanies } from '../../lib/permissions';
 import { useState } from 'react';
 import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link } from 'react-router';
@@ -34,9 +35,7 @@ export function StaffPage() {
   const [adding, setAdding] = useState(false);
   const list = useStaff(companyId, filter, q.trim());
   const data = list.data;
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
-    data?.manage_companies.includes(c.id),
-  );
+  const companies = memberCompanies(me.data).filter((c) => data?.manage_companies.includes(c.id));
   const company = companyId ?? companies[0]?.id ?? data?.manage_companies[0];
 
   return (

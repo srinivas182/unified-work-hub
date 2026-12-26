@@ -8,7 +8,7 @@ import { useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import { moduleOn } from '../../lib/modules';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { sendJson } from '../../lib/quotes';
 import { toMinor } from '../../lib/stock';
 import {
@@ -40,9 +40,7 @@ const time = (iso: string) =>
 /** Bookings for the team (Sprint 43A): the next two weeks, booking a client in, and setting up the page. */
 export function BookingsPage() {
   const me = useMe();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
-    moduleOn(me.data, 'bookings', c.id),
-  );
+  const companies = memberCompanies(me.data).filter((c) => moduleOn(me.data, 'bookings', c.id));
   const [companyId, setCompanyId] = useState('');
   const company = companyId || companies[0]?.id || '';
   const manages = companiesWhere(me.data, 'bookings.page.manage').includes(company);

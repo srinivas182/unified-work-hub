@@ -1,3 +1,4 @@
+import { memberCompanies } from '../../lib/permissions';
 import { useState, type DragEvent } from 'react';
 import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link } from 'react-router';
@@ -50,9 +51,7 @@ function shiftDay(date: string, by: number): string {
 export function FieldBoardPage() {
   const me = useMe();
   const queryClient = useQueryClient();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
-    moduleOn(me.data, 'field', c.id),
-  );
+  const companies = memberCompanies(me.data).filter((c) => moduleOn(me.data, 'field', c.id));
   const [companyId, setCompanyId] = useState('');
   const company = companyId || companies[0]?.id || '';
   const [date, setDate] = useState(() => todayIso());
@@ -256,6 +255,7 @@ export function FieldBoardPage() {
 
         <section
           aria-label="Technicians"
+          tabIndex={0}
           className="overflow-x-auto rounded-xl border border-border bg-surface"
         >
           <div className="min-w-[56rem]">
@@ -302,6 +302,7 @@ export function FieldBoardPage() {
                 </div>
                 <div className="flex flex-col">
                   <div
+                    role="group"
                     aria-label={`${t.name}'s day`}
                     data-row
                     onDragOver={(e) => e.preventDefault()}

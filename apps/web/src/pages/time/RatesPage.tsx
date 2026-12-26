@@ -5,7 +5,7 @@ import { ArrowLeft, Lock } from 'lucide-react';
 import { useMe } from '../../lib/api';
 import { useRates, type Rates } from '../../lib/costing';
 import { useSubmit } from '../../lib/forms';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { parseRand } from '../../lib/purchasing';
 import { sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
@@ -16,7 +16,7 @@ const shown = (m: number | null) => (m === null ? '' : (m / 100).toFixed(2).repl
 export function RatesPage() {
   const me = useMe();
   const ids = companiesWhere(me.data, 'time.rates.manage');
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) => ids.includes(c.id));
+  const companies = memberCompanies(me.data).filter((c) => ids.includes(c.id));
   const [companyId, setCompanyId] = useState<string>();
   const company = companyId ?? companies[0]?.id;
   const rates = useRates(company);
@@ -119,7 +119,12 @@ export function RatesPage() {
       ) : !r ? (
         <p className="text-sm text-text-muted">Loading…</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-sm">
+        <div
+          role="region"
+          aria-label="Rates"
+          tabIndex={0}
+          className="overflow-x-auto rounded-xl border border-border bg-surface shadow-sm"
+        >
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs text-text-muted">

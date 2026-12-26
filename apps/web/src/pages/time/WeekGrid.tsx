@@ -102,7 +102,12 @@ export function WeekGrid({ week, week_param }: { week: Week; week_param: string 
 
   return (
     <section aria-label="My week" className="flex flex-col gap-3">
-      <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-sm">
+      <div
+        role="region"
+        aria-label="Week"
+        tabIndex={0}
+        className="overflow-x-auto rounded-xl border border-border bg-surface shadow-sm"
+      >
         <table className="w-full min-w-[760px] border-collapse text-sm">
           <caption className="sr-only">
             Hours per job and day for the week of {dayName(week.week_start, 'long')}

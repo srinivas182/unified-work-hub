@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { GanttChart } from 'lucide-react';
 import { EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { shortDate, useProjects } from '../../lib/timeline';
 import { stateWords, useCostStates } from '../../lib/costing';
 
@@ -17,7 +17,7 @@ export function ProjectsPage() {
       ...companiesWhere(me.data, 'work.job.view-own'),
     ]),
   ];
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) => ids.includes(c.id));
+  const companies = memberCompanies(me.data).filter((c) => ids.includes(c.id));
   const [companyId, setCompanyId] = useState<string>();
   const company = companyId ?? companies[0]?.id;
   const projects = useProjects(company);

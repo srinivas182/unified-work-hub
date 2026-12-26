@@ -66,7 +66,12 @@ export function TeamWeek({ companyId, week }: { companyId: string; week: string 
         </p>
       ) : null}
       <FormMessage message={act.message} />
-      <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-sm">
+      <div
+        role="region"
+        aria-label="Team week"
+        tabIndex={0}
+        className="overflow-x-auto rounded-xl border border-border bg-surface shadow-sm"
+      >
         <table className="w-full min-w-[760px] border-collapse text-sm">
           <caption className="sr-only">Hours per person and day</caption>
           <thead>

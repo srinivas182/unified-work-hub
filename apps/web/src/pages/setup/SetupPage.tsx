@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import { Button, Card } from '../../components/ui';
 import { api, unwrap, useMe } from '../../lib/api';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { useSubmit } from '../../lib/forms';
 import { fieldTypeLabel } from '../../lib/jobs';
 import { roleNames, type SetupPlan, type SetupResult } from '../../lib/setup';
@@ -20,7 +20,7 @@ const input = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm 
 export function SetupPage() {
   const me = useMe();
   const allowed = companiesWhere(me.data, 'setup.company.run');
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) => allowed.includes(c.id));
+  const companies = memberCompanies(me.data).filter((c) => allowed.includes(c.id));
   const [company, setCompany] = useState('');
   const companyId = company || companies[0]?.id || '';
   const [description, setDescription] = useState('');

@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Field } from '../../../components/ui';
 import { api, unwrap, useMe } from '../../../lib/api';
 import { field, useSubmit } from '../../../lib/forms';
-import { companiesWhere } from '../../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../../lib/permissions';
 import { roleBody, roleChoices, useRoles } from '../../../lib/roles';
 import { FormMessage } from '../../auth/AuthLayout';
 import { contactsFromCsv, selectClass } from './shared';
@@ -33,7 +33,7 @@ export function InviteCard() {
   const [bulk, setBulk] = useState<BulkRow[]>();
   const [people, setPeople] = useState('');
   const allowed = companiesWhere(me.data, 'identity.invitation.create');
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) => allowed.includes(c.id));
+  const companies = memberCompanies(me.data).filter((c) => allowed.includes(c.id));
   const [companyId, setCompanyId] = useState('');
   const company = companyId || companies[0]?.id || '';
   const isGroupLevel = Boolean(

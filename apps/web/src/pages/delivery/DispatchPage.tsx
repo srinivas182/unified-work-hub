@@ -1,3 +1,4 @@
+import { memberCompanies } from '../../lib/permissions';
 import { useState } from 'react';
 import { ModuleKpis } from '../../components/ModuleKpis';
 import { useQueryClient } from '@tanstack/react-query';
@@ -17,9 +18,7 @@ import { StopCard } from './StopCard';
 export function DispatchPage() {
   const me = useMe();
   const queryClient = useQueryClient();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
-    moduleOn(me.data, 'delivery', c.id),
-  );
+  const companies = memberCompanies(me.data).filter((c) => moduleOn(me.data, 'delivery', c.id));
   const [companyId, setCompanyId] = useState('');
   const company = companyId || companies[0]?.id || '';
   const [date, setDate] = useState(todayIso());

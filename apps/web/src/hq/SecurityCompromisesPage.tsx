@@ -71,7 +71,7 @@ export function SecurityCompromisesPage() {
   const customers = useQuery({
     queryKey: ['hq-customers-search', search],
     queryFn: () => hq<{ data: Customer[] }>('GET', `customers?q=${encodeURIComponent(search)}`),
-    enabled: canAct,
+    enabled: canAct && search.trim().length >= 2,
   });
   const [draft, setDraft] = useState(empty);
   const [picked, setPicked] = useState<Record<string, string>>({});

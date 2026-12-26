@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { json, mockApi, renderRoutes } from '../test/render';
 import { money } from './client';
@@ -89,6 +89,24 @@ describe('HQ console', () => {
     expect(screen.getByText('Over by 2')).toBeTruthy();
   });
 
+  it('gives phones a menu button with the same pages, and skips the workspace call (53G)', async () => {
+    const seen = mockApi({
+      'GET /hq/me': () => json({ data: support, two_factor_setup_required: false }),
+      'GET /hq/customers': () => json({ data: [], meta: {} }),
+      'GET /hq/insights/customers': () =>
+        json({ data: { kpis: [], series: null, breakdown: null } }),
+    });
+    renderRoutes(hqRoutes, '/customers');
+    await userEvent.click(await screen.findByRole('button', { name: 'Menu' }));
+    const menu = screen.getByRole('navigation', { name: 'HQ menu' });
+    expect(menu.querySelectorAll('a').length).toBe(
+      screen.getByRole('navigation', { name: 'HQ' }).querySelectorAll('a').length,
+    );
+    await userEvent.click(within(menu).getByRole('link', { name: 'HQ audit log' }));
+    expect(screen.queryByRole('navigation', { name: 'HQ menu' })).toBeNull();
+    expect(seen.some((r) => r.url.endsWith('/workspace'))).toBe(false);
+  });
+
   it('sends staff without two-step to set-up first', async () => {
     mockApi({ 'GET /hq/me': () => json({ data: owner, two_factor_setup_required: true }) });
     renderRoutes(hqRoutes, '/customers');
@@ -150,7 +168,7 @@ describe('HQ console', () => {
     expect(screen.queryByText(/new ideas and issues/)).toBeNull();
     expect(screen.getByText('Needs a look')).toBeTruthy();
     expect(
-      screen.getByRole('img', { name: /New customers per week: 12 new customers/ }),
+      screen.getByRole('group', { name: /New customers per week: 12 new customers/ }),
     ).toBeTruthy();
   });
 

@@ -6,6 +6,6 @@ describe('resolveTheme', () => {
   });
 
   it('falls back to the default theme', () => {
-    expect(resolveTheme().colors.brand).toBe('#0E9F8E');
+    expect(resolveTheme().colors.brand).toBe('#0F766E');
   });
 });

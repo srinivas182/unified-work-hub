@@ -15,7 +15,7 @@ import {
 import { Button, Card } from '../../components/ui';
 import { useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
-import { can } from '../../lib/permissions';
+import { can, memberCompanies } from '../../lib/permissions';
 import { sendForm } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 
@@ -165,7 +165,7 @@ function ImportPanel({ kind, locked }: { kind: Kind; locked: boolean }) {
   const kit = kits[kind];
   const me = useMe();
   const queryClient = useQueryClient();
-  const companies = me.data?.workspace?.companies ?? [];
+  const companies = memberCompanies(me.data);
   const [file, setFile] = useState<File | null>(null);
   const [company, setCompany] = useState(kit.needsCompany ? (companies[0]?.id ?? '') : '');
   const [role, setRole] = useState('staff');

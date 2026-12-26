@@ -69,6 +69,8 @@ export interface NavItem {
   module?: string;
   /** Words people might type in the quick bar to find it. */
   keywords?: string;
+  /** Needs the permission group-wide (owner or group roles), not in one company (Sprint 53G). */
+  groupWide?: boolean;
 }
 
 export interface NavGroup {
@@ -351,6 +353,7 @@ export const navGroups: NavGroup[] = [
         label: 'Copy set-up',
         icon: Copy,
         permission: 'setup.company.run',
+        groupWide: true,
         keywords: 'copy set-up setup staging production practice live export import move workspace',
       },
       {
@@ -365,6 +368,7 @@ export const navGroups: NavGroup[] = [
         label: 'Go live',
         icon: Rocket,
         permission: 'setup.company.run',
+        groupWide: true,
         keywords: 'go live launch pilot ready checklist real work start',
       },
       {

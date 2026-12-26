@@ -4,6 +4,7 @@ import { CheckCircle2, Circle, MessageSquarePlus, Rocket } from 'lucide-react';
 import { useMe } from '../lib/api';
 import { getJson } from '../lib/jobs';
 import { companiesWhere } from '../lib/permissions';
+import { useBranding, useCompanies } from '../lib/branding-context';
 
 interface Steps {
   pack: string | null;
@@ -26,9 +27,16 @@ interface Steps {
  * actually happened, with minutes since setup, and a way to say what was hard.
  * Hidden once everything is done.
  */
-export function FirstSteps() {
+export function FirstSteps({ companyId: picked }: { companyId?: string } = {}) {
   const me = useMe();
-  const companyId = companiesWhere(me.data, 'setup.company.run')[0];
+  const { company: active } = useBranding();
+  const companies = useCompanies();
+  const allowed = companiesWhere(me.data, 'setup.company.run');
+  // The company picked on Home, else the one in the switcher, else the first
+  // the person sets up. Several companies → the heading names which one.
+  const companyId = [picked, active?.id].find((id) => id && allowed.includes(id)) ?? allowed[0];
+  const companyName =
+    allowed.length > 1 ? companies.data?.data.find((c) => c.id === companyId)?.name : undefined;
   const steps = useQuery({
     queryKey: ['first-steps', companyId],
     enabled: Boolean(companyId),
@@ -47,6 +55,7 @@ export function FirstSteps() {
         <Rocket aria-hidden className="h-5 w-5 text-brand" />
         <h2 className="flex-1 font-semibold">
           Your first steps
+          {companyName ? <span> for {companyName}</span> : null}
           {s.pack_name ? (
             <span className="font-normal text-text-muted"> · {s.pack_name}</span>
           ) : null}

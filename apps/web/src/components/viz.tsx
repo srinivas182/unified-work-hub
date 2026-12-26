@@ -140,17 +140,17 @@ export function SegmentedBar({
   return (
     <figure className="flex flex-col gap-3">
       <figcaption className="text-sm font-semibold">{title}</figcaption>
-      <div className="flex h-7 w-full gap-0.5 overflow-hidden rounded-md" aria-hidden>
+      <div className="flex h-4 w-full gap-0.5 overflow-hidden rounded-md" aria-hidden>
         {all.map((p, i) =>
           p.value > 0 ? (
             <div
               key={p.label}
-              className="flex items-center justify-center text-[11px] font-semibold text-white first:rounded-l-md last:rounded-r-md"
+              // No text on the colours (Sprint 53G): white on the light slots failed
+              // contrast; the legend below carries each figure and share.
+              className="first:rounded-l-md last:rounded-r-md"
               style={{ flexGrow: p.value, flexBasis: 0, background: fill(p, i) }}
               title={`${p.label}: ${format(p.value)}`}
-            >
-              {p.value / total >= 0.12 ? `${Math.round((p.value / total) * 100)}%` : ''}
-            </div>
+            />
           ) : null,
         )}
       </div>
@@ -272,7 +272,7 @@ export function LineArea({
         <svg
           viewBox={`0 0 ${w} ${h}`}
           className="w-full"
-          role="img"
+          role="group"
           aria-label={`${title}: ${points.map((p) => `${label(p.key)} ${format(p.value)}`).join(', ')}`}
         >
           {[0, 0.5, 1].map((f) => (
@@ -317,6 +317,7 @@ export function LineArea({
                 onFocus={() => setHover(i)}
                 onBlur={() => setHover(null)}
                 tabIndex={0}
+                role="img"
                 aria-label={`${label(p.key)}: ${format(p.value)}`}
               />
               {i === points.length - 1 || i === hover ? (

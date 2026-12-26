@@ -6,7 +6,7 @@ import { Button, EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
 import { toMinor } from '../../lib/approvals';
 import { useSubmit } from '../../lib/forms';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { sendJson, useBillingSettings, type CompanyBilling } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 
@@ -16,7 +16,7 @@ import { FormMessage } from '../auth/AuthLayout';
  */
 export function BillingSettingsPage() {
   const me = useMe();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
+  const companies = memberCompanies(me.data).filter((c) =>
     companiesWhere(me.data, 'billing.quote.view').includes(c.id),
   );
   const [companyId, setCompanyId] = useState<string | undefined>(

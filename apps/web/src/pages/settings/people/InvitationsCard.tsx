@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Send as SendIcon } from 'lucide-react';
 import { Button, Card, EmptyState } from '../../../components/ui';
 import { api, unwrap, useMe } from '../../../lib/api';
-import { can } from '../../../lib/permissions';
+import { can, memberCompanies } from '../../../lib/permissions';
 import { companyNameOf } from './shared';
 
 interface Invitation {
@@ -26,7 +26,7 @@ const statusLabel: Record<Invitation['status'], string> = {
 export function InvitationsCard() {
   const me = useMe();
   const queryClient = useQueryClient();
-  const companies = me.data?.workspace?.companies ?? [];
+  const companies = memberCompanies(me.data);
   const invitations = useQuery({
     queryKey: ['invitations'],
     queryFn: async () =>

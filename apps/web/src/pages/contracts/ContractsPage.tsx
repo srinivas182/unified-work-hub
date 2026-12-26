@@ -6,7 +6,7 @@ import { Button, EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
 import { rand } from '../../lib/bookings';
 import { moduleOn } from '../../lib/modules';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import {
   kindLabel,
   niceDate,
@@ -31,9 +31,7 @@ const tone = {
 export function ContractsPage() {
   const me = useMe();
   const navigate = useNavigate();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
-    moduleOn(me.data, 'contracts', c.id),
-  );
+  const companies = memberCompanies(me.data).filter((c) => moduleOn(me.data, 'contracts', c.id));
   const [companyId, setCompanyId] = useState('');
   const company = companyId || companies[0]?.id || '';
   const manages = companiesWhere(me.data, 'contracts.contract.manage').includes(company);

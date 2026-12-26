@@ -1,3 +1,4 @@
+import { memberCompanies } from '../../lib/permissions';
 import { useEffect, useState } from 'react';
 import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link } from 'react-router';
@@ -46,7 +47,7 @@ export function LeavePage() {
   const mine = useMyLeave();
   const me = useMe();
   const data = mine.data;
-  const companyId = data?.record?.company_id ?? me.data?.workspace?.companies?.[0]?.id;
+  const companyId = data?.record?.company_id ?? memberCompanies(me.data)[0]?.id;
   const team = useTeamLeave(companyId);
   const [tab, setTab] = useState<'mine' | 'team'>('mine');
   const others = (team.data?.people ?? []).filter((p) => !p.is_me);

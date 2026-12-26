@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import { CalendarClock, Plus, QrCode, Search, TriangleAlert, Truck, Wrench } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { money } from '../../lib/quotes';
 import {
   dueWords,
@@ -37,7 +37,7 @@ export function AssetsPage() {
     'assets.asset.manage',
     'assets.maintenance.manage',
   ].flatMap((p) => companiesWhere(me.data, p));
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) => sees.includes(c.id));
+  const companies = memberCompanies(me.data).filter((c) => sees.includes(c.id));
   const [companyId, setCompanyId] = useState<string>();
   const company = companyId ?? companies[0]?.id;
   const manages = company

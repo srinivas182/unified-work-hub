@@ -5,14 +5,14 @@ import { FileText, Plus, Search, Settings2 } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { money, sendJson, statusLabel, statusTone, useQuotes, type Quote } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 
 /** A company's quotes (Sprint 22A): newest change first, searchable, one click to start a new one. */
 export function QuotesPage() {
   const me = useMe();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
+  const companies = memberCompanies(me.data).filter((c) =>
     companiesWhere(me.data, 'billing.quote.view').includes(c.id),
   );
   const [companyId, setCompanyId] = useState<string>();

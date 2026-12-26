@@ -53,7 +53,7 @@ export function QuarantinesPage() {
   const customers = useQuery({
     queryKey: ['hq-customers-search', search],
     queryFn: () => hq<{ data: Customer[] }>('GET', `customers?q=${encodeURIComponent(search)}`),
-    enabled: canAct,
+    enabled: canAct && search.trim().length >= 2,
   });
   const [draft, setDraft] = useState({ group_id: '', reason: '', evidence: '', message: '' });
   const [notes, setNotes] = useState<Record<string, string>>({});

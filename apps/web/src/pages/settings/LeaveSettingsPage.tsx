@@ -11,7 +11,7 @@ import {
   type LeaveSettings,
   type LeaveType,
 } from '../../lib/leave';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 
@@ -19,7 +19,7 @@ import { FormMessage } from '../auth/AuthLayout';
 export function LeaveSettingsPage() {
   const me = useMe();
   const ids = companiesWhere(me.data, 'leave.settings.manage');
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) => ids.includes(c.id));
+  const companies = memberCompanies(me.data).filter((c) => ids.includes(c.id));
   const [companyId, setCompanyId] = useState<string>();
   const company = companyId ?? companies[0]?.id;
   const settings = useLeaveSettings(company);

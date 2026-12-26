@@ -55,7 +55,9 @@ describe('Finance overview', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Oldest 128 days overdue')).toBeInTheDocument();
     expect(
-      screen.getByRole('img', { name: /Income and costs, last 12 months: Income R2k, Costs R25k/ }),
+      screen.getByRole('group', {
+        name: /Income and costs, last 12 months: Income R2k, Costs R25k/,
+      }),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Chase payments →' }));
     expect(open).toHaveBeenCalledWith('debtors');

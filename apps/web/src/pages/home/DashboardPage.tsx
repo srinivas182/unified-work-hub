@@ -1,4 +1,5 @@
-import { IndustryNumbers } from '../../components/IndustryNumbers';
+import { useBranding } from '../../lib/branding-context';
+import { IndustryNumbers, RoleNumbers } from '../../components/IndustryNumbers';
 import { GoLiveBanner } from '../settings/GoLivePage';
 import { FirstSteps } from '../../components/FirstSteps';
 import { HubToCheck } from '../../components/GettingStarted';
@@ -21,7 +22,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, EmptyState, StatusBadge } from '../../components/ui';
 import { BarList, TrendChart } from '../../components/charts';
 import { api, useMe } from '../../lib/api';
-import { getJson } from '../../lib/jobs';
+import { getJson, sayJobs } from '../../lib/jobs';
 import { viewLabel, type Dashboard, type DashboardView, type JobLine } from '../../lib/home';
 
 function trendTitle(view: DashboardView): string {
@@ -238,6 +239,7 @@ const allTiles: TileKey[] = [
 
 /** The tiles at the top, as the person chose them, with a "Choose tiles" panel. */
 function Tiles({ d }: { d: Dashboard }) {
+  const { wording } = useBranding();
   const queryClient = useQueryClient();
   const [choosing, setChoosing] = useState(false);
   const prefs = useQuery({
@@ -265,7 +267,15 @@ function Tiles({ d }: { d: Dashboard }) {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {chosen.map((k) => {
           const t = tileFor(k, d);
-          return <Tile key={k} label={t.label} value={t.value} tone={t.tone} to={t.to} />;
+          return (
+            <Tile
+              key={k}
+              label={sayJobs(t.label, wording)}
+              value={t.value}
+              tone={t.tone}
+              to={t.to}
+            />
+          );
         })}
       </div>
       <button
@@ -295,7 +305,7 @@ function Tiles({ d }: { d: Dashboard }) {
                     'aria-hidden': true,
                     className: 'h-4 w-4',
                   })}
-                  {tileFor(k, d).label}
+                  {sayJobs(tileFor(k, d).label, wording)}
                 </button>
               );
             })}
@@ -409,7 +419,8 @@ export function DashboardPage() {
         </div>
       </div>
       <HubToCheck />
-      <FirstSteps />
+      <FirstSteps companyId={company} />
+      <RoleNumbers companyId={company} />
       <IndustryNumbers companyId={company} />
 
       {d.view === 'me' ? (

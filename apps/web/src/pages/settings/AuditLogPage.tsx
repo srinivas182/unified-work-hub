@@ -1,3 +1,4 @@
+import { memberCompanies } from '../../lib/permissions';
 import { downloadFrom } from '../../lib/download';
 import { useState } from 'react';
 import { Download, ScrollText as ScrollTextIcon } from 'lucide-react';
@@ -26,7 +27,7 @@ interface Page {
 /** Who did what, and when. Newest first. */
 export function AuditLogPage() {
   const me = useMe();
-  const companies = me.data?.workspace?.companies ?? [];
+  const companies = memberCompanies(me.data);
   const [companyId, setCompanyId] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');

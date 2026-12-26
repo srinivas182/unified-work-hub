@@ -106,6 +106,17 @@ it('shows a "see own jobs" role only its own jobs', function (): void {
     api('GET', "jobs/{$other}")->assertNotFound();
 });
 
+it('reads open=true from the phone app the same as open=1 (Sprint 53G)', function (): void {
+    actAs($this->ws, $this->supervisor);
+    newJob(['title' => 'Still open']);
+    $done = newJob(['title' => 'Done one'])->json('data.id');
+    api('PATCH', "jobs/{$done}", ['status' => 'done']);
+
+    $titles = fn (string $query) => collect(api('GET', 'jobs?'.$query)->assertOk()->json('data'))->pluck('title')->all();
+    expect($titles('owner=me&open=true&sort=due'))->toBe(['Still open'])
+        ->and($titles('owner=me&open=false'))->toEqualCanonicalizing(['Still open', 'Done one']);
+});
+
 it('filters the list: mine, overdue, category, priority and text', function (): void {
     actAs($this->ws, $this->supervisor);
     newJob(['title' => 'Late install', 'due_at' => now()->subDay()->toIso8601String(), 'priority' => 'urgent']);

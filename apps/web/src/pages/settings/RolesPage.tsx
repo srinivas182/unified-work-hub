@@ -29,7 +29,7 @@ import {
 import { Button, Card, Field } from '../../components/ui';
 import { api, unwrap, useMe } from '../../lib/api';
 import { field, useSubmit } from '../../lib/forms';
-import { can, companiesWhere } from '../../lib/permissions';
+import { can, companiesWhere, memberCompanies } from '../../lib/permissions';
 import {
   levelLabel,
   useRoles,
@@ -136,7 +136,7 @@ export function RolesPage() {
   const [editing, setEditing] = useState<Editing>();
   const [compare, setCompare] = useState(false);
   const mayManage = can(me.data, 'identity.role.manage');
-  const companies = me.data?.workspace?.companies ?? [];
+  const companies = memberCompanies(me.data);
 
   if (!roles.data) return <p className="text-sm text-text-muted">Loading roles…</p>;
   const { system, custom } = roles.data.data;
@@ -333,7 +333,7 @@ function RoleEditor({
     new Set(existing?.permissions ?? baseRole?.permissions ?? []),
   );
   const ceiling = new Set(roles.ceilings[baseRole?.level ?? 'company']);
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
+  const companies = memberCompanies(me.data).filter((c) =>
     companiesWhere(me.data, 'identity.role.manage').includes(c.id),
   );
   const groupWide = Boolean(

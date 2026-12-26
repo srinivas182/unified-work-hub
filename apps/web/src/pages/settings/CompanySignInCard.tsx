@@ -1,3 +1,4 @@
+import { memberCompanies } from '../../lib/permissions';
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -33,7 +34,7 @@ export function CompanySignInCard() {
   const [saved, setSaved] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const test = testMessages[params.get('sso') ?? ''];
-  const companies = me.data?.workspace?.companies ?? [];
+  const companies = memberCompanies(me.data);
   const kind: SsoKind = picked ?? s?.kind ?? 'microsoft';
   const tenant = s?.kind === 'microsoft' ? (s.issuer.split('/')[3] ?? '') : '';
   const guide = SSO_KINDS.find((k) => k.kind === kind)!;

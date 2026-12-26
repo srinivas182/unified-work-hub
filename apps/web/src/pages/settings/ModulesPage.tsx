@@ -10,7 +10,7 @@ import {
   type CompanyModule,
   type ModuleSetting,
 } from '../../lib/modules';
-import { can } from '../../lib/permissions';
+import { can, memberCompanies } from '../../lib/permissions';
 import { sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 
@@ -21,7 +21,7 @@ import { FormMessage } from '../auth/AuthLayout';
  */
 export function ModulesPage() {
   const me = useMe();
-  const companies = me.data?.workspace?.companies ?? [];
+  const companies = memberCompanies(me.data);
   const [picked, setPicked] = useState<string>();
   const companyId = picked ?? companies[0]?.id;
   const list = useCompanyModules(companyId);

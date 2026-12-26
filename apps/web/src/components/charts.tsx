@@ -61,7 +61,7 @@ export function TrendChart({
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="w-full"
-          role="img"
+          role="group"
           aria-label={`${title}: ${totals.created} new, ${totals.done} finished`}
         >
           {[0, 0.5, 1].map((f) => (
@@ -132,6 +132,7 @@ export function TrendChart({
                   height={height}
                   fill="transparent"
                   tabIndex={0}
+                  role="img"
                   aria-label={`${weekday(p.date)} ${short(p.date)}: ${p.created} new, ${p.done} finished`}
                   onMouseEnter={() => setHover(i)}
                   onMouseLeave={() => setHover(null)}
@@ -251,7 +252,7 @@ export function SeriesBars({
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="h-auto w-full"
-          role="img"
+          role="group"
           aria-label={`${title}: ${format(total)} ${unit}`}
         >
           {[0, nice / 2, nice].map((v) => (
@@ -315,7 +316,7 @@ export function SeriesBars({
                   height={height}
                   fill="transparent"
                   tabIndex={0}
-                  role={onPick ? 'button' : undefined}
+                  role={onPick ? 'button' : 'img'}
                   style={{ cursor: onPick ? 'pointer' : undefined }}
                   aria-label={`${label(p.key)}: ${format(p.value)} ${unit}`}
                   onMouseEnter={() => setHover(i)}
@@ -483,7 +484,7 @@ export function PairBars({
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="w-full"
-          role="img"
+          role="group"
           aria-label={`${title}: ${names[0]} ${format(totals.a)}, ${names[1]} ${format(totals.b)}`}
         >
           {[0, 0.5, 1].map((f) => (
@@ -548,6 +549,7 @@ export function PairBars({
                   height={height}
                   fill="transparent"
                   tabIndex={0}
+                  role="img"
                   aria-label={`${p.label}: ${names[0]} ${format(p.a)}, ${names[1]} ${format(p.b)}`}
                   onMouseEnter={() => setHover(i)}
                   onMouseLeave={() => setHover(null)}

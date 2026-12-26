@@ -4,7 +4,7 @@ import { EmptyState } from '../../../components/ui';
 import { useMe } from '../../../lib/api';
 import { useDevelopers } from '../../../lib/developers';
 import { moduleOn } from '../../../lib/modules';
-import { companiesWhere } from '../../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../../lib/permissions';
 import { GuideTab } from './GuideTab';
 import { KeysTab } from './KeysTab';
 import { WebhooksTab } from './WebhooksTab';
@@ -20,7 +20,7 @@ const TABS: { key: Tab; label: string; icon: typeof KeyRound }[] = [
 /** Settings → Developers (Sprint 45B): connect other systems with API keys and signed webhooks. */
 export function DevelopersPage() {
   const me = useMe();
-  const companies = (me.data?.workspace?.companies ?? []).filter(
+  const companies = memberCompanies(me.data).filter(
     (c) =>
       moduleOn(me.data, 'developers', c.id) &&
       companiesWhere(me.data, 'developers.api.manage').includes(c.id),

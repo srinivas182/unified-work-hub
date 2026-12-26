@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Field } from '../../../components/ui';
 import { api, unwrap, useMe } from '../../../lib/api';
 import { field, useSubmit } from '../../../lib/forms';
-import { companiesWhere } from '../../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../../lib/permissions';
 import { roleBody, roleChoices, useRoles } from '../../../lib/roles';
 import { FormMessage } from '../../auth/AuthLayout';
 import { companyNameOf, selectClass } from './shared';
@@ -34,7 +34,7 @@ export function InviteLinksCard() {
   const form = useSubmit();
   const [url, setUrl] = useState<string>();
   const allowed = companiesWhere(me.data, 'identity.invitation.create');
-  const companies = me.data?.workspace?.companies ?? [];
+  const companies = memberCompanies(me.data);
   const [companyId, setCompanyId] = useState('');
   const company = companyId || allowed[0] || '';
 

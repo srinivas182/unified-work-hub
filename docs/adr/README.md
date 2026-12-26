@@ -149,6 +149,7 @@
 | 0145 | [Public launch](0145-public-launch.md)                                                                                                  | Accepted                         |
 | 0146 | [Numbers on every page](0146-numbers-on-every-page.md)                                                                                  | Accepted                         |
 | 0147 | [The right visual for each number](0147-the-right-visual-for-each-number.md)                                                            | Accepted                         |
+| 0148 | [Pages follow the companies a person works in](0148-pages-follow-the-companies-a-person-works-in.md)                                    | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

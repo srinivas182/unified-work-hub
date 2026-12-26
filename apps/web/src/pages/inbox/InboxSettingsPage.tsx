@@ -7,7 +7,7 @@ import { api, unwrap, useMe } from '../../lib/api';
 import { field, useSubmit } from '../../lib/forms';
 import { kindLabel, useMailboxes, type Mailbox, type WhatsAppTemplate } from '../../lib/inbox';
 import { getJson } from '../../lib/jobs';
-import { can } from '../../lib/permissions';
+import { can, memberCompanies } from '../../lib/permissions';
 import { FormMessage } from '../auth/AuthLayout';
 import { SavedRepliesCard } from './SavedRepliesCard';
 
@@ -42,7 +42,7 @@ export function InboxSettingsPage() {
   const form = useSubmit();
   const actions = useSubmit();
   const wa = useSubmit();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
+  const companies = memberCompanies(me.data).filter((c) =>
     can(me.data, 'inbox.mailbox.manage', c.id),
   );
   const groupWide = Boolean(

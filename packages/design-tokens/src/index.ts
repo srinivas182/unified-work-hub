@@ -82,7 +82,7 @@ export interface CompanyBranding {
 
 export const defaultTheme: Theme = {
   colors: {
-    brand: palette.teal[600],
+    brand: palette.teal[700], // 5.4:1 with white text; teal 600 was 3.2:1 (Sprint 53G)
     brandContrast: palette.white,
     background: palette.slate[50],
     surface: palette.white,

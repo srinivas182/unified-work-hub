@@ -1,6 +1,6 @@
 import type { ApiClient } from '@uwh/api-client';
 import { askLeave, hint, num, statusText, typedDate } from '../lib/leave';
-import { offEverywhere } from '../lib/modules';
+import { memberCompanyIds, menuAccess, offEverywhere } from '../lib/modules';
 import { myKeyDates, whenWords } from '../lib/keyDates';
 
 describe('leave on the phone', () => {
@@ -70,6 +70,9 @@ describe('modules on the phone', () => {
   it('hides a module only when every company switched it off', () => {
     expect(offEverywhere({ c1: ['leave', 'desk'], c2: ['leave'] })).toEqual(['leave']);
     expect(offEverywhere({})).toEqual([]);
+    // Bookings is on only in a company the technician doesn't work in.
+    expect(offEverywhere({ c1: ['bookings'], c2: [] }, ['c1'])).toEqual(['bookings']);
+    expect(offEverywhere({ c1: ['bookings'], c2: [] }, null)).toEqual([]);
     expect(offEverywhere(undefined)).toEqual([]);
   });
 });
@@ -103,5 +106,32 @@ describe('key dates on the phone', () => {
     expect(asked).toBe('/key-dates?from=2027-02-01&to=2027-03-17&mine=1');
     expect(rows[0]!.label).toBe('Plea due');
     expect(whenWords(3)).toBe('in 3 days');
+  });
+});
+
+describe('companies the person works in', () => {
+  it('is every company for group roles and the member companies otherwise', () => {
+    expect(memberCompanyIds({ permissions: { owner: true, group: [], companies: {} } })).toBeNull();
+    expect(
+      memberCompanyIds({ permissions: { owner: false, group: ['x'], companies: {} } }),
+    ).toBeNull();
+    expect(
+      memberCompanyIds({ permissions: { owner: false, group: [], companies: { c1: ['a'] } } }),
+    ).toEqual(['c1']);
+  });
+});
+
+describe('what the More menu shows (53G)', () => {
+  it('collects permissions held anywhere, and everything for the owner', async () => {
+    const as = (permissions: unknown) =>
+      ({
+        GET: async () => ({ data: { data: { modules_off: { c1: ['sales'] }, permissions } } }),
+      }) as unknown as ApiClient;
+    const hr = await menuAccess(
+      as({ owner: false, group: [], companies: { c1: ['staff.record.manage'] } }),
+    );
+    expect(hr.perms).toEqual(['staff.record.manage']);
+    expect(hr.off).toEqual(['sales']);
+    expect((await menuAccess(as({ owner: true, group: [], companies: {} }))).perms).toBeNull();
   });
 });

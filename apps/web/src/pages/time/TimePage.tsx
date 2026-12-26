@@ -3,7 +3,7 @@ import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link, useSearchParams } from 'react-router';
 import { ChevronLeft, ChevronRight, Timer } from 'lucide-react';
 import { useMe } from '../../lib/api';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { dayName, shiftWeek, useWeek } from '../../lib/time';
 import { TeamWeek } from './TeamWeek';
 import { TimerBar } from './TimerBar';
@@ -16,7 +16,7 @@ export function TimePage() {
   const logIds = companiesWhere(me.data, 'time.entry.log');
   const teamIds = companiesWhere(me.data, 'time.team.view');
   const rateIds = companiesWhere(me.data, 'time.rates.manage');
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) => logIds.includes(c.id));
+  const companies = memberCompanies(me.data).filter((c) => logIds.includes(c.id));
   const [companyId, setCompanyId] = useState<string>();
   const company = companyId ?? companies[0]?.id;
   const weekParam = params.get('week') ?? undefined;

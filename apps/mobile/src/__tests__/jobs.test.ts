@@ -30,7 +30,7 @@ describe('jobs on the phone', () => {
     const list = await myJobs({ GET } as unknown as ApiClient);
     expect(list).toHaveLength(1);
     expect(GET).toHaveBeenCalledWith('/jobs', {
-      params: { query: { owner: 'me', open: true, sort: 'due' } },
+      params: { query: { owner: 'me', open: 1, sort: 'due' } },
     });
   });
 

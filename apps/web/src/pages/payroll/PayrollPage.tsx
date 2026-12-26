@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ModuleKpis } from '../../components/ModuleKpis';
 import { Wallet } from 'lucide-react';
 import { useMe } from '../../lib/api';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { PayItemsView } from './PayItemsView';
 import { PayPeople } from './PayPeople';
 import { PayRuns } from './PayRuns';
@@ -15,7 +15,7 @@ type Tab = 'runs' | 'sars' | 'people' | 'items' | 'settings';
 export function PayrollPage() {
   const me = useMe();
   const ids = companiesWhere(me.data, 'payroll.pay.manage');
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) => ids.includes(c.id));
+  const companies = memberCompanies(me.data).filter((c) => ids.includes(c.id));
   const [companyId, setCompanyId] = useState<string>();
   const company = companyId ?? companies[0]?.id;
   const [tab, setTab] = useState<Tab>('runs');

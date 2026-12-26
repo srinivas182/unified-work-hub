@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { WhatsNew } from '../components/WhatsNew';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,8 +21,8 @@ import { api, useApiHealth, useMe } from '../lib/api';
 import { CompanyMark } from '../lib/branding';
 import { capitalise, getJson, term } from '../lib/jobs';
 import { can } from '../lib/permissions';
-import { moduleOn } from '../lib/modules';
-import { useBranding } from '../lib/branding-context';
+import { usableSomewhere } from '../lib/modules';
+import { useBranding, useCompanies } from '../lib/branding-context';
 import {
   folds,
   ideasItem,
@@ -122,7 +122,8 @@ function Account({ compact }: { compact: boolean }) {
 function ApiStatus() {
   const { isSuccess, isError } = useApiHealth();
   const label = isSuccess ? 'Connected' : isError ? 'API not reachable' : 'Checking…';
-  const tone = isSuccess ? 'text-success' : isError ? 'text-warning' : 'text-text-muted';
+  // On the dark menu: lighter status colours keep 4.5:1 (Sprint 53G).
+  const tone = isSuccess ? 'text-emerald-400' : isError ? 'text-amber-300' : 'text-slate-400';
   return (
     <p className={`text-xs font-semibold ${tone}`} role="status">
       <span aria-hidden>{isSuccess ? '● ' : isError ? '▲ ' : '○ '}</span>
@@ -163,8 +164,13 @@ function useVisibleGroups(): NavGroup[] {
       items: g.items
         .filter(
           (i) =>
-            (!i.permission || can(me.data, i.permission)) &&
-            (!i.module || moduleOn(me.data, i.module)),
+            // Group-wide pages (go live, copy set-up) only for the owner and group roles.
+            (!i.groupWide ||
+              Boolean(
+                me.data?.permissions?.owner ||
+                (i.permission && me.data?.permissions?.group.includes(i.permission)),
+              )) &&
+            usableSomewhere(me.data, i.permission, i.module),
         )
         .map((i) =>
           i.to === '/jobs' ? { ...i, label: capitalise(term(wording, 'job.plural')) } : i,
@@ -259,7 +265,7 @@ function MainMenu({ compact, onGo }: { compact: boolean; onGo?: () => void }) {
       {pinnedItems.length > 0 ? (
         <div className="flex flex-col gap-0.5">
           {compact ? null : (
-            <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+            <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
               Pinned
             </p>
           )}
@@ -289,7 +295,7 @@ function MainMenu({ compact, onGo }: { compact: boolean; onGo?: () => void }) {
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => toggle(g.key)}
-                className="flex min-h-7 items-center justify-between px-3 text-[11px] font-semibold tracking-wider text-slate-500 uppercase hover:text-slate-300"
+                className="flex min-h-7 items-center justify-between px-3 text-[11px] font-semibold tracking-wider text-slate-400 uppercase hover:text-slate-200"
               >
                 {g.label}
                 <ChevronDown
@@ -385,7 +391,16 @@ function TabBar({ onMore }: { onMore: () => void }) {
 
 /** Application frame: navigation, company identity and the routed page. */
 export function AppShell() {
-  const { company } = useBranding();
+  const { company, setActiveCompany } = useBranding();
+  const myCompanies = useCompanies();
+  // Signed in, the menu, words and colours follow a company the person works
+  // in (Sprint 53G): a property manager was shown the founding IT company's
+  // name and "Tickets".
+  useEffect(() => {
+    const list = myCompanies.data?.data;
+    if (!list?.length || (company && list.some((c) => c.id === company.id))) return;
+    setActiveCompany(list[0]!);
+  }, [myCompanies.data, company, setActiveCompany]);
   const [compact, setCompact] = useState(() => rail.read());
   const [quick, setQuick] = useState(false);
   const [more, setMore] = useState(false);

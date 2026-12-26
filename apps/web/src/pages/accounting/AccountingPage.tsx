@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Landmark } from 'lucide-react';
 import { useMe } from '../../lib/api';
 import { useBooks } from '../../lib/accounting';
-import { can, companiesWhere } from '../../lib/permissions';
+import { can, companiesWhere, memberCompanies } from '../../lib/permissions';
 import { AgeingView } from './AgeingView';
 import { Bank } from './Bank';
 import { ChartOfAccounts } from './ChartOfAccounts';
@@ -44,7 +44,7 @@ type Tab =
 export function AccountingPage() {
   const me = useMe();
   const ids = companiesWhere(me.data, 'accounting.books.view');
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) => ids.includes(c.id));
+  const companies = memberCompanies(me.data).filter((c) => ids.includes(c.id));
   const [companyId, setCompanyId] = useState<string>();
   const company = companyId ?? companies[0]?.id;
   const view = useBooks(company);

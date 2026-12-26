@@ -4,7 +4,7 @@ import { Check, ShoppingCart } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { sendJson } from '../../lib/quotes';
 import {
   parseRand,
@@ -27,7 +27,7 @@ function InvoiceAddressList() {
 /** Each company's purchasing settings (Sprint 23A): where goods go, order terms, numbering and the automatic approval limit. */
 export function PurchasingSettingsPage() {
   const me = useMe();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
+  const companies = memberCompanies(me.data).filter((c) =>
     companiesWhere(me.data, 'purchasing.settings.manage').includes(c.id),
   );
   const [companyId, setCompanyId] = useState<string | undefined>(

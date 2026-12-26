@@ -49,11 +49,17 @@ final class AppServiceProvider extends ServiceProvider
             Queue::before(fn () => $platform->applySafely());
         }
 
-        // Default API rate limit: per signed-in user, otherwise per IP address.
-        RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(120)
-            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        // Default API rate limit: per signed-in person (web session or phone
+        // token), otherwise per IP address. Signed-in people get more room:
+        // Home and list pages ask for several modules' numbers at once, and the
+        // 53G walkthrough hit the old 120 a minute when moving quickly.
+        RateLimiter::for('api', function (Request $request): Limit {
+            $id = $request->user('sanctum')?->getAuthIdentifier();
+
+            return $id !== null ? Limit::perMinute(300)->by('user:'.$id) : Limit::perMinute(120)->by('ip:'.$request->ip());
+        });
         // AI drafting costs money and time: a few a minute per person.
         RateLimiter::for('ai', fn (Request $request): Limit => Limit::perMinute(6)
-            ->by('ai:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+            ->by('ai:'.($request->user('sanctum')?->getAuthIdentifier() ?? $request->ip())));
     }
 }

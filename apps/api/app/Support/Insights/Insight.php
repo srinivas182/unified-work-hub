@@ -25,6 +25,60 @@ final class Insight
     }
 
     /**
+     * The company's own words on the numbers (Sprint 53G): "Open tickets" for an
+     * IT company, "Open matters" for attorneys. Default words are replaced
+     * whole-word, keeping a capital at the start.
+     *
+     * @param  array<string, mixed>  $answer
+     * @param  array<string, string>  $terms  term key => word, e.g. job.plural => tickets
+     * @return array<string, mixed>
+     */
+    public static function reword(array $answer, array $terms): array
+    {
+        $defaults = array_map(strval(...), (array) config('uwh.wording_terms'));
+        $swap = [];
+        // Plurals first, so "jobs" isn't read as "job" + "s".
+        uksort($defaults, fn (string $a, string $b): int => str_ends_with($b, '.plural') <=> str_ends_with($a, '.plural'));
+        foreach ($defaults as $key => $word) {
+            $own = $terms[$key] ?? $word;
+            if ($own !== '' && mb_strtolower($own) !== mb_strtolower($word)) {
+                $swap[$word] = $own;
+            }
+        }
+        if ($swap === []) {
+            return $answer;
+        }
+        $say = static function (mixed $text) use ($swap): mixed {
+            if (! is_string($text)) {
+                return $text;
+            }
+            foreach ($swap as $from => $to) {
+                $text = (string) preg_replace_callback('/\b('.preg_quote($from, '/').')\b/i', static function (array $m) use ($to): string {
+                    return ctype_upper($m[1][0]) ? mb_strtoupper(mb_substr($to, 0, 1)).mb_substr($to, 1) : $to;
+                }, $text);
+            }
+
+            return $text;
+        };
+        // Our own words only: titles and figure names, never people's data
+        // (a contract called "Client support" keeps its name).
+        foreach ((array) ($answer['kpis'] ?? []) as $i => $kpi) {
+            if (is_array($kpi)) {
+                $kpi['label'] = $say($kpi['label'] ?? null);
+                $kpi['hint'] = $say($kpi['hint'] ?? null);
+                $answer['kpis'][$i] = $kpi;
+            }
+        }
+        foreach (['series', 'breakdown', 'timeline', 'heatmap'] as $part) {
+            if (is_array($answer[$part] ?? null) && isset($answer[$part]['title'])) {
+                $answer[$part]['title'] = $say($answer[$part]['title']);
+            }
+        }
+
+        return $answer;
+    }
+
+    /**
      * Gives the KPI a series names (`series.kpi`) that series as its trend line (Sprint 53H).
      *
      * @param  array<string, mixed>  $insights

@@ -54,7 +54,7 @@ final class WorkspaceController
         $group = $organisations->currentGroup() ?? throw new NotFoundHttpException;
         $company = $this->company($request);
         $name = $company->name ?? $group->name;
-        $colour = $company->brand_color ?? '#0E9F8E';
+        $colour = $company->brand_color ?? '#0F766E';
         $logo = $company !== null ? $companies->logoUrl($company) : null;
         $icons = $logo !== null ? [['src' => $logo, 'sizes' => '512x512', 'purpose' => 'any']] : [];
         $icons[] = ['src' => url('/api/v1/workspace/icon.svg'.($company !== null ? '?company='.$company->id : '')), 'sizes' => 'any', 'type' => 'image/svg+xml', 'purpose' => 'any maskable'];
@@ -83,7 +83,7 @@ final class WorkspaceController
         $organisations->currentGroup() ?? throw new NotFoundHttpException;
         $requested = $request->query('company');
         $company = is_string($requested) && Str::isUuid($requested) ? Company::query()->active()->find($requested) : $this->company($request);
-        $colour = $company !== null && is_string($company->brand_color) && preg_match('/^#[0-9A-Fa-f]{6}$/', $company->brand_color) === 1 ? $company->brand_color : '#0E9F8E';
+        $colour = $company !== null && is_string($company->brand_color) && preg_match('/^#[0-9A-Fa-f]{6}$/', $company->brand_color) === 1 ? $company->brand_color : '#0F766E';
         $letter = htmlspecialchars(mb_strtoupper(mb_substr(trim((string) ($company->name ?? 'U')), 0, 1)), ENT_QUOTES | ENT_XML1);
         $text = self::luminance($colour) > 0.4 ? '#1B2638' : '#FFFFFF';
         $svg = <<<SVG

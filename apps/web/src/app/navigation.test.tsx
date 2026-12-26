@@ -130,4 +130,53 @@ describe('the quick bar', () => {
     expect(screen.getByRole('option', { name: /Search for “soweto wifi”/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Ask the guide/ })).toBeInTheDocument();
   });
+
+  it('shows the company the person works in, not the founding company (53G)', async () => {
+    const ekasi = {
+      id: 'c0',
+      name: 'Ekasi iT Solutions',
+      brand_color: '#0F766E',
+      logo_url: null,
+      wording: { 'job.plural': 'tickets' },
+    };
+    const sizwe = {
+      id: 'c1',
+      name: 'Sizwe Properties',
+      brand_color: '#1D4ED8',
+      logo_url: null,
+      wording: {},
+    };
+    mockApi({
+      'GET /workspace': () =>
+        json({ data: { name: 'Gatsheni Holdings', slug: 'g', company: ekasi } }),
+      'GET /me': () => json(me({ owner: false, group: [], companies: { c1: ['work.job.view'] } })),
+      'GET /companies': () => json({ data: [sizwe], wording_terms: {} }),
+      'GET /health': () => json({ status: 'ok', version: 't', checks: {} }),
+      'GET /me/preferences': () =>
+        json({ data: { theme: 'light', language: 'en', tours_done: ['staff'] } }),
+    });
+    renderRoutes(
+      [
+        {
+          path: '/',
+          element: (
+            <BrandingProvider>
+              <AppShell />
+            </BrandingProvider>
+          ),
+          children: [{ index: true, element: <p>Home page</p> }],
+        },
+      ],
+      '/',
+    );
+    expect((await screen.findAllByText('Sizwe Properties')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Ekasi iT Solutions')).toBeNull();
+  });
+
+  it('keeps group-wide set-up pages to the owner and group roles (53G)', async () => {
+    shell({ owner: false, group: [], companies: { c1: ['setup.company.run', 'work.job.view'] } });
+    expect(await screen.findByRole('link', { name: 'Pilot results' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Go live' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Copy set-up' })).toBeNull();
+  });
 });

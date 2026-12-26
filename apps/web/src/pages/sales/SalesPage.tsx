@@ -16,7 +16,7 @@ import { Avatar, Button, EmptyState } from '../../components/ui';
 import { api, unwrap, useMe } from '../../lib/api';
 import { toMinor } from '../../lib/approvals';
 import { useSubmit } from '../../lib/forms';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import {
   moveLocally,
   rands,
@@ -36,7 +36,7 @@ import { StartQuote } from '../quotes/StartQuote';
  */
 export function SalesPage() {
   const me = useMe();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
+  const companies = memberCompanies(me.data).filter((c) =>
     companiesWhere(me.data, 'sales.deal.view').includes(c.id),
   );
   const [companyId, setCompanyId] = useState<string>();
@@ -175,7 +175,12 @@ export function SalesPage() {
 
       {board.isLoading ? <p className="text-sm text-text-muted">Loading…</p> : null}
       {view === 'board' && b ? (
-        <div className="flex gap-3 overflow-x-auto pb-3" role="list" aria-label="Stages">
+        <div
+          className="flex gap-3 overflow-x-auto pb-3"
+          role="list"
+          aria-label="Stages"
+          tabIndex={0}
+        >
           {openStages.map((stage, i) => (
             <Column
               key={stage.id}

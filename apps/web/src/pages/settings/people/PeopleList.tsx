@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Avatar, Button, Card, EmptyState } from '../../../components/ui';
 import { startViewAs, type ViewAs } from '../../../lib/viewAs';
 import { api, unwrap, useMe } from '../../../lib/api';
-import { can } from '../../../lib/permissions';
+import { can, memberCompanies } from '../../../lib/permissions';
 import { roleBody, roleChoices, useRoles } from '../../../lib/roles';
 import { useSubmit } from '../../../lib/forms';
 import { FormMessage } from '../../auth/AuthLayout';
@@ -34,7 +34,7 @@ export function PeopleList() {
   const action = useSubmit();
   const [companyId, setCompanyId] = useState('');
   const [search, setSearch] = useState('');
-  const companies = me.data?.workspace?.companies ?? [];
+  const companies = memberCompanies(me.data);
 
   const people = useQuery({
     queryKey: ['people', companyId, search],

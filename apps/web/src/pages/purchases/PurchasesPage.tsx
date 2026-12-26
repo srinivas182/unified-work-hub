@@ -6,7 +6,7 @@ import { Camera, Image as ImageIcon, Plus, Settings2, ShoppingCart, Truck } from
 import { Button, EmptyState } from '../../components/ui';
 import { useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { money, sendJson } from '../../lib/quotes';
 import {
   orderLabel,
@@ -31,7 +31,7 @@ export function PurchasesPage() {
   const canSee = companiesWhere(me.data, 'purchasing.purchase.view');
   const canOrder = companiesWhere(me.data, 'purchasing.order.manage');
   const canReceive = companiesWhere(me.data, 'purchasing.goods.receive');
-  const companies = (me.data?.workspace?.companies ?? []).filter(
+  const companies = memberCompanies(me.data).filter(
     (c) =>
       canAsk.includes(c.id) ||
       canSee.includes(c.id) ||

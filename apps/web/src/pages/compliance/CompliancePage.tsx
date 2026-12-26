@@ -8,7 +8,7 @@ import { useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import { useAssignable } from '../../lib/jobs';
 import { moduleOn } from '../../lib/modules';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { sendJson } from '../../lib/quotes';
 import {
   KINDS,
@@ -36,9 +36,7 @@ type Tab = 'today' | 'checks' | 'certificates' | 'history' | 'popia';
 /** Compliance (Sprint 44A): today's checks, the checks set up, certificates and the record. */
 export function CompliancePage() {
   const me = useMe();
-  const companies = (me.data?.workspace?.companies ?? []).filter((c) =>
-    moduleOn(me.data, 'compliance', c.id),
-  );
+  const companies = memberCompanies(me.data).filter((c) => moduleOn(me.data, 'compliance', c.id));
   const [companyId, setCompanyId] = useState('');
   const company = companyId || companies[0]?.id || '';
   const sees = companiesWhere(me.data, 'compliance.record.view')

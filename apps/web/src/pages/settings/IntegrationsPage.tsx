@@ -20,7 +20,7 @@ import { Button } from '../../components/ui';
 import { SupplierRequestsBanner, SupplierSystems } from './SupplierSystems';
 import { DriveCopiesCard } from './DriveCopiesCard';
 import { moduleOn } from '../../lib/modules';
-import { companiesWhere } from '../../lib/permissions';
+import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { api, unwrap, useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import {
@@ -48,7 +48,7 @@ export function IntegrationsPage() {
   const [category, setCategory] = useState<string>('all');
   const search = useRef<HTMLInputElement>(null);
 
-  const companies = me.data?.workspace?.companies ?? [];
+  const companies = memberCompanies(me.data);
   const manage = page.data?.manage;
   const scopes = [
     ...(manage?.group ? [{ id: null as string | null, name: 'Every company (the group)' }] : []),
