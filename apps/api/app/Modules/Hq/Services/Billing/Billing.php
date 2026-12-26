@@ -511,15 +511,22 @@ final readonly class Billing
     private function invoice(string $groupId, string $kind, Carbon $start, Carbon $end, array $lines, int $subtotal, ?array $change): HqInvoice
     {
         $vat = $this->vatOn($subtotal);
-        $invoice = HqInvoice::create([
-            'group_id' => $groupId, 'kind' => $kind,
-            'period_start' => $start->toDateString(), 'period_end' => $end->toDateString(), 'lines' => $lines, 'change' => $change,
-            'subtotal_minor' => $subtotal, 'vat_minor' => $vat, 'total_minor' => $subtotal + $vat, 'status' => 'open',
-        ]);
-        $seq = (int) HqInvoice::query()->whereKey($invoice->id)->value('seq');
-        $invoice->forceFill(['number' => 'UWH-'.$this->today()->year.'-'.str_pad((string) $seq, 6, '0', STR_PAD_LEFT)])->save();
 
-        return $invoice;
+        // Tax invoices are numbered per year without gaps (Sprint 52 fix): a database sequence skips
+        // numbers when a transaction rolls back, so the next number is counted under a lock instead.
+        return DB::transaction(function () use ($groupId, $kind, $start, $end, $lines, $change, $subtotal, $vat): HqInvoice {
+            DB::select('select pg_advisory_xact_lock(4801)');
+            $prefix = 'UWH-'.$this->today()->year.'-';
+            $next = HqInvoice::query()->where('number', 'like', $prefix.'%')->count() + 1;
+            $invoice = HqInvoice::create([
+                'group_id' => $groupId, 'kind' => $kind,
+                'period_start' => $start->toDateString(), 'period_end' => $end->toDateString(), 'lines' => $lines, 'change' => $change,
+                'subtotal_minor' => $subtotal, 'vat_minor' => $vat, 'total_minor' => $subtotal + $vat, 'status' => 'open',
+            ]);
+            $invoice->forceFill(['number' => $prefix.str_pad((string) $next, 6, '0', STR_PAD_LEFT)])->save();
+
+            return $invoice;
+        });
     }
 
     private function package(string $key, int $seats): Package

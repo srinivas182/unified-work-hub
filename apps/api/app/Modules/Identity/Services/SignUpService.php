@@ -43,6 +43,10 @@ final readonly class SignUpService
 
     public function request(string $name, string $email, string $password, string $companyName, ?string $description = null, ?string $phone = null, ?string $referral = null): void
     {
+        // Sprint 52 (ADR-0145): before the doors open (or while HQ has closed them), everyone gets the same answer.
+        if (config('uwh.sign_up.mode') === 'waitlist') {
+            throw new ProblemException(409, 'sign-ups-waitlist', 'Opening soon', 'We’re not taking new sign-ups just yet. WhatsApp us and we’ll set you up, or try again soon.');
+        }
         $referral = self::referral($referral);
         $email = mb_strtolower(trim($email));
         $description = self::clean($description);

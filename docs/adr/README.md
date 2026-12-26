@@ -146,6 +146,7 @@
 | 0142 | [Pilot board, weekly check-ins and fast fixes](0142-pilot-board-check-ins-and-fast-fixes.md)                                            | Accepted                         |
 | 0143 | [Pilot results and the launch scope](0143-pilot-results-and-launch-scope.md)                                                            | Accepted                         |
 | 0144 | [Launch readiness](0144-launch-readiness.md)                                                                                            | Accepted                         |
+| 0145 | [Public launch](0145-public-launch.md)                                                                                                  | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

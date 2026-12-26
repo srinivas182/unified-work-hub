@@ -7,6 +7,7 @@ namespace App\Modules\ControlPlane\Services;
 use App\Modules\ControlPlane\Contracts\EdgeRoutePublisher;
 use App\Modules\ControlPlane\Models\Cell;
 use App\Modules\ControlPlane\Models\DirectoryGroup;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Where new sign-ups go (Sprint 47A-3, ADR-0135). Each shared cell is built
@@ -18,6 +19,12 @@ use App\Modules\ControlPlane\Models\DirectoryGroup;
 final readonly class CellPlacement
 {
     public function __construct(private EdgeRoutePublisher $edge) {}
+
+    /** Sign-ups only to safeguarded cells: set by HQ at launch (Sprint 52), or by the server file. */
+    public static function safeguardsRequired(): bool
+    {
+        return (bool) config('uwh.cells.require_safeguards', false) || DB::table('cp_settings')->where('key', 'require_safeguards')->value('value') === '1';
+    }
 
     public static function capacity(): int
     {
@@ -39,7 +46,7 @@ final readonly class CellPlacement
             }
             $room = $capacity - $n;
             // Sprint 48A: once real sign-ups open, only cells with every hosting safeguard confirmed take them.
-            if ((bool) config('uwh.cells.require_safeguards', false) && ! CellSafeguards::isComplete($cell)) {
+            if (self::safeguardsRequired() && ! CellSafeguards::isComplete($cell)) {
                 continue;
             }
             if ($cell->accepts_new_groups && $room > $bestRoom) {

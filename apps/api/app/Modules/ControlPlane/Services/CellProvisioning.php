@@ -38,6 +38,17 @@ final readonly class CellProvisioning implements CellFleet
         return $this->placement->summary();
     }
 
+    public function safeguardsRequired(): bool
+    {
+        return CellPlacement::safeguardsRequired();
+    }
+
+    public function requireSafeguards(bool $on): void
+    {
+        DB::table('cp_settings')->updateOrInsert(['key' => 'require_safeguards'], ['value' => $on ? '1' : '0', 'updated_at' => now(), 'created_at' => now()]);
+        $this->placement->refresh();
+    }
+
     public function find(string $cellId): ?array
     {
         $cell = Cell::query()->find($cellId);

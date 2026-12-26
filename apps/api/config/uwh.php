@@ -872,6 +872,8 @@ return [
     ],
 
     'sign_up' => [
+        // Sprint 52 (ADR-0145): "open", or "waitlist" while sign-ups are closed. Set from HQ → Launch.
+        'mode' => env('UWH_SIGN_UP_MODE', 'open'),
         'trial' => env('UWH_SIGN_UP_TRIAL', 'off'),
         'trial_days' => env('UWH_SIGN_UP_TRIAL_DAYS', '14'),
     ],

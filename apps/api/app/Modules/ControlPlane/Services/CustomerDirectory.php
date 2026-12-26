@@ -93,6 +93,11 @@ final readonly class CustomerDirectory implements Customers
         $group->forceFill(['status' => $status])->save();
     }
 
+    public function newSince(\DateTimeInterface $since): int
+    {
+        return DirectoryGroup::query()->where('created_at', '>=', $since)->count();
+    }
+
     public function pushFeatures(string $groupId, array $features): array
     {
         $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);
