@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../components/ModuleKpis';
+import type { ModuleInsights } from '../lib/insights';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Circle, Loader2, Server, XCircle, type LucideIcon } from 'lucide-react';
 import { Button, Card } from '../components/ui';
@@ -114,6 +116,10 @@ export function CellsPage() {
           </Button>
         ) : null}
       </div>
+      <ModuleKpis
+        module="hq-cells"
+        load={async () => (await hq<{ data: ModuleInsights }>('GET', 'insights/cells')).data}
+      />
       {list.data?.capacity ? (
         <CapacityBar
           capacity={list.data.capacity}

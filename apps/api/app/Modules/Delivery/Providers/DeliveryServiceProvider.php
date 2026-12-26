@@ -7,6 +7,7 @@ namespace App\Modules\Delivery\Providers;
 use App\Modules\Delivery\Console\SendFleetRemindersCommand;
 use App\Modules\Delivery\Contracts\DeliveryVans;
 use App\Modules\Delivery\Insights\DeliveryInsight;
+use App\Modules\Delivery\Insights\FleetInsight;
 use App\Modules\Delivery\Services\DeliveryVansService;
 use App\Support\Insights\ModuleInsight;
 use Illuminate\Console\Scheduling\Schedule;
@@ -17,7 +18,7 @@ final class DeliveryServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->tag([DeliveryInsight::class], ModuleInsight::TAG);
+        $this->app->tag([DeliveryInsight::class, FleetInsight::class], ModuleInsight::TAG);
         // Vans move into Equipment (Sprint 41B, ADR-0116).
         $this->app->bind(DeliveryVans::class, DeliveryVansService::class);
     }

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../components/ModuleKpis';
+import type { ModuleInsights } from '../lib/insights';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Circle, ExternalLink } from 'lucide-react';
 import { Button, Card } from '../components/ui';
@@ -102,6 +104,12 @@ export function SecurityCompromisesPage() {
           docs/operations/security-compromise.md.
         </p>
       </div>
+      <ModuleKpis
+        module="hq-security-compromises"
+        load={async () =>
+          (await hq<{ data: ModuleInsights }>('GET', 'insights/security-compromises')).data
+        }
+      />
       <FormMessage message={form.message} />
       {(list.data?.data ?? []).map((c) => (
         <CompromiseCard key={c.id} c={c} canAct={canAct} onChange={set} />

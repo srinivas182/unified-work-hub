@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Desk\Providers;
 
 use App\Modules\Desk\Contracts\Tickets;
+use App\Modules\Desk\Insights\ArticleInsight;
 use App\Modules\Desk\Insights\DeskInsight;
 use App\Modules\Desk\Services\ClientPortal;
 use App\Modules\Desk\Services\ServiceDesk;
@@ -20,7 +21,7 @@ final class DeskServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->tag([DeskInsight::class], ModuleInsight::TAG);
+        $this->app->tag([DeskInsight::class, ArticleInsight::class], ModuleInsight::TAG);
         $this->app->bind(Tickets::class, ServiceDesk::class);
     }
 

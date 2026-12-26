@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../components/ModuleKpis';
+import type { ModuleInsights } from '../lib/insights';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bug, ExternalLink } from 'lucide-react';
 import { Button, Card, EmptyState } from '../components/ui';
@@ -98,6 +100,12 @@ export function SecurityReportsPage() {
           Public page <ExternalLink aria-hidden className="h-3.5 w-3.5" />
         </a>
       </div>
+      <ModuleKpis
+        module="hq-security-reports"
+        load={async () =>
+          (await hq<{ data: ModuleInsights }>('GET', 'insights/security-reports')).data
+        }
+      />
       {waiting.length > 0 ? (
         <p role="status" className="rounded-md bg-sky-50 p-3 text-sm text-sky-900">
           {waiting.length} new {waiting.length === 1 ? 'report waits' : 'reports wait'} for a first

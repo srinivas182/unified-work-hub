@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { CarFront, Plus } from 'lucide-react';
@@ -102,6 +103,7 @@ export function FleetPage() {
           <Plus aria-hidden className="h-4 w-4" /> Add a vehicle
         </Button>
       </header>
+      {company ? <ModuleKpis module="fleet" companyId={company} /> : null}
       {attention ? (
         <p className="w-fit rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900">
           {attention} {attention === 1 ? 'needs' : 'need'} attention

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../components/ModuleKpis';
+import type { ModuleInsights } from '../lib/insights';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card } from '../components/ui';
 import { FormMessage } from '../pages/auth/AuthLayout';
@@ -85,6 +87,10 @@ export function QuarantinesPage() {
           person to approve. The owners get your message by email.
         </p>
       </div>
+      <ModuleKpis
+        module="hq-quarantines"
+        load={async () => (await hq<{ data: ModuleInsights }>('GET', 'insights/quarantines')).data}
+      />
       <FormMessage message={form.message} />
       {canAct ? (
         <Card title="Ask to quarantine a workspace">

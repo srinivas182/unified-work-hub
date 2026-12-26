@@ -74,6 +74,17 @@ it('shows partner referrals as a funnel, and package revenue in cents', function
     expect($packages->all())->toMatchArray(['published' => 1, 'revenue' => 99500, 'seats' => 5, 'trials' => 1]);
 });
 
+it('answers for cells, status, quarantines, compromises, reports and sign-ups, each for the right people', function (): void {
+    insightsStaff('admin');
+    foreach (['cells', 'status', 'quarantines', 'security-compromises', 'security-reports', 'sign-ups'] as $page) {
+        expect(insightsHq("insights/{$page}")->assertOk()->json('data.kpis'))->toHaveCount(4);
+    }
+    insightsStaff('support');
+    insightsHq('insights/security-reports')->assertForbidden();
+    insightsHq('insights/sign-ups')->assertForbidden();
+    insightsHq('insights/status')->assertOk();
+});
+
 it('needs an HQ sign-in, and refuses unknown pages', function (): void {
     insightsHq('insights/feedback')->assertUnauthorized();
     insightsStaff('admin');

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import {
   ArrowRight,
   BadgeCheck,
@@ -81,6 +82,7 @@ export function WorkflowsPage() {
           message the client, escalate or hand over.
         </p>
       </div>
+      <ModuleKpis module="workflows" />
 
       <section
         data-guide="describe"
