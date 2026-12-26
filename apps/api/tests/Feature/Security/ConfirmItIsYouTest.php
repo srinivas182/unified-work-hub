@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Identity\Database\Factories\UserFactory;
 use App\Modules\Identity\Services\WebUrl;
 use App\Support\Features\FeatureFlags;
+use App\Support\Security\Alerts\SecurityAlertRaised;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -105,10 +107,12 @@ it('accepts this person’s passkey, but not someone else’s', function (): voi
 });
 
 it('stops guessing after five wrong tries', function (): void {
+    Event::fake([SecurityAlertRaised::class]);
     for ($i = 0; $i < 5; $i++) {
         api('POST', 'me/confirm', ['password' => 'wrong-'.$i])->assertUnprocessable();
     }
     api('POST', 'me/confirm', ['password' => UserFactory::PASSWORD])->assertStatus(429);
+    Event::assertDispatched(SecurityAlertRaised::class, fn ($e): bool => $e->alert['kind'] === 'confirm.locked'); // Sprint 54D
 });
 
 it('asks before a payroll bank change, but not for other pay changes', function (): void {

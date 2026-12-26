@@ -266,3 +266,45 @@ describe('quarantines (Sprint 31C)', () => {
     expect(screen.getByText(/approved by Thabo/)).toBeInTheDocument();
   });
 });
+
+describe('security alerts (Sprint 54D)', () => {
+  const alert = {
+    id: 'a1',
+    cell: 'za-1',
+    group_id: 'g1',
+    workspace: 'Gatsheni Holdings',
+    kind: 'malware.upload',
+    severity: 'high',
+    summary: 'Someone tried to upload a file with malware',
+    context: { threat: 'Eicar-Test-Signature' },
+    created_at: '2027-03-30T08:00:00Z',
+    acknowledged: null,
+  };
+
+  it('lists alerts with what to do, and records that someone looked', async () => {
+    let acknowledged = false;
+    mockApi({
+      'GET /hq/me': () => json({ data: owner, two_factor_setup_required: false }),
+      'GET /hq/security-alerts': () =>
+        json({
+          data: [
+            acknowledged
+              ? { ...alert, acknowledged: { by: 'Nomsa', at: '2027-03-30T09:00:00Z' } }
+              : alert,
+          ],
+        }),
+      'POST /hq/security-alerts/a1/acknowledge': () => {
+        acknowledged = true;
+        return json({ status: 'acknowledged' });
+      },
+    });
+    renderRoutes(hqRoutes, '/security-alerts');
+    expect(
+      await screen.findByText('Someone tried to upload a file with malware'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/computers may be infected/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'I’ve looked at this' }));
+    expect(await screen.findByText(/looked at by Nomsa/)).toBeInTheDocument();
+    expect(acknowledged).toBe(true);
+  });
+});

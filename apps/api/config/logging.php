@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -53,6 +54,15 @@ return [
     */
 
     'channels' => [
+
+        // Sprint 54D (ADR-0154): security alerts, one JSON line each, to the container's error output.
+        'security' => [
+            'driver' => 'monolog',
+            'level' => 'info',
+            'handler' => env('UWH_SECURITY_LOG', 'stderr') === 'off' ? NullHandler::class : StreamHandler::class,
+            'formatter' => JsonFormatter::class,
+            'with' => env('UWH_SECURITY_LOG', 'stderr') === 'off' ? [] : ['stream' => 'php://stderr'],
+        ],
 
         'stack' => [
             'driver' => 'stack',

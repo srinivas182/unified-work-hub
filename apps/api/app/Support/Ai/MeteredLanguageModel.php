@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Ai;
 
 use App\Support\Http\ProblemException;
+use App\Support\Security\SecurityAlerts;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Support\Facades\Cache;
 
@@ -37,6 +38,7 @@ final readonly class MeteredLanguageModel implements LanguageModel
         $key = 'ai-calls:'.($group ?? 'public').':'.now('Africa/Johannesburg')->toDateString();
         $used = (int) Cache::get($key, 0);
         if ($used >= $limit) {
+            SecurityAlerts::raise('ai.limit', 'medium', 'The daily AI request limit was reached', ['limit' => $limit], $group);
             throw new ProblemException(429, 'ai-limit', 'The assistant is resting',
                 'The assistant has done a lot today and is resting until tomorrow. Everything else works as normal.');
         }

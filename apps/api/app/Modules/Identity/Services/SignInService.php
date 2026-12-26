@@ -12,6 +12,7 @@ use App\Modules\Identity\Notifications\SignInAttacked;
 use App\Support\Http\ProblemException;
 use App\Support\Identifiers\Identifier;
 use App\Support\Security\HumanCheck;
+use App\Support\Security\SecurityAlerts;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -93,6 +94,7 @@ final readonly class SignInService
                 if ($user !== null && RateLimiter::attempts($accountKey) === self::MAX_PER_ACCOUNT) {
                     // Told once per pause, after the response, so timing reveals nothing.
                     $u = $user;
+                    SecurityAlerts::raise('sign_in.account_attacked', 'high', 'Sign-in paused for an account after repeated wrong passwords', ['user' => $user->id, 'misses' => self::MAX_PER_ACCOUNT]);
                     dispatch(function () use ($u): void {
                         if ($u->email !== null) {
                             $u->notify(new SignInAttacked);

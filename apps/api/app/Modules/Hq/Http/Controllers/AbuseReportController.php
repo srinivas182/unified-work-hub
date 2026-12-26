@@ -10,6 +10,7 @@ use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Services\HqAccess;
 use App\Modules\Hq\Services\HqAudit;
 use App\Support\Security\AbuseReportLink;
+use App\Support\Security\SecurityAlerts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -49,6 +50,11 @@ final readonly class AbuseReportController
             'reporter_email' => isset($data['email']) ? mb_strtolower((string) $data['email']) : null,
             'ip_hash' => hash('sha256', (string) $request->ip().'|'.config('app.key')),
         ]);
+
+        // Sprint 54D: several reports about one workspace in a day is worth a look straight away.
+        if ($group !== null && HqAbuseReport::query()->where('group_id', $group)->where('created_at', '>=', now()->subDay())->count() >= 3) {
+            SecurityAlerts::raise('abuse.reports', 'high', 'Several people reported a workspace’s emails today', ['reports_24h' => HqAbuseReport::query()->where('group_id', $group)->where('created_at', '>=', now()->subDay())->count()], $group);
+        }
 
         return response()->json(['status' => 'thanks'], 202);
     }

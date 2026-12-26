@@ -1120,7 +1120,7 @@ From the [security review](../security/security-review-2026-12.md), 26 December 
 - [x] 54A-2: passkeys and a 30-minute idle sign-out for HQ staff; "confirm it's you" with a password, code or passkey before risky changes to money, access and data ([ADR-0151](../adr/0151-hq-passkeys-idle-and-confirm-it-is-you.md))
 - [x] 54B: phishing and abuse: names imitating banks, government and brands refused; no throwaway emails; the human check on every public form; a daily email cap for new workspaces; "Report it" on our emails, landing with HQ; a daily AI cap; phishing warnings and Report phishing in the inbox; SPF/DKIM/DMARC runbook ([ADR-0152](../adr/0152-phishing-and-abuse.md))
 - [x] 54C: files, payroll and keys: ClamAV on every upload and incoming file; payroll bank changes need a second person and the employee is told; each workspace's secrets encrypted with its own key; a locked backup copy with a second provider (AWS Cape Town, Object Lock) ([ADR-0153](../adr/0153-files-payroll-keys-backups.md))
-- [ ] 54D: pinned build steps, SBOM and signing, security alerts; then the outside penetration test
+- [x] 54D: actions pinned to commits, Dependabot, SBOM, vulnerability gate and signed release images; security alerts to HQ (email for high and critical, HQ page); outgoing calls pinned to the checked address; disclosure policy and an updated penetration-test brief ([ADR-0154](../adr/0154-supply-chain-alerts-and-outgoing-calls.md)). Next: the outside penetration test
 
 **Done when:** every finding in the review is fixed or has a named owner and date, and the outside test has nothing high or critical.
 

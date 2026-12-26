@@ -203,7 +203,7 @@ final readonly class Webhooks
                     'Uwh-Event-Id' => $delivery->id,
                     'Uwh-Event-Type' => $delivery->event,
                     'Uwh-Signature' => self::signature($body, Carbon::now()->getTimestamp(), Crypt::decryptString($endpoint->secret_enc), $old),
-                ])->withOptions(['allow_redirects' => false])->timeout(10)->withBody($body, 'application/json')->post($endpoint->url);
+                ])->withOptions(['allow_redirects' => false, ...(PublicHost::pinned($endpoint->url, [443, 8443]) ?? throw new \RuntimeException('Address refused.'))])->timeout(10)->withBody($body, 'application/json')->post($endpoint->url);
                 $code = $response->status();
                 $error = $response->successful() ? null : "Their system answered {$code}.";
             } catch (\Throwable) {

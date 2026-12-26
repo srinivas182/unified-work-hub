@@ -1,0 +1,67 @@
+# Publishes a release image (Sprint 54D, ADR-0154). Run by hand from the
+# Actions tab (or on a v* tag) once main is green. Builds the app image,
+# pushes it to our registry by git commit, writes its parts list (SBOM) and
+# signs both with Sigstore (keyless: GitHub's identity, no key to leak).
+# Anyone can then check an image came from this repository's workflow:
+#   cosign verify registry.digitalocean.com/unified-work-hub/app:<sha> \
+#     --certificate-identity-regexp 'https://github.com/srinivas182/unified-work-hub/.github/workflows/release.yml@.*' \
+#     --certificate-oidc-issuer https://token.actions.githubusercontent.com
+name: Release image
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # Sigstore keyless signing
+    env:
+      IMAGE: registry.digitalocean.com/unified-work-hub/app:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: digitalocean/action-doctl@3cb3953159719656269e044e0e24ca16dd2a690f # v2.5.2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_TOKEN }}
+      - name: Sign in to the registry (short-lived)
+        run: doctl registry login --expiry-seconds 1200
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Build and push the app image
+        id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          file: infra/docker/app/Dockerfile
+          push: true
+          tags: ${{ env.IMAGE }}
+          provenance: mode=max
+      - name: No known critical vulnerabilities with a fix
+        run: docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD aquasec/trivy:0.77.0 image --severity CRITICAL --ignore-unfixed --exit-code 1 --no-progress "${IMAGE}@${{ steps.build.outputs.digest }}"
+        env:
+          # The registry takes the DigitalOcean token as both name and password.
+          TRIVY_USERNAME: ${{ secrets.DIGITALOCEAN_TOKEN }}
+          TRIVY_PASSWORD: ${{ secrets.DIGITALOCEAN_TOKEN }}
+      - name: Parts list (SBOM)
+        run: docker run --rm -v "$HOME/.docker:/root/.docker:ro" anchore/syft:v1.58.0 "${IMAGE}@${{ steps.build.outputs.digest }}" -o spdx-json > sbom.spdx.json
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign the image and attach the parts list
+        run: |
+          cosign sign --yes "${IMAGE%:*}@${{ steps.build.outputs.digest }}"
+          cosign attest --yes --type spdxjson --predicate sbom.spdx.json "${IMAGE%:*}@${{ steps.build.outputs.digest }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom-${{ github.sha }}
+          path: sbom.spdx.json
+          retention-days: 400

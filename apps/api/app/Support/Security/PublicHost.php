@@ -41,6 +41,36 @@ final class PublicHost
         return null;
     }
 
+    /**
+     * Guzzle options that pin a checked URL to the public address we checked
+     * (Sprint 54D, ADR-0154). Without this, a name could resolve to a public
+     * address when we check and to a private one a moment later when we
+     * connect (DNS rebinding). With it, the connection goes to the address
+     * that passed, and TLS still checks the certificate for the name.
+     *
+     * @param  list<int>  $allowedPorts
+     * @return array{curl: array<int, list<string>>}|null null when the URL mustn't be called
+     */
+    public static function pinned(string $url, array $allowedPorts): ?array
+    {
+        $parts = parse_url($url);
+        if (! is_array($parts) || ! isset($parts['host']) || ! in_array($parts['scheme'] ?? '', ['https', 'http'], true)) {
+            return null;
+        }
+        $host = strtolower($parts['host']);
+        $port = (int) ($parts['port'] ?? (($parts['scheme'] ?? '') === 'https' ? 443 : 80));
+        if (self::problem($host, $port, $allowedPorts) !== null) {
+            return null;
+        }
+        $ip = (self::$resolver ?? self::resolve(...))($host)[0] ?? null;
+        if ($ip === null || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            return null;
+        }
+        $address = str_contains($ip, ':') ? "[{$ip}]" : $ip;
+
+        return ['curl' => [CURLOPT_RESOLVE => ["{$host}:{$port}:{$address}"]]];
+    }
+
     /** @param (callable(string): list<string>)|null $resolver */
     public static function resolveWith(?callable $resolver): void
     {

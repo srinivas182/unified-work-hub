@@ -82,6 +82,7 @@ final readonly class TenantEncrypted implements CastsAttributes
         $key = app(TenantKeys::class)->version($groupId, (int) $parts[1]);
         $plain = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', $key, OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16), $groupId);
         if ($plain === false) {
+            SecurityAlerts::raise('keys.decrypt_failed', 'critical', 'An encrypted value failed its integrity check: it was changed or copied between workspaces', [], $groupId);
             throw new RuntimeException('An encrypted value could not be opened: it belongs to another workspace or was changed.');
         }
 

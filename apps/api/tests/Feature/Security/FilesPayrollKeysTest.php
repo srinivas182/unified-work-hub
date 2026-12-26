@@ -13,12 +13,14 @@ use App\Support\Files\ClamAvScanner;
 use App\Support\Files\MalwareScanner;
 use App\Support\Files\ScannerUnavailable;
 use App\Support\Files\ScanResult;
+use App\Support\Security\Alerts\SecurityAlertRaised;
 use App\Support\Security\TenantEncrypted;
 use App\Support\Security\TenantKeys;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -80,12 +82,14 @@ describe('uploads and attachments', function (): void {
     });
 
     it('refuses an infected upload before any code sees it, and waits when the scanner is down', function (): void {
+        Event::fake([SecurityAlertRaised::class]);
         $scanner = fakeScanner();
         $virus = UploadedFile::fake()->createWithContent('logo.png', 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE');
         $this->withHeader('Origin', $this->origin)->post($this->ws->url("companies/{$this->ekasi}/logo"), ['logo' => $virus], ['Accept' => 'application/json'])
             ->assertUnprocessable()->assertJsonPath('type', 'https://docs.unifiedworkhub.app/problems/file-infected')
             ->assertJsonPath('detail', fn (string $d): bool => str_contains($d, 'Eicar-Signature'));
         expect(Storage::disk('brand')->allFiles())->toBe([]);
+        Event::assertDispatched(SecurityAlertRaised::class, fn ($e): bool => $e->alert['kind'] === 'malware.upload'); // Sprint 54D
 
         $scanner->down = true;
         $this->withHeader('Origin', $this->origin)->post($this->ws->url("companies/{$this->ekasi}/logo"), ['logo' => UploadedFile::fake()->image('logo.png')], ['Accept' => 'application/json'])

@@ -34,6 +34,9 @@ return [
         'new_daily_limit' => (int) env('UWH_EMAIL_NEW_DAILY_LIMIT', 300),
     ],
 
+    // Sprint 54D (ADR-0154): where security alerts go: the control plane (default), or `local` (tests, one-box development).
+    'security_alerts' => env('UWH_SECURITY_ALERTS', 'control-plane'),
+
     // Sprint 54C (ADR-0153): the key that wraps each workspace's own data key.
     // 32 random bytes, base64. Kept outside the database and apart from APP_KEY.
     'keys' => [

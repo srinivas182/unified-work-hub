@@ -7,6 +7,7 @@ namespace App\Modules\Audit\Services;
 use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Audit\Models\AuditEvent;
 use App\Support\Security\ApiKeyCaller;
+use App\Support\Security\SecurityAlerts;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Http\Request;
@@ -63,6 +64,30 @@ final readonly class DatabaseAuditTrail implements AuditTrail
             'device' => $agent !== null ? mb_substr($agent, 0, 160) : null,
             'occurred_at' => now(),
         ]);
+        $this->alertIfRisky($action, $changes, $actorId);
+    }
+
+    /**
+     * Risky actions that HQ hears about (Sprint 54D, finding 14). They are
+     * normal for customers, so they come as medium alerts to review, not emails;
+     * the hourly limit per workspace stops a busy day from flooding HQ.
+     *
+     * @param  array<mixed>  $changes
+     */
+    private function alertIfRisky(string $action, array $changes, ?string $actorId): void
+    {
+        $after = $changes['after'] ?? null;
+        $role = is_array($after) && is_string($after['role'] ?? null) ? $after['role'] : null;
+        $summary = match (true) {
+            $action === 'developers.key.created' => 'A new developer key was made',
+            $action === 'identity.person.role_changed' && in_array($role, ['owner', 'admin', 'group_owner', 'group_admin'], true) => 'Someone was made an owner or admin',
+            $action === 'identity.privacy.export_requested', $action === 'audit.exported', $action === 'setup.bundle.exported' => 'A bulk export was made',
+            $action === 'identity.privacy.deletion_done', $action === 'hq.retention.workspace_deleted' => 'Personal information was deleted in bulk',
+            default => null,
+        };
+        if ($summary !== null) {
+            SecurityAlerts::raise('risky.'.$action, 'medium', $summary, ['user' => $actorId]);
+        }
     }
 
     /**

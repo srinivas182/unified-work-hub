@@ -12,6 +12,7 @@ use App\Modules\Identity\Services\TwoFactorService;
 use App\Support\Features\FeatureFlags;
 use App\Support\Http\ProblemException;
 use App\Support\Security\RecentAuth;
+use App\Support\Security\SecurityAlerts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -77,6 +78,7 @@ final readonly class ConfirmItIsYouController
         $user = self::user($request);
         $key = 'confirm-it-is-you:'.$user->id;
         if (RateLimiter::tooManyAttempts($key, self::MAX_TRIES)) {
+            SecurityAlerts::raise('confirm.locked', 'high', '“Confirm it’s you” locked after repeated wrong answers: a session may be in the wrong hands', ['user' => $user->id]);
             throw ProblemException::tooManyAttempts(RateLimiter::availableIn($key));
         }
 

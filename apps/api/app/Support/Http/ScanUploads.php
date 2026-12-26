@@ -6,6 +6,7 @@ namespace App\Support\Http;
 
 use App\Support\Files\MalwareScanner;
 use App\Support\Files\ScannerUnavailable;
+use App\Support\Security\SecurityAlerts;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -37,12 +38,14 @@ final readonly class ScanUploads
                 $result = $this->scanner->scan((string) file_get_contents($file->getRealPath()));
             } catch (ScannerUnavailable $e) {
                 Log::error('Upload refused: malware scanner unavailable.', ['error' => $e->getMessage()]);
+                SecurityAlerts::raise('malware.scanner_down', 'high', 'The malware scanner can’t be reached: uploads are waiting', [], null);
                 throw new ProblemException(503, 'scanner-unavailable', 'Can’t check files right now',
                     'We check every file for viruses before saving it, and the checker is busy. Please try again in a few minutes.',
                     ['retry_after' => 60], ['Retry-After' => '60']);
             }
             if (! $result->clean) {
                 Log::warning('Upload refused: malware found.', ['threat' => $result->threat, 'name' => mb_substr($file->getClientOriginalName(), 0, 120), 'path' => $request->path()]);
+                SecurityAlerts::raise('malware.upload', 'high', 'Someone tried to upload a file with malware', ['threat' => $result->threat, 'path' => mb_substr($request->path(), 0, 100)]);
                 throw new ProblemException(422, 'file-infected', 'This file has a virus',
                     "“{$file->getClientOriginalName()}” contains malware ({$result->threat}), so we didn’t save it. Delete it, and scan the computer it came from.");
             }

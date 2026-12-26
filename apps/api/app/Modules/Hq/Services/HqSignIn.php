@@ -7,6 +7,7 @@ namespace App\Modules\Hq\Services;
 use App\Modules\Hq\Http\Middleware\EnsureHqStaff;
 use App\Modules\Hq\Models\HqStaff;
 use App\Support\Http\ProblemException;
+use App\Support\Security\SecurityAlerts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -30,6 +31,7 @@ final readonly class HqSignIn
     {
         $key = 'hq-sign-in:'.hash('sha256', mb_strtolower($email)).'|'.$request->ip();
         if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
+            SecurityAlerts::raise('hq.sign_in.locked', 'critical', 'HQ sign-in locked after repeated failures', ['email_hash' => substr(hash('sha256', mb_strtolower($email)), 0, 12)]);
             throw ProblemException::tooManyAttempts(RateLimiter::availableIn($key));
         }
 
