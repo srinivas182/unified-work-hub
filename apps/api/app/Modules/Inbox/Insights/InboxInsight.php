@@ -20,6 +20,11 @@ final readonly class InboxInsight implements ModuleInsight
         return 'inbox';
     }
 
+    public function switchKey(): string
+    {
+        return 'inbox';
+    }
+
     public function insights(?string $companyId): array
     {
         $base = fn (): Builder => $this->access->visible(Conversation::query())->when($companyId !== null, fn (Builder $q) => $q->where('company_id', $companyId));

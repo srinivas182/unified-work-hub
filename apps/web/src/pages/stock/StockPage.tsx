@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -127,6 +128,9 @@ export function StockPage() {
           </Button>
         ) : null}
       </header>
+      {company ? (
+        <ModuleKpis module="stock" companyId={company} title="Trends" tiles={false} />
+      ) : null}
 
       {noPlaces || noItems ? (
         <FirstSteps

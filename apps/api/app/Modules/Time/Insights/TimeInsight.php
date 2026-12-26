@@ -26,6 +26,11 @@ final readonly class TimeInsight implements ModuleInsight
         return 'time';
     }
 
+    public function switchKey(): string
+    {
+        return 'time';
+    }
+
     public function insights(?string $companyId): array
     {
         $me = $this->access->userId();

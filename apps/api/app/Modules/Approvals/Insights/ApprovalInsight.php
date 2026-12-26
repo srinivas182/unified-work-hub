@@ -22,6 +22,11 @@ final readonly class ApprovalInsight implements ModuleInsight
         return 'approvals';
     }
 
+    public function switchKey(): string
+    {
+        return 'approvals';
+    }
+
     public function insights(?string $companyId): array
     {
         $base = fn (): Builder => $this->access->visible(ApprovalRequest::query())->when($companyId !== null, fn (Builder $q) => $q->where('company_id', $companyId));

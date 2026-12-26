@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Camera, Image as ImageIcon, Plus, Settings2, ShoppingCart, Truck } from 'lucide-react';
@@ -163,6 +164,7 @@ export function PurchasesPage() {
           ) : null}
         </div>
       </header>
+      {company ? <ModuleKpis module="purchasing" companyId={company} /> : null}
       <FormMessage message={start.message} />
 
       <div

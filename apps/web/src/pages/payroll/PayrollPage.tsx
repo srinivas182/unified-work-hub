@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Wallet } from 'lucide-react';
 import { useMe } from '../../lib/api';
 import { companiesWhere } from '../../lib/permissions';
@@ -52,6 +53,7 @@ export function PayrollPage() {
           </select>
         ) : null}
       </header>
+      {company ? <ModuleKpis module="payroll" companyId={company} /> : null}
       {!company ? (
         <p className="text-sm text-text-muted">
           Only people who manage payroll see everyone’s pay. Your own payslips are under My

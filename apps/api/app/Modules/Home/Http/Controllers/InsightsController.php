@@ -24,7 +24,7 @@ final readonly class InsightsController
         $insights = $this->app->tagged(ModuleInsight::TAG);
         foreach ($insights as $insight) {
             if ($insight->module() === $module) {
-                if ($companyId !== null && ! $this->modules->isOn($module, $companyId)) {
+                if ($companyId !== null && ! $this->modules->isOn($insight->switchKey(), $companyId)) {
                     throw new ProblemException(404, 'not-found', 'Not found', 'This module is switched off for the company.');
                 }
 

@@ -25,6 +25,17 @@ Home had a dashboard, but most module pages opened straight onto a list. An owne
 5. **HQ** has `GET /hq/insights/{customers|feedback|partners|packages}`, for anyone with `customers.view`. It returns counts only: no customer names, no idea titles.
 6. **On the web,** `ModuleKpis` shows the tiles, the trend and the split. It reuses the Sprint 20B charts, so there's a table view and keyboard tooltips. "Hide numbers" is remembered per page in the browser. On the inbox the tiles are compact, and the trend is one click away. If the person has no access, the section shows nothing.
 
+## Sprint 53B: money and stock
+
+7. **More pages:** quotes and invoices (both switched on by `billing`, so each insight names its `switchKey()`), purchases, expenses, payroll, stock and contracts. Accounting keeps its own finance overview (Sprint 39).
+8. **Money:** tiles carry rands in cents (`format: rands`). Charts sum weekly in whole rands (`Insight::weeklyRands`), and a split can say `format: rands`, so axes and bars read "R 295 270".
+9. **Who sees what:**
+   - Payroll numbers are for `payroll.pay.manage` only, and they're totals (net, PAYE, UIF, SDL), never one person's pay.
+   - Expenses: people who see every claim (`expenses.claim.view_all`) get the company's numbers; others get their own claims.
+   - "Owed to you" uses the same ageing as Who owes us (`Receivables::board`), so the numbers match.
+   - Contracts count a notice date that has passed but the contract hasn't ended, because that is the one that needs a decision now.
+10. **Pages that already had number cards with actions** (expenses, stock, contracts) show the trend and split only (`tiles={false}`), titled "Trends", so no number appears twice.
+
 ## Consequences
 
 - Sprints 53B and 53C add one class per module and one line per page.

@@ -21,6 +21,11 @@ final readonly class ClientInsight implements ModuleInsight
         return 'clients';
     }
 
+    public function switchKey(): string
+    {
+        return 'clients';
+    }
+
     public function insights(?string $companyId): array
     {
         $base = fn (): Builder => $this->clients->visible(Client::query())

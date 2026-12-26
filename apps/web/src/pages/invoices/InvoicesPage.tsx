@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Download, Plus, Receipt, Search } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
@@ -92,6 +93,7 @@ export function InvoicesPage() {
           </div>
         </div>
       </header>
+      {company ? <ModuleKpis module="invoices" companyId={company} /> : null}
       {company ? (
         view === 'e' ? (
           <EInvoicingView companyId={company} />

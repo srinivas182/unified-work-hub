@@ -14,7 +14,7 @@ export interface InsightKpi {
 export interface ModuleInsights {
   kpis: InsightKpi[];
   series: { title: string; unit: string; points: { key: string; value: number }[] } | null;
-  breakdown: { title: string; items: { label: string; value: number }[] } | null;
+  breakdown: { title: string; format?: 'rands'; items: { label: string; value: number }[] } | null;
 }
 
 const rands = new Intl.NumberFormat('en-ZA', {
@@ -38,4 +38,9 @@ export function formatKpi(value: number | null, format: InsightKpi['format']): s
     default:
       return value.toLocaleString('en-ZA');
   }
+}
+
+/** Whole rands on a chart axis or bar, for example "R 295 270". */
+export function formatRands(value: number): string {
+  return `R ${Math.round(value).toLocaleString('en-ZA')}`;
 }

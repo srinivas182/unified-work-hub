@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Payroll\Providers;
 
 use App\Modules\Approvals\Events\ApprovalDecided;
+use App\Modules\Payroll\Insights\PayrollInsight;
 use App\Modules\Payroll\Privacy\PayrollPersonalData;
 use App\Modules\Payroll\Services\PayRuns;
+use App\Support\Insights\ModuleInsight;
 use App\Support\Privacy\PersonalDataSources;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -16,6 +18,7 @@ final class PayrollServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([PayrollInsight::class], ModuleInsight::TAG);
         $this->app->tag([PayrollPersonalData::class], PersonalDataSources::TAG);
     }
 
