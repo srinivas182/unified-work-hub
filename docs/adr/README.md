@@ -154,6 +154,7 @@
 | 0150 | [The front door: real addresses, account limits, human check, two-step for key people, browser protections](0150-the-front-door.md)     | Accepted                         |
 | 0151 | [HQ passkeys, idle sign-out and "confirm it's you"](0151-hq-passkeys-idle-and-confirm-it-is-you.md)                                     | Accepted                         |
 | 0152 | [Phishing and abuse](0152-phishing-and-abuse.md)                                                                                        | Accepted                         |
+| 0153 | [Malware scanning, payroll bank approval, per-workspace keys and locked backups](0153-files-payroll-keys-backups.md)                    | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

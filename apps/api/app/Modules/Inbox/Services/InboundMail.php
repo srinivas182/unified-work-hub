@@ -8,6 +8,7 @@ use App\Modules\Identity\Contracts\People;
 use App\Modules\Inbox\Broadcasts\InboxChanged;
 use App\Modules\Inbox\Data\ParsedEmail;
 use App\Modules\Inbox\Events\MessageReceived;
+use App\Modules\Inbox\Jobs\RescanAttachment;
 use App\Modules\Inbox\Models\Attachment;
 use App\Modules\Inbox\Models\Conversation;
 use App\Modules\Inbox\Models\Mailbox;
@@ -33,6 +34,7 @@ final readonly class InboundMail
         private InboxLinks $links,
         private Organisations $organisations,
         private MailSafety $safety,
+        private AttachmentGuard $guard,
     ) {}
 
     public function receive(Mailbox $mailbox, string $raw, ?string $threadKey = null, ?string $externalId = null): ?Message
@@ -48,8 +50,10 @@ final readonly class InboundMail
         // Sprint 54B: phishing warnings, worked out before storing.
         $own = array_values(array_unique(array_filter([MailSafety::domainOf($mailbox->address), MailSafety::domainOf((string) $mailbox->public_address)])));
         $warnings = $this->safety->assess($email, $own);
+        // Sprint 54C: attachments are checked for malware before they're stored.
+        $verdicts = $this->scanAttachments($email);
 
-        [$message, $conversation, $isNew, $notify] = DB::transaction(function () use ($mailbox, $email, $threadKey, $externalId, $warnings): array {
+        [$message, $conversation, $isNew, $notify] = DB::transaction(function () use ($mailbox, $email, $threadKey, $externalId, $warnings, $verdicts): array {
             $conversation = $this->findConversation($mailbox, $email, $threadKey);
             $isNew = $conversation === null;
             $conversation ??= Conversation::create([
@@ -85,7 +89,7 @@ final readonly class InboundMail
                 'sent_at' => $email->date,
                 'safety' => $warnings === [] ? null : $warnings,
             ]);
-            $this->storeAttachments($mailbox, $message, $email);
+            $this->storeAttachments($mailbox, $message, $email, $verdicts);
 
             // A reply from the customer brings a closed or waiting conversation back.
             $reopen = ! $isNew && ! $email->automated && $conversation->status !== 'open';
@@ -130,25 +134,50 @@ final readonly class InboundMail
         return null;
     }
 
-    private function storeAttachments(Mailbox $mailbox, Message $message, ParsedEmail $email): void
+    /**
+     * Each attachment's malware verdict, by position (Sprint 54C).
+     *
+     * @return array<int, array{status: string, threat: string|null}|null>
+     */
+    private function scanAttachments(ParsedEmail $email): array
+    {
+        $out = [];
+        foreach (array_slice($email->attachments, 0, 50, true) as $i => $file) {
+            $out[$i] = $this->guard->verdict($file['content']);
+        }
+
+        return $out;
+    }
+
+    /** @param array<int, array{status: string, threat: string|null}|null> $verdicts */
+    private function storeAttachments(Mailbox $mailbox, Message $message, ParsedEmail $email, array $verdicts): void
     {
         $disk = Storage::disk((string) config('uwh.inbox.attachments_disk'));
         $limit = (int) config('uwh.inbox.max_message_mb') * 1024 * 1024;
-        foreach (array_slice($email->attachments, 0, 50) as $file) {
+        foreach (array_slice($email->attachments, 0, 50, true) as $i => $file) {
             $size = strlen($file['content']);
             if ($size > $limit) {
                 continue;
             }
-            $path = "inbox/{$mailbox->group_id}/{$message->id}/".Str::uuid7()->toString();
-            $disk->put($path, $file['content']);
-            Attachment::create([
+            $verdict = $verdicts[$i] ?? null;
+            $path = '';
+            if (($verdict['status'] ?? null) !== 'infected') { // an infected file is never stored, only noted
+                $path = "inbox/{$mailbox->group_id}/{$message->id}/".Str::uuid7()->toString();
+                $disk->put($path, $file['content']);
+            }
+            $attachment = Attachment::create([
                 'company_id' => $message->company_id,
                 'message_id' => $message->id,
                 'name' => $file['name'],
                 'mime' => mb_substr($file['mime'], 0, 120),
                 'size' => $size,
                 'path' => $path,
+                'scan_status' => $verdict['status'] ?? null,
+                'threat' => $verdict['threat'] ?? null,
             ]);
+            if ($attachment->scan_status === 'pending') {
+                RescanAttachment::dispatch($mailbox->group_id, $message->company_id, $attachment->id)->delay(now()->addSeconds(RescanAttachment::DELAY_SECONDS))->afterCommit();
+            }
         }
     }
 

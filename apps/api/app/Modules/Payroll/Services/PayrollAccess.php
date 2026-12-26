@@ -20,6 +20,13 @@ final readonly class PayrollAccess
         return $id === null ? throw new \LogicException('Not signed in.') : (string) $id;
     }
 
+    public function userIdOrNull(): ?string
+    {
+        $id = $this->auth->guard()->id();
+
+        return $id === null ? null : (string) $id;
+    }
+
     public function can(string $permission, string $companyId): bool
     {
         return ! $this->access->isGuestIn($companyId) && in_array($companyId, $this->access->companiesWhere($permission), true);

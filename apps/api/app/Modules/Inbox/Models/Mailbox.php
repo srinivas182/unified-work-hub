@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inbox\Models;
 
+use App\Support\Security\TenantEncrypted;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -69,7 +70,7 @@ final class Mailbox extends Model
 
     protected function casts(): array
     {
-        return ['credentials' => 'encrypted:array', 'sync_cursor' => 'encrypted', 'last_synced_at' => 'datetime', 'settings' => 'array'];
+        return ['credentials' => TenantEncrypted::class.':array', 'sync_cursor' => TenantEncrypted::class, 'last_synced_at' => 'datetime', 'settings' => 'array'];
     }
 
     /** A connected email mailbox (Microsoft 365, Google or IMAP): synced and sends as itself. */

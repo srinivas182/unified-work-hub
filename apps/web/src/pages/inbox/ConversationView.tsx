@@ -337,12 +337,22 @@ function MessageCard({
         <ul className="mt-2 flex flex-wrap gap-2">
           {m.attachments.map((a) => (
             <li key={a.id}>
-              <button
-                className="rounded-md border border-border px-2 py-1 text-xs"
-                onClick={() => void open(a.id)}
-              >
-                {a.name} ({Math.max(1, Math.round(a.size / 1024))} KB)
-              </button>
+              {a.scan === 'infected' ? (
+                <span className="inline-flex items-center gap-1 rounded-md bg-danger/10 px-2 py-1 text-xs text-danger">
+                  <ShieldAlert aria-hidden className="h-3 w-3" /> {a.name}: removed, it had a virus
+                </span>
+              ) : a.scan === 'pending' ? (
+                <span className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-text-muted">
+                  {a.name}: being checked for viruses
+                </span>
+              ) : (
+                <button
+                  className="rounded-md border border-border px-2 py-1 text-xs"
+                  onClick={() => void open(a.id)}
+                >
+                  {a.name} ({Math.max(1, Math.round(a.size / 1024))} KB)
+                </button>
+              )}
               {mayDraft && isAudio(a.mime) ? (
                 <button
                   className="ml-1 rounded-md border border-brand px-2 py-1 text-xs"

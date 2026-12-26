@@ -118,6 +118,17 @@ final readonly class PayrollController
         return response()->json(['data' => $this->employees->show($model->refresh())]);
     }
 
+    /** Approve a waiting bank change (Sprint 54C): someone other than whoever made it. */
+    public function approveBank(string $employee): JsonResponse
+    {
+        return response()->json(['data' => $this->employees->show($this->employees->approveBankChange($this->employees->find($employee))->refresh())]);
+    }
+
+    public function declineBank(string $employee): JsonResponse
+    {
+        return response()->json(['data' => $this->employees->show($this->employees->declineBankChange($this->employees->find($employee))->refresh())]);
+    }
+
     public function setItems(Request $request, string $employee): JsonResponse
     {
         $model = $this->employees->find($employee);

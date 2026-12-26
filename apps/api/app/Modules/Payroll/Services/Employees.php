@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Payroll\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Identity\Contracts\People;
+use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Payroll\Models\Employee;
 use App\Modules\Payroll\Models\EmployeeItem;
 use App\Modules\Payroll\Models\PayItem;
 use App\Modules\Payroll\Models\PaySettings;
+use App\Modules\Payroll\Notifications\BankChangeNews;
 use App\Modules\Payroll\Permissions;
 use App\Modules\Staff\Contracts\StaffDirectory;
 use App\Modules\Staff\Contracts\StaffRef;
@@ -51,7 +54,23 @@ final readonly class Employees
         return false;
     }
 
-    public function __construct(private PayrollAccess $access, private PayrollSetup $setup, private StaffDirectory $staff, private AuditTrail $audit) {}
+    public function __construct(
+        private PayrollAccess $access,
+        private PayrollSetup $setup,
+        private StaffDirectory $staff,
+        private AuditTrail $audit,
+        private People $people,
+        private Organisations $organisations,
+    ) {}
+
+    /** The payroll page, where bank changes are checked. */
+    private function payrollUrl(string $companyId): string
+    {
+        $host = $this->organisations->companyHost($companyId) ?? $this->organisations->currentGroup()->primaryHost ?? '';
+        $port = config('uwh.web.port');
+
+        return (string) config('uwh.web.scheme', 'https').'://'.$host.(is_numeric($port) ? ':'.$port : '').'/payroll';
+    }
 
     /**
      * Everyone on the payroll, and staff who aren't on it yet.
@@ -121,13 +140,108 @@ final readonly class Employees
         $clean = $this->clean($data, $e);
         $was = static fn (string $k): string => $k === 'date_of_birth' ? (string) $e->date_of_birth?->toDateString() : (string) json_encode($e->getAttribute($k));
         $now = static fn (string $k, mixed $v): string => $k === 'date_of_birth' ? (string) $v : (string) json_encode($v);
+        // Sprint 54C: a change to where someone is already paid waits for a second person.
+        $bankChange = $e->bank_account !== null && self::changesBank($e, $data);
+        if ($bankChange) {
+            $pending = array_intersect_key($clean, array_flip(self::BANK_FIELDS));
+            $clean = array_diff_key($clean, $pending);
+        }
         $changed = array_keys(array_filter($clean, static fn (mixed $v, string $k): bool => $now($k, $v) !== $was($k), ARRAY_FILTER_USE_BOTH));
         $e->update($clean);
+        if ($bankChange) {
+            $this->requestBankChange($e, $pending);
+        }
         if ($changed !== []) {
             $this->audit->record('payroll.employee.changed', 'pay_employee', $e->id, $e->company_id, ['after' => ['changed' => array_values(array_diff($changed, ['id_last4', 'bank_last4']))]]);
         }
 
         return $e;
+    }
+
+    /** The details that say where someone is paid. */
+    public const BANK_FIELDS = ['bank', 'bank_account', 'bank_last4', 'bank_branch', 'bank_account_type'];
+
+    /** A payroll person alone in the company may approve their own change after this many hours (the employee has been told). */
+    public const SOLE_APPROVER_WAIT_HOURS = 24;
+
+    /** @param array<string, mixed> $pending */
+    private function requestBankChange(Employee $e, array $pending): void
+    {
+        $e->forceFill(['pending_bank' => $pending, 'pending_bank_by' => $this->access->userId(), 'pending_bank_at' => now()])->save();
+        $last4 = (string) ($pending['bank_last4'] ?? $e->bank_last4);
+        $this->audit->record('payroll.employee.bank_requested', 'pay_employee', $e->id, $e->company_id, ['after' => ['bank' => $pending['bank'] ?? $e->bank, 'last4' => $last4]]);
+        $name = $this->staff->find($e->staff_record_id)->name ?? $e->employee_number;
+        $url = $this->payrollUrl($e->company_id);
+        $others = array_values(array_diff($this->approvers($e->company_id), [$this->access->userId()]));
+        $this->people->notify($others, new BankChangeNews('approve', $name, $last4, $url));
+        $employeeUser = $this->staff->find($e->staff_record_id)?->userId;
+        if ($employeeUser !== null) {
+            $this->people->notify([$employeeUser], new BankChangeNews('yours', $name, $last4, $url));
+        }
+    }
+
+    /**
+     * Someone else approves a bank change (Sprint 54C). If nobody else in the
+     * company manages payroll, the person who asked can approve it themselves
+     * after a day, once the employee has had the notice.
+     */
+    public function approveBankChange(Employee $e): Employee
+    {
+        $this->access->assert(Permissions::MANAGE, $e->company_id, 'Only people who manage payroll can approve bank changes.');
+        $pending = $e->pending_bank ?? throw new ProblemException(409, 'nothing-pending', 'Nothing to approve', 'There’s no bank change waiting for this person.');
+        $me = $this->access->userId();
+        if ($e->pending_bank_by === $me) {
+            $alone = array_values(array_diff($this->approvers($e->company_id), [$me])) === [];
+            $waited = $e->pending_bank_at !== null && $e->pending_bank_at->lte(now()->subHours(self::SOLE_APPROVER_WAIT_HOURS));
+            if (! $alone) {
+                throw new ProblemException(403, 'second-person', 'Needs someone else', 'Someone other than the person who made the change has to approve it.');
+            }
+            if (! $waited) {
+                throw new ProblemException(409, 'wait-a-day', 'Wait a day', 'You’re the only one who manages payroll here, so you can approve your own change '.self::SOLE_APPROVER_WAIT_HOURS.' hours after making it. The employee has been told.');
+            }
+        }
+        $e->forceFill([...$pending, 'pending_bank' => null, 'pending_bank_by' => null, 'pending_bank_at' => null])->save();
+        $this->audit->record('payroll.employee.bank_approved', 'pay_employee', $e->id, $e->company_id, ['after' => ['last4' => $e->bank_last4]]);
+        $name = $this->staff->find($e->staff_record_id)->name ?? $e->employee_number;
+        $employeeUser = $this->staff->find($e->staff_record_id)?->userId;
+        if ($employeeUser !== null) {
+            $this->people->notify([$employeeUser], new BankChangeNews('done', $name, (string) $e->bank_last4, $this->payrollUrl($e->company_id)));
+        }
+
+        return $e;
+    }
+
+    public function declineBankChange(Employee $e): Employee
+    {
+        $this->access->assert(Permissions::MANAGE, $e->company_id, 'Only people who manage payroll can decline bank changes.');
+        $pending = $e->pending_bank ?? throw new ProblemException(409, 'nothing-pending', 'Nothing to decline', 'There’s no bank change waiting for this person.');
+        $by = $e->pending_bank_by;
+        $e->forceFill(['pending_bank' => null, 'pending_bank_by' => null, 'pending_bank_at' => null])->save();
+        $this->audit->record('payroll.employee.bank_declined', 'pay_employee', $e->id, $e->company_id, ['after' => ['last4' => $pending['bank_last4'] ?? null]]);
+        if ($by !== null) {
+            $name = $this->staff->find($e->staff_record_id)->name ?? $e->employee_number;
+            $this->people->notify([$by], new BankChangeNews('declined', $name, (string) ($pending['bank_last4'] ?? ''), $this->payrollUrl($e->company_id)));
+        }
+
+        return $e;
+    }
+
+    /**
+     * People who may approve: the roles that manage payroll in this company.
+     *
+     * @return list<string>
+     */
+    private function approvers(string $companyId): array
+    {
+        $ids = [];
+        foreach (['group_owner', 'group_admin', 'group_finance'] as $role) {
+            $ids = [...$ids, ...$this->people->withRole($role, null)];
+        }
+        foreach (['company_owner', 'company_admin', 'finance', 'hr'] as $role) {
+            $ids = [...$ids, ...$this->people->withRole($role, $companyId)];
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /**
@@ -240,6 +354,13 @@ final readonly class Employees
             'has_tax_number' => $e->tax_number !== null, 'id_last4' => $e->id_last4, 'date_of_birth' => $e->date_of_birth?->toDateString(), 'medical_members' => $e->medical_members,
             'bank' => $e->bank, 'bank_name' => $e->bank !== null ? (self::BANKS[$e->bank] ?? $e->bank) : null, 'bank_last4' => $e->bank_last4, 'bank_branch' => $e->bank_branch,
             'bank_account_type' => $e->bank_account_type, 'status' => $e->status,
+            // Sprint 54C: a change to where they're paid, waiting for a second person.
+            'pending_bank' => $e->pending_bank === null ? null : [
+                'bank_name' => isset($e->pending_bank['bank']) ? (self::BANKS[$e->pending_bank['bank']] ?? $e->pending_bank['bank']) : null,
+                'last4' => $e->pending_bank['bank_last4'] ?? $e->bank_last4,
+                'requested_at' => $e->pending_bank_at?->toIso8601String(),
+                'mine' => $e->pending_bank_by === $this->access->userIdOrNull(),
+            ],
             'missing' => array_values(array_filter([$e->tax_number === null ? 'tax number' : null, $e->bank_account === null ? 'bank account' : null,
                 $e->home_street === null || $e->home_postal_code === null ? 'home address' : null])),
             'has_home_address' => $e->home_street !== null, 'home_suburb' => $e->home_suburb, 'home_city' => $e->home_city, 'home_postal_code' => $e->home_postal_code,

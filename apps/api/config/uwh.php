@@ -34,6 +34,19 @@ return [
         'new_daily_limit' => (int) env('UWH_EMAIL_NEW_DAILY_LIMIT', 300),
     ],
 
+    // Sprint 54C (ADR-0153): the key that wraps each workspace's own data key.
+    // 32 random bytes, base64. Kept outside the database and apart from APP_KEY.
+    'keys' => [
+        'data_kek' => env('UWH_DATA_KEK', ''),
+    ],
+
+    // Sprint 54C (ADR-0153): ClamAV checks every uploaded file and email attachment.
+    'files' => [
+        'clamav_host' => env('UWH_CLAMAV_HOST', ''),
+        'clamav_port' => (int) env('UWH_CLAMAV_PORT', 3310),
+        'clamav_timeout' => (float) env('UWH_CLAMAV_TIMEOUT', 30),
+    ],
+
     // HQ signs out after this many minutes without activity (Sprint 54A-2).
     'hq_idle_minutes' => (int) env('UWH_HQ_IDLE_MINUTES', 30),
 

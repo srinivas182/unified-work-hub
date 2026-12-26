@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $mime
  * @property int $size
  * @property string $path
+ * @property string|null $scan_status clean, infected, pending; null from before Sprint 54C
+ * @property string|null $threat
  */
 final class Attachment extends Model
 {
@@ -31,5 +33,5 @@ final class Attachment extends Model
 
     protected $table = 'inbox_attachments';
 
-    protected $fillable = ['company_id', 'message_id', 'name', 'mime', 'size', 'path'];
+    protected $fillable = ['company_id', 'message_id', 'name', 'mime', 'size', 'path', 'scan_status', 'threat'];
 }

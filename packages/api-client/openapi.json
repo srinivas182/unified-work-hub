@@ -58593,6 +58593,42 @@
                                                 "status": {
                                                     "type": "string"
                                                 },
+                                                "pending_bank": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Sprint 54C: a change to where they're paid, waiting for a second person.",
+                                                    "properties": {
+                                                        "bank_name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "last4": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "requested_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "mine": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "bank_name",
+                                                        "last4",
+                                                        "requested_at",
+                                                        "mine"
+                                                    ]
+                                                },
                                                 "missing": {
                                                     "type": "array",
                                                     "items": {}
@@ -58644,6 +58680,7 @@
                                                 "bank_branch",
                                                 "bank_account_type",
                                                 "status",
+                                                "pending_bank",
                                                 "missing",
                                                 "has_home_address",
                                                 "home_suburb",
@@ -58783,6 +58820,42 @@
                                                 "status": {
                                                     "type": "string"
                                                 },
+                                                "pending_bank": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Sprint 54C: a change to where they're paid, waiting for a second person.",
+                                                    "properties": {
+                                                        "bank_name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "last4": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "requested_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "mine": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "bank_name",
+                                                        "last4",
+                                                        "requested_at",
+                                                        "mine"
+                                                    ]
+                                                },
                                                 "missing": {
                                                     "type": "array",
                                                     "items": {}
@@ -58834,6 +58907,7 @@
                                                 "bank_branch",
                                                 "bank_account_type",
                                                 "status",
+                                                "pending_bank",
                                                 "missing",
                                                 "has_home_address",
                                                 "home_suburb",
@@ -58968,6 +59042,42 @@
                                                 "status": {
                                                     "type": "string"
                                                 },
+                                                "pending_bank": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Sprint 54C: a change to where they're paid, waiting for a second person.",
+                                                    "properties": {
+                                                        "bank_name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "last4": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "requested_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "mine": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "bank_name",
+                                                        "last4",
+                                                        "requested_at",
+                                                        "mine"
+                                                    ]
+                                                },
                                                 "missing": {
                                                     "type": "array",
                                                     "items": {}
@@ -59019,6 +59129,456 @@
                                                 "bank_branch",
                                                 "bank_account_type",
                                                 "status",
+                                                "pending_bank",
+                                                "missing",
+                                                "has_home_address",
+                                                "home_suburb",
+                                                "home_city",
+                                                "home_postal_code",
+                                                "items"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/employees/{employee}/bank/approve": {
+            "post": {
+                "operationId": "v1.payroll.employees.bank.approve",
+                "summary": "Approve a waiting bank change (Sprint 54C): someone other than whoever made it",
+                "tags": [
+                    "Payroll"
+                ],
+                "parameters": [
+                    {
+                        "name": "employee",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "staff_record_id": {
+                                                    "type": "string"
+                                                },
+                                                "employee_number": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "job_title": {
+                                                    "type": "string"
+                                                },
+                                                "basis": {
+                                                    "type": "string"
+                                                },
+                                                "frequency": {
+                                                    "type": "string"
+                                                },
+                                                "salary_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hourly_rate_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hours_per_week": {
+                                                    "type": "integer"
+                                                },
+                                                "has_tax_number": {
+                                                    "type": "boolean"
+                                                },
+                                                "id_last4": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "date_of_birth": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "medical_members": {
+                                                    "type": "integer"
+                                                },
+                                                "bank": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_name": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_last4": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_branch": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_account_type": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "pending_bank": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Sprint 54C: a change to where they're paid, waiting for a second person.",
+                                                    "properties": {
+                                                        "bank_name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "last4": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "requested_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "mine": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "bank_name",
+                                                        "last4",
+                                                        "requested_at",
+                                                        "mine"
+                                                    ]
+                                                },
+                                                "missing": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "has_home_address": {
+                                                    "type": "boolean"
+                                                },
+                                                "home_suburb": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "home_city": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "home_postal_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "staff_record_id",
+                                                "employee_number",
+                                                "name",
+                                                "job_title",
+                                                "basis",
+                                                "frequency",
+                                                "salary_minor",
+                                                "hourly_rate_minor",
+                                                "hours_per_week",
+                                                "has_tax_number",
+                                                "id_last4",
+                                                "date_of_birth",
+                                                "medical_members",
+                                                "bank",
+                                                "bank_name",
+                                                "bank_last4",
+                                                "bank_branch",
+                                                "bank_account_type",
+                                                "status",
+                                                "pending_bank",
+                                                "missing",
+                                                "has_home_address",
+                                                "home_suburb",
+                                                "home_city",
+                                                "home_postal_code",
+                                                "items"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/employees/{employee}/bank/decline": {
+            "post": {
+                "operationId": "v1.payroll.employees.bank.decline",
+                "tags": [
+                    "Payroll"
+                ],
+                "parameters": [
+                    {
+                        "name": "employee",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "staff_record_id": {
+                                                    "type": "string"
+                                                },
+                                                "employee_number": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "job_title": {
+                                                    "type": "string"
+                                                },
+                                                "basis": {
+                                                    "type": "string"
+                                                },
+                                                "frequency": {
+                                                    "type": "string"
+                                                },
+                                                "salary_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hourly_rate_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "hours_per_week": {
+                                                    "type": "integer"
+                                                },
+                                                "has_tax_number": {
+                                                    "type": "boolean"
+                                                },
+                                                "id_last4": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "date_of_birth": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "medical_members": {
+                                                    "type": "integer"
+                                                },
+                                                "bank": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_name": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_last4": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_branch": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_account_type": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "pending_bank": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Sprint 54C: a change to where they're paid, waiting for a second person.",
+                                                    "properties": {
+                                                        "bank_name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "last4": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "requested_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "mine": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "bank_name",
+                                                        "last4",
+                                                        "requested_at",
+                                                        "mine"
+                                                    ]
+                                                },
+                                                "missing": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "has_home_address": {
+                                                    "type": "boolean"
+                                                },
+                                                "home_suburb": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "home_city": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "home_postal_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "staff_record_id",
+                                                "employee_number",
+                                                "name",
+                                                "job_title",
+                                                "basis",
+                                                "frequency",
+                                                "salary_minor",
+                                                "hourly_rate_minor",
+                                                "hours_per_week",
+                                                "has_tax_number",
+                                                "id_last4",
+                                                "date_of_birth",
+                                                "medical_members",
+                                                "bank",
+                                                "bank_name",
+                                                "bank_last4",
+                                                "bank_branch",
+                                                "bank_account_type",
+                                                "status",
+                                                "pending_bank",
                                                 "missing",
                                                 "has_home_address",
                                                 "home_suburb",
@@ -59315,6 +59875,42 @@
                                                 "status": {
                                                     "type": "string"
                                                 },
+                                                "pending_bank": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Sprint 54C: a change to where they're paid, waiting for a second person.",
+                                                    "properties": {
+                                                        "bank_name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "last4": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "requested_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "mine": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "bank_name",
+                                                        "last4",
+                                                        "requested_at",
+                                                        "mine"
+                                                    ]
+                                                },
                                                 "missing": {
                                                     "type": "array",
                                                     "items": {}
@@ -59366,6 +59962,7 @@
                                                 "bank_branch",
                                                 "bank_account_type",
                                                 "status",
+                                                "pending_bank",
                                                 "missing",
                                                 "has_home_address",
                                                 "home_suburb",

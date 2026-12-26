@@ -1,0 +1,62 @@
+# Malware scanning (Sprint 54C, ADR-0153): ClamAV's clamd, reached only from
+# inside the cluster on port 3310. The app streams each uploaded file and
+# email attachment to it (INSTREAM); nothing is written to disk here.
+# Signatures update themselves (freshclam) every few hours; the only outside
+# access it needs is the ClamAV signature mirror.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uwh-clamav
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: uwh-clamav }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: uwh-clamav }
+    spec:
+      securityContext: { seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: clamav
+          image: clamav/clamav:1.4
+          ports: [{ containerPort: 3310, name: clamd }]
+          # Loading the signatures takes a minute or two after start.
+          startupProbe:
+            tcpSocket: { port: clamd }
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket: { port: clamd }
+            periodSeconds: 15
+          livenessProbe:
+            tcpSocket: { port: clamd }
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 200m, memory: 1536Mi }
+            limits: { memory: 3Gi }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uwh-clamav
+spec:
+  selector: { app: uwh-clamav }
+  ports: [{ port: 3310, targetPort: clamd, name: clamd }]
+---
+# Only the app's own pods may talk to clamd.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uwh-clamav-ingress
+spec:
+  podSelector: { matchLabels: { app: uwh-clamav } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - { key: app, operator: In, values: [uwh-web, uwh-worker, uwh-scheduler] }
+      ports: [{ port: 3310 }]

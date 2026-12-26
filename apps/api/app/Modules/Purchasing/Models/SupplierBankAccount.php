@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Purchasing\Models;
 
+use App\Support\Security\TenantEncrypted;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -57,6 +58,6 @@ final class SupplierBankAccount extends Model
 
     protected function casts(): array
     {
-        return ['account_number' => 'encrypted', 'decided_at' => 'datetime'];
+        return ['account_number' => TenantEncrypted::class, 'decided_at' => 'datetime'];
     }
 }

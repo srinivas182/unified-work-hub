@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Platform\Providers;
 
+use App\Modules\Platform\Console\ReencryptData;
 use App\Modules\Platform\Console\RestoreGroup;
 use App\Modules\Platform\Console\ScaleTest;
 use App\Modules\Platform\Services\GroupMove;
@@ -21,7 +22,7 @@ final class PlatformServiceProvider extends ServiceProvider
         // and presence channels for the signed-in member. Each module defines
         // who may join its channels in its routes/channels.php.
         if ($this->app->runningInConsole()) {
-            $this->commands([RestoreGroup::class, ScaleTest::class]); // Sprint 31B: one group back from a backup; Sprint 47A-3: the scale test
+            $this->commands([RestoreGroup::class, ScaleTest::class, ReencryptData::class]); // Sprint 31B: one group back from a backup; Sprint 47A-3: the scale test
         }
 
         Broadcast::routes(['prefix' => 'api/v1', 'middleware' => ['api', 'tenant', 'auth:sanctum', 'member'], 'as' => 'api.v1.']);

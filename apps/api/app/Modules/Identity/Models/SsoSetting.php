@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Models;
 
+use App\Support\Security\TenantEncrypted;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -41,7 +42,7 @@ final class SsoSetting extends Model
 
     protected function casts(): array
     {
-        return ['client_secret' => 'encrypted', 'domains' => 'array', 'enabled' => 'boolean', 'required' => 'boolean', 'trust_two_step' => 'boolean', 'tested_at' => 'datetime'];
+        return ['client_secret' => TenantEncrypted::class, 'domains' => 'array', 'enabled' => 'boolean', 'required' => 'boolean', 'trust_two_step' => 'boolean', 'tested_at' => 'datetime'];
     }
 
     public function covers(string $email): bool

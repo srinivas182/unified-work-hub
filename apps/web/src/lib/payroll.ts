@@ -56,6 +56,13 @@ export interface PayEmployee {
   bank_last4: string | null;
   bank_branch: string | null;
   bank_account_type: string | null;
+  /** Sprint 54C: a change to where they're paid, waiting for a second person. */
+  pending_bank?: {
+    bank_name: string | null;
+    last4: string | null;
+    requested_at: string | null;
+    mine: boolean;
+  } | null;
   status: 'active' | 'left';
   has_home_address?: boolean;
   home_suburb?: string | null;

@@ -26,4 +26,7 @@ data:
   UWH_EDGE_REQUIRE_SIGNATURE: 'true'
   # Sprint 54A (ADR-0150): only traffic that came through the edge, with the visitor's address signed.
   UWH_EDGE_REQUIRE_CLIENT: 'true'
+  # Sprint 54C: every upload and email attachment is checked by ClamAV (clamav.yaml).
+  UWH_CLAMAV_HOST: uwh-clamav
+  UWH_CLAMAV_PORT: '3310'
   DB_CONNECTION: pgsql

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Drives\Models;
 
+use App\Support\Security\TenantEncrypted;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -34,6 +35,6 @@ final class DriveConnection extends Model
 
     protected function casts(): array
     {
-        return ['credentials' => 'encrypted:array'];
+        return ['credentials' => TenantEncrypted::class.':array'];
     }
 }

@@ -188,6 +188,47 @@ describe('Payroll', () => {
     ]);
   });
 
+  it('shows a bank change waiting for a second person, who approves it (54C)', async () => {
+    let current: PayEmployee = {
+      ...lerato,
+      pending_bank: {
+        bank_name: 'Capitec',
+        last4: '7890',
+        requested_at: '2027-01-04T09:00:00+02:00',
+        mine: false,
+      },
+    };
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /payroll/employees': () => json({ data: { employees: [lerato], not_on_payroll: [] } }),
+      'GET /payroll/employees/e1': () => json({ data: current }),
+      'GET /payroll/items': () => json({ data: items }),
+      'GET /payroll/settings': () => json({ data: settings }),
+      'POST /payroll/employees/e1/preview': () => json({ data: slip }),
+      'POST /payroll/employees/e1/bank/approve': () => {
+        current = { ...lerato, bank_name: 'Capitec', bank_last4: '7890', pending_bank: null };
+        return json({ data: current });
+      },
+    });
+    renderRoutes([at('/payroll', <PayrollPage />)], '/payroll');
+    await userEvent.click(await screen.findByRole('tab', { name: 'People' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Lerato Mokoena' }));
+    const card = await screen.findByText('New bank details waiting for a second person');
+    expect(card.closest('[role="status"]')).toHaveTextContent(
+      'Capitec, account ending 7890. Pay still goes to the account ending 4417 until this is approved.',
+    );
+    expect(
+      screen.getByText(/phone the employee on the number you already have/),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Approve new account' }));
+    await waitFor(() =>
+      expect(
+        screen.queryByText('New bank details waiting for a second person'),
+      ).not.toBeInTheDocument(),
+    );
+    expect(seen.some((r) => r.url.endsWith('/bank/approve'))).toBe(true);
+  });
+
   it('shows the earnings and deductions with their tax rules', async () => {
     mockApi({
       'GET /me': () => json({ data: me }),

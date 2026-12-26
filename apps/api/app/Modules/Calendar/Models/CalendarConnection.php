@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Calendar\Models;
 
+use App\Support\Security\TenantEncrypted;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -38,6 +39,6 @@ final class CalendarConnection extends Model
 
     protected function casts(): array
     {
-        return ['credentials' => 'encrypted:array', 'sync_cursor' => 'encrypted', 'sync_deadlines' => 'boolean', 'last_synced_at' => 'datetime'];
+        return ['credentials' => TenantEncrypted::class.':array', 'sync_cursor' => TenantEncrypted::class, 'sync_deadlines' => 'boolean', 'last_synced_at' => 'datetime'];
     }
 }

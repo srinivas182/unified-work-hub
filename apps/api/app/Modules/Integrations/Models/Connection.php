@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Integrations\Models;
 
+use App\Support\Security\TenantEncrypted;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -52,6 +53,6 @@ final class Connection extends Model
 
     protected function casts(): array
     {
-        return ['credentials' => 'encrypted:array', 'settings' => 'array', 'last_tested_at' => 'datetime'];
+        return ['credentials' => TenantEncrypted::class.':array', 'settings' => 'array', 'last_tested_at' => 'datetime'];
     }
 }

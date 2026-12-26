@@ -1,6 +1,9 @@
 # Our own nightly copy of the database, on top of the provider's daily
 # backups and point-in-time recovery. Encrypted with age to a public key
 # (only HQ holds the private key) and stored in a bucket in another region.
+# Sprint 54C: also copied to a second provider (AWS, Cape Town) into a bucket
+# with Object Lock, using a key that can only add files, so nobody can delete
+# or change a copy for 35 days.
 # See docs/operations/backups.md for restores and the monthly restore test.
 apiVersion: batch/v1
 kind: CronJob
@@ -36,6 +39,15 @@ spec:
                   age --recipient "$BACKUP_AGE_RECIPIENT" --output /work/backup.dump.age /work/backup.dump
                   aws s3 cp /work/backup.dump.age "s3://${BACKUP_BUCKET}/${name}" --endpoint-url "$BACKUP_S3_ENDPOINT"
                   echo "Backed up to ${name} ($(du -h /work/backup.dump | cut -f1))"
+                  # The locked copy with a second provider (add-only key; the lock is the bucket's default).
+                  if [ -n "${OFFSITE_BUCKET:-}" ]; then
+                    AWS_ACCESS_KEY_ID="$OFFSITE_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$OFFSITE_SECRET_ACCESS_KEY" \
+                      aws s3 cp /work/backup.dump.age "s3://${OFFSITE_BUCKET}/${name}" --region "${OFFSITE_REGION:-af-south-1}"
+                    echo "Locked copy at s3://${OFFSITE_BUCKET}/${name}"
+                  else
+                    echo "OFFSITE_BUCKET not set: no locked copy (see docs/operations/backups.md)" >&2
+                    exit 1
+                  fi
               env:
                 - name: UWH_CELL
                   valueFrom: { configMapKeyRef: { name: uwh-config, key: UWH_CELL } }

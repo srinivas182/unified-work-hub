@@ -7477,6 +7477,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payroll/employees/{employee}/bank/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a waiting bank change (Sprint 54C): someone other than whoever made it */
+        post: operations["v1.payroll.employees.bank.approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/employees/{employee}/bank/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.payroll.employees.bank.decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/payroll/employees/{employee}/preview": {
         parameters: {
             query?: never;
@@ -35549,6 +35582,13 @@ export interface operations {
                             bank_branch: string | null;
                             bank_account_type: string | null;
                             status: string;
+                            /** @description Sprint 54C: a change to where they're paid, waiting for a second person. */
+                            pending_bank: {
+                                bank_name: string | null;
+                                last4: string | null;
+                                requested_at: string | null;
+                                mine: boolean;
+                            } | null;
                             missing: unknown[];
                             has_home_address: boolean;
                             home_suburb: string | null;
@@ -35601,6 +35641,13 @@ export interface operations {
                             bank_branch: string | null;
                             bank_account_type: string | null;
                             status: string;
+                            /** @description Sprint 54C: a change to where they're paid, waiting for a second person. */
+                            pending_bank: {
+                                bank_name: string | null;
+                                last4: string | null;
+                                requested_at: string | null;
+                                mine: boolean;
+                            } | null;
                             missing: unknown[];
                             has_home_address: boolean;
                             home_suburb: string | null;
@@ -35652,6 +35699,129 @@ export interface operations {
                             bank_branch: string | null;
                             bank_account_type: string | null;
                             status: string;
+                            /** @description Sprint 54C: a change to where they're paid, waiting for a second person. */
+                            pending_bank: {
+                                bank_name: string | null;
+                                last4: string | null;
+                                requested_at: string | null;
+                                mine: boolean;
+                            } | null;
+                            missing: unknown[];
+                            has_home_address: boolean;
+                            home_suburb: string | null;
+                            home_city: string | null;
+                            home_postal_code: string | null;
+                            items: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.employees.bank.approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            staff_record_id: string;
+                            employee_number: string;
+                            name: string;
+                            job_title: string;
+                            basis: string;
+                            frequency: string;
+                            salary_minor: number | null;
+                            hourly_rate_minor: number | null;
+                            hours_per_week: number;
+                            has_tax_number: boolean;
+                            id_last4: string | null;
+                            date_of_birth: string | null;
+                            medical_members: number;
+                            bank: string | null;
+                            bank_name: string | null;
+                            bank_last4: string | null;
+                            bank_branch: string | null;
+                            bank_account_type: string | null;
+                            status: string;
+                            /** @description Sprint 54C: a change to where they're paid, waiting for a second person. */
+                            pending_bank: {
+                                bank_name: string | null;
+                                last4: string | null;
+                                requested_at: string | null;
+                                mine: boolean;
+                            } | null;
+                            missing: unknown[];
+                            has_home_address: boolean;
+                            home_suburb: string | null;
+                            home_city: string | null;
+                            home_postal_code: string | null;
+                            items: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.employees.bank.decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            staff_record_id: string;
+                            employee_number: string;
+                            name: string;
+                            job_title: string;
+                            basis: string;
+                            frequency: string;
+                            salary_minor: number | null;
+                            hourly_rate_minor: number | null;
+                            hours_per_week: number;
+                            has_tax_number: boolean;
+                            id_last4: string | null;
+                            date_of_birth: string | null;
+                            medical_members: number;
+                            bank: string | null;
+                            bank_name: string | null;
+                            bank_last4: string | null;
+                            bank_branch: string | null;
+                            bank_account_type: string | null;
+                            status: string;
+                            /** @description Sprint 54C: a change to where they're paid, waiting for a second person. */
+                            pending_bank: {
+                                bank_name: string | null;
+                                last4: string | null;
+                                requested_at: string | null;
+                                mine: boolean;
+                            } | null;
                             missing: unknown[];
                             has_home_address: boolean;
                             home_suburb: string | null;
@@ -35754,6 +35924,13 @@ export interface operations {
                             bank_branch: string | null;
                             bank_account_type: string | null;
                             status: string;
+                            /** @description Sprint 54C: a change to where they're paid, waiting for a second person. */
+                            pending_bank: {
+                                bank_name: string | null;
+                                last4: string | null;
+                                requested_at: string | null;
+                                mine: boolean;
+                            } | null;
                             missing: unknown[];
                             has_home_address: boolean;
                             home_suburb: string | null;
