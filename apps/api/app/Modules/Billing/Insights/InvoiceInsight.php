@@ -52,7 +52,9 @@ final readonly class InvoiceInsight implements ModuleInsight
                 Insight::kpi('paid_month', 'Paid to you this month', (int) Payment::query()->whereIn('company_id', $companies)->where('received_on', '>=', $month)->sum('amount_minor'), 'rands', 'good'),
             ],
             'series' => ['title' => 'Invoiced each week', 'unit' => 'rands', 'points' => Insight::weeklyRands($issued(), 'issued_on', 'total_minor', dateOnly: true)],
-            'breakdown' => $owed > 0 ? ['title' => 'What’s owed, by how late', 'format' => 'rands', 'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => self::BUCKET_WORDS[$k], 'value' => (int) round($buckets[$k] / 100)], array_keys(self::BUCKET_WORDS)), fn (array $i): bool => $i['value'] > 0))] : null,
+            'breakdown' => $owed > 0 ? ['title' => 'What’s owed, by how late', 'kind' => 'segments',  'format' => 'rands', 'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => self::BUCKET_WORDS[$k], 'value' => (int) round($buckets[$k] / 100), 'tone' => match ($k) {
+                'not_due' => 'good', 'days_1_30' => 'warn', default => 'bad'
+            }], array_keys(self::BUCKET_WORDS)), fn (array $i): bool => $i['value'] > 0))] : null,
         ];
     }
 }

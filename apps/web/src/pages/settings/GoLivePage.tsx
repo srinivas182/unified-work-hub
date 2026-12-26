@@ -94,7 +94,7 @@ export function GoLivePage() {
           aria-label={`${d.ready} of ${d.total} checks done`}
           className="grid h-20 w-20 shrink-0 place-items-center rounded-full"
           style={{
-            background: `conic-gradient(var(--color-brand, #0f766e) ${percent * 3.6}deg, rgb(226 232 240) 0deg)`,
+            background: `conic-gradient(var(--uwh-color-brand, #0f766e) ${percent * 3.6}deg, rgb(226 232 240) 0deg)`,
           }}
         >
           <span className="grid h-16 w-16 place-items-center rounded-full bg-surface text-lg font-bold">

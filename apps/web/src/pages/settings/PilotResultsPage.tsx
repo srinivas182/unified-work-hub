@@ -1,3 +1,4 @@
+import { Dumbbell } from '../../components/viz';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Download, Save, Trophy } from 'lucide-react';
@@ -131,6 +132,15 @@ function CompanyResults({ r, questions }: { r: Result; questions: Page['question
     }
   }
 
+  // Sprint 53H: the measures that are shares (percent) on one scale, as before-and-now dots.
+  const shares = r.compare
+    .filter((c) => c.unit === 'percent' && c.before !== null && c.now !== null)
+    .map((c) => ({
+      label: c.label,
+      before: c.before ?? 0,
+      after: c.now ?? 0,
+      lowerIsBetter: c.better === null ? false : c.better === (c.now ?? 0) < (c.before ?? 0),
+    }));
   return (
     <>
       <section
@@ -197,6 +207,11 @@ function CompanyResults({ r, questions }: { r: Result; questions: Page['question
           );
         })}
       </ul>
+      {shares.length > 0 ? (
+        <section className="rounded-xl border border-border bg-surface p-4">
+          <Dumbbell title="Shares, before and now" rows={shares} format={(v) => `${v}%`} />
+        </section>
+      ) : null}
 
       {r.trend.length > 1 ? (
         <div className="grid gap-3 md:grid-cols-2">

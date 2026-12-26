@@ -47,8 +47,8 @@ final readonly class JobInsight implements ModuleInsight
                 Insight::kpi('unassigned', 'Nobody on it', (int) ($row->unassigned ?? 0), tone: Insight::zeroIsGood((int) ($row->unassigned ?? 0)), link: '/jobs?owner=none'),
                 Insight::kpi('done_week', 'Finished this week', (int) ($row->done_week ?? 0), tone: 'good'),
             ],
-            'series' => ['title' => 'Jobs finished each week', 'unit' => 'jobs', 'points' => Insight::weekly($base()->where('status_category', 'done'), 'closed_at')],
-            'breakdown' => ['title' => 'Open jobs by priority', 'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => $words[$k], 'value' => (int) ($byPriority[$k] ?? 0)], array_keys($words)), fn (array $i): bool => $i['value'] > 0))],
+            'series' => ['kpi' => 'done_week', 'title' => 'Jobs finished each week', 'unit' => 'jobs', 'points' => Insight::weekly($base()->where('status_category', 'done'), 'closed_at')],
+            'breakdown' => ['title' => 'Open jobs by priority', 'kind' => 'segments',  'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => $words[$k], 'value' => (int) ($byPriority[$k] ?? 0)], array_keys($words)), fn (array $i): bool => $i['value'] > 0))],
         ];
     }
 }

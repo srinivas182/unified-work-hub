@@ -12,12 +12,28 @@ export interface Kpi {
   tone: 'good' | 'warn' | 'bad' | 'neutral';
   hint: string | null;
   link: string | null;
+  spark?: number[];
+  delta?: number | null;
+  target?: number;
 }
 
 export interface Insights {
   kpis: Kpi[];
-  series: { title: string; unit: string; points: { key: string; value: number }[] } | null;
-  breakdown: { title: string; format?: 'rands'; items: { label: string; value: number }[] } | null;
+  series: {
+    title: string;
+    unit: string;
+    kind?: 'bars' | 'line';
+    points: { key: string; value: number }[];
+  } | null;
+  breakdown: {
+    title: string;
+    format?: 'rands';
+    kind?: 'bars' | 'segments' | 'funnel' | 'ranked' | 'meters';
+    people?: boolean;
+    items: { label: string; value: number; tone?: Kpi['tone'] }[];
+  } | null;
+  timeline?: { title: string; items: { date: string; label: string; tone: Kpi['tone'] }[] } | null;
+  heatmap?: { title: string; rows: string[]; cols: string[]; values: number[][] } | null;
 }
 
 function grouped(n: number): string {

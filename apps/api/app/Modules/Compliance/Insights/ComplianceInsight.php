@@ -39,15 +39,19 @@ final readonly class ComplianceInsight implements ModuleInsight
         $expiring = (clone $certs)->whereBetween('expires_on', [$today, now(Insight::TZ)->addDays(60)->toDateString()])->count();
         $expired = (clone $certs)->where('expires_on', '<', $today)->count();
 
+        $timeline = Insight::timeline('Certificates expiring', (clone $certs)->where('expires_on', '<=', now(Insight::TZ)->addDays(120)->toDateString())->get(['name', 'expires_on'])
+            ->map(fn (Certificate $c): array => [$c->expires_on ?? now(), $c->name]));
+
         return [
             'kpis' => [
                 Insight::kpi('due', 'Checks due this week', $runs()->where('status', 'open')->where('due_on', '<', now(Insight::TZ)->startOfWeek()->addWeek()->toDateString())->count(), link: '/compliance'),
                 Insight::kpi('missed', 'Checks missed', $runs()->where('status', 'missed')->where('due_on', '>=', now(Insight::TZ)->subDays(30)->toDateString())->count(), tone: 'bad', hint: 'Last 30 days'),
-                Insight::kpi('on_time', 'Checks done (90 days)', $total > 0 ? (int) round($done / $total * 100) : null, 'percent', $total > 0 && $done / $total < 0.95 ? 'warn' : 'good'),
+                Insight::target(Insight::kpi('on_time', 'Checks done (90 days)', $total > 0 ? (int) round($done / $total * 100) : null, 'percent', $total > 0 && $done / $total < 0.95 ? 'warn' : 'good'), 95),
                 Insight::kpi('certs', 'Certificates expiring in 60 days', $expiring, tone: $expired > 0 ? 'bad' : ($expiring > 0 ? 'warn' : 'good'), hint: $expired > 0 ? "{$expired} already expired" : null),
             ],
             'series' => ['title' => 'Checks done each week', 'unit' => 'checks', 'points' => Insight::weekly($runs()->where('status', 'done'), 'done_at')],
-            'breakdown' => ['title' => 'Last 90 days', 'items' => Insight::byStatus(clone $closed, ['done' => 'Done', 'missed' => 'Missed'])],
+            'breakdown' => ['title' => 'Last 90 days', 'kind' => 'segments',  'items' => Insight::byStatus(clone $closed, ['done' => 'Done', 'missed' => 'Missed'])],
+            'timeline' => $timeline,
         ];
     }
 

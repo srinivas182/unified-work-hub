@@ -5,6 +5,18 @@ import Svg, { Path } from 'react-native-svg';
 import type { Theme } from '@uwh/design-tokens';
 import { clientFor, session } from '@/lib/api';
 import {
+  Delta,
+  Funnel,
+  HeatGrid,
+  Meter,
+  MeterRows,
+  MoneyLine,
+  Ranked,
+  SegmentedBar,
+  Sparkline,
+  Timeline,
+} from './Viz';
+import {
   formatKpi,
   formatRands,
   loadInsights,
@@ -64,6 +76,15 @@ export function KpiTile({ kpi, theme }: { kpi: Kpi; theme: Theme }) {
       <Text style={[styles.label, { color: theme.colors.textMuted }]} numberOfLines={2}>
         {kpi.label}
       </Text>
+      {kpi.format === 'percent' && kpi.value !== null ? (
+        <Meter value={kpi.value} target={kpi.target} tone={kpi.tone} theme={theme} />
+      ) : null}
+      {kpi.spark && kpi.spark.length > 1 ? (
+        <View style={styles.sparkRow}>
+          <Delta delta={kpi.delta} theme={theme} />
+          <Sparkline values={kpi.spark} theme={theme} />
+        </View>
+      ) : null}
       {kpi.hint ? (
         <Text style={[styles.hint, { color: theme.colors.textMuted }]} numberOfLines={1}>
           {kpi.hint}
@@ -115,21 +136,26 @@ export function TrendBars({
           Total {money ? formatRands(total) : total.toLocaleString('en-ZA')}
         </Text>
       </View>
-      <Svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
-        {series.points.map((p, i) => {
-          const bh = Math.max(p.value > 0 ? 3 : 0, (p.value / max) * (h - 4));
-          const x = i * slot + (slot - bar) / 2;
-          const y = h - bh;
-          const r = Math.min(4, bar / 2, bh);
-          const d = `M${x},${h} V${y + r} Q${x},${y} ${x + r},${y} H${x + bar - r} Q${x + bar},${y} ${x + bar},${y + r} V${h} Z`;
-          return (
-            <Path
-              key={p.key}
-              d={d}
-              fill={i === series.points.length - 1 ? theme.colors.brand : `${theme.colors.brand}99`}
-            />
-          );
-        })}
+      {money ? <MoneyLine series={series} theme={theme} /> : null}
+      <Svg width="100%" height={money ? 0 : h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
+        {money
+          ? null
+          : series.points.map((p, i) => {
+              const bh = Math.max(p.value > 0 ? 3 : 0, (p.value / max) * (h - 4));
+              const x = i * slot + (slot - bar) / 2;
+              const y = h - bh;
+              const r = Math.min(4, bar / 2, bh);
+              const d = `M${x},${h} V${y + r} Q${x},${y} ${x + r},${y} H${x + bar - r} Q${x + bar},${y} ${x + bar},${y + r} V${h} Z`;
+              return (
+                <Path
+                  key={p.key}
+                  d={d}
+                  fill={
+                    i === series.points.length - 1 ? theme.colors.brand : `${theme.colors.brand}99`
+                  }
+                />
+              );
+            })}
       </Svg>
       <View style={styles.axis}>
         <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
@@ -150,6 +176,23 @@ export function SplitBars({
   breakdown: NonNullable<Insights['breakdown']>;
   theme: Theme;
 }) {
+  const kind = breakdown.kind;
+  if (kind && kind !== 'bars') {
+    return (
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+        ]}
+      >
+        <Text style={[styles.cardTitle, { color: theme.colors.text }]}>{breakdown.title}</Text>
+        {kind === 'segments' ? <SegmentedBar split={breakdown} theme={theme} /> : null}
+        {kind === 'funnel' ? <Funnel split={breakdown} theme={theme} /> : null}
+        {kind === 'ranked' ? <Ranked split={breakdown} theme={theme} /> : null}
+        {kind === 'meters' ? <MeterRows split={breakdown} theme={theme} /> : null}
+      </View>
+    );
+  }
   const items = breakdown.items.slice(0, 5);
   const max = Math.max(1, ...items.map((i) => i.value));
   return (
@@ -232,14 +275,16 @@ export function Glance({
   if (data === null) return null;
   const hasSeries = !!data?.series && data.series.points.some((p) => p.value > 0);
   const hasSplit = !!data?.breakdown && data.breakdown.items.length > 0;
-  if (data && !tiles && !hasSeries && !hasSplit) return null;
+  const hasHeat = !!data?.heatmap && data.heatmap.values.some((r) => r.some((v) => v > 0));
+  const hasTimeline = !!data?.timeline && data.timeline.items.length > 0;
+  if (data && !tiles && !hasSeries && !hasSplit && !hasHeat && !hasTimeline) return null;
   return (
     <View style={styles.section} accessibilityLabel={title}>
       <View style={styles.sectionHead}>
         <Text style={[styles.sectionTitle, { color: theme.colors.textMuted }]}>
           {title.toUpperCase()}
         </Text>
-        {compact && (hasSeries || hasSplit) ? (
+        {compact && (hasSeries || hasSplit || hasHeat || hasTimeline) ? (
           <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" hitSlop={10}>
             <Text style={[styles.toggle, { color: theme.colors.brand }]}>
               {open ? 'Hide trends' : 'Show trends'}
@@ -276,6 +321,32 @@ export function Glance({
           {open && hasSplit && data.breakdown ? (
             <SplitBars breakdown={data.breakdown} theme={theme} />
           ) : null}
+          {open && hasTimeline && data.timeline ? (
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+              ]}
+            >
+              <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
+                {data.timeline.title}
+              </Text>
+              <Timeline data={data.timeline} theme={theme} />
+            </View>
+          ) : null}
+          {open && hasHeat && data.heatmap ? (
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+              ]}
+            >
+              <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
+                {data.heatmap.title}
+              </Text>
+              <HeatGrid data={data.heatmap} theme={theme} />
+            </View>
+          ) : null}
         </>
       )}
     </View>
@@ -311,6 +382,12 @@ const styles = StyleSheet.create({
   value: { fontSize: 21, fontWeight: '800', fontVariant: ['tabular-nums'] },
   label: { fontSize: 13, marginTop: 2 },
   hint: { fontSize: 12 },
+  sparkRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    marginTop: 4,
+  },
   card: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 10 },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   cardTitle: { fontSize: 15, fontWeight: '700' },

@@ -43,7 +43,7 @@ final readonly class StaffInsight implements ModuleInsight
                 Insight::kpi('leaving', 'Leaving in 60 days', $leaving, tone: $leaving > 0 ? 'warn' : 'neutral'),
             ],
             'series' => ['title' => 'People starting each week', 'unit' => 'people', 'points' => Insight::weekly(StaffRecord::query()->whereIn('company_id', $companies), 'start_date', dateOnly: true)],
-            'breakdown' => count($depts) > 0 ? ['title' => 'People by department', 'items' => array_values(array_map(fn (string $k, mixed $n): array => ['label' => $k, 'value' => (int) $n], array_keys($depts->all()), $depts->all()))] : null,
+            'breakdown' => count($depts) > 0 ? ['title' => 'People by department', 'kind' => 'ranked',  'items' => array_values(array_map(fn (string $k, mixed $n): array => ['label' => $k, 'value' => (int) $n], array_keys($depts->all()), $depts->all()))] : null,
         ];
     }
 

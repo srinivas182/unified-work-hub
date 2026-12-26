@@ -9,12 +9,34 @@ export interface InsightKpi {
   tone: 'good' | 'warn' | 'bad' | 'neutral';
   hint: string | null;
   link: string | null;
+  /** Sprint 53H: eight weeks of history and the change against last week (percent). */
+  spark?: number[];
+  delta?: number | null;
+  /** Sprint 53H: a target marked on a percent meter. */
+  target?: number;
 }
 
 export interface ModuleInsights {
   kpis: InsightKpi[];
-  series: { title: string; unit: string; points: { key: string; value: number }[] } | null;
-  breakdown: { title: string; format?: 'rands'; items: { label: string; value: number }[] } | null;
+  series: {
+    title: string;
+    unit: string;
+    kind?: 'bars' | 'line';
+    kpi?: string;
+    points: { key: string; value: number }[];
+  } | null;
+  breakdown: {
+    title: string;
+    format?: 'rands';
+    kind?: 'bars' | 'segments' | 'funnel' | 'ranked' | 'meters';
+    people?: boolean;
+    items: { label: string; value: number; tone?: 'good' | 'warn' | 'bad' | 'neutral' }[];
+  } | null;
+  timeline?: {
+    title: string;
+    items: { date: string; label: string; tone: 'good' | 'warn' | 'bad' | 'neutral' }[];
+  } | null;
+  heatmap?: { title: string; rows: string[]; cols: string[]; values: number[][] } | null;
 }
 
 const rands = new Intl.NumberFormat('en-ZA', {

@@ -35,6 +35,8 @@ final readonly class BookingInsight implements ModuleInsight
         $cancelled = $week()->where('status', 'cancelled')->count();
         $services = $week()->where('status', '!=', 'cancelled')->toBase()->selectRaw('service_name, count(*) as n')->groupBy('service_name')->orderByDesc('n')->limit(6)->pluck('n', 'service_name');
 
+        $heatmap = Insight::weekHours($base()->where('status', '!=', 'cancelled'), 'starts_at', 'When people book in (last 8 weeks)');
+
         return [
             'kpis' => [
                 Insight::kpi('today', 'Booked today', $base()->where('status', 'booked')->whereBetween('starts_at', [Insight::startOfToday(), Insight::startOfToday()->addDay()])->count(), link: '/bookings'),
@@ -42,8 +44,9 @@ final readonly class BookingInsight implements ModuleInsight
                 Insight::kpi('online', 'Booked online this week', $week()->where('via', 'online')->count(), hint: 'From your booking page'),
                 Insight::kpi('cancelled', 'Cancelled this week', $cancelled, tone: $all > 0 && $cancelled / $all > 0.15 ? 'warn' : 'neutral'),
             ],
-            'series' => ['title' => 'Bookings each week', 'unit' => 'bookings', 'points' => Insight::weekly($base()->where('status', '!=', 'cancelled'), 'starts_at')],
+            'series' => ['kpi' => 'week', 'title' => 'Bookings each week', 'unit' => 'bookings', 'points' => Insight::weekly($base()->where('status', '!=', 'cancelled'), 'starts_at')],
             'breakdown' => count($services) > 0 ? ['title' => 'This week, by service', 'items' => array_values(array_map(fn (string $k, mixed $n): array => ['label' => $k, 'value' => (int) $n], array_keys($services->all()), $services->all()))] : null,
+            'heatmap' => $heatmap,
         ];
     }
 

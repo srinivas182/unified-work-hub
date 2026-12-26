@@ -39,7 +39,7 @@ final readonly class HqInsightsController
             default => HqAccess::CUSTOMERS_VIEW,
         });
 
-        return response()->json(['data' => match ($page) {
+        return response()->json(['data' => Insight::decorate(match ($page) {
             'customers' => $this->customerNumbers(),
             'cells' => $this->cells(),
             'status' => $this->status(),
@@ -51,7 +51,7 @@ final readonly class HqInsightsController
             'partners' => $this->partners(),
             'packages' => $this->packages(),
             default => throw new ProblemException(404, 'not-found', 'Not found', 'No numbers for this page yet.'),
-        }]);
+        })]);
     }
 
     /** @return array<string, mixed> */
@@ -70,8 +70,8 @@ final readonly class HqInsightsController
                 Insight::kpi('trials_ending', 'Trials ending in 7 days', $trialsEnding, tone: $trialsEnding > 0 ? 'warn' : 'neutral'),
                 Insight::kpi('paused', 'Paused', (int) ($by['suspended'] ?? 0), tone: Insight::zeroIsGood((int) ($by['suspended'] ?? 0)), link: '/customers?status=suspended'),
             ],
-            'series' => ['title' => 'New customers each week', 'unit' => 'customers', 'points' => array_map(fn (array $w): array => ['key' => $w['week'], 'value' => $w['count']], $o['new_per_week'])],
-            'breakdown' => ['title' => 'Customers by status', 'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => $words[$k], 'value' => (int) ($by[$k] ?? 0)], array_keys($words)), fn (array $i): bool => $i['value'] > 0))],
+            'series' => ['kpi' => 'new_month', 'title' => 'New customers each week', 'unit' => 'customers', 'points' => array_map(fn (array $w): array => ['key' => $w['week'], 'value' => $w['count']], $o['new_per_week'])],
+            'breakdown' => ['title' => 'Customers by status', 'kind' => 'segments', 'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => $words[$k], 'value' => (int) ($by[$k] ?? 0)], array_keys($words)), fn (array $i): bool => $i['value'] > 0))],
         ];
     }
 
@@ -164,7 +164,7 @@ final readonly class HqInsightsController
                 Insight::kpi('rewards', 'Rewards paid this year', (int) HqSecurityReport::query()->whereNotNull('paid_at')->where('paid_at', '>=', now(Insight::TZ)->startOfYear()->utc())->sum('reward_minor'), 'rands'),
             ],
             'series' => ['title' => 'Reports received each week', 'unit' => 'reports', 'points' => Insight::weekly(HqSecurityReport::query(), 'created_at')],
-            'breakdown' => ['title' => 'By where they stand', 'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => $words[$k], 'value' => (int) ($by[$k] ?? 0)], array_keys($words)), fn (array $i): bool => $i['value'] > 0))],
+            'breakdown' => ['title' => 'By where they stand', 'kind' => 'segments', 'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => $words[$k], 'value' => (int) ($by[$k] ?? 0)], array_keys($words)), fn (array $i): bool => $i['value'] > 0))],
         ];
     }
 
@@ -180,7 +180,7 @@ final readonly class HqInsightsController
                 Insight::kpi('month', 'This month', $this->customers->newSince(Insight::startOfMonth()), tone: 'good'),
                 Insight::kpi('trials', 'On a trial now', (int) ($by['by_status']['trial'] ?? 0)),
             ],
-            'series' => ['title' => 'Sign-ups each week', 'unit' => 'sign-ups', 'points' => array_map(fn (array $w): array => ['key' => $w['week'], 'value' => $w['count']], $by['new_per_week'])],
+            'series' => ['kpi' => 'week', 'title' => 'Sign-ups each week', 'unit' => 'sign-ups', 'points' => array_map(fn (array $w): array => ['key' => $w['week'], 'value' => $w['count']], $by['new_per_week'])],
             'breakdown' => null,
         ];
     }
@@ -201,7 +201,7 @@ final readonly class HqInsightsController
                 Insight::kpi('done_month', 'Done this month', HqFeedback::query()->where('status', 'done')->where('updated_at', '>=', Insight::startOfMonth())->count(), tone: 'good'),
             ],
             'series' => ['title' => 'Ideas and issues sent each week', 'unit' => 'items', 'points' => Insight::weekly(HqFeedback::query()->whereNull('merged_into'), 'created_at')],
-            'breakdown' => ['title' => 'Everything, by where it stands', 'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => $words[$k], 'value' => (int) ($by[$k] ?? 0)], array_keys($words)), fn (array $i): bool => $i['value'] > 0))],
+            'breakdown' => ['title' => 'Everything, by where it stands', 'kind' => 'segments', 'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => $words[$k], 'value' => (int) ($by[$k] ?? 0)], array_keys($words)), fn (array $i): bool => $i['value'] > 0))],
         ];
     }
 
@@ -221,7 +221,7 @@ final readonly class HqInsightsController
                 Insight::kpi('paying', 'Now paying', $paid, tone: 'good'),
             ],
             'series' => ['title' => 'Referrals each week', 'unit' => 'referrals', 'points' => Insight::weekly(PartnerReferral::query(), 'created_at')],
-            'breakdown' => $invited > 0 ? ['title' => 'From referral to paying', 'items' => [
+            'breakdown' => $invited > 0 ? ['title' => 'From referral to paying', 'kind' => 'funnel', 'items' => [
                 ['label' => 'Referred', 'value' => $invited], ['label' => 'Signed up', 'value' => $signed], ['label' => 'Paying', 'value' => $paid],
             ]] : null,
         ];
@@ -254,7 +254,7 @@ final readonly class HqInsightsController
                 Insight::kpi('trials', 'On a free trial', $trials),
             ],
             'series' => null,
-            'breakdown' => ['title' => 'Customers on each package', 'items' => array_values(array_filter($packages->map(fn (Package $p): array => ['label' => $p->name, 'value' => (int) ($subs->get($p->id)->n ?? 0)])->all(), fn (array $i): bool => $i['value'] > 0))],
+            'breakdown' => ['title' => 'Customers on each package', 'kind' => 'segments', 'items' => array_values(array_filter($packages->map(fn (Package $p): array => ['label' => $p->name, 'value' => (int) ($subs->get($p->id)->n ?? 0)])->all(), fn (array $i): bool => $i['value'] > 0))],
         ];
     }
 }

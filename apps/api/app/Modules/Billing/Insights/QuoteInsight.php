@@ -41,11 +41,11 @@ final readonly class QuoteInsight implements ModuleInsight
             'kpis' => [
                 Insight::kpi('out', 'With clients now', (clone $out)->count(), link: '/quotes'),
                 Insight::kpi('out_value', 'Value with clients', (int) (clone $out)->sum('total_minor'), 'rands'),
-                Insight::kpi('win_rate', 'Won (last 90 days)', $won + $lost > 0 ? (int) round($won / ($won + $lost) * 100) : null, 'percent', $won + $lost > 0 && $won / ($won + $lost) < 0.3 ? 'warn' : 'good', hint: "{$won} won, {$lost} declined"),
+                Insight::target(Insight::kpi('win_rate', 'Won (last 90 days)', $won + $lost > 0 ? (int) round($won / ($won + $lost) * 100) : null, 'percent', $won + $lost > 0 && $won / ($won + $lost) < 0.35 ? 'warn' : 'good', hint: "{$won} won, {$lost} declined"), 35),
                 Insight::kpi('waiting', 'Waiting for approval', $waiting, tone: $waiting > 0 ? 'warn' : 'neutral', link: '/approvals'),
             ],
             'series' => ['title' => 'Quotes sent each week', 'unit' => 'rands', 'points' => Insight::weeklyRands($base()->whereNotNull('sent_at'), 'sent_at', 'total_minor')],
-            'breakdown' => ['title' => 'Last 90 days, by where they stand', 'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => $words[$k], 'value' => (int) ($by[$k] ?? 0)], array_keys($words)), fn (array $i): bool => $i['value'] > 0))],
+            'breakdown' => ['title' => 'Last 90 days, by where they stand', 'kind' => 'segments',  'items' => array_values(array_filter(array_map(fn (string $k): array => ['label' => $words[$k], 'value' => (int) ($by[$k] ?? 0)], array_keys($words)), fn (array $i): bool => $i['value'] > 0))],
         ];
     }
 }

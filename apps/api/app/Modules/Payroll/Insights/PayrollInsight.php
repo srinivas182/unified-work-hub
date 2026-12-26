@@ -49,7 +49,7 @@ final readonly class PayrollInsight implements ModuleInsight
                 Insight::kpi('drafts', 'Runs not finished', $drafts, tone: $drafts > 0 ? 'warn' : 'good'),
             ],
             'series' => ['title' => 'Net pay each week paid', 'unit' => 'rands', 'points' => Insight::weeklyRands($runs()->where('status', 'finalised'), 'pay_date', 'net_minor', dateOnly: true)],
-            'breakdown' => $last !== null ? ['title' => 'Last run, where the money goes', 'format' => 'rands', 'items' => array_values(array_filter([
+            'breakdown' => $last !== null ? ['title' => 'Last run, where the money goes', 'kind' => 'segments',  'format' => 'rands', 'items' => array_values(array_filter([
                 ['label' => 'Net pay to staff', 'value' => $r($last->net)], ['label' => 'PAYE', 'value' => $r($last->paye)], ['label' => 'UIF', 'value' => $r($last->uif)],
                 ['label' => 'SDL', 'value' => $r($last->sdl)], ['label' => 'Other deductions', 'value' => $r($last->ded)],
             ], fn (array $i): bool => $i['value'] > 0))] : null,

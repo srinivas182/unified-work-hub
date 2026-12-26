@@ -62,8 +62,8 @@ final readonly class ProjectInsight implements ModuleInsight
                 Insight::kpi('soon', 'Finishing in 30 days', $soon),
                 Insight::kpi('done_week', 'Project jobs finished this week', Job::query()->whereIn('parent_id', $projects->modelKeys())->where('status_category', 'done')->where('closed_at', '>=', Insight::startOfWeek())->count(), tone: 'good'),
             ],
-            'series' => ['title' => 'Project jobs finished each week', 'unit' => 'jobs', 'points' => Insight::weekly(Job::query()->whereIn('parent_id', $projects->modelKeys())->where('status_category', 'done'), 'closed_at')],
-            'breakdown' => $progress !== [] ? ['title' => 'How far each project is (% of jobs done)', 'items' => array_slice($progress, 0, 6)] : null,
+            'series' => ['kpi' => 'done_week', 'title' => 'Project jobs finished each week', 'unit' => 'jobs', 'points' => Insight::weekly(Job::query()->whereIn('parent_id', $projects->modelKeys())->where('status_category', 'done'), 'closed_at')],
+            'breakdown' => $progress !== [] ? ['title' => 'How far each project is (% of jobs done)', 'kind' => 'meters',  'items' => array_slice($progress, 0, 6)] : null,
         ];
     }
 }

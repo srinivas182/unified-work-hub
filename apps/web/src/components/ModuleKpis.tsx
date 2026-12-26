@@ -3,6 +3,18 @@ import { ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { BarList, SeriesBars } from './charts';
+import {
+  Delta,
+  Funnel,
+  Heatmap,
+  LineArea,
+  Meter,
+  MeterList,
+  RankedList,
+  SegmentedBar,
+  Sparkline,
+  TimelineStrip,
+} from './viz';
 import { getJson } from '../lib/jobs';
 import { formatKpi, formatRands, type InsightKpi, type ModuleInsights } from '../lib/insights';
 
@@ -40,6 +52,18 @@ function KpiTile({ k }: { k: InsightKpi }) {
         {k.label}
         {toneWord[k.tone] ? <span className="sr-only">, {toneWord[k.tone]}</span> : null}
       </span>
+      {k.format === 'percent' && k.value !== null ? (
+        <Meter value={k.value} target={k.target} tone={k.tone} label={`${k.label}: ${k.value}%`} />
+      ) : null}
+      {k.spark && k.spark.length > 1 ? (
+        <span className="mt-1 flex items-end justify-between gap-2">
+          <Delta delta={k.delta} />
+          <Sparkline
+            values={k.spark}
+            label={`${k.label}, last ${k.spark.length} weeks: ${k.spark.join(', ')}`}
+          />
+        </span>
+      ) : null}
       {k.hint ? <span className="text-xs text-text-muted">{k.hint}</span> : null}
       {k.link ? (
         <ArrowRight
@@ -58,6 +82,35 @@ function KpiTile({ k }: { k: InsightKpi }) {
   ) : (
     <div className={cls}>{body}</div>
   );
+}
+
+/** The split, drawn the way its kind asks for (Sprint 53H). */
+function Breakdown({ b }: { b: NonNullable<ModuleInsights['breakdown']> }) {
+  const fmt = b.format === 'rands' ? formatRands : (v: number) => v.toLocaleString('en-ZA');
+  const parts = b.items.map((i) => ({
+    label: i.label,
+    value: i.value,
+    ...(i.tone ? { tone: i.tone } : {}),
+  }));
+  switch (b.kind) {
+    case 'segments':
+      return <SegmentedBar title={b.title} parts={parts} format={fmt} />;
+    case 'funnel':
+      return <Funnel title={b.title} steps={parts} format={fmt} />;
+    case 'ranked':
+      return <RankedList title={b.title} rows={parts} people={b.people} format={fmt} />;
+    case 'meters':
+      return <MeterList title={b.title} rows={parts} />;
+    default:
+      return (
+        <BarList
+          title={b.title}
+          unit=""
+          rows={b.items.map((i) => ({ key: i.label, label: i.label, value: i.value }))}
+          {...(b.format === 'rands' ? { format: formatRands } : {})}
+        />
+      );
+  }
 }
 
 function weekLabel(key: string): string {
@@ -137,7 +190,8 @@ export function ModuleKpis({
   const d = q.data;
   const hasSeries = !!d?.series && d.series.points.some((p) => p.value > 0);
   const hasSplit = !!d?.breakdown && d.breakdown.items.length > 0;
-  if (d && !tiles && !hasSeries && !hasSplit) return null;
+  const hasHeat = !!d?.heatmap && d.heatmap.values.some((r) => r.some((v) => v > 0));
+  if (d && !tiles && !hasSeries && !hasSplit && !hasHeat && !d.timeline?.items.length) return null;
 
   return (
     <section aria-label={title} className="flex flex-col gap-3">
@@ -170,7 +224,7 @@ export function ModuleKpis({
               ))}
             </div>
           ) : null}
-          {compact && (hasSeries || hasSplit) ? (
+          {compact && (hasSeries || hasSplit || hasHeat || !!d?.timeline?.items.length) ? (
             <button
               type="button"
               onClick={() => setTrends((t) => !t)}
@@ -186,26 +240,51 @@ export function ModuleKpis({
                 <div
                   className={`rounded-lg border border-border bg-surface p-4 shadow-sm ${hasSplit ? 'lg:col-span-2' : ''}`}
                 >
-                  <SeriesBars
-                    points={d.series.points}
-                    title={d.series.title}
-                    unit={d.series.unit}
-                    label={weekLabel}
-                    {...(d.series.unit === 'rands' ? { format: formatRands } : {})}
-                  />
+                  {d.series.kind === 'line' || d.series.unit === 'rands' ? (
+                    <LineArea
+                      title={d.series.title}
+                      points={d.series.points}
+                      label={weekLabel}
+                      format={
+                        d.series.unit === 'rands'
+                          ? formatRands
+                          : (v) => Math.round(v).toLocaleString('en-ZA')
+                      }
+                    />
+                  ) : (
+                    <SeriesBars
+                      points={d.series.points}
+                      title={d.series.title}
+                      unit={d.series.unit}
+                      label={weekLabel}
+                      emphasiseLast
+                    />
+                  )}
                 </div>
               ) : null}
               {hasSplit && d.breakdown ? (
                 <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
-                  <BarList
-                    title={d.breakdown.title}
-                    unit=""
-                    {...(d.breakdown.format === 'rands' ? { format: formatRands } : {})}
-                    rows={d.breakdown.items.map((i) => ({
-                      key: i.label,
-                      label: i.label,
-                      value: i.value,
-                    }))}
+                  <Breakdown b={d.breakdown} />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {trends && (d.timeline?.items.length || hasHeat) ? (
+            <div
+              className={`grid gap-3 ${d.timeline?.items.length && hasHeat ? 'lg:grid-cols-2' : ''}`}
+            >
+              {d.timeline && d.timeline.items.length > 0 ? (
+                <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
+                  <TimelineStrip title={d.timeline.title} items={d.timeline.items} />
+                </div>
+              ) : null}
+              {hasHeat && d.heatmap ? (
+                <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
+                  <Heatmap
+                    title={d.heatmap.title}
+                    rows={d.heatmap.rows}
+                    cols={d.heatmap.cols}
+                    values={d.heatmap.values}
                   />
                 </div>
               ) : null}

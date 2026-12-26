@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Home\Http\Controllers;
 
 use App\Support\Http\ProblemException;
+use App\Support\Insights\Insight;
 use App\Support\Insights\ModuleInsight;
 use App\Support\Modules\ModuleSwitches;
 use Illuminate\Contracts\Container\Container;
@@ -28,7 +29,7 @@ final readonly class InsightsController
                     throw new ProblemException(404, 'not-found', 'Not found', 'This module is switched off for the company.');
                 }
 
-                return response()->json(['data' => $insight->insights($companyId)]);
+                return response()->json(['data' => Insight::decorate($insight->insights($companyId))]);
             }
         }
 
