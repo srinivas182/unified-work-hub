@@ -1038,9 +1038,9 @@ Go live with Gatsheni Holdings, Ekasi iT Solutions and Julocode on the finished 
 **Deliverables**
 
 - [ ] Go live with Gatsheni Holdings, Ekasi iT Solutions and Julocode (49A built Settings → Go live, [ADR-0141](../adr/0141-go-live.md); still to do: press it in production)
-- [ ] Daily support channel on WhatsApp
-- [ ] Fast fixes from pilot feedback
-- [ ] Weekly check-ins with each company
+- [x] Daily support channel on WhatsApp (the help button on every page and on Go live; the number and hours are set in HQ → Platform keys, [ADR-0142](../adr/0142-pilot-board-check-ins-and-fast-fixes.md))
+- [x] Fast fixes from pilot feedback (HQ → Pilot puts feedback waiting over a day first, ADR-0142)
+- [x] Weekly check-ins with each company (HQ → Pilot and the customer page: health, notes and actions, ADR-0142)
 
 **Done when:** Real enquiries handled end to end in all three companies.
 

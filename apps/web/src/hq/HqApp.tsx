@@ -1,6 +1,7 @@
 import { createElement, useState, type FormEvent, type ReactNode } from 'react';
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router';
 import {
+  Flag,
   Bug,
   Server,
   Activity,
@@ -155,6 +156,7 @@ export function HqTwoFactorPage() {
 const nav: { to: string; label: string; icon: LucideIcon; ability?: string }[] = [
   { to: '/overview', label: 'Overview', icon: LayoutDashboard },
   { to: '/customers', label: 'Customers', icon: Building2 },
+  { to: '/pilot', label: 'Pilot', icon: Flag },
   { to: '/cells', label: 'Cells', icon: Server },
   { to: '/packages', label: 'Packages', icon: Package },
   { to: '/partners', label: 'Partners', icon: Handshake, ability: 'customers.view' },

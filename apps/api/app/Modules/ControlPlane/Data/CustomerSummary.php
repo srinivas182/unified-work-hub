@@ -24,5 +24,7 @@ final readonly class CustomerSummary
         public ?Carbon $createdAt,
         /** Sprint 48A: setup, ready or live (ADR-0139). */
         public string $stage = 'live',
+        /** Sprint 49A: when the owner went live. */
+        public ?Carbon $wentLiveAt = null,
     ) {}
 }
