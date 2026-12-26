@@ -21,6 +21,7 @@ const CellsPage = lazyPage(() => import('./CellsPage'), 'CellsPage');
 const PilotPage = lazyPage(() => import('./PilotPage'), 'PilotPage');
 const LaunchScopePage = lazyPage(() => import('./LaunchScopePage'), 'LaunchScopePage');
 const LaunchReadinessPage = lazyPage(() => import('./LaunchReadinessPage'), 'LaunchReadinessPage');
+const LaunchPage = lazyPage(() => import('./LaunchPage'), 'LaunchPage');
 const OverviewPage = lazyPage(() => import('./OverviewPage'), 'OverviewPage');
 const PlatformPage = lazyPage(() => import('./PlatformPage'), 'PlatformPage');
 const SignUpsPage = lazyPage(() => import('./SignUpsPage'), 'SignUpsPage');
@@ -41,6 +42,7 @@ export const hqRoutes: RouteObject[] = [
       { path: 'pilot', element: <PilotPage /> },
       { path: 'launch-scope', element: <LaunchScopePage /> },
       { path: 'launch-readiness', element: <LaunchReadinessPage /> },
+      { path: 'launch', element: <LaunchPage /> },
       { path: 'packages', element: <PackagesPage /> },
       { path: 'registry', element: <RegistryPage /> },
       { path: 'registry/templates/:key', element: <TemplateStudioPage /> },

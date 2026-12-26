@@ -152,3 +152,14 @@ it('keeps a partner’s referral code with the new workspace and tells the contr
     // Something that isn't a code is ignored, not an error.
     test()->postJson(sharedUrl('sign-up'), [...$this->details, 'email' => 'other@example.co.za', 'ref' => '<script>'])->assertUnprocessable();
 });
+
+/* Sprint 52 (ADR-0145): before the doors open, or while HQ has closed them, everyone gets the same answer. */
+it('answers everyone the same way while sign-ups are on the waitlist', function (): void {
+    config(['uwh.sign_up.mode' => 'waitlist']);
+    $existing = Workspace::create('Gatsheni Holdings');
+    $answer = fn (array $details) => $this->postJson(sharedUrl('sign-up'), $details)->assertStatus(409)->json();
+    $new = $answer($this->details);
+    $taken = $answer([...$this->details, 'email' => (string) $existing->owner->email]);
+    expect($new)->toBe($taken)->and($new['detail'])->toContain('not taking new sign-ups just yet');
+    Notification::assertNothingSent();
+});

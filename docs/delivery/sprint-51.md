@@ -45,12 +45,12 @@ Details in the [competitor review](competitor-reviews/sprint-51-launch-readiness
 - **Help centre:** every category has an article, the slugs are unique, and there's no "SLA". Searching "import staff" finds the import article, which opens with its steps and where to go.
 - **Checks:**
 
-  | Check                                 | Result      |
-  | ------------------------------------- | ----------- |
+  | Check                                 | Result              |
+  | ------------------------------------- | ------------------- |
   | API tests                             | 1073 of 1073 passed |
-  | PHPStan level 8                       | 0 errors    |
+  | PHPStan level 8                       | 0 errors            |
   | Turbo build, typecheck, lint and test | 28 of 28            |
-  | Formatting                            | Passed      |
+  | Formatting                            | Passed              |
 
 ## Rating
 

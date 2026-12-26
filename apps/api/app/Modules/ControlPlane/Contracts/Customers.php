@@ -19,6 +19,9 @@ interface Customers
 
     public function find(string $groupId): ?CustomerSummary;
 
+    /** Sprint 52: how many workspaces signed up since a moment, for launch monitoring. */
+    public function newSince(\DateTimeInterface $since): int;
+
     /**
      * Counts for the HQ overview: customers by status, new customers per week,
      * people across all customers, and each cell's health. Never business data.

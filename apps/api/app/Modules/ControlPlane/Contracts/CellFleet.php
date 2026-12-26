@@ -38,4 +38,10 @@ interface CellFleet
      * @return array{capacity: int, open: int, room: int, fullest_open_percent: int, warn: bool}
      */
     public function capacity(): array;
+
+    /** Sprint 52: whether new sign-ups only go to cells with every hosting safeguard confirmed. */
+    public function safeguardsRequired(): bool;
+
+    /** Sprint 52: switched on at launch; placement is refreshed straight away. */
+    public function requireSafeguards(bool $on): void;
 }

@@ -9,6 +9,7 @@ use App\Modules\Hq\Http\Controllers\FeedbackInboxController;
 use App\Modules\Hq\Http\Controllers\HqAuthController;
 use App\Modules\Hq\Http\Controllers\HqBuddyController;
 use App\Modules\Hq\Http\Controllers\IncidentController;
+use App\Modules\Hq\Http\Controllers\LaunchController;
 use App\Modules\Hq\Http\Controllers\LaunchReadinessController;
 use App\Modules\Hq\Http\Controllers\LaunchScopeController;
 use App\Modules\Hq\Http\Controllers\OverviewController;
@@ -49,6 +50,10 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('cells', [CellsController::class, 'store'])->middleware('throttle:10,1')->name('cells.store');
         Route::get('customers/{group}/moves', [CellsController::class, 'moves'])->whereUuid('group')->name('customers.moves');
         Route::post('customers/{group}/move', [CellsController::class, 'move'])->whereUuid('group')->middleware('throttle:10,1')->name('customers.move');
+        Route::get('launch', [LaunchController::class, 'show'])->name('launch.show');
+        Route::post('launch/open', [LaunchController::class, 'open'])->middleware('throttle:5,1')->name('launch.open');
+        Route::put('launch/sign-ups', [LaunchController::class, 'signUps'])->middleware('throttle:10,1')->name('launch.sign-ups');
+        Route::put('launch/rota/{date}', [LaunchController::class, 'rota'])->where('date', '\d{4}-\d{2}-\d{2}')->middleware('throttle:60,1')->name('launch.rota');
         Route::get('launch-readiness', [LaunchReadinessController::class, 'index'])->name('launch-readiness.index');
         Route::put('launch-readiness/{key}', [LaunchReadinessController::class, 'confirm'])->where('key', '[a-z_]{3,40}')->middleware('throttle:30,1')->name('launch-readiness.confirm');
         Route::post('launch-readiness/load-test', [LaunchReadinessController::class, 'loadTest'])->middleware('throttle:5,1')->name('launch-readiness.load-test');

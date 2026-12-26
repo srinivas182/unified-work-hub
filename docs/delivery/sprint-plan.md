@@ -1087,9 +1087,9 @@ Open to South African businesses.
 
 **Deliverables**
 
-- [ ] Self sign-up, trials and billing switched on
-- [ ] Website and WhatsApp sales channel public
-- [ ] Launch support rota and close monitoring
+- [x] Self sign-up, trials and billing switched on (HQ → Launch → Open the doors, [ADR-0145](../adr/0145-public-launch.md); Muzi presses it on launch day)
+- [x] Website and WhatsApp sales channel public (from Sprint 30; the sales number is a pre-flight check, ADR-0145)
+- [x] Launch support rota and close monitoring (HQ → Launch, ADR-0145)
 
 **Done when:** Public launch in South Africa. Milestone M9.
 

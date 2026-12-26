@@ -241,6 +241,11 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 52: Public launch
+
+- **Sign-ups only to safeguarded cells** from launch: HQ switches this on in the same step that opens sign-ups.
+- **While sign-ups are paused** everyone gets the same answer, so the sign-up page can't be used to find out whether an email has an account.
+
 ## Sprint 51: Launch review
 
 - **Self-review against the eight conditions**, with evidence and what's open before launch: [popia-launch-review.md](popia-launch-review.md). A privacy lawyer still reviews it, and that's a launch check in HQ.
