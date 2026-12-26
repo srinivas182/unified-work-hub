@@ -1,3 +1,4 @@
+import { IndustryNumbers } from '../../components/IndustryNumbers';
 import { GoLiveBanner } from '../settings/GoLivePage';
 import { FirstSteps } from '../../components/FirstSteps';
 import { HubToCheck } from '../../components/GettingStarted';
@@ -409,6 +410,7 @@ export function DashboardPage() {
       </div>
       <HubToCheck />
       <FirstSteps />
+      <IndustryNumbers companyId={company} />
 
       {d.view === 'me' ? (
         <>

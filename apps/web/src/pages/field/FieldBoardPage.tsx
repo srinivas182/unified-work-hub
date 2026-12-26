@@ -1,4 +1,5 @@
 import { useState, type DragEvent } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -197,6 +198,7 @@ export function FieldBoardPage() {
           ) : null}
         </div>
       </header>
+      {company ? <ModuleKpis module="field" companyId={company} /> : null}
 
       {b ? (
         <p className="text-sm text-text-muted">

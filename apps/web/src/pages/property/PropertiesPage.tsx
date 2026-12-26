@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link } from 'react-router';
 import { Building, CalendarClock, Plus, Search, Wrench } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
@@ -56,6 +57,7 @@ export function PropertiesPage() {
           ) : null}
         </div>
       </header>
+      <ModuleKpis module="property" />
       {rows.length ? (
         <div className="flex flex-wrap gap-2 text-sm">
           <span className="rounded-full bg-surface px-3 py-1 shadow-sm">

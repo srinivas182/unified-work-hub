@@ -1102,7 +1102,7 @@ Open to South African businesses.
 
 - [x] 53A: the numbers framework, and numbers on jobs, inbox, approvals, clients, service desk, timesheet and HQ's customers, ideas, packages and partners ([ADR-0146](../adr/0146-numbers-on-every-page.md))
 - [x] 53B: quotes, invoices, purchases, expenses, payroll, stock and contracts (accounting already had its finance overview charts; ADR-0146)
-- [ ] 53C: property, delivery, field visits, bookings, assets, devices, compliance, documents, leave, staff and key dates, plus Home tiles per industry
+- [x] 53C: property, delivery, field visits, bookings, assets, compliance, leave, staff and key dates on their pages; client devices and documents on Home; Home shows the numbers for the business's industry (ADR-0146)
 
 **Done when:** every main page opens with its numbers and a chart, and each person sees only what they're allowed to.
 

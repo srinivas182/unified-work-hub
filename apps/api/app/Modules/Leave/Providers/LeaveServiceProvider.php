@@ -8,11 +8,13 @@ use App\Modules\Approvals\Events\ApprovalDecided;
 use App\Modules\Inbox\Events\MessageReceived;
 use App\Modules\Leave\Contracts\AwayDays;
 use App\Modules\Leave\Contracts\LeaveForPay;
+use App\Modules\Leave\Insights\LeaveInsight;
 use App\Modules\Leave\Privacy\LeavePersonalData;
 use App\Modules\Leave\Services\AwayDaysLookup;
 use App\Modules\Leave\Services\LeaveForPayLookup;
 use App\Modules\Leave\Services\LeaveRequests;
 use App\Modules\Leave\Services\Ledger;
+use App\Support\Insights\ModuleInsight;
 use App\Support\Privacy\PersonalDataSources;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -21,6 +23,7 @@ final class LeaveServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([LeaveInsight::class], ModuleInsight::TAG);
         $this->app->bind(LeaveForPay::class, LeaveForPayLookup::class);
         $this->app->bind(AwayDays::class, AwayDaysLookup::class);
         $this->app->tag([LeavePersonalData::class], PersonalDataSources::TAG);

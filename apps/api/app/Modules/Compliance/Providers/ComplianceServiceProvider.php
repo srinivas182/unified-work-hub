@@ -6,7 +6,9 @@ namespace App\Modules\Compliance\Providers;
 
 use App\Modules\Compliance\Console\RunComplianceDueCommand;
 use App\Modules\Compliance\Contracts\ComplianceStarters;
+use App\Modules\Compliance\Insights\ComplianceInsight;
 use App\Modules\Compliance\Services\Checks;
+use App\Support\Insights\ModuleInsight;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -15,6 +17,7 @@ final class ComplianceServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([ComplianceInsight::class], ModuleInsight::TAG);
         $this->app->bind(ComplianceStarters::class, Checks::class);
     }
 
