@@ -1,4 +1,5 @@
 import { useEffect, useState, type DragEvent } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { BookOpen, Headset, Link as LinkIcon, Plus, Timer } from 'lucide-react';
@@ -125,6 +126,7 @@ export function DeskPage() {
         </div>
       </header>
       <FormMessage message={act.message} />
+      {b?.enabled ? <ModuleKpis module="desk" companyId={company} /> : null}
 
       {board.isLoading || !b ? (
         <p className="text-sm text-text-muted">Loading…</p>

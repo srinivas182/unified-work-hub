@@ -10,11 +10,13 @@ use App\Modules\Work\Console\RunRecurringJobsCommand;
 use App\Modules\Work\Console\SendKeyDateRemindersCommand;
 use App\Modules\Work\Contracts\Jobs;
 use App\Modules\Work\Events\JobClosed;
+use App\Modules\Work\Insights\JobInsight;
 use App\Modules\Work\Listeners\AddMessageToJobHistory;
 use App\Modules\Work\Listeners\ShareJobsWithNewGuest;
 use App\Modules\Work\Listeners\TellWhoAskedForWorkOrder;
 use App\Modules\Work\Services\JobDirectory;
 use App\Modules\Work\Setup\JobTypeSetupSection;
+use App\Support\Insights\ModuleInsight;
 use App\Support\Setup\SetupSection;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
@@ -27,6 +29,7 @@ final class WorkServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([JobInsight::class], ModuleInsight::TAG);
         $this->app->tag([JobTypeSetupSection::class], SetupSection::TAG);
         $this->app->bind(Jobs::class, JobDirectory::class);
     }

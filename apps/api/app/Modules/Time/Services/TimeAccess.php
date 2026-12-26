@@ -26,6 +26,16 @@ final readonly class TimeAccess
         return ! $this->access->isGuestIn($companyId) && in_array($companyId, $this->access->companiesWhere($permission), true);
     }
 
+    /**
+     * Companies where the signed-in person holds a permission (Sprint 53A insights).
+     *
+     * @return list<string>
+     */
+    public function companiesIn(string $permission): array
+    {
+        return array_values($this->access->companiesWhere($permission));
+    }
+
     public function assertLog(string $companyId): void
     {
         if (! $this->can(Permissions::LOG, $companyId)) {

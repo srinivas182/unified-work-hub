@@ -12,6 +12,7 @@ use App\Modules\Inbox\Contracts\InboxFiles;
 use App\Modules\Inbox\Contracts\InboxOverview;
 use App\Modules\Inbox\Contracts\InboxRouting;
 use App\Modules\Inbox\Contracts\WhatsAppActions;
+use App\Modules\Inbox\Insights\InboxInsight;
 use App\Modules\Inbox\Listeners\FollowJobTransfer;
 use App\Modules\Inbox\Listeners\TellClientAboutJob;
 use App\Modules\Inbox\Services\ClientMessenger;
@@ -25,6 +26,7 @@ use App\Modules\Inbox\Services\WhatsAppActionSender;
 use App\Modules\Integrations\Contracts\IntegrationSource;
 use App\Modules\Work\Events\JobStatusChanged;
 use App\Modules\Work\Events\JobTransferred;
+use App\Support\Insights\ModuleInsight;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -33,6 +35,7 @@ final class InboxServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([InboxInsight::class], ModuleInsight::TAG);
         $this->app->bind(WhatsAppActions::class, WhatsAppActionSender::class);
         $this->app->bind(InboxFiles::class, InboxFileReader::class);
         $this->app->bind(ClientMessages::class, ClientMessenger::class);

@@ -1093,6 +1093,19 @@ Open to South African businesses.
 
 **Done when:** Public launch in South Africa. Milestone M9.
 
+## Sprint 53: Role-by-role polish
+
+- **Goal:** Every main page shows the numbers that matter for the person looking, with charts, for HQ, each industry and each staff role.
+- **Team focus:** All
+
+**Deliverables**
+
+- [x] 53A: the numbers framework, and numbers on jobs, inbox, approvals, clients, service desk, timesheet and HQ's customers, ideas, packages and partners ([ADR-0146](../adr/0146-numbers-on-every-page.md))
+- [ ] 53B: quotes, invoices, purchases, expenses, accounting, payroll, stock and contracts
+- [ ] 53C: property, delivery, field visits, bookings, assets, devices, compliance, documents, leave, staff and key dates, plus Home tiles per industry
+
+**Done when:** every main page opens with its numbers and a chart, and each person sees only what they're allowed to.
+
 ## Phase 11: Africa (about 4 sprints per country)
 
 1. **Country set-up:** currency, tax rules, holidays, formats, in-country cell.

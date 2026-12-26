@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { BadgeCheck as BadgeCheckIcon } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -89,8 +90,9 @@ export function ApprovalsPage() {
   });
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
+    <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <h1 className="text-2xl font-bold">Approvals</h1>
+      <ModuleKpis module="approvals" />
       <div role="tablist" aria-label="Which approvals" className="flex gap-2">
         {tabs.map((t) => (
           <button

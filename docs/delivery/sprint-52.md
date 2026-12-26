@@ -39,12 +39,12 @@ Details in the [competitor review](competitor-reviews/sprint-52-public-launch.md
 - **Also fixed:** tax invoice numbers could skip a number when a transaction rolled back, because they came from a database sequence. They're now counted per year under a lock, so they run without gaps, as SARS expects. This was found because the billing test met numbers taken by earlier tests.
 - **Checks:**
 
-  | Check                                 | Result      |
-  | ------------------------------------- | ----------- |
+  | Check                                 | Result              |
+  | ------------------------------------- | ------------------- |
   | API tests                             | 1077 of 1077 passed |
-  | PHPStan level 8                       | 0 errors    |
+  | PHPStan level 8                       | 0 errors            |
   | Turbo build, typecheck, lint and test | 28 of 28            |
-  | Formatting                            | Passed      |
+  | Formatting                            | Passed              |
 
 ## Rating
 

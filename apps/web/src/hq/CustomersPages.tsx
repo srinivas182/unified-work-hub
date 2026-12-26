@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import type { ModuleInsights } from '../lib/insights';
+import { ModuleKpis } from '../components/ModuleKpis';
 import { Link, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, EmptyState, Field, StatusBadge } from '../components/ui';
@@ -40,6 +42,10 @@ export function CustomersPage() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <h1 className="text-2xl font-bold">Customers</h1>
+      <ModuleKpis
+        module="hq-customers"
+        load={async () => (await hq<{ data: ModuleInsights }>('GET', 'insights/customers')).data}
+      />
       <div className="flex flex-wrap gap-3">
         <input
           type="search"
