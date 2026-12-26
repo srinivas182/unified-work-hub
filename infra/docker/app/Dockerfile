@@ -10,7 +10,7 @@
 ARG PHP_VERSION=8.3
 
 # ---- Web app (static files) ---------------------------------------------------
-FROM node:22-alpine AS web
+FROM node:26-alpine AS web
 WORKDIR /repo
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.base.json .npmrc ./
