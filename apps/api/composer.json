@@ -19,7 +19,7 @@
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.0",
         "pragmarx/google2fa": "^9.0",
-        "symfony/html-sanitizer": "^7.4",
+        "symfony/html-sanitizer": "^8.2",
         "symfony/http-client": "^7.4",
         "symfony/mailgun-mailer": "^7.4",
         "symfony/postmark-mailer": "^7.4",
