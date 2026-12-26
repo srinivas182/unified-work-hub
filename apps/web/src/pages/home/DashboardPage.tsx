@@ -1,3 +1,4 @@
+import { GoLiveBanner } from '../settings/GoLivePage';
 import { FirstSteps } from '../../components/FirstSteps';
 import { HubToCheck } from '../../components/GettingStarted';
 import { createElement, useState } from 'react';
@@ -361,6 +362,7 @@ export function DashboardPage() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
+      <GoLiveBanner />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{firstName ? `Hello, ${firstName}` : 'Home'}</h1>

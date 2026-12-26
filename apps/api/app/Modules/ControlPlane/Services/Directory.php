@@ -78,6 +78,24 @@ final readonly class Directory
     }
 
     /**
+     * A workspace's owner went live (Sprint 49A, ADR-0141). Cells may only report "live", and
+     * only from "ready": moving to ready needs HQ and the cell's safeguards (ADR-0139).
+     */
+    public function syncLive(string $cellKey, string $groupId): void
+    {
+        $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);
+        if ($group->cell?->key !== $cellKey) {
+            throw new ProblemException(409, 'wrong-cell', 'Group lives in another cell', 'Only the cell hosting a group can update it.');
+        }
+        if (! in_array($group->stage, ['ready', 'live'], true)) {
+            throw new ProblemException(409, 'not-ready', 'Not ready', 'Only a workspace HQ marked ready can go live.');
+        }
+        if ($group->stage !== 'live') {
+            $group->forceFill(['stage' => 'live', 'went_live_at' => now()])->save();
+        }
+    }
+
+    /**
      * Adds or removes people (email addresses or cell numbers) for the
      * workspace finder. Only hashes are stored.
      *

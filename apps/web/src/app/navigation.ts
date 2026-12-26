@@ -1,4 +1,5 @@
 import {
+  Rocket,
   Flag,
   FileSpreadsheet,
   BadgeCheck,
@@ -357,6 +358,13 @@ export const navGroups: NavGroup[] = [
         icon: FileSpreadsheet,
         permission: 'identity.invitation.create',
         keywords: 'import spreadsheet csv excel staff clients jobs move over migrate upload invite',
+      },
+      {
+        to: '/settings/go-live',
+        label: 'Go live',
+        icon: Rocket,
+        permission: 'setup.company.run',
+        keywords: 'go live launch pilot ready checklist real work start',
       },
       {
         to: '/settings/starting-point',
