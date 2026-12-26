@@ -29,3 +29,9 @@ variable "cell_health_url" {
   type    = string
   default = null
 }
+
+variable "offsite_region" {
+  description = "AWS region for the locked off-provider backup copy (Sprint 54C). Cape Town keeps it in South Africa."
+  type        = string
+  default     = "af-south-1"
+}

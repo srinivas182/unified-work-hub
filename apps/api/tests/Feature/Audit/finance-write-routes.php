@@ -91,6 +91,8 @@ return [
     'api.v1.payroll.emp201.submitted' => 'Emp201::markSubmitted',
     'api.v1.payroll.employees.store' => 'Employees::add',
     'api.v1.payroll.employees.update' => 'Employees::update',
+    'api.v1.payroll.employees.bank.approve' => 'Employees::approveBankChange',
+    'api.v1.payroll.employees.bank.decline' => 'Employees::declineBankChange',
     'api.v1.payroll.employees.items' => 'Employees::setItems',
     'api.v1.payroll.employees.preview' => 'exempt: works out a payslip, saves nothing',
     'api.v1.payroll.items.store' => 'PayItems::create',

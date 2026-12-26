@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounting\Models;
 
+use App\Support\Security\TenantEncrypted;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -48,7 +49,7 @@ final class SyncConnection extends Model
 
     protected function casts(): array
     {
-        return ['refresh_token' => 'encrypted', 'start_on' => 'date', 'tax_codes' => 'array', 'send' => 'boolean', 'bring' => 'boolean', 'invoices_pulled_at' => 'datetime',
+        return ['refresh_token' => TenantEncrypted::class, 'start_on' => 'date', 'tax_codes' => 'array', 'send' => 'boolean', 'bring' => 'boolean', 'invoices_pulled_at' => 'datetime',
             'payments_pulled_at' => 'datetime', 'last_synced_at' => 'datetime'];
     }
 

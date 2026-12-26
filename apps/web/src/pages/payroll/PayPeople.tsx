@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CircleAlert, Lock, Plus, UserRound } from 'lucide-react';
+import { CircleAlert, Lock, Plus, ShieldCheck, UserRound } from 'lucide-react';
 import { useSubmit } from '../../lib/forms';
 import {
   banks,
@@ -348,6 +348,14 @@ function PayForm({
         </label>
       </fieldset>
 
+      {employee?.pending_bank ? (
+        <PendingBank
+          employeeId={employee.id}
+          pending={employee.pending_bank}
+          current={employee.bank_last4}
+          onDone={() => void queryClient.invalidateQueries({ queryKey: ['pay-employee'] })}
+        />
+      ) : null}
       <fieldset className="mt-4 grid gap-3 sm:grid-cols-4">
         <legend className="mb-1 text-sm font-semibold">Paid into</legend>
         <label className="flex flex-col gap-1 text-sm">
@@ -586,5 +594,76 @@ function RegularItems({ companyId, employee }: { companyId: string; employee: Pa
       </div>
       <FormMessage message={form.message} />
     </section>
+  );
+}
+
+/**
+ * A change to where someone is paid, waiting for a second person (Sprint 54C,
+ * ADR-0153). Pay goes to the old account until it's approved.
+ */
+function PendingBank({
+  employeeId,
+  pending,
+  current,
+  onDone,
+}: {
+  employeeId: string;
+  pending: NonNullable<PayEmployee['pending_bank']>;
+  current: string | null;
+  onDone: () => void;
+}) {
+  const act = useSubmit();
+  const decide = async (what: 'approve' | 'decline') => {
+    const ok = await act.run(() =>
+      sendJson('POST', `payroll/employees/${employeeId}/bank/${what}`),
+    );
+    if (ok !== undefined) onDone();
+  };
+  return (
+    <div
+      role="status"
+      className="mt-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm"
+    >
+      <p className="flex items-center gap-2 font-semibold">
+        <ShieldCheck aria-hidden className="h-4 w-4 text-warning" /> New bank details waiting for a
+        second person
+      </p>
+      <p className="mt-1">
+        {pending.bank_name ?? 'Same bank'}, account ending <strong>{pending.last4}</strong>
+        {current
+          ? `. Pay still goes to the account ending ${current} until this is approved.`
+          : '.'}
+      </p>
+      {pending.mine ? (
+        <p className="mt-1 text-text-muted">
+          You made this change, so someone else checks it. If you’re the only one who manages
+          payroll, you can approve it yourself a day after making it.
+        </p>
+      ) : (
+        <p className="mt-1 text-text-muted">
+          Before approving, phone the employee on the number you already have and check the account
+          with them. Never use a number from an email.
+        </p>
+      )}
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={act.busy}
+          onClick={() => void decide('approve')}
+          className="min-h-10 rounded-md bg-brand px-3 font-semibold text-brand-contrast disabled:opacity-50"
+        >
+          Approve new account
+        </button>
+        <button
+          type="button"
+          disabled={act.busy}
+          onClick={() => void decide('decline')}
+          className="min-h-10 rounded-md border border-border px-3 font-semibold"
+        >
+          Decline
+        </button>
+      </div>
+      <FormMessage message={act.message} />
+    </div>
   );
 }

@@ -47,7 +47,15 @@ export interface InboxMessage {
   sent_by: { id: string; name: string | null } | null;
   delivery: 'received' | 'queued' | 'sent' | 'delivered' | 'read' | 'failed';
   sent_at: string;
-  attachments: { id: string; name: string; mime: string; size: number }[];
+  attachments: {
+    id: string;
+    name: string;
+    mime: string;
+    size: number;
+    /** Sprint 54C: the malware check; null for files from before it. */
+    scan?: 'clean' | 'infected' | 'pending' | null;
+    threat?: string | null;
+  }[];
   /** Sprint 54B: phishing warnings in plain words, and whether someone reported it. */
   safety?: { kind: string; text: string }[];
   reported?: boolean;

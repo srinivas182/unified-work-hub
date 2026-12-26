@@ -241,6 +241,13 @@ Answers never reveal whether an email address or cell number has an account: sig
 - A client's approval of a variation or snag sign-off keeps their typed name, the time and their IP address as evidence, nothing more.
 - Site logs record the crew from timesheets (names and minutes) for the company only. Site photos are private and open through 30-minute signed links.
 
+## Sprint 54C: Files, payroll, keys and backups
+
+- **Malware scanning** happens inside our own cluster (ClamAV); files are never sent to another company to be checked.
+- **The locked backup copy** is kept in South Africa (AWS Cape Town), encrypted before it leaves (age), for 35 days.
+- **Employees are told** when the account their pay goes into is being changed, so they can stop a change they didn't ask for.
+- **Each workspace's personal numbers** (tax, ID, bank) are encrypted with that workspace's own key.
+
 ## Sprint 54B: Phishing and abuse
 
 - **Abuse reports** keep only what the reporter chooses to give: the reason, optional details and an optional email. The network address is kept as a one-way hash, to spot floods. Handled reports are deleted a year later.

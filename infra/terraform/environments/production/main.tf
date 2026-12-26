@@ -12,12 +12,22 @@ terraform {
       source  = "digitalocean/digitalocean"
       version = "~> 2.0"
     }
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
   }
 
   backend "s3" {}
 }
 
 provider "digitalocean" {}
+
+# Sprint 54C (ADR-0153): the locked off-provider copy of our backups lives with
+# AWS in Cape Town. Credentials come from the environment (AWS_PROFILE or keys).
+provider "aws" {
+  region = var.offsite_region
+}
 
 module "control_plane" {
   source = "../../modules/digitalocean-cell"
@@ -58,4 +68,15 @@ module "cell_za_1" {
   alert_emails         = var.alert_emails
   health_url           = var.cell_health_url
   tags                 = ["production", "cell"]
+}
+
+# A copy of every cell's nightly backup that can't be deleted or changed for
+# 35 days, with a second provider, written with an add-only key
+# (docs/operations/backups.md).
+module "offsite_backup" {
+  source = "../../modules/offsite-backup"
+
+  bucket_name    = "${var.bucket_prefix}-offsite-backups"
+  retention_days = 35
+  tags           = { environment = "production", purpose = "backups" }
 }

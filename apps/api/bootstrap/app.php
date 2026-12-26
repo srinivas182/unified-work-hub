@@ -6,6 +6,7 @@ use App\Support\Http\EdgeClientAddress;
 use App\Support\Http\ProblemDetails;
 use App\Support\Http\RequireHumanCheck;
 use App\Support\Http\RequireRecentAuth;
+use App\Support\Http\ScanUploads;
 use App\Support\Http\SecurityHeaders;
 use App\Support\Security\VerifyInternalRequest;
 use App\Support\Tenancy\ClearTenantContext;
@@ -26,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
         $middleware->prependToGroup('api', ClearTenantContext::class);
+        // Sprint 54C: every uploaded file is checked for malware first.
+        $middleware->appendToGroup('api', ScanUploads::class);
         // Web sign-in uses first-party session cookies with CSRF protection (ADR-0014).
         $middleware->statefulApi();
         $middleware->throttleApi();

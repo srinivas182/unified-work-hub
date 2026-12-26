@@ -11,6 +11,8 @@ use App\Support\Ai\MeteredLanguageModel;
 use App\Support\Ai\Transcriber;
 use App\Support\Ai\WhisperTranscriber;
 use App\Support\Features\FeatureFlags;
+use App\Support\Files\ClamAvScanner;
+use App\Support\Files\MalwareScanner;
 use App\Support\Platform\PlatformConfig;
 use App\Support\Security\AbuseReportLink;
 use App\Support\Security\ConfigSigningKeys;
@@ -37,6 +39,7 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->bind(LanguageModel::class, fn ($app): LanguageModel => new MeteredLanguageModel($app->make(AnthropicModel::class), $app->make(TenantContextManager::class)));
         $this->app->bind(DocumentReader::class, AnthropicModel::class);
         $this->app->bind(Transcriber::class, WhisperTranscriber::class);
+        $this->app->bind(MalwareScanner::class, ClamAvScanner::class);
     }
 
     public function boot(): void

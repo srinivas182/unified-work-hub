@@ -130,6 +130,7 @@ final readonly class InboxPresenter
                 'reported' => $m->reported_at !== null,
                 'attachments' => $m->attachments->map(fn (Attachment $a): array => [
                     'id' => $a->id, 'name' => $a->name, 'mime' => $a->mime, 'size' => $a->size,
+                    'scan' => $a->scan_status, 'threat' => $a->threat,
                 ])->values()->all(),
             ])->values()->all(),
         ];

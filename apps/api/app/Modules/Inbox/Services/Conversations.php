@@ -245,6 +245,13 @@ final readonly class Conversations
         $attachment = $this->access->visible(Attachment::query())->find($attachmentId)
             ?? throw new ProblemException(404, 'not-found', 'Not found', 'This file doesn’t exist or you can’t see it.');
         $this->access->conversation((string) Message::query()->whereKey($attachment->message_id)->value('conversation_id'));
+        // Sprint 54C: a file with malware was never stored; one still being checked waits.
+        if ($attachment->scan_status === 'infected') {
+            throw new ProblemException(410, 'file-infected', 'This file had a virus', 'We found malware in this attachment and didn’t keep it. Ask the sender to check their computer.');
+        }
+        if ($attachment->scan_status === 'pending') {
+            throw new ProblemException(409, 'file-being-checked', 'Still being checked', 'We’re checking this file for viruses. Try again in a few minutes.');
+        }
         $disk = (string) config('uwh.inbox.attachments_disk');
         if (config("filesystems.disks.{$disk}.driver") === 's3') {
             return Storage::disk($disk)->temporaryUrl($attachment->path, now()->addMinutes(5), [

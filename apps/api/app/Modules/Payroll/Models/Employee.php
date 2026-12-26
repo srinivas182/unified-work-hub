@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Payroll\Models;
 
+use App\Support\Security\TenantEncrypted;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -38,6 +39,9 @@ use Illuminate\Support\Str;
  * @property string|null $home_suburb
  * @property string|null $home_city
  * @property string|null $home_postal_code
+ * @property array{bank?: string|null, bank_account?: string, bank_last4?: string, bank_branch?: string|null, bank_account_type?: string|null}|null $pending_bank
+ * @property string|null $pending_bank_by
+ * @property Carbon|null $pending_bank_at
  * @property Carbon $created_at
  */
 final class Employee extends Model
@@ -51,12 +55,13 @@ final class Employee extends Model
         'id_number', 'id_last4', 'date_of_birth', 'medical_members', 'bank', 'bank_account', 'bank_last4', 'bank_branch', 'bank_account_type', 'status',
         'home_street', 'home_suburb', 'home_city', 'home_postal_code'];
 
-    protected $hidden = ['tax_number', 'id_number', 'bank_account', 'home_street'];
+    protected $hidden = ['tax_number', 'id_number', 'bank_account', 'home_street', 'pending_bank'];
 
     protected function casts(): array
     {
-        return ['salary_minor' => 'integer', 'hourly_rate_minor' => 'integer', 'hours_per_week' => 'integer', 'tax_number' => 'encrypted', 'id_number' => 'encrypted',
-            'date_of_birth' => 'date', 'medical_members' => 'integer', 'bank_account' => 'encrypted', 'home_street' => 'encrypted'];
+        return ['salary_minor' => 'integer', 'hourly_rate_minor' => 'integer', 'hours_per_week' => 'integer', 'tax_number' => TenantEncrypted::class, 'id_number' => TenantEncrypted::class,
+            'date_of_birth' => 'date', 'medical_members' => 'integer', 'bank_account' => TenantEncrypted::class, 'home_street' => TenantEncrypted::class,
+            'pending_bank' => TenantEncrypted::class.':array', 'pending_bank_at' => 'datetime'];
     }
 
     public function newUniqueId(): string

@@ -15,6 +15,7 @@ resources:
   - scheduler.yaml
   - migrate.yaml
   - backup.yaml
+  - clamav.yaml
 images:
   - name: uwh-app
     newName: registry.digitalocean.com/unified-work-hub/app

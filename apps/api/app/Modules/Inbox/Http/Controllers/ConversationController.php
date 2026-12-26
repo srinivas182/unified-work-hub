@@ -182,6 +182,9 @@ final readonly class ConversationController
     {
         $model = $conversations->forDownload((string) $request->attributes->get('uwh.group_id'), $attachment)
             ?? throw new ProblemException(404, 'not-found', 'Not found', 'This file is no longer available.');
+        if (in_array($model->scan_status, ['infected', 'pending'], true) || $model->path === '') {
+            throw new ProblemException(404, 'not-found', 'Not found', 'This file is no longer available.');
+        }
 
         return Storage::disk((string) config('uwh.inbox.attachments_disk'))->download($model->path, $model->name, [
             'Content-Type' => 'application/octet-stream',
