@@ -12,9 +12,11 @@ use App\Modules\Work\Events\JobStatusChanged;
 use App\Modules\Work\Events\JobTaskDone;
 use App\Modules\Workflows\Console\WakeWorkflows;
 use App\Modules\Workflows\Contracts\WorkflowStarters;
+use App\Modules\Workflows\Insights\WorkflowInsight;
 use App\Modules\Workflows\Listeners\WorkflowEvents;
 use App\Modules\Workflows\Services\StartersForModules;
 use App\Modules\Workflows\Setup\WorkflowSetupSection;
+use App\Support\Insights\ModuleInsight;
 use App\Support\Setup\SetupSection;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
@@ -24,6 +26,7 @@ final class WorkflowsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([WorkflowInsight::class], ModuleInsight::TAG);
         $this->app->tag([WorkflowSetupSection::class], SetupSection::TAG);
         $this->app->bind(WorkflowStarters::class, StartersForModules::class);
     }

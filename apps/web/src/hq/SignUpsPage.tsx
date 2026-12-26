@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../components/ModuleKpis';
+import type { ModuleInsights } from '../lib/insights';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Gift, UserPlus } from 'lucide-react';
 import { Button } from '../components/ui';
@@ -37,6 +39,10 @@ export function SignUpsPage() {
           ends they keep their work and move to the package you choose here.
         </p>
       </header>
+      <ModuleKpis
+        module="hq-sign-ups"
+        load={async () => (await hq<{ data: ModuleInsights }>('GET', 'insights/sign-ups')).data}
+      />
       {data.data ? <SignUpsForm key={JSON.stringify(data.data)} current={data.data} /> : null}
     </div>
   );

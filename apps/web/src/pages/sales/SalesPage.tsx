@@ -1,4 +1,5 @@
 import { useState, type DragEvent, type FormEvent } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -145,6 +146,9 @@ export function SalesPage() {
           ) : null}
         </div>
       </header>
+      {company ? (
+        <ModuleKpis module="sales" companyId={company} title="Trends" tiles={false} />
+      ) : null}
 
       {view === 'numbers' && company ? <SalesNumbers companyId={company} /> : null}
       {view === 'board' && b ? (

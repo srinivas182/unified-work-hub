@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../components/ModuleKpis';
+import type { ModuleInsights } from '../lib/insights';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card } from '../components/ui';
 import { hq } from './client';
@@ -72,6 +74,10 @@ export function HqStatusPage() {
           this at /status, and a copy is published to separate storage so it stays up if we don’t.
         </p>
       </div>
+      <ModuleKpis
+        module="hq-status"
+        load={async () => (await hq<{ data: ModuleInsights }>('GET', 'insights/status')).data}
+      />
       <Card title={s ? `Right now: ${words[s.state]}` : 'Right now'}>
         <ul className="flex flex-col divide-y divide-border text-sm">
           {(s?.regions ?? []).map((r) => (

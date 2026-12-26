@@ -1,4 +1,5 @@
 import { Check, CheckSquare, ListTodo as ListTodoIcon } from 'lucide-react';
+import { ModuleKpis } from '../components/ModuleKpis';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { t } from '@uwh/i18n';
@@ -80,6 +81,7 @@ export function MyWorkPage() {
           </span>
         </div>
       </div>
+      <ModuleKpis module="my-work" title="My week at a glance" />
 
       {loaded && jobs.length === 0 && tasks.length === 0 ? (
         <EmptyState

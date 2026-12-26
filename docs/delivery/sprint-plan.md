@@ -1104,6 +1104,11 @@ Open to South African businesses.
 - [x] 53B: quotes, invoices, purchases, expenses, payroll, stock and contracts (accounting already had its finance overview charts; ADR-0146)
 - [x] 53C: property, delivery, field visits, bookings, assets, compliance, leave, staff and key dates on their pages; client devices and documents on Home; Home shows the numbers for the business's industry (ADR-0146)
 
+- [x] 53D: sales, projects, my work, workflows, fleet and help articles; HQ cells, status page, quarantines, security compromises, security reports and sign-ups (ADR-0146)
+- [ ] 53E: summary strips on detail pages (job, client, quote, invoice, unit, staff record, supplier, asset)
+- [ ] 53F: phone app polish, every screen and role
+- [ ] 53G: role-by-role walkthrough with a report and fixes
+
 **Done when:** every main page opens with its numbers and a chart, and each person sees only what they're allowed to.
 
 ## Phase 11: Africa (about 4 sprints per country)

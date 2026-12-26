@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, BookOpen, Eye, Plus, Sparkles, ThumbsUp } from 'lucide-react';
@@ -99,6 +100,7 @@ export function ArticlesPage() {
           </Button>
         </div>
       </header>
+      {company ? <ModuleKpis module="desk-articles" companyId={company} /> : null}
       <FormMessage message={act.message} />
       <input
         type="search"

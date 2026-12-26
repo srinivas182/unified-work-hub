@@ -43,6 +43,17 @@ Home had a dashboard, but most module pages opened straight onto a list. An owne
 13. **Own work:** drivers see their own stops, technicians their own visits and staff their own leave. Dispatchers and leave managers see the company. Staff numbers are for `staff.record.manage` only.
 14. Splits by status or kind use `Insight::byStatus`, with plain words for each value.
 
+## Sprint 53D: the pages left over
+
+15. **More pages:**
+    - Sales: open deals, likely to close (each deal's value times its stage's chance), won this month and win rate.
+    - Projects: running, with late jobs, finishing soon, and progress per project.
+    - My work: the person's own jobs and checklist items.
+    - Workflows: runs, waiting and stopped with a problem.
+    - Fleet: papers due and expired.
+    - Help articles: drafts to check, reads and helpfulness.
+16. **More HQ pages:** cells, status page (uptime counts major incidents only), quarantines, security compromises (customers and Regulator not told yet), security reports (`security.manage`) and sign-ups (`platform.manage`). Each HQ page checks the same ability as the page itself.
+
 ## Consequences
 
 - Sprints 53B and 53C add one class per module and one line per page.

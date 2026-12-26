@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link } from 'react-router';
 import { GanttChart } from 'lucide-react';
 import { EmptyState } from '../../components/ui';
@@ -49,6 +50,7 @@ export function ProjectsPage() {
           </select>
         ) : null}
       </header>
+      {company ? <ModuleKpis module="projects" companyId={company} /> : null}
       {projects.isLoading ? (
         <p className="text-sm text-text-muted">Loading…</p>
       ) : rows.length === 0 ? (
