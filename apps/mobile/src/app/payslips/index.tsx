@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
 import { Stack, useFocusEffect } from 'expo-router';
 import {
   ActivityIndicator,
@@ -134,10 +135,12 @@ export default function PayslipsScreen() {
     >
       <Stack.Screen options={{ title: 'My payslips' }} />
       {rows.length === 0 && !loading ? (
-        <Text style={{ color: c.textMuted }}>
-          No payslips yet. They show here once your company finalises a pay run, and we’ll let you
-          know.
-        </Text>
+        <EmptyState
+          icon="document-text-outline"
+          title="No payslips yet"
+          text="They show here once your company finalises a pay run, and we’ll let you know."
+          theme={theme}
+        />
       ) : null}
       {rows.map((p) => (
         <Pressable

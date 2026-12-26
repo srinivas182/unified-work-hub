@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { EmptyState } from '@/components/EmptyState';
 import { Avatar } from '@/components/Avatar';
 import { useEffect, useState } from 'react';
 import { router, Stack } from 'expo-router';
@@ -27,9 +28,12 @@ export default function ChatListScreen() {
       <Stack.Screen options={{ title: 'Chat' }} />
       {items === null ? <Text style={{ color: theme.colors.textMuted }}>Loading…</Text> : null}
       {items?.length === 0 ? (
-        <Text style={{ color: theme.colors.textMuted }}>
-          No chats yet. Start one on the web for now.
-        </Text>
+        <EmptyState
+          icon="chatbubbles-outline"
+          title="No chats yet"
+          text="Start one on the web for now; replies come here."
+          theme={theme}
+        />
       ) : null}
       {items?.map((r) => (
         <Pressable

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Glance } from '@/components/Glance';
 
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { resolveTheme } from '@/lib/theme';
@@ -85,6 +87,7 @@ export default function ApprovalsScreen() {
       style={{ backgroundColor: theme.colors.background }}
       contentContainerStyle={css.screen}
     >
+      <Glance module="approvals" theme={theme} />
       {message ? (
         <Text accessibilityRole="alert" style={{ color: theme.colors.text }}>
           {message}
@@ -92,7 +95,13 @@ export default function ApprovalsScreen() {
       ) : null}
       {items === null ? <Text style={{ color: theme.colors.textMuted }}>Loading…</Text> : null}
       {items?.length === 0 ? (
-        <Text style={{ color: theme.colors.textMuted }}>Nothing is waiting for you.</Text>
+        <EmptyState
+          icon="checkmark-done-outline"
+          title="Nothing is waiting for you"
+          text="Requests that need your yes or no show here, and we let you know."
+          theme={theme}
+          good
+        />
       ) : null}
       {items && items.length > 1 ? (
         <View style={css.row}>

@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Glance } from '@/components/Glance';
 import { Stack, router, useFocusEffect } from 'expo-router';
 import {
   Linking,
@@ -59,11 +61,19 @@ export default function RunScreen() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}
     >
       <Stack.Screen options={{ title: 'My run' }} />
-      <Text style={{ color: theme.colors.textMuted }}>
-        {done} of {stops.length} done{offline ? ' · no signal: showing the saved run' : ''}
-      </Text>
+      <Glance module="delivery" theme={theme} title="Today at a glance" />
+      {stops.length > 0 || offline ? (
+        <Text style={{ color: theme.colors.textMuted }}>
+          {done} of {stops.length} done{offline ? ' · no signal: showing the saved run' : ''}
+        </Text>
+      ) : null}
       {stops.length === 0 && !loading ? (
-        <Text style={{ color: theme.colors.textMuted }}>No stops for you today.</Text>
+        <EmptyState
+          icon="car-outline"
+          title="No stops for you today"
+          text="Your dispatcher adds them; they show here, also with no signal."
+          theme={theme}
+        />
       ) : null}
       {stops.map((s, i) => {
         const isNext = s.id === next?.id;

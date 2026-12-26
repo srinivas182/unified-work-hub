@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { resolveTheme } from '@/lib/theme';
@@ -24,7 +25,12 @@ export default function ScheduleScreen() {
     >
       {items === null ? <Text style={{ color: theme.colors.textMuted }}>Loading…</Text> : null}
       {items?.length === 0 ? (
-        <Text style={{ color: theme.colors.textMuted }}>Nothing booked for the next week.</Text>
+        <EmptyState
+          icon="calendar-clear-outline"
+          title="Nothing booked this week"
+          text="Visits, bookings and deadlines for the next seven days show here."
+          theme={theme}
+        />
       ) : null}
       {items?.map((i) => (
         <Pressable

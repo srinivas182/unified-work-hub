@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { Summary } from '@/components/Summary';
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
@@ -87,6 +88,7 @@ export default function AssetScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: c.background }} contentContainerStyle={css.page}>
+      <Summary subject="asset" id={id} theme={theme} />
       <Stack.Screen options={{ title: a.tag }} />
       <Text style={[css.title, { color: c.text }]}>{a.name}</Text>
       <Text style={{ color: c.textMuted }}>

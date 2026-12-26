@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Glance } from '@/components/Glance';
 import { Stack, useFocusEffect } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { clientFor, session } from '@/lib/api';
@@ -33,10 +35,15 @@ export default function KeyDatesScreen() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} />}
     >
       <Stack.Screen options={{ title: 'Key dates' }} />
+      <Glance module="keydates" theme={theme} />
       {rows.length === 0 && !loading ? (
-        <Text style={{ color: theme.colors.textMuted }}>
-          Nothing due on your jobs in the next month.
-        </Text>
+        <EmptyState
+          icon="alarm-outline"
+          title="Nothing due next month"
+          text="Court dates, filings and SARS deadlines on your jobs show here."
+          theme={theme}
+          good
+        />
       ) : null}
       {rows.map((d) => (
         <View

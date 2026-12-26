@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Glance } from '@/components/Glance';
 import { Stack, router, useFocusEffect } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -59,6 +60,7 @@ export default function MyPurchasesScreen() {
       }
     >
       <Stack.Screen options={{ title: 'Purchases' }} />
+      <Glance module="purchasing" theme={theme} />
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push('/purchases/new')}

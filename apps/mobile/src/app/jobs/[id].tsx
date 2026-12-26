@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Summary } from '@/components/Summary';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { modulesOff } from '@/lib/modules';
@@ -138,6 +139,7 @@ export default function JobScreen() {
       <Text style={{ color: job.overdue ? theme.colors.danger : theme.colors.textMuted }}>
         {dueLabel(job)}
       </Text>
+      <Summary subject="job" id={id} theme={theme} />
       {job.description ? (
         <Text style={[css.body, { color: theme.colors.text }]}>{job.description}</Text>
       ) : null}

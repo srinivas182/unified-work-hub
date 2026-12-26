@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { randomUUID } from 'expo-crypto';
+import { Platform } from 'react-native';
 
 /**
  * Sign-in state kept in the phone's secure storage (Keychain / Keystore),
@@ -17,11 +18,23 @@ export interface KeyValueStore {
   remove(key: string): Promise<void>;
 }
 
-export const secureStore: KeyValueStore = {
+const phoneStore: KeyValueStore = {
   get: (key) => SecureStore.getItemAsync(key),
   set: (key, value) => SecureStore.setItemAsync(key, value),
   remove: (key) => SecureStore.deleteItemAsync(key),
 };
+
+/**
+ * The web build (used for screen previews and demos, Sprint 53F) has no Keychain, so it
+ * keeps sign-in for the open tab only (sessionStorage): closing the tab signs out.
+ */
+const tabStore: KeyValueStore = {
+  get: async (key) => globalThis.sessionStorage?.getItem(key) ?? null,
+  set: async (key, value) => globalThis.sessionStorage?.setItem(key, value),
+  remove: async (key) => globalThis.sessionStorage?.removeItem(key),
+};
+
+export const secureStore: KeyValueStore = Platform.OS === 'web' ? tabStore : phoneStore;
 
 const KEYS = {
   host: 'uwh.workspace_host',
