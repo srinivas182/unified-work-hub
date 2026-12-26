@@ -54,7 +54,8 @@ Later cells, including enterprise cells for one customer, are built from **HQ �
 
 ## 3. Deploy a release
 
-1. CI builds `infra/docker/app` and pushes `registry.digitalocean.com/unified-work-hub/app:<git sha>`.
+1. Run the **Release** workflow (Actions → Release, or push a `v*` tag). It builds `infra/docker/app`, pushes `registry.digitalocean.com/unified-work-hub/app:<git sha>`, stops on any critical vulnerability with a fix, signs the image with cosign and attaches its SBOM (Sprint 54D, ADR-0154). It needs the repository secret `DIGITALOCEAN_TOKEN` and the variable `REGISTRY`. Check a signature with:
+   `cosign verify registry.digitalocean.com/unified-work-hub/app:<sha> --certificate-identity-regexp 'https://github.com/srinivas182/unified-work-hub/.github/workflows/release.yml@.*' --certificate-oidc-issuer https://token.actions.githubusercontent.com`
 2. Set the image in the overlay (`kustomize edit set image uwh-app=…:<sha>`).
 3. Delete the previous `uwh-migrate` Job, then apply. Migrations run first; they are backward compatible (expand → migrate → contract), so old pods keep working.
 4. `kubectl apply -k infra/kubernetes/overlays/production-cell-za-1` (and `production-control-plane`). Rolling update with no unavailable pods.
@@ -62,12 +63,15 @@ Later cells, including enterprise cells for one customer, are built from **HQ �
 
 ## 4. Monitoring
 
-| Signal                   | Where                                       | Alert                                   |
-| ------------------------ | ------------------------------------------- | --------------------------------------- |
-| API and dependencies     | Uptime check on `/api/v1/health`            | Down 2 min; slower than 1.5 s for 5 min |
-| Scheduler and queue      | Uptime check on `/api/v1/health/background` | Down 5 min                              |
-| Node CPU / memory / disk | DigitalOcean monitoring                     | > 85% / 90% / 85%                       |
-| Logs                     | stderr → cluster logging                    | (Sprint 17: central logs and traces)    |
+| Signal                   | Where                                       | Alert                                                    |
+| ------------------------ | ------------------------------------------- | -------------------------------------------------------- |
+| API and dependencies     | Uptime check on `/api/v1/health`            | Down 2 min; slower than 1.5 s for 5 min                  |
+| Scheduler and queue      | Uptime check on `/api/v1/health/background` | Down 5 min                                               |
+| Node CPU / memory / disk | DigitalOcean monitoring                     | > 85% / 90% / 85%                                        |
+| Logs                     | stderr → cluster logging                    | (Sprint 17: central logs and traces)                     |
+| Security alerts          | HQ → Security alerts; `security` log lines  | High and critical: email to HQ owners and admins at once |
+
+Security alerts (Sprint 54D) go from each cell to the control plane by a signed call; leave `UWH_SECURITY_ALERTS` unset (`control-plane`) in production. Keep the `security` log lines (JSON on stderr, `"channel":"security"`) for a year in the central log store.
 
 ## 5. Targets (pilot)
 

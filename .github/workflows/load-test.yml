@@ -28,8 +28,8 @@ jobs:
     timeout-minutes: 45
     environment: staging
     steps:
-      - uses: actions/checkout@v4
-      - uses: digitalocean/action-doctl@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: digitalocean/action-doctl@3cb3953159719656269e044e0e24ca16dd2a690f # v2.5.2
         with: { token: '${{ secrets.DIGITALOCEAN_TOKEN }}' }
       - name: Make the synthetic workspace in staging
         id: prepare
@@ -44,7 +44,7 @@ jobs:
             echo "prefix=$(echo "$OUT" | jq -r .prefix)"
             echo "password=$PASSWORD"
           } >> "$GITHUB_OUTPUT"
-      - uses: grafana/setup-k6-action@v1
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
       - name: Run to the launch targets (p95 under 500 ms, p99 under 1.5 s, under 1% errors)
         env:
           BASE_URL: ${{ steps.prepare.outputs.base_url }}
@@ -68,7 +68,7 @@ jobs:
               echo "| Failed requests | $(jq -r '(.metrics.http_req_failed.value // 0) * 100 | . * 100 | floor / 100' summary.json)% |"
             } >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: k6-summary

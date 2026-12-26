@@ -19,6 +19,8 @@ use App\Modules\Hq\Listeners\CreditReferringPartner;
 use App\Modules\Hq\Listeners\RecordCellReady;
 use App\Modules\Hq\Listeners\RecordGroupMoved;
 use App\Modules\Hq\Listeners\StartSignUpTrial;
+use App\Modules\Hq\Services\SecurityAlertInbox;
+use App\Support\Security\Alerts\SecurityAlertRaised;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
@@ -39,6 +41,8 @@ final class HqServiceProvider extends ServiceProvider
         Event::listen(CustomerAdded::class, CreditReferringPartner::class);
         Event::listen(CellReady::class, RecordCellReady::class);
         Event::listen(GroupMoved::class, RecordGroupMoved::class);
+        // Sprint 54D: alerts raised on the control plane itself.
+        Event::listen(SecurityAlertRaised::class, fn (SecurityAlertRaised $e) => $this->app->make(SecurityAlertInbox::class)->receive($e->id, $e->cell, $e->alert));
         if ($this->app->runningInConsole()) {
             $this->commands([CreateHqStaff::class, EndSignUpTrials::class, RunBilling::class, PurgeWebsiteRecords::class, CheckCells::class, DeleteCancelledData::class]);
         }

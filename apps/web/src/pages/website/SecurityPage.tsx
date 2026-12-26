@@ -168,6 +168,23 @@ export function SecurityPage() {
           If you follow these rules in good faith, we won’t take legal action against you for your
           research, and we’ll say so to anyone who asks.
         </p>
+        <div className="rounded-xl border border-border bg-surface p-4 md:col-span-2">
+          <h2 className="mb-2 font-semibold">What we promise you</h2>
+          <ul className="grid gap-2 text-sm sm:grid-cols-3">
+            <li>
+              <span className="block text-lg font-bold">3 working days</span>
+              to reply to your report, then news at least every two weeks.
+            </li>
+            <li>
+              <span className="block text-lg font-bold">30 days</span>
+              to fix critical and high findings (90 days for the rest), or we tell you why not.
+            </li>
+            <li>
+              <span className="block text-lg font-bold">90 days</span>
+              before you publish, or sooner once it’s fixed. We’ll agree the date with you.
+            </li>
+          </ul>
+        </div>
       </section>
 
       <section aria-labelledby="report" className="rounded-xl border border-border bg-surface p-5">

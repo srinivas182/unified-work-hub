@@ -22,6 +22,7 @@ describe('SecurityPage (Sprint 46B)', () => {
 
     const pay = await screen.findByRole('region', { name: 'What we pay' });
     expect(await within(pay).findByText('R40 000')).toBeInTheDocument();
+    expect(screen.getByText('3 working days')).toBeInTheDocument(); // Sprint 54D: response promises
     expect(screen.getByRole('region', { name: 'Thank you' })).toHaveTextContent('Lerato M');
 
     const send = screen.getByRole('button', { name: 'Send report' });

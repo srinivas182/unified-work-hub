@@ -203,7 +203,9 @@ final readonly class SingleSignOn
         }
         try {
             $config = $this->discover($s->issuer);
-            $claims = OAuthTokens::exchangeForIdToken($config['token_endpoint'], $s->client_id, $s->client_secret, self::callbackUrl($host), $code, (string) $pending['nonce']);
+            // Sprint 54D: the token address came from the provider's own document, so it's checked and pinned too.
+            $pin = PublicHost::pinned($config['token_endpoint'], [443]) ?? throw new \RuntimeException('The provider’s token address isn’t allowed.');
+            $claims = OAuthTokens::exchangeForIdToken($config['token_endpoint'], $s->client_id, $s->client_secret, self::callbackUrl($host), $code, (string) $pending['nonce'], $pin);
         } catch (\Throwable) {
             return $back('failed');
         }
@@ -306,7 +308,7 @@ final readonly class SingleSignOn
         /** @var array{issuer: string, authorization_endpoint: string, token_endpoint: string} */
         return $this->cache->remember('sso-discovery:'.hash('sha256', $issuer), 3600, function () use ($issuer): array {
             try {
-                $doc = OAuthTokens::http()->withOptions(['allow_redirects' => false])->get($issuer.'/.well-known/openid-configuration')->throw()->json();
+                $doc = OAuthTokens::http()->withOptions(['allow_redirects' => false, ...(PublicHost::pinned($issuer, [443]) ?? throw new \RuntimeException('Address refused.'))])->get($issuer.'/.well-known/openid-configuration')->throw()->json();
             } catch (\Throwable) {
                 $doc = null;
             }

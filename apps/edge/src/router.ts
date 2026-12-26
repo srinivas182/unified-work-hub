@@ -187,7 +187,7 @@ export function securityTxt(domain: string, nowMs: number): Response {
     `Contact: ${page}`,
     `Contact: mailto:security@${domain}`,
     `Expires: ${expires}`,
-    `Policy: ${page}`,
+    `Policy: ${page}#rules`,
     `Acknowledgments: ${page}#hall`,
     'Preferred-Languages: en',
     `Canonical: https://app.${domain}/.well-known/security.txt`,

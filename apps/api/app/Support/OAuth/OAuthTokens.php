@@ -44,13 +44,14 @@ final class OAuthTokens
      * exchange for our client secret, so its signature needs no separate check
      * (OpenID Connect Core 3.1.3.7). Audience, expiry and nonce are still checked.
      *
+     * @param  array<string, mixed>  $options  extra HTTP options, e.g. the pinned address (Sprint 54D)
      * @return array<string, mixed>
      *
      * @throws \RuntimeException when the provider refuses or the token doesn't fit
      */
-    public static function exchangeForIdToken(string $tokenUrl, string $clientId, string $clientSecret, string $redirectUri, string $code, string $nonce): array
+    public static function exchangeForIdToken(string $tokenUrl, string $clientId, string $clientSecret, string $redirectUri, string $code, string $nonce, array $options = []): array
     {
-        $response = self::http()->asForm()->post($tokenUrl, [
+        $response = self::http()->withOptions(['allow_redirects' => false, ...$options])->asForm()->post($tokenUrl, [
             'grant_type' => 'authorization_code',
             'code' => $code,
             'redirect_uri' => $redirectUri,

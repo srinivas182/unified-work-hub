@@ -26,6 +26,7 @@ use App\Modules\Hq\Http\Controllers\PlatformController;
 use App\Modules\Hq\Http\Controllers\QuarantineController;
 use App\Modules\Hq\Http\Controllers\RegistryController;
 use App\Modules\Hq\Http\Controllers\RewardsController;
+use App\Modules\Hq\Http\Controllers\SecurityAlertController;
 use App\Modules\Hq\Http\Controllers\SecurityCompromiseController;
 use App\Modules\Hq\Http\Controllers\SecurityReportController;
 use App\Modules\Hq\Http\Controllers\SignUpSettingsController;
@@ -127,6 +128,8 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('security-compromises/{compromise}/regulator', [SecurityCompromiseController::class, 'regulator'])->whereUuid('compromise')->name('security-compromises.regulator');
         Route::post('security-compromises/{compromise}/contain', [SecurityCompromiseController::class, 'contain'])->whereUuid('compromise')->name('security-compromises.contain');
         Route::post('security-compromises/{compromise}/close', [SecurityCompromiseController::class, 'close'])->whereUuid('compromise')->name('security-compromises.close');
+        Route::get('security-alerts', [SecurityAlertController::class, 'index'])->name('security-alerts.index');
+        Route::post('security-alerts/{alert}/acknowledge', [SecurityAlertController::class, 'acknowledge'])->whereUuid('alert')->middleware('throttle:60,1')->name('security-alerts.acknowledge');
         Route::get('abuse-reports', [AbuseReportController::class, 'index'])->name('abuse-reports.index');
         Route::patch('abuse-reports/{report}', [AbuseReportController::class, 'update'])->whereUuid('report')->middleware('throttle:60,1')->name('abuse-reports.update');
         Route::get('quarantines', [QuarantineController::class, 'index'])->name('quarantines.index');

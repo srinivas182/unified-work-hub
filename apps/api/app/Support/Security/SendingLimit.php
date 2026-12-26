@@ -36,6 +36,7 @@ final readonly class SendingLimit
         $limit = $this->trust->dailyEmailLimit($group);
         if ($sent + max(1, $recipients) > $limit) {
             Cache::put(self::pausedKey($group), true, self::untilMidnight());
+            SecurityAlerts::raise('sending.limit', 'medium', 'A workspace reached its daily email limit', ['limit' => $limit], $group);
             Log::warning('Workspace daily email limit reached; email held.', ['group' => $group, 'limit' => $limit]);
 
             return false;

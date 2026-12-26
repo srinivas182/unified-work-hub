@@ -179,6 +179,7 @@ describe('routing', () => {
     expect(response.headers.get('Content-Type')).toContain('text/plain');
     expect(text).toContain('Contact: https://app.uwh.example/security');
     expect(text).toContain('Expires: 2027-09-04T00:00:00.000Z');
+    expect(text).toContain('Policy: https://app.uwh.example/security#rules'); // Sprint 54D
   });
 
   it('sends security reports and the hall of thanks to the control plane', async () => {

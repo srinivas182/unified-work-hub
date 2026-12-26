@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Http;
 
+use App\Support\Security\SecurityAlerts;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,6 +39,7 @@ final class EdgeClientAddress
         if ($ip !== null) {
             $request->server->set('REMOTE_ADDR', $ip);
         } elseif ((bool) config('uwh.edge.require_client') && ! $request->is(...self::PASS)) {
+            SecurityAlerts::raise('edge.bypass', 'high', 'A request tried to reach a server directly, around Cloudflare', ['path' => mb_substr($request->path(), 0, 100)], null);
             throw new ProblemException(403, 'edge-required', 'Not through the front door',
                 'This address only answers requests that come through our network.');
         }
