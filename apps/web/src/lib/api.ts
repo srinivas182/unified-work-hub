@@ -2,6 +2,7 @@ import { asProblem, createApiClient, type ApiProblem } from '@uwh/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { currentViewAs, useViewAs, withViewAs } from './viewAs';
 import { endTiming, startTiming } from './speed';
+import { askToConfirm } from './confirmItIsYou';
 
 // Absolute URL: the browser's own origin unless the API lives elsewhere (VITE_API_URL).
 export const apiOrigin: string = import.meta.env.VITE_API_URL ?? globalThis.location?.origin ?? '';
@@ -14,6 +15,8 @@ export const apiOrigin: string = import.meta.env.VITE_API_URL ?? globalThis.loca
 export const api = createApiClient({
   baseUrl: `${apiOrigin}/api/v1`,
   csrf: { cookieUrl: `${apiOrigin}/sanctum/csrf-cookie` },
+  // Risky actions ask "confirm it's you", then go through (Sprint 54A-2).
+  onConfirmItIsYou: askToConfirm,
 });
 
 // How fast the server answers, for the speed panel (lib/speed). Stays in this tab.

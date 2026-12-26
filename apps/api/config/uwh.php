@@ -28,6 +28,9 @@ return [
      */
     'platform_domain' => env('UWH_PLATFORM_DOMAIN', 'uwh.localhost'),
 
+    // HQ signs out after this many minutes without activity (Sprint 54A-2).
+    'hq_idle_minutes' => (int) env('UWH_HQ_IDLE_MINUTES', 30),
+
     /*
      | Links in emails point at the web app on each workspace's address.
      | Local development: http and the Vite port.
@@ -894,6 +897,8 @@ return [
         'password_min_length' => 12,
         // Sprint 54A (ADR-0150): owners, admins, finance and HR must use two-step; 7 days to set it up from this date or joining.
         'privileged_two_factor_from' => env('UWH_PRIVILEGED_2FA_FROM', '2026-12-27'),
+        // "Confirm it's you" before risky actions (Sprint 54A-2). Only the test suite turns it off; its own tests turn it on.
+        'recent_auth' => (bool) env('UWH_RECENT_AUTH', true),
         // Sign in with Google or Microsoft (ADR-0039). Uses the same Microsoft and Google
         // apps as the inbox; this one fixed address on the shared app host must also be
         // registered with both, and hands the browser back to the workspace that started.

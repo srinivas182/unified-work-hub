@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Identity\Http\Controllers\CompanySwitchController;
+use App\Modules\Identity\Http\Controllers\ConfirmItIsYouController;
 use App\Modules\Identity\Http\Controllers\DeviceController;
 use App\Modules\Identity\Http\Controllers\GroupSecurityController;
 use App\Modules\Identity\Http\Controllers\InvitationController;
@@ -80,10 +81,10 @@ Route::middleware(['tenant'])->group(function (): void {
 
     Route::middleware(['auth:sanctum', 'member'])->group(function (): void {
         Route::get('me/privacy', [PrivacyController::class, 'mine'])->name('me.privacy.show');
-        Route::post('me/privacy/export', [PrivacyController::class, 'export'])->middleware('throttle:3,60')->name('me.privacy.export');
-        Route::post('me/privacy/delete', [PrivacyController::class, 'askToDelete'])->middleware('throttle:3,60')->name('me.privacy.delete');
+        Route::post('me/privacy/export', [PrivacyController::class, 'export'])->middleware(['throttle:3,60', 'recent-auth'])->name('me.privacy.export');
+        Route::post('me/privacy/delete', [PrivacyController::class, 'askToDelete'])->middleware(['throttle:3,60', 'recent-auth'])->name('me.privacy.delete');
         Route::get('privacy-requests', [PrivacyController::class, 'index'])->name('privacy-requests.index');
-        Route::post('privacy-requests/{privacyRequest}/approve', [PrivacyController::class, 'approve'])->whereUuid('privacyRequest')->name('privacy-requests.approve');
+        Route::post('privacy-requests/{privacyRequest}/approve', [PrivacyController::class, 'approve'])->whereUuid('privacyRequest')->middleware('recent-auth')->name('privacy-requests.approve');
         Route::post('privacy-requests/{privacyRequest}/decline', [PrivacyController::class, 'decline'])->whereUuid('privacyRequest')->name('privacy-requests.decline');
 
         Route::post('auth/sign-out', [SignInController::class, 'destroy'])->name('auth.sign-out');
@@ -100,6 +101,10 @@ Route::middleware(['tenant'])->group(function (): void {
         // POST, not DELETE: some proxies drop DELETE bodies, and this needs the password.
         Route::post('me/two-factor/disable', [TwoFactorController::class, 'destroy'])->name('me.two-factor.destroy');
         Route::post('me/two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('me.two-factor.recovery-codes');
+
+        Route::get('me/confirm', [ConfirmItIsYouController::class, 'show'])->name('me.confirm.show');
+        Route::post('me/confirm', [ConfirmItIsYouController::class, 'store'])->middleware('throttle:20,1')->name('me.confirm.store');
+        Route::post('me/confirm/passkey', [ConfirmItIsYouController::class, 'passkeyOptions'])->middleware('throttle:20,1')->name('me.confirm.passkey');
 
         Route::get('me/passkeys', [PasskeyController::class, 'index'])->name('me.passkeys.index');
         Route::post('me/passkeys/options', [PasskeyController::class, 'options'])->middleware('throttle:10,1')->name('me.passkeys.options');
@@ -126,21 +131,21 @@ Route::middleware(['tenant'])->group(function (): void {
         Route::post('invitations/open/{token}/accept-as-me', [InvitationController::class, 'acceptAsMe'])->name('invitations.accept-me');
 
         Route::get('people', [PeopleController::class, 'index'])->name('people.index');
-        Route::put('people/{membership}', [PeopleController::class, 'update'])->whereUuid('membership')->name('people.update');
-        Route::delete('people/{membership}', [PeopleController::class, 'destroy'])->whereUuid('membership')->name('people.destroy');
+        Route::put('people/{membership}', [PeopleController::class, 'update'])->whereUuid('membership')->middleware('recent-auth')->name('people.update');
+        Route::delete('people/{membership}', [PeopleController::class, 'destroy'])->whereUuid('membership')->middleware('recent-auth')->name('people.destroy');
         Route::get('people/{membership}/view-as', [PeopleController::class, 'viewAs'])->whereUuid('membership')->name('people.view-as');
         Route::post('people/{membership}/approve', [PeopleController::class, 'approve'])->whereUuid('membership')->name('people.approve');
 
         Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
-        Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
-        Route::put('roles/{role}', [RoleController::class, 'update'])->whereUuid('role')->name('roles.update');
-        Route::delete('roles/{role}', [RoleController::class, 'destroy'])->whereUuid('role')->name('roles.destroy');
+        Route::post('roles', [RoleController::class, 'store'])->middleware('recent-auth')->name('roles.store');
+        Route::put('roles/{role}', [RoleController::class, 'update'])->whereUuid('role')->middleware('recent-auth')->name('roles.update');
+        Route::delete('roles/{role}', [RoleController::class, 'destroy'])->whereUuid('role')->middleware('recent-auth')->name('roles.destroy');
 
         Route::get('group/security', [GroupSecurityController::class, 'show'])->name('group.security.show');
         Route::get('group/sso', [SsoController::class, 'show'])->name('group.sso.show');
-        Route::put('group/sso', [SsoController::class, 'update'])->middleware('throttle:20,1')->name('group.sso.update');
+        Route::put('group/sso', [SsoController::class, 'update'])->middleware(['throttle:20,1', 'recent-auth'])->name('group.sso.update');
         Route::post('group/sso/test', [SsoController::class, 'test'])->name('group.sso.test');
-        Route::delete('group/sso', [SsoController::class, 'destroy'])->name('group.sso.destroy');
-        Route::put('group/security', [GroupSecurityController::class, 'update'])->name('group.security.update');
+        Route::delete('group/sso', [SsoController::class, 'destroy'])->middleware('recent-auth')->name('group.sso.destroy');
+        Route::put('group/security', [GroupSecurityController::class, 'update'])->middleware('recent-auth')->name('group.security.update');
     });
 });

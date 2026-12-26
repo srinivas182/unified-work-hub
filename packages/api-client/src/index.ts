@@ -22,6 +22,12 @@ export interface ApiClientOptions {
    */
   csrf?: { cookieUrl: string; readCookie?: () => string };
   fetch?: typeof fetch;
+  /**
+   * Sprint 54A-2: called when a risky action needs "confirm it's you". Resolve
+   * true once the person has confirmed, and the request is sent again once;
+   * false (cancelled) returns the original answer.
+   */
+  onConfirmItIsYou?: () => Promise<boolean>;
 }
 
 /** RFC 9457 problem details, as every API error is returned. */
@@ -34,6 +40,18 @@ export interface ApiProblem {
   retry_after?: number;
   /** Sprint 54A: the human check's site key, with `human-check`. */
   site_key?: string;
+  /** Sprint 54A-2: how long a confirmation lasts, with `confirm-it-is-you`. */
+  minutes?: number;
+}
+
+/** True for the answer that asks the person to confirm it's them first. */
+export async function needsConfirmation(response: Response): Promise<boolean> {
+  if (response.status !== 403) return false;
+  const body: unknown = await response
+    .clone()
+    .json()
+    .catch(() => undefined);
+  return problemCode(asProblem(body)) === 'confirm-it-is-you';
 }
 
 /** Narrows an unknown error body to problem details. */
@@ -64,7 +82,14 @@ export function createApiClient(options: ApiClientOptions) {
     credentials: 'include',
     headers: { Accept: 'application/json' },
     // Resolve fetch at call time, so tests and polyfills that replace it later still apply.
-    fetch: (request: Request) => (options.fetch ?? globalThis.fetch)(request),
+    fetch: async (request: Request) => {
+      const send = options.fetch ?? globalThis.fetch;
+      if (!options.onConfirmItIsYou) return send(request);
+      const again = request.clone();
+      const response = await send(request);
+      if (!(await needsConfirmation(response))) return response;
+      return (await options.onConfirmItIsYou()) ? send(again) : response;
+    },
   });
 
   const context: Middleware = {

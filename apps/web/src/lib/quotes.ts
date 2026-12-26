@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { sendConfirming } from './confirmItIsYou';
 import { apiOrigin } from './api';
 import { currentViewAs } from './viewAs';
 import { getJson } from './jobs';
@@ -215,16 +216,18 @@ export async function sendJson<T>(
   if (!readXsrf()) {
     await fetch(`${apiOrigin}/sanctum/csrf-cookie`, { credentials: 'include' });
   }
-  const response = await fetch(`${apiOrigin}/api/v1/${path}`, {
-    method,
-    credentials: 'include',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-XSRF-TOKEN': readXsrf(),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  const response = await sendConfirming(() =>
+    fetch(`${apiOrigin}/api/v1/${path}`, {
+      method,
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-XSRF-TOKEN': readXsrf(),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }),
+  );
   if (!response.ok) throw await response.json().catch(() => ({ status: response.status }));
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
@@ -242,12 +245,14 @@ export async function sendForm<T>(path: string, body: FormData): Promise<T> {
   if (!readXsrf()) {
     await fetch(`${apiOrigin}/sanctum/csrf-cookie`, { credentials: 'include' });
   }
-  const response = await fetch(`${apiOrigin}/api/v1/${path}`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { Accept: 'application/json', 'X-XSRF-TOKEN': readXsrf() },
-    body,
-  });
+  const response = await sendConfirming(() =>
+    fetch(`${apiOrigin}/api/v1/${path}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { Accept: 'application/json', 'X-XSRF-TOKEN': readXsrf() },
+      body,
+    }),
+  );
   if (!response.ok) throw await response.json().catch(() => ({ status: response.status }));
   return (await response.json()) as T;
 }

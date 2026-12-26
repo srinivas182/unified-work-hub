@@ -68,8 +68,8 @@ Route::middleware('tenant')->group(function (): void {
         Route::get('purchasing/suppliers/{supplier}', [SupplierController::class, 'show'])->whereUuid('supplier')->name('purchasing.suppliers.show');
         Route::patch('purchasing/suppliers/{supplier}', [SupplierController::class, 'update'])->whereUuid('supplier')->name('purchasing.suppliers.update');
         Route::post('purchasing/suppliers/{supplier}/documents', [SupplierController::class, 'document'])->whereUuid('supplier')->middleware('throttle:60,1')->name('purchasing.suppliers.documents');
-        Route::post('purchasing/suppliers/{supplier}/bank', [SupplierController::class, 'bank'])->whereUuid('supplier')->middleware('throttle:invitations')->name('purchasing.suppliers.bank');
-        Route::post('purchasing/bank-accounts/{account}/verify', [SupplierController::class, 'verifyBank'])->whereUuid('account')->name('purchasing.bank.verify');
+        Route::post('purchasing/suppliers/{supplier}/bank', [SupplierController::class, 'bank'])->whereUuid('supplier')->middleware(['throttle:invitations', 'recent-auth'])->name('purchasing.suppliers.bank');
+        Route::post('purchasing/bank-accounts/{account}/verify', [SupplierController::class, 'verifyBank'])->whereUuid('account')->middleware('recent-auth')->name('purchasing.bank.verify');
         Route::post('purchasing/bank-accounts/{account}/reject', [SupplierController::class, 'rejectBank'])->whereUuid('account')->name('purchasing.bank.reject');
         Route::post('purchasing/suppliers/{supplier}/link', [SupplierController::class, 'link'])->whereUuid('supplier')->middleware('throttle:invitations')->name('purchasing.suppliers.link');
         Route::post('purchasing/orders/{order}/messages', [SupplierController::class, 'message'])->whereUuid('order')->middleware('throttle:invitations')->name('purchasing.orders.messages');

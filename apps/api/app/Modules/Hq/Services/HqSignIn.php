@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Hq\Services;
 
+use App\Modules\Hq\Http\Middleware\EnsureHqStaff;
 use App\Modules\Hq\Models\HqStaff;
 use App\Support\Http\ProblemException;
 use Illuminate\Http\Request;
@@ -49,6 +50,7 @@ final readonly class HqSignIn
         Auth::guard('hq')->login($staff);
         $request->session()->regenerate();
         $request->session()->put(self::SETUP_ONLY, ! $staff->hasTwoFactor());
+        $request->session()->put(EnsureHqStaff::LAST_SEEN, now()->getTimestamp());
         $staff->forceFill(['last_sign_in_at' => now()])->save();
         $this->audit->record('hq.sign_in.succeeded', 'hq_staff', $staff->id, staff: $staff);
 

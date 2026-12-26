@@ -1,4 +1,4 @@
-import { asProblem, type ApiProblem } from '@uwh/api-client';
+import { asProblem, problemCode, type ApiProblem } from '@uwh/api-client';
 
 /**
  * The HQ console's API (control plane, ADR-0021). HQ endpoints live only on
@@ -30,6 +30,10 @@ export async function hq<T>(method: string, path: string, body?: unknown): Promi
   const data: unknown =
     response.status === 204 ? undefined : await response.json().catch(() => undefined);
   if (!response.ok) {
+    // Signed out after 30 minutes without activity (Sprint 54A-2).
+    if (response.status === 401 && problemCode(asProblem(data)) === 'hq-idle') {
+      globalThis.location?.assign('/sign-in?reason=idle');
+    }
     throw (
       asProblem(data) ??
       ({
