@@ -1,3 +1,4 @@
+import { HumanCheck } from '../../components/HumanCheck';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -138,6 +139,9 @@ export function SignInPage() {
   const [companyOnly, setCompanyOnly] = useState<{ label: string; email: string } | null>(null);
   const [useRecovery, setUseRecovery] = useState(false);
   const form = useSubmit();
+  // Sprint 54A: after a few wrong passwords the API asks for Cloudflare's human check.
+  const [humanToken, setHumanToken] = useState('');
+  const checkKey = form.code === 'human-check' ? form.problem?.site_key : undefined;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -155,6 +159,7 @@ export function SignInPage() {
           body: {
             identifier: field(data, 'identifier'),
             password: String(data.get('password') ?? ''),
+            ...(humanToken ? { human_check: humanToken } : {}),
           },
         }),
       ),
@@ -262,7 +267,8 @@ export function SignInPage() {
           required
           error={form.fieldErrors.password}
         />
-        <Button type="submit" loading={form.busy}>
+        {checkKey ? <HumanCheck siteKey={checkKey} onToken={setHumanToken} /> : null}
+        <Button type="submit" loading={form.busy} disabled={Boolean(checkKey) && !humanToken}>
           Continue
         </Button>
       </form>

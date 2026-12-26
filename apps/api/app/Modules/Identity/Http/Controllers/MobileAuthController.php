@@ -42,7 +42,8 @@ final readonly class MobileAuthController
      */
     public function signIn(SignInInput $request, SignInService $signIn): JsonResponse
     {
-        $outcome = $signIn->attempt($request->string('identifier')->value(), $request->string('password')->value(), (string) $request->ip());
+        $outcome = $signIn->attempt($request->string('identifier')->value(), $request->string('password')->value(), (string) $request->ip(),
+            $request->string('device_id')->value() ?: null);
         $groupId = (string) $request->attributes->get('uwh.group_id');
 
         if ($outcome->status === SignInOutcome::TWO_FACTOR_REQUIRED) {

@@ -6,9 +6,12 @@ namespace App\Modules\Identity\Services;
 
 use App\Modules\Identity\Data\SignInOutcome;
 use App\Modules\Identity\Jobs\RecordFailedSignIn;
+use App\Modules\Identity\Models\KnownDevice;
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Notifications\SignInAttacked;
 use App\Support\Http\ProblemException;
 use App\Support\Identifiers\Identifier;
+use App\Support\Security\HumanCheck;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -26,16 +29,31 @@ final readonly class SignInService
 
     private const MAX_PER_IP = 30;
 
+    /** Sprint 54A: one account, whatever the address, so a botnet can't take turns (ADR-0150). */
+    private const MAX_PER_ACCOUNT = 10;
+
+    private const ACCOUNT_WINDOW = 900;
+
+    /** After this many misses on an account, ask for the human check (when HQ has set its keys). */
+    private const CHECK_AFTER = 3;
+
     public function __construct(
         private UserDirectory $users,
         private MembershipContext $memberships,
     ) {}
 
-    public function attempt(string $identifierInput, string $password, string $ip): SignInOutcome
+    /**
+     * @param  string|null  $deviceId  the browser's or phone's device id: a device this person signed in on before isn't held up by the account limit
+     * @param  string|null  $humanCheck  the Turnstile token, when asked for
+     * @param  bool  $canCheck  whether this app can show the human check (the web can; the phone app relies on the limits)
+     */
+    public function attempt(string $identifierInput, string $password, string $ip, ?string $deviceId = null, ?string $humanCheck = null, bool $canCheck = false): SignInOutcome
     {
         $identifier = Identifier::parse($identifierInput);
-        $idKey = 'sign-in:'.($identifier?->throttleKey() ?? hash('sha256', $identifierInput)).'|'.$ip;
+        $who = $identifier?->throttleKey() ?? hash('sha256', mb_strtolower(trim($identifierInput)));
+        $idKey = 'sign-in:'.$who.'|'.$ip;
         $ipKey = 'sign-in-ip:'.$ip;
+        $accountKey = 'sign-in-account:'.$who;
 
         foreach ([[$idKey, self::MAX_PER_IDENTIFIER], [$ipKey, self::MAX_PER_IP]] as [$key, $max]) {
             if (RateLimiter::tooManyAttempts($key, $max)) {
@@ -44,6 +62,20 @@ final readonly class SignInService
         }
 
         $user = $identifier !== null ? $this->users->find($identifier) : null;
+        // The person's own known device isn't slowed by misses from elsewhere, so attackers can't lock them out.
+        $known = $user !== null && $deviceId !== null && strlen($deviceId) >= 32
+            && KnownDevice::query()->where('user_id', $user->id)->where('device_hash', hash('sha256', $deviceId))->exists();
+        if (! $known) {
+            if (RateLimiter::tooManyAttempts($accountKey, self::MAX_PER_ACCOUNT)) {
+                throw new ProblemException(429, 'account-attempts', 'Too many attempts on this account',
+                    'We’ve paused sign-in for this account for a few minutes because of repeated wrong passwords. Try again shortly, or reset your password.',
+                    ['retry_after' => RateLimiter::availableIn($accountKey)], ['Retry-After' => (string) RateLimiter::availableIn($accountKey)]);
+            }
+            if ($canCheck && RateLimiter::attempts($accountKey) >= self::CHECK_AFTER && HumanCheck::enabled() && ! HumanCheck::passes($humanCheck, $ip)) {
+                throw new ProblemException(422, 'human-check', 'Quick check first',
+                    'Please tick the box so we know it’s you and not a bot.', ['site_key' => HumanCheck::siteKey()]);
+            }
+        }
         // Hash something even when there is no account, so timing reveals nothing.
         $passwordOk = Hash::check($password, $user->password ?? self::dummyHash());
 
@@ -56,6 +88,18 @@ final readonly class SignInService
         if ($user === null || ! $passwordOk || ! $this->memberships->isMember($user->id)) {
             RateLimiter::hit($idKey, 60);
             RateLimiter::hit($ipKey, 600);
+            if (! $known) {
+                RateLimiter::hit($accountKey, self::ACCOUNT_WINDOW);
+                if ($user !== null && RateLimiter::attempts($accountKey) === self::MAX_PER_ACCOUNT) {
+                    // Told once per pause, after the response, so timing reveals nothing.
+                    $u = $user;
+                    dispatch(function () use ($u): void {
+                        if ($u->email !== null) {
+                            $u->notify(new SignInAttacked);
+                        }
+                    })->afterResponse();
+                }
+            }
 
             $groupId = app(TenantContextManager::class)->current()?->groupId;
             if ($user !== null && ! $passwordOk && $groupId !== null) {
@@ -68,6 +112,7 @@ final readonly class SignInService
         }
 
         RateLimiter::clear($idKey);
+        RateLimiter::clear($accountKey);
 
         // Sprint 45C: people in the company's sign-in domains use company sign-in (checked after the password, so nothing is revealed).
         if (app(SingleSignOn::class)->blocks($user)) {

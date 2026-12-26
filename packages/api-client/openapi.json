@@ -52306,7 +52306,10 @@
                                                     "description": "past_due when this month's payment didn't go through (Sprint 29C)."
                                                 },
                                                 "two_factor_due_at": {
-                                                    "type": "null"
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -94900,6 +94903,13 @@
                     "password": {
                         "type": "string",
                         "maxLength": 128
+                    },
+                    "human_check": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2048
                     },
                     "device_name": {
                         "type": "string",

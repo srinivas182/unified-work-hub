@@ -200,6 +200,20 @@ final class PlatformKeys
                     ['key' => 'other_service', 'label' => 'Other countries: service', 'kind' => 'text', 'default' => '0.35', 'pattern' => '^\\d+(\\.\\d{1,2})?$', 'pattern_hint' => 'Rand per message, like 0.85.'],
                 ],
             ],
+            'turnstile' => [
+                'name' => 'Human check',
+                'used_for' => 'Stopping bots at sign-in, sign-up and public forms (Cloudflare Turnstile, free)',
+                'console_url' => 'https://dash.cloudflare.com/?to=/:account/turnstile',
+                'steps' => [
+                    'In Cloudflare, open Turnstile and add a widget. Add your platform domain and let it cover subdomains.',
+                    'Choose Managed, so most people see nothing to click.',
+                    'Paste the site key and the secret key here.',
+                ],
+                'fields' => [
+                    ['key' => 'site_key', 'label' => 'Site key', 'kind' => 'text', 'pattern' => '^[0-9A-Za-z_-]{10,}$', 'pattern_hint' => 'It looks like 0x4AAAAAAA….'],
+                    ['key' => 'secret', 'label' => 'Secret key', 'kind' => 'secret'],
+                ],
+            ],
             'expo' => [
                 'name' => 'Phone notifications',
                 'used_for' => 'Push notifications to the phone app',

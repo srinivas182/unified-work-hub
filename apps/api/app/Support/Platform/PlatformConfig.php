@@ -36,6 +36,8 @@ final readonly class PlatformConfig
         'transcribe.key' => ['uwh.ai.transcribe_key'],
         'transcribe.model' => ['uwh.ai.transcribe_model'],
         'expo.access_token' => ['uwh.push.expo_access_token'],
+        'turnstile.site_key' => ['uwh.human_check.site_key'],
+        'turnstile.secret' => ['uwh.human_check.secret'],
         // Sprint 29B: new sign-ups get a free trial and the quick sign-up (set on HQ's Sign-ups page).
         'signup.trial' => ['uwh.sign_up.trial'],
         'launch.signups' => ['uwh.sign_up.mode'],

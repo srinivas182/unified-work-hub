@@ -211,3 +211,50 @@ describe('routing', () => {
     expect(seen[0]?.url).toBe('https://web.example/settings/devices');
   });
 });
+
+// Shared with apps/api tests/Feature/Security/EdgeClientAddressTest.php (Sprint 54A).
+const CLIENT_VECTOR =
+  'v1.eyJpcCI6IjE5Ni4yNS4xLjIwMCIsImV4cCI6MTg5MzQ1NjAwMH0.d3rdNPfy_2FpAGWqj2dyQkjuLW41S3cBQbAOqS-RNUg';
+
+describe('the visitor’s address (54A)', () => {
+  it('matches the shared test vector', async () => {
+    const { signClientHeader } = await import('./client-header');
+    await expect(signClientHeader('196.25.1.200', 1893456000, env().EDGE_KEY)).resolves.toBe(
+      CLIENT_VECTOR,
+    );
+  });
+
+  it('signs Cloudflare’s address and drops any address the visitor claimed', async () => {
+    const seen = captureFetch();
+    await handle(
+      new Request('https://ekasi.uwh.example/api/v1/me', {
+        headers: {
+          'CF-Connecting-IP': '196.25.1.200',
+          'X-Forwarded-For': '10.0.0.1',
+          'X-Real-IP': '1.2.3.4',
+          'X-UWH-Client': 'forged',
+        },
+      }),
+      env({ 'ekasi.uwh.example': { group: '0190f5a8-0000-7000-8000-000000000001', cell: 'za-1' } }),
+    );
+    const sent = seen[0]!;
+    expect(sent.headers.get('X-Forwarded-For')).toBeNull();
+    expect(sent.headers.get('X-Real-IP')).toBeNull();
+    const header = sent.headers.get('X-UWH-Client') ?? '';
+    expect(header).toMatch(/^v1\.[\w-]+\.[\w-]+$/);
+    expect(
+      JSON.parse(atob(header.split('.')[1]!.replaceAll('-', '+').replaceAll('_', '/'))),
+    ).toMatchObject({ ip: '196.25.1.200' });
+  });
+
+  it('gives every web page the browser protections', async () => {
+    captureFetch();
+    const r = await handle(new Request('https://ekasi.uwh.example/jobs'), env());
+    expect(r.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
+    expect(r.headers.get('Content-Security-Policy')).toContain(
+      "script-src 'self' https://challenges.cloudflare.com",
+    );
+    expect(r.headers.get('X-Frame-Options')).toBe('DENY');
+    expect(r.headers.get('Strict-Transport-Security')).toContain('preload');
+  });
+});

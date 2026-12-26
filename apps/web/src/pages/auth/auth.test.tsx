@@ -43,6 +43,42 @@ describe('sign-in', () => {
     expect(challenge?.headers.get('X-XSRF-TOKEN')).toBe('test-token');
   });
 
+  it('shows Cloudflare’s human check when asked, and sends its token with the next try (54A)', async () => {
+    const render = vi.fn((_el: HTMLElement, opts: Record<string, unknown>) => {
+      (opts.callback as (t: string) => void)('good-token');
+      return 'w1';
+    });
+    window.turnstile = { render, remove: vi.fn() };
+    let tries = 0;
+    const seen = mockApi({
+      'POST /auth/sign-in': () =>
+        ++tries === 1
+          ? json(
+              {
+                type: 'https://docs.unifiedworkhub.app/problems/human-check',
+                title: 'Quick check first',
+                status: 422,
+                detail: 'Please tick the box so we know it’s you and not a bot.',
+                site_key: '0x4AAAAAAAtest',
+              },
+              422,
+            )
+          : json({ status: 'signed_in', ...signedIn }),
+    });
+    renderRoutes([at('/sign-in', <SignInPage />), at('/', <p>My work</p>)], '/sign-in');
+    await userEvent.type(screen.getByLabelText('Email or cell number'), 'muzi@example.co.za');
+    await userEvent.type(screen.getByLabelText('Password'), 'a long passphrase');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText(/quick check that you’re a person/i)).toBeInTheDocument();
+    await waitFor(() => expect(render).toHaveBeenCalled());
+    expect(render.mock.calls[0]![1]).toMatchObject({ sitekey: '0x4AAAAAAAtest' });
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('My work')).toBeInTheDocument();
+    const posts = seen.filter((r) => r.url.endsWith('/auth/sign-in'));
+    expect(await posts[1]!.clone().json()).toMatchObject({ human_check: 'good-token' });
+    delete window.turnstile;
+  });
+
   it('shows the API’s message when sign-in fails', async () => {
     mockApi({
       'POST /auth/sign-in': () =>

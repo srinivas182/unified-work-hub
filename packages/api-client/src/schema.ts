@@ -12854,6 +12854,7 @@ export interface components {
         SignInInput: {
             identifier: string;
             password: string;
+            human_check?: string | null;
             /** @description Mobile only: a name the person will recognise under "Your devices", and the app's device id. */
             device_name?: string;
             device_id?: string;
@@ -33122,7 +33123,7 @@ export interface operations {
                             } | null;
                             /** @description past_due when this month's payment didn't go through (Sprint 29C). */
                             package_status: string | null;
-                            two_factor_due_at: null;
+                            two_factor_due_at: string | null;
                         };
                     };
                 };

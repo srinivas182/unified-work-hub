@@ -11,9 +11,13 @@ patches:
       - { op: replace, path: /data/UWH_CELL, value: CELL_KEY }
   # The edge reaches the cell through a DigitalOcean load balancer, proxied by
   # Cloudflare at <key>.cells.<domain>; the workflow points the name at its address.
+  # Sprint 54A (ADR-0150): the load balancer only accepts Cloudflare's addresses
+  # (https://www.cloudflare.com/ips/), so nobody can go round the edge.
   - target: { kind: Service, name: uwh-web }
     patch: |
       - { op: add, path: /spec/type, value: LoadBalancer }
       - op: add
         path: /metadata/annotations
-        value: { service.beta.kubernetes.io/do-loadbalancer-name: uwh-CELL_KEY }
+        value:
+          service.beta.kubernetes.io/do-loadbalancer-name: uwh-CELL_KEY
+          service.beta.kubernetes.io/do-loadbalancer-allow-rules: "cidr:103.21.244.0/22,cidr:103.22.200.0/22,cidr:103.31.4.0/22,cidr:104.16.0.0/13,cidr:104.24.0.0/14,cidr:108.162.192.0/18,cidr:131.0.72.0/22,cidr:141.101.64.0/18,cidr:162.158.0.0/15,cidr:172.64.0.0/13,cidr:173.245.48.0/20,cidr:188.114.96.0/20,cidr:190.93.240.0/20,cidr:197.234.240.0/22,cidr:198.41.128.0/17,cidr:2400:cb00::/32,cidr:2606:4700::/32,cidr:2803:f800::/32,cidr:2405:b500::/32,cidr:2405:8100::/32,cidr:2a06:98c0::/29,cidr:2c0f:f248::/32"
