@@ -61,10 +61,18 @@ return [
         ],
     ],
 
+    // Sprint 54A (ADR-0150): Cloudflare Turnstile, the human check. HQ sets the keys.
+    'human_check' => [
+        'site_key' => env('UWH_TURNSTILE_SITE_KEY', ''),
+        'secret' => env('UWH_TURNSTILE_SECRET', ''),
+    ],
+
     'edge' => [
         // Production must require the signed tenant header from Cloudflare (ADR-0016).
         'require_signature' => (bool) env('UWH_EDGE_REQUIRE_SIGNATURE', env('APP_ENV') === 'production'),
         'key' => env('UWH_EDGE_KEY'),
+        // Sprint 54A (ADR-0150): only requests that came through the edge, with the visitor's address signed.
+        'require_client' => (bool) env('UWH_EDGE_REQUIRE_CLIENT', env('APP_ENV') === 'production'),
         'header' => 'X-UWH-Tenant',
         'max_age_seconds' => 300,
         // Control plane only: where web address routes are published (Workers KV).
@@ -884,6 +892,8 @@ return [
         'mobile_refresh_days' => 30,
         'handoff_seconds' => 120,
         'password_min_length' => 12,
+        // Sprint 54A (ADR-0150): owners, admins, finance and HR must use two-step; 7 days to set it up from this date or joining.
+        'privileged_two_factor_from' => env('UWH_PRIVILEGED_2FA_FROM', '2026-12-27'),
         // Sign in with Google or Microsoft (ADR-0039). Uses the same Microsoft and Google
         // apps as the inbox; this one fixed address on the shared app host must also be
         // registered with both, and hands the browser back to the workspace that started.

@@ -139,6 +139,9 @@ final readonly class PlatformSettings
                     ? ['ok' => true, 'message' => $v('registration') !== '' ? 'Shown on the website’s privacy page.' : 'Shown on the website. Add the registration number once the Regulator gives it.']
                     : ['ok' => false, 'message' => 'Add the Information Officer and their email first.'],
                 'whatsapp_prices' => ['ok' => true, 'message' => 'South African marketing message: R'.$v('za_marketing').'; service reply after the free 1,000: R'.$v('za_service').'.'],
+                'turnstile' => $v('site_key') !== '' && $v('secret') !== ''
+                    ? ['ok' => true, 'message' => 'Set. The check appears after a few wrong passwords and on public forms.']
+                    : ['ok' => false, 'message' => 'Add the site key and the secret key first.'],
                 'expo' => $v('access_token') !== ''
                     ? ['ok' => true, 'message' => 'Set. Expo checks it with the first notification.']
                     : ['ok' => false, 'message' => 'Add the access token first.'],

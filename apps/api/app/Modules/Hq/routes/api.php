@@ -106,8 +106,8 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('cancelled-data', [CancelledDataController::class, 'show'])->name('cancelled-data.show');
         Route::put('cancelled-data', [CancelledDataController::class, 'update'])->middleware('throttle:10,1')->name('cancelled-data.update');
         Route::put('sign-ups', [SignUpSettingsController::class, 'update'])->middleware('throttle:20,1')->name('sign-ups.update');
-        Route::put('platform/{group}', [PlatformController::class, 'update'])->whereIn('group', ['microsoft', 'google', 'meta', 'ai', 'transcribe', 'paystack', 'billing', 'whatsapp_prices', 'our_whatsapp', 'expo', 'privacy'])->middleware('throttle:20,1')->name('platform.update');
-        Route::post('platform/{group}/test', [PlatformController::class, 'test'])->whereIn('group', ['microsoft', 'google', 'meta', 'ai', 'transcribe', 'paystack', 'billing', 'whatsapp_prices', 'our_whatsapp', 'expo', 'privacy'])->middleware('throttle:20,1')->name('platform.test');
+        Route::put('platform/{group}', [PlatformController::class, 'update'])->whereIn('group', ['microsoft', 'google', 'meta', 'ai', 'transcribe', 'paystack', 'billing', 'whatsapp_prices', 'our_whatsapp', 'expo', 'privacy', 'turnstile'])->middleware('throttle:20,1')->name('platform.update');
+        Route::post('platform/{group}/test', [PlatformController::class, 'test'])->whereIn('group', ['microsoft', 'google', 'meta', 'ai', 'transcribe', 'paystack', 'billing', 'whatsapp_prices', 'our_whatsapp', 'expo', 'privacy', 'turnstile'])->middleware('throttle:20,1')->name('platform.test');
         Route::put('feedback/{item}', [FeedbackInboxController::class, 'answer'])->whereUuid('item')->name('feedback.answer');
         Route::put('feedback/{item}/merge', [FeedbackInboxController::class, 'merge'])->whereUuid('item')->name('feedback.merge');
         Route::get('changelog', [ChangelogController::class, 'index'])->name('changelog.index');

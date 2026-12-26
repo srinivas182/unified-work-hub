@@ -32,6 +32,8 @@ export interface ApiProblem {
   detail?: string;
   errors?: Record<string, string[]>;
   retry_after?: number;
+  /** Sprint 54A: the human check's site key, with `human-check`. */
+  site_key?: string;
 }
 
 /** Narrows an unknown error body to problem details. */

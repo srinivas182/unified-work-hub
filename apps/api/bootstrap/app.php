@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\Http\EdgeClientAddress;
 use App\Support\Http\ProblemDetails;
 use App\Support\Http\SecurityHeaders;
 use App\Support\Security\VerifyInternalRequest;
@@ -30,8 +31,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->group('internal', [ClearTenantContext::class, VerifyInternalRequest::class]);
         $middleware->alias(['tenant' => ResolveTenantFromHost::class]);
 
-        // Behind Cloudflare and the DigitalOcean load balancer (ADR-0016).
-        $middleware->trustProxies(at: '*');
+        // Behind Cloudflare and the DigitalOcean load balancer (ADR-0016). Their
+        // host and scheme headers are trusted; the visitor's address is not
+        // (anyone can send X-Forwarded-For). It comes signed from the edge
+        // instead (Sprint 54A, ADR-0150).
+        $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT
+            | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PREFIX);
+        $middleware->prepend(EdgeClientAddress::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -151,6 +151,7 @@
 | 0147 | [The right visual for each number](0147-the-right-visual-for-each-number.md)                                                            | Accepted                         |
 | 0148 | [Pages follow the companies a person works in](0148-pages-follow-the-companies-a-person-works-in.md)                                    | Accepted                         |
 | 0149 | [Deleting cancelled workspaces after 90 days](0149-deleting-cancelled-workspaces.md)                                                    | Accepted                         |
+| 0150 | [The front door: real addresses, account limits, human check, two-step for key people, browser protections](0150-the-front-door.md)     | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

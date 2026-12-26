@@ -32,7 +32,9 @@ final readonly class SignInController
      */
     public function store(SignInInput $request, SignInService $signIn): JsonResponse
     {
-        $outcome = $signIn->attempt($request->string('identifier')->value(), $request->string('password')->value(), (string) $request->ip());
+        $device = $request->cookie('uwh_device');
+        $outcome = $signIn->attempt($request->string('identifier')->value(), $request->string('password')->value(), (string) $request->ip(),
+            is_string($device) ? $device : null, $request->string('human_check')->value() ?: null, canCheck: true);
 
         return $this->continueWith($request, $outcome);
     }

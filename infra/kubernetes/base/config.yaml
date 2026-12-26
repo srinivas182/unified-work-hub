@@ -24,4 +24,6 @@ data:
   UWH_DOCUMENTS_DISK: s3
   UWH_INBOX_ATTACHMENTS_DISK: s3
   UWH_EDGE_REQUIRE_SIGNATURE: 'true'
+  # Sprint 54A (ADR-0150): only traffic that came through the edge, with the visitor's address signed.
+  UWH_EDGE_REQUIRE_CLIENT: 'true'
   DB_CONNECTION: pgsql

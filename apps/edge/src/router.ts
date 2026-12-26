@@ -1,3 +1,4 @@
+import { ADDRESS_HEADERS, PAGE_HEADERS, signClientHeader } from './client-header';
 import { signTenantHeader } from './tenant-header';
 
 export interface Env {
@@ -53,20 +54,40 @@ export async function cellOrigin(env: Env, cell: string): Promise<string | undef
     : undefined;
 }
 
-/** Copies the request to a new origin, removing any X-UWH-* headers the client sent. */
-function forward(
+/** How long a signed visitor address is good for: just the trip to the cell. */
+const CLIENT_HEADER_LIFETIME_SECONDS = 60;
+
+/**
+ * Copies the request to a new origin, removing any X-UWH-* headers and any
+ * address headers the client sent, and adding the visitor's real address,
+ * signed (Sprint 54A).
+ */
+async function forward(
   request: Request,
+  env: Env,
   origin: string,
   host: string,
   extra: Record<string, string> = {},
-): Request {
+): Promise<Request> {
   const url = new URL(request.url);
   const target = new URL(url.pathname + url.search, origin);
   const headers = new Headers(request.headers);
   // Collect first: deleting while iterating a Headers object skips entries.
   const names = Array.from(headers.keys());
   for (const name of names) {
-    if (name.toLowerCase().startsWith('x-uwh-')) headers.delete(name);
+    const lower = name.toLowerCase();
+    if (lower.startsWith('x-uwh-') || ADDRESS_HEADERS.includes(lower)) headers.delete(name);
+  }
+  const visitor = request.headers.get('CF-Connecting-IP');
+  if (visitor) {
+    headers.set(
+      'X-UWH-Client',
+      await signClientHeader(
+        visitor,
+        Math.floor(Date.now() / 1000) + CLIENT_HEADER_LIFETIME_SECONDS,
+        env.EDGE_KEY,
+      ),
+    );
   }
   headers.set('X-Forwarded-Host', host);
   headers.set('X-Forwarded-Proto', 'https');
@@ -100,12 +121,12 @@ export async function handle(
   }
 
   if (!isApiPath(path)) {
-    return fetch(forward(request, env.WEB_ORIGIN, host));
+    return withPageHeaders(await fetch(await forward(request, env, env.WEB_ORIGIN, host)));
   }
 
   // HQ and the partner portal live on the control plane (ADR-0021, ADR-0131).
   if (host === `hq.${env.PLATFORM_DOMAIN}` || host === `partners.${env.PLATFORM_DOMAIN}`) {
-    return fetch(forward(request, env.CONTROL_PLANE_ORIGIN, host));
+    return fetch(await forward(request, env, env.CONTROL_PLANE_ORIGIN, host));
   }
 
   if (host === `app.${env.PLATFORM_DOMAIN}`) {
@@ -116,7 +137,7 @@ export async function handle(
       path.startsWith('/api/v1/security/') ||
       path.startsWith('/api/v1/provisioning/')
     ) {
-      return fetch(forward(request, env.CONTROL_PLANE_ORIGIN, host));
+      return fetch(await forward(request, env, env.CONTROL_PLANE_ORIGIN, host));
     }
     // New sign-ups go to the open shared cell with most room (ADR-0135), else the default cell.
     const placed = await env.ROUTES.get<{ cell?: string }>('signup:cell', 'json');
@@ -125,7 +146,7 @@ export async function handle(
       (await cellOrigin(env, env.DEFAULT_CELL));
     if (origin === undefined)
       return problem(503, 'Temporarily unavailable', 'Please try again shortly.');
-    return fetch(forward(request, origin, host));
+    return fetch(await forward(request, env, origin, host));
   }
 
   const route = await env.ROUTES.get<Route>(host, 'json');
@@ -148,7 +169,14 @@ export async function handle(
     env.EDGE_KEY,
   );
 
-  return fetch(forward(request, origin, host, { 'X-UWH-Tenant': header }));
+  return fetch(await forward(request, env, origin, host, { 'X-UWH-Tenant': header }));
+}
+
+/** The web app's pages get the browser protections (Sprint 54A). */
+function withPageHeaders(response: Response): Response {
+  const out = new Response(response.body, response);
+  for (const [name, value] of Object.entries(PAGE_HEADERS)) out.headers.set(name, value);
+  return out;
 }
 
 /** RFC 9116 security.txt pointing at the bug bounty page; Expires stays about 6 months ahead. */
