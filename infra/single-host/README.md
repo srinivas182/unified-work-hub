@@ -59,10 +59,11 @@ It needs about 1.5 GB of memory when idle and up to 2.8 GB under load. ClamAV is
 5. **Register the cell with the control plane**
 
    ```bash
-   docker compose exec cp-web php artisan uwh:cell:register za-test-1 --region=za --origin=http://cell-web:8080
+   docker compose exec cp-web php artisan uwh:cell:register za-1 --region=za --origin=https://za-1.unifiedworkhub.co.za
+   docker compose exec cp-web php artisan tinker --execute="App\Modules\ControlPlane\Models\Cell::where('key','za-1')->update(['origin_url'=>'http://cell-web:8080']);"
    ```
 
-   It prints a key once. Put it in `cell.env` as `UWH_CONTROL_PLANE_KEY=…`, then:
+   The first command prints a key once; the second points the control plane at the cell inside Docker (the register command only takes an https address, which is what the edge uses in production). Put the key in `cell.env` as `UWH_CONTROL_PLANE_KEY=…`, then:
 
    ```bash
    docker compose up -d

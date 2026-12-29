@@ -6,7 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 DOMAIN="${1:?usage: ./setup.sh <platform domain, e.g. unifiedworkhub.co.za>}"
-CELL="${UWH_CELL:-za-test-1}"
+# Cell keys look like za-1 (two letters, a dash, a number).
+CELL="${UWH_CELL:-za-1}"
 
 for f in .env cell.env cp.env; do
   if [ -e "$f" ]; then echo "$f already exists; nothing changed. Delete the three files to start again."; exit 1; fi
