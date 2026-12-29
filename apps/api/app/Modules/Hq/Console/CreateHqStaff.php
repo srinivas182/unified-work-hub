@@ -22,13 +22,13 @@ final class CreateHqStaff extends Command
     public function handle(): int
     {
         $data = ['email' => self::text($this->argument('email')), 'name' => self::text($this->argument('name')), 'role' => self::text($this->option('role'))];
-        $password = self::text($this->secret('Password (at least 16 characters)'));
+        $password = self::text($this->secret('Password (at least 12 characters)'));
 
         $validator = Validator::make([...$data, 'password' => $password], [
             'email' => ['required', 'email'],
             'name' => ['required', 'max:120'],
             'role' => ['required', 'in:'.implode(',', HqStaff::ROLES)],
-            'password' => ['required', 'min:16'],
+            'password' => ['required', 'min:12'],
         ]);
         if ($validator->fails()) {
             foreach ($validator->errors()->all() as $error) {

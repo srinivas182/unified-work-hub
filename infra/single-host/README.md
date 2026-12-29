@@ -75,7 +75,7 @@ It needs about 1.5 GB of memory when idle and up to 2.8 GB under load. ClamAV is
    docker compose exec cp-web php artisan hq:create-staff you@example.com "Your Name" --role=owner
    ```
 
-   It asks for a password of at least 16 characters. Sign in at `https://hq.unifiedworkhub.co.za` and set up two-step sign-in.
+   It asks for a password of at least 12 characters. Sign in at `https://hq.unifiedworkhub.co.za`. On this test server the two-step code is always `123456` (`UWH_TEST_TWO_FACTOR_CODE`), so no authenticator app is needed; production never accepts it.
 
 7. **Sign up the first workspace** at `https://app.unifiedworkhub.co.za`. It then lives at `https://<name>.unifiedworkhub.co.za`.
 

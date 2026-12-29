@@ -78,6 +78,9 @@ MAIL_FROM_ADDRESS=no-reply@${DOMAIN}
 
 # Off on this small server (about 1.5 GB of memory); production runs ClamAV.
 UWH_CLAMAV_HOST=
+
+# Test servers only: this fixed code works instead of an authenticator app. Production ignores it.
+UWH_TEST_TWO_FACTOR_CODE=123456
 EOF
 }
 
