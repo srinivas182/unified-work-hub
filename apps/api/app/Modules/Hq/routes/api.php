@@ -31,6 +31,7 @@ use App\Modules\Hq\Http\Controllers\SecurityAlertController;
 use App\Modules\Hq\Http\Controllers\SecurityCompromiseController;
 use App\Modules\Hq\Http\Controllers\SecurityReportController;
 use App\Modules\Hq\Http\Controllers\SignUpSettingsController;
+use App\Modules\Hq\Http\Controllers\SiteEngineController;
 use App\Modules\Hq\Http\Controllers\SitePageController;
 use App\Modules\Hq\Http\Controllers\WebsiteBotController;
 use Illuminate\Support\Facades\Route;
@@ -63,6 +64,12 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('site-pages/{page}/unpublish', [SitePageController::class, 'unpublish'])->whereUuid('page')->name('site-pages.unpublish');
         Route::post('site-pages/{page}/reject', [SitePageController::class, 'reject'])->whereUuid('page')->name('site-pages.reject');
         Route::delete('site-pages/{page}', [SitePageController::class, 'destroy'])->whereUuid('page')->name('site-pages.destroy');
+        // The AI content engine (Sprint 55D, ADR-0156).
+        Route::get('site-engine', [SiteEngineController::class, 'show'])->name('site-engine.show');
+        Route::put('site-engine', [SiteEngineController::class, 'update'])->name('site-engine.update');
+        Route::post('site-engine/topics', [SiteEngineController::class, 'addTopic'])->name('site-engine.topics.store');
+        Route::delete('site-engine/topics/{topic}', [SiteEngineController::class, 'removeTopic'])->whereUuid('topic')->name('site-engine.topics.destroy');
+        Route::post('site-engine/draft-now', [SiteEngineController::class, 'draftNow'])->middleware('throttle:10,60')->name('site-engine.draft-now');
         Route::get('insights/{page}', HqInsightsController::class)->where('page', '[a-z-]{2,30}')->middleware('throttle:120,1')->name('insights');
         Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('customers/{group}', [CustomerController::class, 'show'])->whereUuid('group')->name('customers.show');
