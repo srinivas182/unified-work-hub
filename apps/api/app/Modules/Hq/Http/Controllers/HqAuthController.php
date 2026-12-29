@@ -7,6 +7,7 @@ namespace App\Modules\Hq\Http\Controllers;
 use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Services\HqAccess;
 use App\Modules\Hq\Services\HqSignIn;
+use App\Support\Security\TestTwoFactorCode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,13 +34,13 @@ final readonly class HqAuthController
         ]);
         $staff = $this->signIn->attempt($request, (string) $data['email'], (string) $data['password'], isset($data['code']) ? (string) $data['code'] : null);
 
-        return response()->json(['data' => self::present($staff), 'two_factor_setup_required' => ! $staff->hasTwoFactor()]);
+        return response()->json(['data' => self::present($staff), 'two_factor_setup_required' => ! $staff->hasTwoFactor() && ! TestTwoFactorCode::active()]);
     }
 
     /** The signed-in HQ staff member and what their role allows. */
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['data' => self::present(self::staff($request)), 'two_factor_setup_required' => ! self::staff($request)->hasTwoFactor()]);
+        return response()->json(['data' => self::present(self::staff($request)), 'two_factor_setup_required' => ! self::staff($request)->hasTwoFactor() && ! TestTwoFactorCode::active()]);
     }
 
     public function destroy(Request $request): JsonResponse

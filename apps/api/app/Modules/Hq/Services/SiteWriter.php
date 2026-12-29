@@ -32,7 +32,7 @@ final readonly class SiteWriter
     - Construction (variations approved on WhatsApp, site logs, snags), property management (leases, repairs, inspections), client IT (devices, support hours).
     - Groups of companies: each company keeps its brand, web address and invoices; shared clients, group rules, one dashboard.
     - My Buddy assistant answers and does tasks, always waiting for the person to confirm. Setup from a description of the business in a minute.
-    - 30 days free, no card; money back on the first paid month; free move-in from spreadsheets. Clients, suppliers and contractors join free.
+    - 30 days free, no card; money back on the first paid month; staff, clients and open jobs can be imported from spreadsheets. Clients, suppliers and contractors join free.
     TXT;
 
     public function __construct(private LanguageModel $model) {}

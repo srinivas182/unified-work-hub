@@ -18,6 +18,7 @@
 - **Topic queue** seeded with 16 South African topics (WhatsApp chaos, VAT201, BCEA leave, job cards, late payments, several companies, load-shedding, POPIA, approvals, payroll, and six landing pages); the AI suggests more when fewer than six are waiting.
 - **The writer** keeps to the product facts, writes plain South African English for owners, helps the reader first, and never invents statistics, customers, quotes, prices or legal advice. Drafts are block JSON (hero, text, cards, steps, questions and answers, call to action) in one of five colours.
 - **Safety:** drafts go through the same block checks as people's pages; unsafe button links become `/sign-up`; an unreadable answer is dropped and the topic stays queued; notes from "Don't use" are passed to the next drafts.
+- **Off until launch:** the morning run starts switched off (decided 29 December 2026); “Draft now” still works for testing.
 - **HQ → Website → Content engine:** on/off switch, pages and posts a day, guidance for the writer, the topic queue (add, remove, "suggested" marks), and "Draft a blog post now" / "Draft a page now" that open the new draft in the editor.
 
 ## Verified

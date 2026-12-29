@@ -9,6 +9,10 @@ use App\Modules\Hq\Models\HqStaff;
 use App\Support\Http\ProblemException;
 use App\Support\Security\SecurityAlerts;
 use App\Support\Security\TestTwoFactorCode;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -52,7 +56,7 @@ final readonly class HqSignIn
         RateLimiter::clear($key);
         Auth::guard('hq')->login($staff);
         $request->session()->regenerate();
-        $request->session()->put(self::SETUP_ONLY, ! $staff->hasTwoFactor());
+        $request->session()->put(self::SETUP_ONLY, ! $staff->hasTwoFactor() && ! TestTwoFactorCode::active());
         $request->session()->put(EnsureHqStaff::LAST_SEEN, now()->getTimestamp());
         $staff->forceFill(['last_sign_in_at' => now()])->save();
         $this->audit->record('hq.sign_in.succeeded', 'hq_staff', $staff->id, staff: $staff);
@@ -60,7 +64,7 @@ final readonly class HqSignIn
         return $staff;
     }
 
-    /** @return array{secret: string, otpauth_url: string} */
+    /** @return array{secret: string, otpauth_url: string, qr_svg: string} */
     public function beginTwoFactor(HqStaff $staff): array
     {
         if ($staff->hasTwoFactor()) {
@@ -69,7 +73,11 @@ final readonly class HqSignIn
         $secret = $this->google2fa->generateSecretKey(32);
         $staff->forceFill(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => null])->save();
 
-        return ['secret' => $secret, 'otpauth_url' => $this->google2fa->getQRCodeUrl('Unified Work Hub HQ', $staff->email, $secret)];
+        $url = $this->google2fa->getQRCodeUrl('Unified Work Hub HQ', $staff->email, $secret);
+        // Drawn here, so the secret never goes to an outside QR service.
+        $qr = (new Writer(new ImageRenderer(new RendererStyle(200, 1), new SvgImageBackEnd)))->writeString($url);
+
+        return ['secret' => $secret, 'otpauth_url' => $url, 'qr_svg' => $qr];
     }
 
     public function confirmTwoFactor(Request $request, HqStaff $staff, string $code): void

@@ -58,7 +58,7 @@ export function ContentEngine() {
           <p className="text-sm text-text-muted">
             {s.enabled
               ? `Every morning at 05:30 it drafts ${s.pages_per_day} pages and ${s.blogs_per_day} blog posts for you to check. About ${perWeek} a week, never published without a person.`
-              : 'Switched off. Nothing is drafted until you switch it on.'}
+              : 'Switched off until launch. Nothing is drafted each morning; you can still draft one now to try it.'}
           </p>
           {!state.available ? (
             <p className="mt-1 text-sm font-semibold text-amber-700">

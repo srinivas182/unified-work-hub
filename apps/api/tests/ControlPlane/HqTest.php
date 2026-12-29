@@ -97,7 +97,9 @@ it('makes new staff set up two-step sign-in before anything else', function (): 
     hqSignIn($staff)->assertOk()->assertJsonPath('two_factor_setup_required', true);
 
     hq('GET', 'customers')->assertForbidden()->assertJsonPath('type', 'https://docs.unifiedworkhub.app/problems/two-factor-setup-required');
-    $secret = hq('POST', 'two-factor')->assertOk()->json('data.secret');
+    $setup = hq('POST', 'two-factor')->assertOk()->json('data');
+    expect($setup['qr_svg'])->toContain('<svg');
+    $secret = $setup['secret'];
     hq('POST', 'two-factor/confirm', ['code' => totp($secret)])->assertOk();
     hq('GET', 'customers')->assertOk();
 });

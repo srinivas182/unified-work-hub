@@ -22,6 +22,12 @@ final class TestTwoFactorCode
         return preg_match('/^\d{6}$/', $code) === 1 ? $code : null;
     }
 
+    /** On a test server with the fixed code set, two-step set-up isn't forced on anyone. */
+    public static function active(): bool
+    {
+        return self::code() !== null;
+    }
+
     public static function matches(string $code): bool
     {
         $fixed = self::code();

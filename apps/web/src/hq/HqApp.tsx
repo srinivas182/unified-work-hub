@@ -194,7 +194,7 @@ export function HqSignInPage() {
 export function HqTwoFactorPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [setup, setSetup] = useState<{ secret: string; otpauth_url: string }>();
+  const [setup, setSetup] = useState<{ secret: string; otpauth_url: string; qr_svg?: string }>();
   const form = useSubmit();
 
   return (
@@ -214,8 +214,19 @@ export function HqTwoFactorPage() {
           }}
         >
           <p className="text-sm">
-            Add this key to your authenticator app, then enter the code it shows.
+            Scan this with your authenticator app (Google Authenticator, Microsoft Authenticator or
+            similar), then enter the code it shows.
           </p>
+          {setup.qr_svg ? (
+            <img
+              alt="QR code for your authenticator app"
+              width={200}
+              height={200}
+              className="self-start rounded-md bg-white p-2 ring-1 ring-border"
+              src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(setup.qr_svg)}`}
+            />
+          ) : null}
+          <p className="text-xs text-text-muted">Can’t scan? Type this key instead:</p>
           <p className="break-all rounded-md bg-surface-muted p-3 font-mono text-sm">
             {setup.secret}
           </p>
@@ -242,7 +253,10 @@ export function HqTwoFactorPage() {
             onClick={() =>
               void form
                 .run(() =>
-                  hq<{ data: { secret: string; otpauth_url: string } }>('POST', 'two-factor'),
+                  hq<{ data: { secret: string; otpauth_url: string; qr_svg?: string } }>(
+                    'POST',
+                    'two-factor',
+                  ),
                 )
                 .then((r) => r && setSetup(r.data))
             }

@@ -163,16 +163,13 @@ export function Hero({ trialDays }: { trialDays: number }) {
             </button>
           </div>
           <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-300">
-            {[
-              `${trialDays} days free`,
-              'No card needed',
-              'Money back on your first month',
-              'We move you in, free',
-            ].map((t) => (
-              <li key={t} className="flex items-center gap-1.5">
-                <CheckCircle2 aria-hidden className="h-4 w-4 text-emerald-400" /> {t}
-              </li>
-            ))}
+            {[`${trialDays} days free`, 'No card needed', 'Money back on your first month'].map(
+              (t) => (
+                <li key={t} className="flex items-center gap-1.5">
+                  <CheckCircle2 aria-hidden className="h-4 w-4 text-emerald-400" /> {t}
+                </li>
+              ),
+            )}
           </ul>
         </div>
         <div key={`v-${slide.key}`} className="motion-safe:animate-[uwh-fade_0.6s_ease-out]">
