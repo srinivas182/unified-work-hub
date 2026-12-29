@@ -57,6 +57,16 @@ export function WebsiteBot({ whatsapp }: { whatsapp?: { number: string; hours: s
     end.current?.scrollIntoView?.({ block: 'end' });
   }, [turns, booking]);
 
+  // "Book a demo" buttons on the website open the assistant straight at the booking form (Sprint 55A).
+  useEffect(() => {
+    const open = () => {
+      setOpen(true);
+      setBooking(true);
+    };
+    window.addEventListener('uwh:book-demo', open);
+    return () => window.removeEventListener('uwh:book-demo', open);
+  }, []);
+
   async function ask(question: string) {
     const q = question.trim();
     if (q.length < 2 || busy) return;

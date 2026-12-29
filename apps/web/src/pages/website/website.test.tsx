@@ -42,16 +42,34 @@ describe('website', () => {
   it('says what it does, shows rand prices from HQ and starts “build my hub”', async () => {
     mockApi({ 'GET /sign-up/options': () => json({ data: options }) });
     renderRoutes([at('/', <WebsiteHome />)], '/');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('One hub.');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Without a single phone call.',
+    );
     expect(await screen.findByText('Starter')).toBeInTheDocument();
     expect(screen.getByText('R 199.00')).toBeInTheDocument();
     expect(screen.getByText('From 10 people.')).toBeInTheDocument();
     expect(screen.queryByText('Free', { selector: 'h3' })).not.toBeInTheDocument();
-    expect(screen.getByText(/14 days free, everything included/)).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /Build my hub/ })[0]).toHaveAttribute(
+    expect(screen.getAllByText('14 days free').length).toBeGreaterThan(0);
+    // Sprint 55A: the risk-free promises and the frustration picker.
+    expect(
+      screen.getByText('Money back on your first month', { selector: 'h3' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Fix these 2 in my free trial/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/build?words='),
+    );
+    expect(screen.getAllByRole('link', { name: /Start free/ })[0]).toHaveAttribute(
+      'href',
+      '/sign-up',
+    );
+    expect(screen.getByRole('link', { name: /Build a hub for my business/ })).toHaveAttribute(
       'href',
       '/build',
     );
+    // Sprint 55A: answers search and answer engines can quote.
+    expect(
+      document.head.querySelector('script[type="application/ld+json"]')?.textContent,
+    ).toContain('FAQPage');
   });
 
   it('builds a hub from a few sentences and goes straight to checking it', async () => {

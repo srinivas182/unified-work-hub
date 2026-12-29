@@ -126,3 +126,25 @@ body {
     width: 100%;
   }
 }
+
+/* Website: gentle float for the product cards in the hero (Sprint 55A). Off for reduced motion. */
+@keyframes uwh-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes uwh-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
