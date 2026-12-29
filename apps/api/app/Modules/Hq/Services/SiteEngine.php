@@ -16,11 +16,11 @@ use Illuminate\Support\Facades\Notification;
 /**
  * The AI content engine (Sprint 55D, ADR-0156): every morning it drafts the day's pages and blog
  * posts from the topic queue, and HQ reviews them. It tops the queue up with suggested topics
- * when it runs low. HQ can switch it off, change the daily numbers and guide the writing.
+ * when it runs low. It starts switched off until launch; HQ switches it on, change the daily numbers and guide the writing.
  */
 final readonly class SiteEngine
 {
-    private const DEFAULTS = ['site.engine.enabled' => '1', 'site.engine.pages_per_day' => '2', 'site.engine.blogs_per_day' => '2', 'site.engine.guidance' => ''];
+    private const DEFAULTS = ['site.engine.enabled' => '0', 'site.engine.pages_per_day' => '2', 'site.engine.blogs_per_day' => '2', 'site.engine.guidance' => ''];
 
     /** Starter topics South African owners search for (55D); HQ adds and removes its own. */
     public const STARTERS = [

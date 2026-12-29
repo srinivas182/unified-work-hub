@@ -7,6 +7,7 @@ namespace App\Modules\Identity\Services;
 use App\Modules\Identity\Models\GroupPolicy;
 use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\User;
+use App\Support\Security\TestTwoFactorCode;
 use Illuminate\Support\Carbon;
 
 /**
@@ -87,6 +88,9 @@ final class TwoFactorPolicy
 
     public function setupRequiredNow(User $user): bool
     {
+        if (TestTwoFactorCode::active()) {
+            return false; // test servers only (UWH_TEST_TWO_FACTOR_CODE)
+        }
         $due = $this->dueAt($user);
 
         return $due !== null && ! $due->isFuture();

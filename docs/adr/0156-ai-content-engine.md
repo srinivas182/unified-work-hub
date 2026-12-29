@@ -18,7 +18,8 @@ Google's spam policies treat "scaled content abuse" (many pages made mainly to r
 4. **Grounded writing.** The writer's instructions hold a fixed list of what the product really does and forbid invented statistics, customers, quotes, testimonials, awards, prices or legal advice. It must help the reader first and keep tax and labour points general.
 5. **Same checks as people.** Drafts go through `SiteBlocks::normalise` (field limits, Markdown without raw HTML) and the search checks. Unsafe button links are replaced with `/sign-up`; an unreadable answer is discarded and the topic stays queued.
 6. **Learning from "Don't use".** Notes from rejected drafts are passed to the next drafts as things to avoid.
-7. **Settings live in platform settings** (`site.engine.*`): on/off, numbers a day, and free-text guidance. The AI key is HQ's own (Platform keys → AI).
+7. **Off until launch.** The engine starts switched off; HQ tests it with “Draft now” and switches the morning run on at go-live.
+8. **Settings live in platform settings** (`site.engine.*`): on/off, numbers a day, and free-text guidance. The AI key is HQ's own (Platform keys → AI).
 
 ## Privacy (POPIA)
 

@@ -46,3 +46,19 @@ it('never accepts the fixed code in production', function (): void {
     expect(fixedCodeSignIn('123456')->isSuccessful())->toBeFalse();
     app()->detectEnvironment(fn (): string => 'testing');
 });
+
+it('doesn’t force two-step set-up on a test server, and does everywhere else', function (): void {
+    HqStaff::create(['name' => 'New', 'email' => 'new@uwh.example', 'password' => 'twelve-chars!', 'role' => 'owner']);
+    $signIn = fn (): TestResponse => test()->withHeader('Origin', 'http://hq.uwh.test')->postJson('http://hq.uwh.test/api/v1/hq/sign-in',
+        ['email' => 'new@uwh.example', 'password' => 'twelve-chars!']);
+
+    config(['uwh.identity.test_two_factor_code' => '123456']);
+    $signIn()->assertOk()->assertJsonPath('two_factor_setup_required', false);
+    test()->withHeader('Origin', 'http://hq.uwh.test')->getJson('http://hq.uwh.test/api/v1/hq/customers')->assertOk();
+
+    test()->flushSession();
+    app('auth')->forgetGuards();
+    config(['uwh.identity.test_two_factor_code' => '']);
+    $signIn()->assertOk()->assertJsonPath('two_factor_setup_required', true);
+    test()->withHeader('Origin', 'http://hq.uwh.test')->getJson('http://hq.uwh.test/api/v1/hq/customers')->assertForbidden();
+});

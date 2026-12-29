@@ -157,7 +157,7 @@ function SignUpPromises() {
       {[
         'Free trial, no card',
         'Money back on your first month',
-        'We move your data in, free',
+        'Hosted in South Africa',
         'Cancel in one click',
       ].map((p) => (
         <li

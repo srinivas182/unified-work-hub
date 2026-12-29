@@ -348,8 +348,8 @@ export function RiskFree({ trialDays, whatsapp }: { trialDays: number; whatsapp:
     ],
     [
       Sparkles,
-      'We move you in, free',
-      'Send us your spreadsheets: staff, clients and open jobs. We set them up for you.',
+      'Bring your spreadsheets in',
+      'Staff, clients and open jobs from a spreadsheet saved as CSV. Every row is checked before it’s saved.',
     ],
     [Download, 'Your data is always yours', 'Download everything, any time. Cancel in one click.'],
     [

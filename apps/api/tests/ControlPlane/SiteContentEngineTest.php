@@ -6,6 +6,7 @@ use App\Modules\Hq\Models\HqSitePage;
 use App\Modules\Hq\Models\HqSiteTopic;
 use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Notifications\SiteDraftsReady;
+use App\Modules\Hq\Services\SiteEngine;
 use App\Support\Ai\LanguageModel;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
@@ -80,7 +81,7 @@ it('seeds South African topics and saves settings for site people only', functio
 
     engineAs($owner);
     $state = engineApi('GET', 'site-engine')->assertOk()->json('data');
-    expect($state['settings'])->toMatchArray(['enabled' => true, 'pages_per_day' => 2, 'blogs_per_day' => 2])
+    expect($state['settings'])->toMatchArray(['enabled' => false, 'pages_per_day' => 2, 'blogs_per_day' => 2])
         ->and(count($state['topics']))->toBe(16);
 
     engineApi('PUT', 'site-engine', ['enabled' => false, 'pages_per_day' => 1, 'blogs_per_day' => 3, 'guidance' => '<b>Mention Gauteng</b> trades'])
@@ -114,6 +115,10 @@ it('runs every morning: today’s counts, once a day, tells the reviewers, and s
     $owner = engineStaff('owner');
     engineStaff('support');
     $m = $this->engineModel;
+    // Off until launch: the morning run makes nothing.
+    $this->artisan('hq:draft-site-content')->assertSuccessful();
+    expect(HqSitePage::query()->count())->toBe(0);
+    app(SiteEngine::class)->saveSettings(['enabled' => true, 'pages_per_day' => 2, 'blogs_per_day' => 2, 'guidance' => ''], $owner);
     $m->replies = [engineDraft('Job card app for SA technicians today', 'a'), engineDraft('WhatsApp shared inbox for SA teams', 'b'),
         engineDraft('How to stop losing WhatsApp requests', 'c'), engineDraft('VAT201 for small businesses explained', 'd')];
 
@@ -129,8 +134,7 @@ it('runs every morning: today’s counts, once a day, tells the reviewers, and s
 
     // Switched off, or no AI key: nothing.
     HqSitePage::query()->delete();
-    engineAs($owner);
-    engineApi('PUT', 'site-engine', ['enabled' => false, 'pages_per_day' => 2, 'blogs_per_day' => 2, 'guidance' => ''])->assertOk();
+    app(SiteEngine::class)->saveSettings(['enabled' => false, 'pages_per_day' => 2, 'blogs_per_day' => 2, 'guidance' => ''], $owner);
     $this->artisan('hq:draft-site-content')->assertSuccessful();
     expect(HqSitePage::query()->count())->toBe(0);
 });

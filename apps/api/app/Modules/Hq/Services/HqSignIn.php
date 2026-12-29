@@ -52,7 +52,7 @@ final readonly class HqSignIn
         RateLimiter::clear($key);
         Auth::guard('hq')->login($staff);
         $request->session()->regenerate();
-        $request->session()->put(self::SETUP_ONLY, ! $staff->hasTwoFactor());
+        $request->session()->put(self::SETUP_ONLY, ! $staff->hasTwoFactor() && ! TestTwoFactorCode::active());
         $request->session()->put(EnsureHqStaff::LAST_SEEN, now()->getTimestamp());
         $staff->forceFill(['last_sign_in_at' => now()])->save();
         $this->audit->record('hq.sign_in.succeeded', 'hq_staff', $staff->id, staff: $staff);
