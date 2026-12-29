@@ -920,6 +920,8 @@ return [
         'mobile_refresh_days' => 30,
         'handoff_seconds' => 120,
         'password_min_length' => 12,
+        // Test servers only: a fixed two-step code instead of an authenticator app. Ignored in production.
+        'test_two_factor_code' => (string) env('UWH_TEST_TWO_FACTOR_CODE', ''),
         // Sprint 54A (ADR-0150): owners, admins, finance and HR must use two-step; 7 days to set it up from this date or joining.
         'privileged_two_factor_from' => env('UWH_PRIVILEGED_2FA_FROM', '2026-12-27'),
         // "Confirm it's you" before risky actions (Sprint 54A-2). Only the test suite turns it off; its own tests turn it on.
