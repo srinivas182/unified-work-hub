@@ -1,0 +1,42 @@
+# The edge's routing (apps/edge/src/router.ts) for the single-server test environment.
+# TLS ends at Cloudflare; the tunnel reaches this router over the private Docker network.
+{
+	admin off
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	# The internal API is only reachable inside our network, never from outside.
+	@internal path /internal/*
+	respond @internal 404
+
+	# The bare domain goes to the shared address (sign-up and finding a workspace).
+	@bare host {$UWH_DOMAIN}
+	redir @bare https://app.{$UWH_DOMAIN}{uri} 302
+
+	# HQ and the partner portal: their API runs on the control plane.
+	@controlplane_hosts {
+		host hq.{$UWH_DOMAIN} partners.{$UWH_DOMAIN}
+		path /api/* /sanctum/*
+	}
+	handle @controlplane_hosts {
+		reverse_proxy cp-web:8080
+	}
+
+	# On the shared address, the workspace finder and the security pages are on the control plane.
+	@controlplane_shared {
+		host app.{$UWH_DOMAIN}
+		path /api/v1/workspaces/* /api/v1/security/* /api/v1/provisioning/*
+	}
+	handle @controlplane_shared {
+		reverse_proxy cp-web:8080
+	}
+
+	# Everything else: the web app and every workspace's API, on the cell.
+	handle {
+		reverse_proxy cell-web:8080
+	}
+}

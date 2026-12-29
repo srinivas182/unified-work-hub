@@ -1,0 +1,192 @@
+# Unified Work Hub on one server (test environment).
+#
+# The production design is Kubernetes with a Cloudflare Worker edge (docs/operations/production.md).
+# This file runs the same image on a single Docker host instead: one cell, the control plane (HQ),
+# PostgreSQL, Valkey, live updates, a small router that does the edge's routing, Mailpit to catch
+# email, and a Cloudflare Tunnel so nothing listens on the server's public ports.
+#
+# Set up with ./setup.sh, then: docker compose up -d --build
+# Not for real personal information (POPIA safeguards, ADR-0139).
+
+name: uwh
+
+x-app: &app
+  image: uwh-app:${UWH_IMAGE_TAG:-test}
+  pull_policy: never # built on this server from the repository (docker compose build cell-web)
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    valkey: { condition: service_healthy }
+  volumes:
+    - cell-files:/app/storage/app
+  networks: [uwh]
+
+x-cell: &cell
+  <<: *app
+  env_file: [cell.env]
+
+x-cp: &cp
+  <<: *app
+  env_file: [cp.env]
+  volumes:
+    - cp-files:/app/storage/app
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: uwh
+      POSTGRES_USER: uwh_owner
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?run setup.sh first}
+      UWH_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?run setup.sh first}
+      UWH_BACKUP_PASSWORD: ${POSTGRES_BACKUP_PASSWORD:?run setup.sh first}
+    command: ['postgres', '-c', 'shared_buffers=96MB', '-c', 'max_connections=60']
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U uwh_owner -d uwh']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 384m
+    networks: [uwh]
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    restart: unless-stopped
+    command:
+      [
+        'valkey-server',
+        '--requirepass',
+        '${VALKEY_PASSWORD:?run setup.sh first}',
+        '--maxmemory',
+        '96mb',
+        '--maxmemory-policy',
+        'noeviction',
+      ]
+    healthcheck:
+      test: ['CMD-SHELL', 'valkey-cli -a "$$VALKEY_PASSWORD" ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+    mem_limit: 128m
+    networks: [uwh]
+
+  # ---- The cell: customers' workspaces ------------------------------------------------------
+  cell-migrate:
+    <<: *cell
+    restart: 'no'
+    command: ['php', 'artisan', 'migrate', '--force', '--database=pgsql_owner']
+
+  cell-web:
+    <<: *cell
+    build:
+      context: ../..
+      dockerfile: infra/docker/app/Dockerfile
+    depends_on:
+      cell-migrate: { condition: service_completed_successfully }
+    command:
+      [
+        'sh',
+        '-c',
+        'php artisan storage:link --force >/dev/null 2>&1; exec frankenphp run --config /etc/caddy/Caddyfile',
+      ]
+    mem_limit: 512m
+
+  cell-worker:
+    <<: *cell
+    depends_on:
+      cell-migrate: { condition: service_completed_successfully }
+    command: ['php', 'artisan', 'queue:work', '--tries=3', '--max-time=3600', '--sleep=1']
+    healthcheck: { disable: true }
+    mem_limit: 384m
+
+  cell-scheduler:
+    <<: *cell
+    depends_on:
+      cell-migrate: { condition: service_completed_successfully }
+    command: ['php', 'artisan', 'schedule:work']
+    healthcheck: { disable: true }
+    mem_limit: 256m
+
+  cell-reverb:
+    <<: *cell
+    depends_on:
+      cell-migrate: { condition: service_completed_successfully }
+    command: ['php', 'artisan', 'reverb:start', '--host=0.0.0.0', '--port=8080']
+    healthcheck: { disable: true }
+    mem_limit: 192m
+
+  # ---- The control plane: HQ, the workspace finder, cell directory -------------------------
+  cp-migrate:
+    <<: *cp
+    restart: 'no'
+    command: ['php', 'artisan', 'migrate', '--force', '--database=pgsql_owner']
+
+  cp-web:
+    <<: *cp
+    depends_on:
+      cp-migrate: { condition: service_completed_successfully }
+    command: ['frankenphp', 'run', '--config', '/etc/caddy/Caddyfile']
+    mem_limit: 384m
+
+  cp-worker:
+    <<: *cp
+    depends_on:
+      cp-migrate: { condition: service_completed_successfully }
+    # The control plane's queue and schedule are light: one process runs both.
+    command:
+      [
+        'sh',
+        '-c',
+        'php artisan schedule:work & exec php artisan queue:work --tries=3 --max-time=3600 --sleep=3',
+      ]
+    healthcheck: { disable: true }
+    mem_limit: 320m
+
+  # ---- Front door ----------------------------------------------------------------------------
+  # Does what the Cloudflare Worker edge does in production: hq. and partners. go to the control
+  # plane; the finder and security pages on app. too; everything else to the cell.
+  router:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      UWH_DOMAIN: ${UWH_DOMAIN:?run setup.sh first}
+    volumes:
+      - ./router.Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on: [cell-web, cp-web]
+    mem_limit: 64m
+    networks: [uwh]
+
+  # Public traffic arrives through a Cloudflare Tunnel: no ports opened on the server, and the
+  # other sites on this server (which own ports 80 and 443) are not touched.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: ['tunnel', '--no-autoupdate', 'run']
+    environment:
+      TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:?add the tunnel token to .env}
+    depends_on: [router]
+    mem_limit: 128m
+    networks: [uwh]
+
+  # Catches every email the test server sends. Open it through an SSH tunnel (README).
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8025:8025'
+    mem_limit: 96m
+    networks: [uwh]
+
+volumes:
+  pg-data:
+  cell-files:
+  cp-files:
+
+networks:
+  uwh:
