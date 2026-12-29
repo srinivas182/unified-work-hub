@@ -24,7 +24,8 @@
   },
   "pnpm": {
     "overrides": {
-      "domutils": "^4.1.0"
+      "domutils": "^4.1.0",
+      "node-forge": "^1.6.0"
     }
   }
 }
