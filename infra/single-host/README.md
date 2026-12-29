@@ -1,0 +1,114 @@
+# Single-server test environment
+
+Runs Unified Work Hub on one Docker host, next to other sites, for testing. Production uses Kubernetes and the Cloudflare Worker edge instead ([production.md](../../docs/operations/production.md)).
+
+**Test data only:** no real personal information until the POPIA safeguards are in place (ADR-0139).
+
+## What runs
+
+| Service                                                    | What it is                                                                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `cell-web`, `cell-worker`, `cell-scheduler`, `cell-reverb` | The cell: customers' workspaces, background jobs, schedule, live updates                    |
+| `cp-web`, `cp-worker`                                      | The control plane: HQ, the workspace finder, the cell directory                             |
+| `postgres`                                                 | Two databases: `uwh` (cell) and `uwh_cp` (control plane), with the two-role rule            |
+| `valkey`                                                   | Cache, sessions and queues                                                                  |
+| `router`                                                   | The edge's routing: `hq.` and `partners.` to the control plane, everything else to the cell |
+| `cloudflared`                                              | A Cloudflare Tunnel: public traffic arrives without opening any port on the server          |
+| `mailpit`                                                  | Catches every email (nothing is really sent)                                                |
+
+It needs about 1.5 GB of memory when idle and up to 2.8 GB under load. ClamAV is off to save memory.
+
+## Steps
+
+1. **Get the code**
+
+   ```bash
+   cd /opt && git clone https://github.com/srinivas182/unified-work-hub.git uwh
+   cd /opt/uwh/infra/single-host
+   ```
+
+   Once the repository is private, clone with a deploy key or a fine-grained token instead.
+
+2. **Create the secrets**
+
+   ```bash
+   ./setup.sh unifiedworkhub.co.za
+   ```
+
+   This writes `.env`, `cell.env` and `cp.env` (private, never committed).
+
+3. **Create the Cloudflare Tunnel**
+   - Cloudflare dashboard → Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared, named `uwh-test`.
+   - Copy the token from the install command (the long string after `--token`), and put it in `.env` as `CF_TUNNEL_TOKEN=…`.
+   - Under **Public hostnames**, add three, each with service `HTTP` and URL `router:80`:
+     - `unifiedworkhub.co.za`
+     - `*.unifiedworkhub.co.za`
+     - (optional) `app.unifiedworkhub.co.za`, if the wildcard is refused.
+   - DNS: delete any old `A`/`AAAA` records for the domain and `*` first. If the dashboard doesn't create the wildcard record, add `CNAME *` → `<tunnel id>.cfargotunnel.com`, proxied.
+
+4. **Build and start**
+
+   ```bash
+   docker compose build cell-web        # 5 to 15 minutes the first time
+   docker compose up -d
+   docker compose ps
+   ```
+
+   The two `migrate` services run once and exit with code 0; everything else should be `running`.
+
+5. **Register the cell with the control plane**
+
+   ```bash
+   docker compose exec cp-web php artisan uwh:cell:register za-test-1 --region=za --origin=http://cell-web:8080
+   ```
+
+   It prints a key once. Put it in `cell.env` as `UWH_CONTROL_PLANE_KEY=…`, then:
+
+   ```bash
+   docker compose up -d
+   ```
+
+6. **Create the first HQ owner**
+
+   ```bash
+   docker compose exec cp-web php artisan hq:create-staff you@example.com "Your Name" --role=owner
+   ```
+
+   It asks for a password of at least 16 characters. Sign in at `https://hq.unifiedworkhub.co.za` and set up two-step sign-in.
+
+7. **Sign up the first workspace** at `https://app.unifiedworkhub.co.za`. It then lives at `https://<name>.unifiedworkhub.co.za`.
+
+## Reading the emails
+
+Mailpit listens on the server only. From your computer:
+
+```bash
+ssh -L 8025:127.0.0.1:8025 root@<server ip>
+```
+
+Then open http://localhost:8025.
+
+## Updating
+
+```bash
+cd /opt/uwh && git pull
+cd infra/single-host && docker compose build cell-web && docker compose up -d
+```
+
+Migrations run by themselves before the new version starts.
+
+## Looking after it
+
+| Task                     | Command                                                                                 |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| Logs                     | `docker compose logs -f cell-web cell-worker cp-web`                                    |
+| Health                   | `docker compose exec cell-web wget -qO- http://127.0.0.1:8080/api/v1/health`            |
+| Database backup          | `docker compose exec postgres pg_dumpall -U uwh_owner \| gzip > uwh-$(date +%F).sql.gz` |
+| Stop everything          | `docker compose down` (data stays in the volumes)                                       |
+| Start again from nothing | `docker compose down -v` (**deletes all data**)                                         |
+
+## Differences from production
+
+- No Worker edge: visitors' addresses aren't signed, so limits per address see the router's address. Limits per account still work.
+- No ClamAV, no off-site backups, no S3: files are kept on the server in Docker volumes.
+- One server: no high availability.
