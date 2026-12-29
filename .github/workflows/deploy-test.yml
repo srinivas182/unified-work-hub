@@ -1,0 +1,59 @@
+# Deploys main to the single-host test server after every merge (pull requests only reach main once all checks pass).
+# Set up once: see infra/single-host/README.md, "Automatic deploys".
+name: Deploy to test server
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-test
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    environment: test
+    timeout-minutes: 40
+    steps:
+      - name: Check the deploy secrets are set
+        id: ready
+        env:
+          HOST: ${{ secrets.TEST_SERVER_HOST }}
+          KEY: ${{ secrets.TEST_SERVER_SSH_KEY }}
+          KNOWN: ${{ secrets.TEST_SERVER_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KEY" ] || [ -z "$KNOWN" ]; then
+            echo "Deploy secrets are not set yet; skipping." >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy over SSH
+        if: steps.ready.outputs.ok == 'true'
+        env:
+          HOST: ${{ secrets.TEST_SERVER_HOST }}
+          USER_NAME: ${{ secrets.TEST_SERVER_USER || 'root' }}
+          KEY: ${{ secrets.TEST_SERVER_SSH_KEY }}
+          KNOWN: ${{ secrets.TEST_SERVER_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          # The key on the server is limited to running deploy.sh, whatever is sent here.
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "$USER_NAME@$HOST" deploy
+          echo "Deployed ${GITHUB_SHA::7} to the test server." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

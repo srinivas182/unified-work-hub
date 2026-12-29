@@ -38,3 +38,7 @@ pnpm-debug.log*
 *.tfstate
 *.tfstate.*
 backend.hcl
+
+# Server-only secrets for the single-host stack
+infra/single-host/cell.env
+infra/single-host/cp.env
