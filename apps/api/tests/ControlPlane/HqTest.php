@@ -21,6 +21,7 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -355,6 +356,32 @@ it('lets HQ set platform keys in the console, never shows secrets again, and sen
     expect(DB::table('hq_platform_settings')->where('key', 'microsoft.client_secret')->value('value'))->not->toContain('very-secret-value')
         ->and(HqAuditEvent::query()->where('action', 'hq.platform.saved')->count())->toBe(2);
     hq('POST', 'platform/microsoft/test')->assertOk()->assertJsonPath('data.ok', true);
+});
+
+it('sets email sending in HQ, sends a test email, and shows what needs attention (Sprint 56A)', function (): void {
+    Mail::fake();
+    hqSignIn($staff = hqStaff())->assertOk();
+    $groups = collect(hq('GET', 'platform')->assertOk()->json('data'))->keyBy('key');
+    expect($groups['email']['category'])->toBe('messaging')
+        ->and($groups['email']['status'])->toBe('not_set')
+        ->and($groups['ai']['category'])->toBe('ai')
+        ->and($groups['paystack']['category'])->toBe('payments');
+
+    hq('POST', 'platform/email/test')->assertOk()->assertJsonPath('data.ok', false);
+    hq('PUT', 'platform/email', ['values' => ['host' => 'smtp relay', 'from_address' => 'nope']])->assertUnprocessable()
+        ->assertJsonValidationErrors(['values.host', 'values.from_address']);
+    hq('PUT', 'platform/email', ['values' => ['host' => 'smtp-relay.brevo.com', 'port' => '587', 'username' => 'hello@uwh.example', 'password' => 'smtp-key-1',
+        'from_address' => 'hello@uwh.example', 'from_name' => '']])->assertOk();
+
+    // The control plane sends through it straight away; cells get it with the other keys.
+    expect(config('mail.default'))->toBe('smtp')->and(config('mail.mailers.smtp.host'))->toBe('smtp-relay.brevo.com')
+        ->and(config('mail.from.address'))->toBe('hello@uwh.example');
+    $push = collect($this->cellCalls)->last(fn ($r) => str_ends_with($r->url(), '/internal/v1/platform/settings'));
+    expect($push['settings'])->toMatchArray(['email.host' => 'smtp-relay.brevo.com', 'email.password' => 'smtp-key-1']);
+
+    hq('POST', 'platform/email/test')->assertOk()->assertJsonPath('data.ok', true)
+        ->assertJsonPath('data.message', "Sent a test email to {$staff->email}. Check the inbox (and spam).");
+    expect(collect(hq('GET', 'platform')->json('data'))->firstWhere('key', 'email')['status'])->toBe('connected');
 });
 
 it('checks platform keys with the provider and keeps them to HQ admins', function (): void {

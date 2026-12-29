@@ -30,6 +30,13 @@ final readonly class PlatformConfig
         'meta.app_id' => ['uwh.inbox.whatsapp.app_id'],
         'meta.app_secret' => ['uwh.inbox.whatsapp.app_secret'],
         'meta.verify_token' => ['uwh.inbox.whatsapp.verify_token'],
+        // Sprint 56A: email sending set in HQ instead of the server file.
+        'email.host' => ['mail.mailers.smtp.host'],
+        'email.port' => ['mail.mailers.smtp.port'],
+        'email.username' => ['mail.mailers.smtp.username'],
+        'email.password' => ['mail.mailers.smtp.password'],
+        'email.from_address' => ['mail.from.address'],
+        'email.from_name' => ['mail.from.name'],
         'ai.anthropic_key' => ['uwh.ai.anthropic_key'],
         'ai.model' => ['uwh.ai.model'],
         'transcribe.url' => ['uwh.ai.transcribe_url'],
@@ -86,10 +93,17 @@ final readonly class PlatformConfig
     /** Lays the stored keys over config (called on every request and job). */
     public function apply(): void
     {
-        foreach ($this->stored() as $key => $value) {
+        $stored = $this->stored();
+        foreach ($stored as $key => $value) {
             foreach (self::MAP[$key] ?? [] as $path) {
                 $this->config->set($path, $value);
             }
+        }
+        // Email set in HQ (Sprint 56A): send through it, with TLS from the start on port 465.
+        if (($stored['email.host'] ?? '') !== '' && ($stored['email.password'] ?? '') !== '') {
+            $this->config->set('mail.default', 'smtp');
+            $this->config->set('mail.mailers.smtp.url', null);
+            $this->config->set('mail.mailers.smtp.scheme', ($stored['email.port'] ?? '') === '465' ? 'smtps' : 'smtp');
         }
     }
 

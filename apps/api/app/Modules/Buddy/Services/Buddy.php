@@ -77,7 +77,7 @@ final readonly class Buddy
     public function talk(Request $request, string $text, ?string $conversationId, ?string $companyId, string $channel = 'app'): array
     {
         if (! $this->model->available()) {
-            throw new ProblemException(503, 'buddy-unavailable', 'The assistant is resting', 'The assistant needs its AI key. A Unified Work Hub administrator adds it under Platform keys.');
+            throw new ProblemException(503, 'buddy-unavailable', 'The assistant is resting', 'The assistant needs its AI key. A Unified Work Hub administrator adds it under Integrations.');
         }
         $text = trim(strip_tags($text));
         // On WhatsApp there's no "conversation" to pick: carry on the one from the last hour.

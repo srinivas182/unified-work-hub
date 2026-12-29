@@ -62,7 +62,7 @@ export function ContentEngine() {
           </p>
           {!state.available ? (
             <p className="mt-1 text-sm font-semibold text-amber-700">
-              Add the AI key under Platform keys → AI to start drafting.
+              Add the AI key under Integrations → AI to start drafting.
             </p>
           ) : null}
         </div>

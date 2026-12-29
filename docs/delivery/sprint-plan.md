@@ -1128,13 +1128,23 @@ From the [security review](../security/security-review-2026-12.md), 26 December 
 
 Goal: a website South African owners connect with and act on, and steady visibility in search and AI answers within one or two quarters.
 
-- [x] 55A: landing page: hero carousel with four hooks and product visuals, "See my hub" in the hero, the frustration picker, the day before and after, the cost of chasing, the zero-risk trial (30 days free, money back on the first paid month, free move-in), FAQ structured data ([report](sprint-55a.md))
+- [x] 55A: landing page: hero carousel with four hooks and product visuals, "See my hub" in the hero, the frustration picker, the day before and after, the cost of chasing, the zero-risk trial (30 days free, money back on the first paid month; free move-in dropped on 29 December 2026), FAQ structured data ([report](sprint-55a.md))
 - [x] 55B: sign-in, sign-up, forgot password, invitations and HQ sign-in redesigned: form beside a panel for each step; company addresses in the company's colours ([report](sprint-55b.md))
 - [x] 55C: website builder in HQ: pages and blog posts from blocks with colours, a live preview that is exactly what visitors get, plain search and AI-answer checks, publish; server-rendered pages with titles, descriptions, share image, JSON-LD, sitemap, robots and llms.txt; workspaces kept out of search ([ADR-0155](../adr/0155-website-builder-and-server-rendered-pages.md), [report](sprint-55c.md))
 - [x] 55D: AI content engine: two pages and two blogs drafted every day for South African searches, each with visuals and a call to action, approved in HQ before publishing
 - [x] 55E: brand identity (logo, colours, type, tagline) and a page for each industry
 
 **Done when:** the site is live, every page is crawlable with structured data, and the content queue publishes approved pages every day.
+
+## Sprint 56: Set-up made simple, every payment provider, proof end to end
+
+Goal: an owner can connect every outside service from HQ by following steps, take payments through any major provider, and see the whole group journey proven step by step.
+
+- [x] 56A: HQ menu in plain groups (Customers, Sales and growth, Launch, Product, Platform, Security, Me); one Integrations page with sections, status (connected, needs attention, not set up), steps to get the keys, Test on every card; email sending set in HQ instead of server files ([ADR-0158](../adr/0158-email-sending-set-in-hq.md), [report](sprint-56a.md))
+- [ ] 56B: payment links on invoices and quotes through Paystack, PayFast, Yoco, Ozow, Peach Payments, iKhokha, Netcash, PayPal and Stripe, each with set-up steps, a test and signed confirmations
+- [ ] 56C: end-to-end journey of Gatsheni Holdings, Ekasi iT Solutions and Julocode across every module, run on a local copy with positive and negative tests, fixed until all pass, then a PDF for the tester
+
+**Done when:** every integration card has steps and a test, a company can choose any of the nine providers, and the journey PDF shows every step passing.
 
 ## Phase 11: Africa (about 4 sprints per country)
 

@@ -1,13 +1,21 @@
-import { useState, type FormEvent } from 'react';
+import { createElement, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AlertTriangle,
+  Bot,
+  Building2,
   CheckCircle2,
   CircleDashed,
   Copy,
+  CreditCard,
   ExternalLink,
   KeyRound,
+  MessageCircle,
+  Plug,
   Server,
+  ShieldCheck,
   Wand2,
+  type LucideIcon,
 } from 'lucide-react';
 import { Button } from '../components/ui';
 import { useSubmit } from '../lib/forms';
@@ -29,6 +37,9 @@ interface PlatformField {
 
 interface PlatformGroup {
   key: string;
+  category: string;
+  status: 'connected' | 'failing' | 'not_set';
+  last_test: { ok: boolean; message: string; at: string } | null;
   name: string;
   used_for: string;
   console_url: string;
@@ -38,33 +49,121 @@ interface PlatformGroup {
   fields: PlatformField[];
 }
 
+/** The sections of the Integrations page, in the order owners usually set them up (Sprint 56A). */
+const CATEGORIES: { key: string; name: string; icon: LucideIcon; intro: string }[] = [
+  {
+    key: 'ai',
+    name: 'AI and voice',
+    icon: Bot,
+    intro: 'Setup from a description, My Buddy, building by chat, Ask HQ and voice.',
+  },
+  {
+    key: 'payments',
+    name: 'Payments',
+    icon: CreditCard,
+    intro: 'How customers pay you for their subscription, and what your invoices say.',
+  },
+  {
+    key: 'messaging',
+    name: 'WhatsApp, email and notifications',
+    icon: MessageCircle,
+    intro: 'Every message the hub sends and receives.',
+  },
+  {
+    key: 'signin',
+    name: 'Sign-in with Microsoft and Google',
+    icon: KeyRound,
+    intro: 'One-click sign-in, Outlook and Gmail mailboxes, calendars.',
+  },
+  {
+    key: 'security',
+    name: 'Bot protection',
+    icon: ShieldCheck,
+    intro: 'Stops scripted sign-ups and password guessing.',
+  },
+  {
+    key: 'business',
+    name: 'Your business details',
+    icon: Building2,
+    intro: 'Contact numbers, POPIA officer and rewards shown to customers.',
+  },
+  { key: 'platform', name: 'Platform', icon: Server, intro: 'Building new cells.' },
+];
+
+const STATUS: Record<PlatformGroup['status'], { label: string; className: string }> = {
+  connected: { label: 'Connected', className: 'bg-green-100 text-success' },
+  failing: { label: 'Needs attention', className: 'bg-amber-100 text-warning' },
+  not_set: { label: 'Not set up', className: 'bg-slate-100 text-text-muted' },
+};
+
 /**
- * Platform keys (Sprint 21A, ADR-0043): Microsoft and Google apps, Meta, AI,
- * voice to text and phone notifications, set here instead of in server files.
- * Saving sends them to every cell; nothing needs restarting.
+ * Integrations (Sprint 21A, ADR-0043; grouped with steps and status in Sprint 56A): every
+ * outside service the platform uses, set here instead of in server files. Saving sends the
+ * keys to every cell; nothing needs restarting.
  */
 export function PlatformPage() {
   const groups = useQuery({
     queryKey: ['hq-platform'],
     queryFn: async () => (await hq<{ data: PlatformGroup[] }>('GET', 'platform')).data,
   });
-  const ready = groups.data?.filter((g) => g.ready).length ?? 0;
+  const all = groups.data ?? [];
+  const count = (st: PlatformGroup['status']) => all.filter((g) => g.status === st).length;
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5">
-      <header>
+    <div className="mx-auto flex max-w-5xl flex-col gap-6">
+      <header className="flex flex-col gap-1">
         <h1 className="flex items-center gap-2 text-2xl font-bold">
-          <KeyRound aria-hidden className="h-6 w-6" /> Platform keys
+          <Plug aria-hidden className="h-6 w-6" /> Integrations
         </h1>
         <p className="text-sm text-text-muted">
-          The keys every customer’s sign-in, mailboxes, WhatsApp and AI rely on. Saved here, sent to
-          every cell, no server files or restarts.{' '}
-          {groups.data ? `${ready} of ${groups.data.length} ready.` : ''}
+          Every outside service the hub uses. Follow the steps on each card to get the keys, paste
+          them in, then press Test. Saved keys go to every cell straight away; secrets are never
+          shown again.
         </p>
       </header>
-      {groups.data?.map((g) => (
-        <GroupCard key={g.key} group={g} />
-      ))}
+      {groups.data ? (
+        <dl className="grid grid-cols-3 gap-3">
+          {(['connected', 'failing', 'not_set'] as const).map((st) => (
+            <div key={st} className="rounded-lg border border-border bg-surface p-4 shadow-sm">
+              <dt className="text-sm text-text-muted">{STATUS[st].label}</dt>
+              <dd className="text-2xl font-bold tabular-nums">{count(st)}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      <nav aria-label="Sections" className="flex flex-wrap gap-2">
+        {CATEGORIES.filter((c) => all.some((g) => g.category === c.key)).map((c) => (
+          <a
+            key={c.key}
+            href={`#${c.key}`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-sm hover:bg-background"
+          >
+            {createElement(c.icon, { 'aria-hidden': true, className: 'h-4 w-4' })} {c.name}
+          </a>
+        ))}
+      </nav>
+      {CATEGORIES.map((c) => {
+        const inCat = all.filter((g) => g.category === c.key);
+        if (inCat.length === 0) return null;
+        return (
+          <section
+            key={c.key}
+            id={c.key}
+            aria-labelledby={`cat-${c.key}`}
+            className="flex flex-col gap-3"
+          >
+            <div>
+              <h2 id={`cat-${c.key}`} className="flex items-center gap-2 text-lg font-bold">
+                {createElement(c.icon, { 'aria-hidden': true, className: 'h-5 w-5' })} {c.name}
+              </h2>
+              <p className="text-sm text-text-muted">{c.intro}</p>
+            </div>
+            {inCat.map((g) => (
+              <GroupCard key={g.key} group={g} />
+            ))}
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -81,7 +180,7 @@ function GroupCard({ group }: { group: PlatformGroup }) {
     ),
   );
   const [result, setResult] = useState<{ ok: boolean; message: string }>();
-  const [open, setOpen] = useState(!group.ready);
+  const [open, setOpen] = useState(false);
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -106,7 +205,10 @@ function GroupCard({ group }: { group: PlatformGroup }) {
     const r = await form.run(() =>
       hq<{ data: { ok: boolean; message: string } }>('POST', `platform/${group.key}/test`),
     );
-    if (r) setResult(r.data);
+    if (r) {
+      setResult(r.data);
+      await queryClient.invalidateQueries({ queryKey: ['hq-platform'] });
+    }
   }
 
   return (
@@ -117,22 +219,37 @@ function GroupCard({ group }: { group: PlatformGroup }) {
         aria-expanded={open}
         className="flex w-full items-center gap-3 p-4 text-left"
       >
-        {group.ready ? (
-          <CheckCircle2 aria-label="Ready" className="h-6 w-6 text-success" />
+        {group.status === 'connected' ? (
+          <CheckCircle2 aria-hidden className="h-6 w-6 shrink-0 text-success" />
+        ) : group.status === 'failing' ? (
+          <AlertTriangle aria-hidden className="h-6 w-6 shrink-0 text-warning" />
         ) : (
-          <CircleDashed aria-label="Not set" className="h-6 w-6 text-text-muted" />
+          <CircleDashed aria-hidden className="h-6 w-6 shrink-0 text-text-muted" />
         )}
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{group.name}</span>
           <span className="block text-sm text-text-muted">{group.used_for}</span>
+          {group.status === 'failing' && group.last_test ? (
+            <span className="mt-1 block text-xs text-warning">
+              Last test: {group.last_test.message}
+            </span>
+          ) : null}
         </span>
-        <span className="text-sm font-semibold">{group.ready ? 'Ready' : 'Not set'}</span>
+        <span
+          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS[group.status].className}`}
+        >
+          {STATUS[group.status].label}
+        </span>
+        <span className="text-sm text-brand underline">
+          {open ? 'Close' : group.status === 'not_set' ? 'Set up' : 'Change'}
+        </span>
       </button>
       {open ? (
         <form
           onSubmit={(e) => void save(e)}
           className="flex flex-col gap-4 border-t border-border p-4"
         >
+          <h3 className="text-sm font-semibold">How to get the keys</h3>
           <ol className="flex flex-col gap-2 text-sm">
             {group.steps.map((s, i) => (
               <li key={s} className="flex gap-3">
@@ -149,7 +266,8 @@ function GroupCard({ group }: { group: PlatformGroup }) {
             rel="noreferrer noopener"
             className="inline-flex items-center gap-1 self-start text-sm text-brand underline"
           >
-            Open {group.name} console <ExternalLink aria-hidden className="h-3.5 w-3.5" />
+            Open the {group.name} page to get the keys{' '}
+            <ExternalLink aria-hidden className="h-3.5 w-3.5" />
           </a>
           {group.redirects.length > 0 ? (
             <div className="rounded-md bg-background p-3 text-sm">

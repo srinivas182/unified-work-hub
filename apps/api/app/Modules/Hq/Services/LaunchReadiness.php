@@ -48,7 +48,7 @@ final readonly class LaunchReadiness
         $fit = array_filter($packsIn, fn (array $i): bool => $i['fit'] !== null);
         $checks[] = ['key' => 'industries', 'label' => 'A founding business confirmed each industry in the launch fits', 'why' => count($fit).' of '.count($packsIn).' industries (HQ → Launch scope → Industries).', 'kind' => 'worked_out', 'done' => $packsIn !== [] && count($fit) === count($packsIn)];
         $support = $this->settings->value('our_whatsapp.support');
-        $checks[] = ['key' => 'support', 'label' => 'Support line on WhatsApp, with hours, in the app and on the website', 'why' => $support !== '' ? 'Support '.$support.' · '.$this->settings->value('our_whatsapp.hours').'.' : 'HQ → Platform keys → Our WhatsApp.', 'kind' => 'worked_out', 'done' => $support !== ''];
+        $checks[] = ['key' => 'support', 'label' => 'Support line on WhatsApp, with hours, in the app and on the website', 'why' => $support !== '' ? 'Support '.$support.' · '.$this->settings->value('our_whatsapp.hours').'.' : 'HQ → Integrations → Our WhatsApp.', 'kind' => 'worked_out', 'done' => $support !== ''];
         $checks[] = ['key' => 'help_centre', 'label' => 'Help centre for people using Unified Work Hub', 'why' => 'In the app (Help) and on the website (/help).', 'kind' => 'built', 'done' => true];
         $done = count(array_filter($checks, fn (array $c): bool => $c['done']));
 
@@ -69,7 +69,7 @@ final readonly class LaunchReadiness
 
     /**
      * Starts the load test on staging (GitHub Actions, `load-test.yml`), with the
-     * repository and token from Platform keys → Cell building.
+     * repository and token from Integrations → Cell building.
      *
      * @return array{started: bool, message: string}
      */
@@ -78,7 +78,7 @@ final readonly class LaunchReadiness
         $repo = $this->settings->value('provisioning.github_repo');
         $token = $this->settings->value('provisioning.github_token');
         if ($repo === '' || $token === '') {
-            return ['started' => false, 'message' => 'Add the GitHub repository and token under Platform keys → Cell building first.'];
+            return ['started' => false, 'message' => 'Add the GitHub repository and token under Integrations → Cell building first.'];
         }
         $r = Http::timeout(15)->withToken($token)->acceptJson()->withHeaders(['X-GitHub-Api-Version' => '2022-11-28'])
             ->post("https://api.github.com/repos/{$repo}/actions/workflows/load-test.yml/dispatches", [

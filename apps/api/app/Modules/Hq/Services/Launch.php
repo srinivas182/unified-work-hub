@@ -39,8 +39,8 @@ final readonly class Launch
             ['key' => 'readiness', 'label' => 'All launch checks passed', 'detail' => "{$readiness['done']} of {$readiness['total']} (HQ → Launch readiness)", 'done' => $readiness['ready']],
             ['key' => 'packages', 'label' => 'Packages on sale', 'detail' => count($trial['packages']).' on the website', 'done' => $trial['packages'] !== []],
             ['key' => 'trial', 'label' => 'Free trial set up', 'detail' => $trial['trial_package'] !== null ? 'Trying '.$trial['trial_package'].', then '.($trial['after_trial_package'] ?? '—') : 'HQ → Sign-ups', 'done' => $trial['trial_package'] !== null && $trial['after_trial_package'] !== null],
-            ['key' => 'payments', 'label' => 'Card payments live (Paystack)', 'detail' => $paystack === '' ? 'HQ → Platform keys → Paystack' : (str_starts_with($paystack, 'sk_live_') ? 'Live keys' : 'Test keys: switch to live keys'), 'done' => str_starts_with($paystack, 'sk_live_')],
-            ['key' => 'sales', 'label' => 'WhatsApp sales number on the website', 'detail' => $this->settings->value('our_whatsapp.sales') !== '' ? $this->settings->value('our_whatsapp.sales') : 'HQ → Platform keys → Our WhatsApp', 'done' => $this->settings->value('our_whatsapp.sales') !== ''],
+            ['key' => 'payments', 'label' => 'Card payments live (Paystack)', 'detail' => $paystack === '' ? 'HQ → Integrations → Paystack' : (str_starts_with($paystack, 'sk_live_') ? 'Live keys' : 'Test keys: switch to live keys'), 'done' => str_starts_with($paystack, 'sk_live_')],
+            ['key' => 'sales', 'label' => 'WhatsApp sales number on the website', 'detail' => $this->settings->value('our_whatsapp.sales') !== '' ? $this->settings->value('our_whatsapp.sales') : 'HQ → Integrations → Our WhatsApp', 'done' => $this->settings->value('our_whatsapp.sales') !== ''],
             ['key' => 'rota', 'label' => 'Support rota for the first two weeks', 'detail' => $this->rotaDays().' of 14 days covered', 'done' => $this->rotaDays() >= 14],
         ];
         $launchedAt = PlatformSetting::query()->where('key', 'launch.launched_at')->value('value');

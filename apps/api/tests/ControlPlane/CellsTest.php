@@ -126,7 +126,7 @@ it('builds an enterprise cell in one step: HQ asks, the pipeline reports each st
 it('waits for the GitHub key, and starts again with a new ticket and key after a failure', function (): void {
     cellsStaff('admin');
     $made = cellsHq('POST', 'cells', ['group_id' => null, 'region' => 'fra1', 'size' => 'small'])->assertCreated()->json('data');
-    expect($made['started'])->toBeFalse()->and($made['message'])->toContain('Platform keys')->and($this->dispatched)->toBe([])
+    expect($made['started'])->toBeFalse()->and($made['message'])->toContain('Integrations')->and($this->dispatched)->toBe([])
         ->and($made['cell'])->toMatchArray(['key' => 'za-2', 'kind' => 'shared']); // no customer: another shared cell
 
     githubKeys();

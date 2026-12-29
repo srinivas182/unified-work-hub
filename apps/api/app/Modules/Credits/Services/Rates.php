@@ -6,7 +6,7 @@ namespace App\Modules\Credits\Services;
 
 /**
  * What one delivered WhatsApp message costs from credit, in cents, before VAT
- * (Sprint 29D). Set in HQ → Platform keys → WhatsApp prices, following Meta's
+ * (Sprint 29D). Set in HQ → Integrations → WhatsApp prices, following Meta's
  * rate card for South African numbers and for other countries.
  */
 final class Rates

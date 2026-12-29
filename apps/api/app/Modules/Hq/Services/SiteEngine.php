@@ -76,7 +76,7 @@ final readonly class SiteEngine
     public function draftOne(string $kind, ?HqSiteTopic $topic = null, ?HqStaff $staff = null): HqSitePage
     {
         if (! $this->available()) {
-            throw new ProblemException(503, 'writer-unavailable', 'The AI writer is resting', 'Add the AI key under Platform keys → AI.');
+            throw new ProblemException(503, 'writer-unavailable', 'The AI writer is resting', 'Add the AI key under Integrations → AI.');
         }
         $this->ensureTopics();
         $topic ??= HqSiteTopic::query()->where('status', 'queued')->where('kind', $kind)->oldest()->first();

@@ -14,8 +14,10 @@ use App\Support\Http\ProblemException;
 use App\Support\Platform\PlatformConfig;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -26,7 +28,7 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class PlatformSettings
 {
-    public function __construct(private Cells $cells, private HqAudit $audit, private Config $config) {}
+    public function __construct(private Cells $cells, private HqAudit $audit, private Config $config, private PlatformConfig $platformConfig) {}
 
     /** @return list<array<string, mixed>> */
     public function list(): array
@@ -50,8 +52,11 @@ final readonly class PlatformSettings
                     'updated_at' => $row?->updated_at?->toIso8601String(),
                 ];
             }
+            $tested = json_decode((string) ($stored->get("test.{$group}")->value ?? ''), true);
+            $lastTest = is_array($tested) ? ['ok' => (bool) ($tested['ok'] ?? false), 'message' => (string) ($tested['message'] ?? ''), 'at' => (string) ($tested['at'] ?? '')] : null;
             $out[] = [
                 'key' => $group,
+                'category' => $def['category'] ?? 'platform',
                 'name' => $def['name'],
                 'used_for' => $def['used_for'],
                 'console_url' => $def['console_url'],
@@ -59,6 +64,9 @@ final readonly class PlatformSettings
                 'redirects' => array_values(array_filter(array_map(fn (string $path): string => (string) $this->config->get($path), $def['redirects'] ?? []))),
                 'fields' => $fields,
                 'ready' => $complete,
+                'last_test' => $lastTest,
+                // Sprint 56A: what the card shows at a glance.
+                'status' => ! $complete ? 'not_set' : ($lastTest !== null && ! $lastTest['ok'] ? 'failing' : 'connected'),
             ];
         }
 
@@ -107,7 +115,11 @@ final readonly class PlatformSettings
             $this->audit->record('hq.platform.saved', 'platform_keys', $group, ['after' => ['changed' => $changed]], $staff);
         });
 
-        return $this->cells->putToAll('platform/settings', ['settings' => $this->feed()]);
+        $feed = $this->feed();
+        // The control plane sends email too (HQ, sign-up and partner emails), so it uses the keys itself (Sprint 56A).
+        $this->platformConfig->store($feed);
+
+        return $this->cells->putToAll('platform/settings', ['settings' => $feed]);
     }
 
     /**
@@ -115,11 +127,22 @@ final readonly class PlatformSettings
      *
      * @return array{ok: bool, message: string}
      */
-    public function test(string $group): array
+    public function test(string $group, ?HqStaff $staff = null): array
+    {
+        $result = $this->runTest($group, $staff);
+        // Kept so the card can say "Needs attention" until the next good test (Sprint 56A).
+        PlatformSetting::query()->updateOrCreate(['key' => "test.{$group}"], ['value' => (string) json_encode($result + ['at' => now()->toIso8601String()]), 'updated_by' => $staff?->id]);
+
+        return $result;
+    }
+
+    /** @return array{ok: bool, message: string} */
+    private function runTest(string $group, ?HqStaff $staff): array
     {
         $v = fn (string $field): string => $this->effective("{$group}.{$field}");
         try {
             return match ($group) {
+                'email' => $this->testEmail($v('host'), $v('port'), $v('username'), $v('password'), $v('from_address'), $v('from_name'), $staff),
                 'microsoft' => $this->testMicrosoft($v('client_id'), $v('client_secret'), $v('tenant')),
                 'google' => $v('client_id') !== '' && $v('client_secret') !== ''
                     ? ['ok' => true, 'message' => 'Both are set. Google checks them the first time someone connects; if that fails, check the redirect addresses.']
@@ -139,6 +162,7 @@ final readonly class PlatformSettings
                     ? ['ok' => true, 'message' => $v('registration') !== '' ? 'Shown on the website’s privacy page.' : 'Shown on the website. Add the registration number once the Regulator gives it.']
                     : ['ok' => false, 'message' => 'Add the Information Officer and their email first.'],
                 'whatsapp_prices' => ['ok' => true, 'message' => 'South African marketing message: R'.$v('za_marketing').'; service reply after the free 1,000: R'.$v('za_service').'.'],
+                'rewards' => ['ok' => true, 'message' => 'Accepted idea: R'.$v('idea').'; confirmed bug: R'.$v('bug').'; at most '.$v('monthly_cap').' a month per workspace.'],
                 'turnstile' => $v('site_key') !== '' && $v('secret') !== ''
                     ? ['ok' => true, 'message' => 'Set. The check appears after a few wrong passwords and on public forms.']
                     : ['ok' => false, 'message' => 'Add the site key and the secret key first.'],
@@ -182,6 +206,36 @@ final readonly class PlatformSettings
     public function value(string $key): string
     {
         return $this->effective($key);
+    }
+
+    /** @return array{ok: bool, message: string} */
+    private function testEmail(string $host, string $port, string $username, string $password, string $from, string $name, ?HqStaff $staff): array
+    {
+        if ($host === '' || $password === '' || $from === '') {
+            return ['ok' => false, 'message' => 'Add the SMTP server, password and send-from address first.'];
+        }
+        if ($staff === null) {
+            return ['ok' => false, 'message' => 'Sign in to send yourself a test email.'];
+        }
+        $mailer = 'hq_test_smtp';
+        $this->config->set("mail.mailers.{$mailer}", ['transport' => 'smtp', 'host' => $host, 'port' => (int) ($port !== '' ? $port : '587'),
+            'scheme' => $port === '465' ? 'smtps' : 'smtp', 'username' => $username, 'password' => $password, 'timeout' => 15]);
+        try {
+            Mail::mailer($mailer)->raw("This is a test from Unified Work Hub HQ. If you can read this, email sending works.\n\nSent to {$staff->email}.", function (Message $m) use ($staff, $from, $name): void {
+                $m->to($staff->email)->from($from, $name !== '' ? $name : 'Unified Work Hub')->subject('Test email from Unified Work Hub');
+            });
+        } catch (\Throwable $e) {
+            $why = mb_strtolower($e->getMessage());
+
+            return ['ok' => false, 'message' => match (true) {
+                str_contains($why, 'auth') || str_contains($why, '535') => 'The server answered but didn’t accept the login or password.',
+                str_contains($why, 'connection') || str_contains($why, 'timed out') || str_contains($why, 'resolve') => 'We couldn’t reach that SMTP server. Check the server name and port.',
+                str_contains($why, 'sender') || str_contains($why, 'from') => 'The server refused the send-from address. Add and verify that domain at your provider.',
+                default => 'The email didn’t send: '.mb_substr($e->getMessage(), 0, 160),
+            }];
+        }
+
+        return ['ok' => true, 'message' => "Sent a test email to {$staff->email}. Check the inbox (and spam)."];
     }
 
     /** @return array{ok: bool, message: string} */
