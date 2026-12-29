@@ -19,6 +19,7 @@ import { Button, Card } from '../components/ui';
 import { FormMessage } from '../pages/auth/AuthLayout';
 import { useSubmit } from '../lib/forms';
 import { hq } from './client';
+import { ContentEngine } from './SiteEngine';
 
 /**
  * HQ → Website (Sprint 55C, ADR-0155): pages and blog posts from blocks, a live preview that
@@ -136,6 +137,7 @@ export function WebsitePagesPage() {
           </div>
         ))}
       </dl>
+      <ContentEngine />
       <div role="tablist" aria-label="Show" className="flex flex-wrap gap-2">
         {(
           [

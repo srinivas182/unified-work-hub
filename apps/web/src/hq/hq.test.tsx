@@ -372,4 +372,36 @@ describe('website builder (Sprint 55C)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Approve and publish' }));
     await waitFor(() => expect(published).toBe(true));
   });
+
+  it('shows the content engine, its topic queue, and switches it off', async () => {
+    let saved: unknown = null;
+    const engine = {
+      settings: { enabled: true, pages_per_day: 2, blogs_per_day: 2, guidance: '' },
+      available: true,
+      topics: [
+        { id: 't1', kind: 'blog', topic: 'BCEA leave explained', keyword: null, source: 'human' },
+      ],
+    };
+    mockApi({
+      'GET /hq/me': () =>
+        json({
+          data: { ...owner, abilities: [...owner.abilities, 'site.manage'] },
+          two_factor_setup_required: false,
+        }),
+      'GET /hq/site-pages': () => json({ data: [], counts: { review: 0, draft: 0, published: 0 } }),
+      'GET /hq/site-engine': () => json({ data: engine }),
+      'PUT /hq/site-engine': async (request) => {
+        saved = await request.json();
+        return json({ data: { ...engine, settings: { ...engine.settings, enabled: false } } });
+      },
+    });
+    renderRoutes(hqRoutes, '/website');
+    expect(await screen.findByText('Content engine')).toBeInTheDocument();
+    expect(screen.getByText(/drafts 2 pages and 2 blog posts/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Settings and topics' }));
+    expect(screen.getByText('BCEA leave explained')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('switch'));
+    await waitFor(() => expect(saved).toMatchObject({ enabled: false }));
+    expect(await screen.findByText(/Switched off/)).toBeInTheDocument();
+  });
 });

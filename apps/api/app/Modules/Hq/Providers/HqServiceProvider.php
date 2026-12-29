@@ -10,6 +10,7 @@ use App\Modules\ControlPlane\Events\GroupMoved;
 use App\Modules\Hq\Console\CheckCells;
 use App\Modules\Hq\Console\CreateHqStaff;
 use App\Modules\Hq\Console\DeleteCancelledData;
+use App\Modules\Hq\Console\DraftSiteContent;
 use App\Modules\Hq\Console\EndSignUpTrials;
 use App\Modules\Hq\Console\PurgeWebsiteRecords;
 use App\Modules\Hq\Console\RunBilling;
@@ -44,7 +45,7 @@ final class HqServiceProvider extends ServiceProvider
         // Sprint 54D: alerts raised on the control plane itself.
         Event::listen(SecurityAlertRaised::class, fn (SecurityAlertRaised $e) => $this->app->make(SecurityAlertInbox::class)->receive($e->id, $e->cell, $e->alert));
         if ($this->app->runningInConsole()) {
-            $this->commands([CreateHqStaff::class, EndSignUpTrials::class, RunBilling::class, PurgeWebsiteRecords::class, CheckCells::class, DeleteCancelledData::class]);
+            $this->commands([CreateHqStaff::class, EndSignUpTrials::class, RunBilling::class, PurgeWebsiteRecords::class, CheckCells::class, DeleteCancelledData::class, DraftSiteContent::class]);
         }
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             // Before anyone opens their hub, so the package is right for the day (Sprint 29B).
@@ -57,6 +58,8 @@ final class HqServiceProvider extends ServiceProvider
             // POPIA (Sprint 53I): emails, then deletions due; does nothing while HQ's switch is off.
             $schedule->command('hq:delete-cancelled-data')->dailyAt('03:10')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
             $schedule->command('hq:purge-website')->dailyAt('02:40')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
+            // The AI content engine drafts the day's pages and posts for review (Sprint 55D).
+            $schedule->command('hq:draft-site-content')->dailyAt('05:30')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
         });
     }
 }

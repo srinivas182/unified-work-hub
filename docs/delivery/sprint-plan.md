@@ -1131,7 +1131,7 @@ Goal: a website South African owners connect with and act on, and steady visibil
 - [x] 55A: landing page: hero carousel with four hooks and product visuals, "See my hub" in the hero, the frustration picker, the day before and after, the cost of chasing, the zero-risk trial (30 days free, money back on the first paid month, free move-in), FAQ structured data ([report](sprint-55a.md))
 - [x] 55B: sign-in, sign-up, forgot password, invitations and HQ sign-in redesigned: form beside a panel for each step; company addresses in the company's colours ([report](sprint-55b.md))
 - [x] 55C: website builder in HQ: pages and blog posts from blocks with colours, a live preview that is exactly what visitors get, plain search and AI-answer checks, publish; server-rendered pages with titles, descriptions, share image, JSON-LD, sitemap, robots and llms.txt; workspaces kept out of search ([ADR-0155](../adr/0155-website-builder-and-server-rendered-pages.md), [report](sprint-55c.md))
-- [ ] 55D: AI content engine: two pages and two blogs drafted every day for South African searches, each with visuals and a call to action, approved in HQ before publishing
+- [x] 55D: AI content engine: two pages and two blogs drafted every day for South African searches, each with visuals and a call to action, approved in HQ before publishing
 - [ ] 55E: brand identity (logo, colours, type, tagline) and a page for each industry
 
 **Done when:** the site is live, every page is crawlable with structured data, and the content queue publishes approved pages every day.
