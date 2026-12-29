@@ -10,6 +10,7 @@ import {
   type CompanyBranding,
   type Workspace,
 } from './branding-context';
+import { BrandMark } from '../components/brand/BrandMark';
 
 const storageKey = () => `uwh.active-company.${window.location.host}`;
 
@@ -107,7 +108,15 @@ export function CompanyMark({
   company: CompanyBranding | null;
   size?: number;
 }) {
-  if (company?.logo_url) {
+  // No company: this is Unified Work Hub's own page, so it shows our mark (Sprint 55E).
+  if (!company) {
+    return (
+      <span style={{ width: size, height: size }} className="inline-grid">
+        <BrandMark className="h-full w-full" />
+      </span>
+    );
+  }
+  if (company.logo_url) {
     return (
       <img
         src={company.logo_url}
@@ -123,11 +132,11 @@ export function CompanyMark({
       style={{
         width: size,
         height: size,
-        ...(company?.brand_color ? { backgroundColor: company.brand_color, color: '#fff' } : {}),
+        ...(company.brand_color ? { backgroundColor: company.brand_color, color: '#fff' } : {}),
       }}
       className="grid place-items-center rounded-md bg-brand font-bold text-brand-contrast"
     >
-      {(company?.name ?? 'U').charAt(0).toUpperCase()}
+      {company.name.charAt(0).toUpperCase()}
     </span>
   );
 }

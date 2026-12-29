@@ -9,6 +9,7 @@ use App\Modules\ControlPlane\Events\CustomerAdded;
 use App\Modules\ControlPlane\Events\GroupMoved;
 use App\Modules\Hq\Console\CheckCells;
 use App\Modules\Hq\Console\CreateHqStaff;
+use App\Modules\Hq\Console\CreateIndustryPages;
 use App\Modules\Hq\Console\DeleteCancelledData;
 use App\Modules\Hq\Console\DraftSiteContent;
 use App\Modules\Hq\Console\EndSignUpTrials;
@@ -45,7 +46,7 @@ final class HqServiceProvider extends ServiceProvider
         // Sprint 54D: alerts raised on the control plane itself.
         Event::listen(SecurityAlertRaised::class, fn (SecurityAlertRaised $e) => $this->app->make(SecurityAlertInbox::class)->receive($e->id, $e->cell, $e->alert));
         if ($this->app->runningInConsole()) {
-            $this->commands([CreateHqStaff::class, EndSignUpTrials::class, RunBilling::class, PurgeWebsiteRecords::class, CheckCells::class, DeleteCancelledData::class, DraftSiteContent::class]);
+            $this->commands([CreateHqStaff::class, EndSignUpTrials::class, RunBilling::class, PurgeWebsiteRecords::class, CheckCells::class, DeleteCancelledData::class, DraftSiteContent::class, CreateIndustryPages::class]);
         }
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             // Before anyone opens their hub, so the package is right for the day (Sprint 29B).

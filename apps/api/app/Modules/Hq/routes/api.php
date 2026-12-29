@@ -57,6 +57,7 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         // HQ → Website (Sprint 55C, ADR-0155).
         Route::get('site-pages', [SitePageController::class, 'index'])->name('site-pages.index');
         Route::post('site-pages', [SitePageController::class, 'store'])->name('site-pages.store');
+        Route::post('site-pages/industries', [SitePageController::class, 'industries'])->middleware('throttle:5,1')->name('site-pages.industries');
         Route::post('site-pages/preview', [SitePageController::class, 'preview'])->middleware('throttle:120,1')->name('site-pages.preview');
         Route::get('site-pages/{page}', [SitePageController::class, 'show'])->whereUuid('page')->name('site-pages.show');
         Route::put('site-pages/{page}', [SitePageController::class, 'update'])->whereUuid('page')->name('site-pages.update');

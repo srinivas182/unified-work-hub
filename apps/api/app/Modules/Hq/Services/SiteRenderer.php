@@ -17,6 +17,9 @@ final class SiteRenderer
 {
     public const CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https: data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
+    /** The brand mark (Sprint 55E): a U joining three people, the third in amber for the client. */
+    public const MARK = '<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="uwhg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#0D9488"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#uwhg)"/><path d="M19 18v14a13 13 0 0 0 26 0V18" fill="none" stroke="#071A2F" stroke-width="6" stroke-linecap="round"/><circle cx="19" cy="17" r="5" fill="#fff" stroke="#071A2F" stroke-width="3"/><circle cx="45" cy="17" r="5" fill="#fff" stroke="#071A2F" stroke-width="3"/><circle cx="32" cy="45" r="5" fill="#FBBF24" stroke="#071A2F" stroke-width="3"/></svg>';
+
     private CommonMarkConverter $markdown;
 
     public function __construct()
@@ -196,7 +199,7 @@ final class SiteRenderer
             .'<meta property="og:url" content="'.self::e($url).'"><meta property="og:image" content="'.self::e($og).'"><meta property="og:site_name" content="Unified Work Hub"><meta property="og:locale" content="en_ZA">'
             .'<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#071a2f">'
             .'<script type="application/ld+json">'.$ld.'</script><style>'.self::CSS.'</style></head><body>'
-            .'<header class="top"><div class="wrap bar"><a class="brand" href="/"><span class="mark">U</span>Unified Work Hub</a><nav><a href="/#product">Product</a><a href="/#prices">Prices</a>'
+            .'<header class="top"><div class="wrap bar"><a class="brand" href="/">'.self::MARK.'Unified Work Hub</a><nav><a href="/#product">Product</a><a href="/#prices">Prices</a>'
             .'<a href="/blog">Blog</a><a href="/find-workspace">Sign in</a><a class="btn small" href="/sign-up">Start free</a></nav></div></header><main>'.$body.'</main>'
             .'<footer class="foot"><div class="wrap bar"><span>Made in South Africa by Gatsheni Holdings · Hosted in South Africa · POPIA</span><nav><a href="/">Home</a><a href="/blog">Blog</a>'
             .'<a href="/privacy">Privacy</a><a href="/security">Security</a><a href="/status">Status</a></nav></div></footer></body></html>';
@@ -213,7 +216,7 @@ a{color:inherit}.wrap{max-width:1120px;margin:0 auto;padding:0 20px}.narrow{max-
 .top{position:sticky;top:0;z-index:10;background:rgba(7,26,47,.95);backdrop-filter:blur(8px);color:#fff;border-bottom:1px solid rgba(255,255,255,.08)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;flex-wrap:wrap}.bar nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:600}
 .bar nav a{text-decoration:none;opacity:.9}.brand{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none}
-.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#34d399,#14b8a6);color:#0f172a;font-weight:900}
+.mark{width:32px;height:32px;flex:none}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:12px;background:linear-gradient(90deg,#10b981,#14b8a6);color:#fff;font-weight:700;text-decoration:none;box-shadow:0 12px 28px -12px rgba(16,185,129,.7)}
 .btn.small{min-height:38px;padding:0 14px;opacity:1}.btn.ghost{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);box-shadow:none}.btn.light{background:#fff;color:#0f172a}
 .hero{position:relative;overflow:hidden;color:#fff;padding:88px 0 80px;background:#071a2f}.hero:before{content:"";position:absolute;inset:-40% -10% auto auto;width:720px;height:720px;border-radius:50%;background:radial-gradient(closest-side,var(--glow),transparent);opacity:.55}

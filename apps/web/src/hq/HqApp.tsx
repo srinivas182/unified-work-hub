@@ -48,6 +48,7 @@ import { hq } from './client';
 import { useHqMe } from './hooks';
 import { getPasskey, passkeysSupported } from '../lib/passkeys';
 import { HqBuddy } from './HqBuddy';
+import { BrandMark } from '../components/brand/BrandMark';
 
 /** HQ sign-in and set-up (Sprint 55B): the form beside a reminder of how HQ stays safe. */
 function Centered({ title, children }: { title: string; children: ReactNode }) {
@@ -55,9 +56,7 @@ function Centered({ title, children }: { title: string; children: ReactNode }) {
     <div className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="flex flex-col px-5 py-6 sm:px-10">
         <p className="flex items-center gap-2 font-bold">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 font-extrabold text-slate-900">
-            U
-          </span>
+          <BrandMark />
           Unified Work Hub{' '}
           <span className="rounded-md bg-slate-900 px-1.5 py-0.5 text-xs text-white">HQ</span>
         </p>
@@ -383,7 +382,9 @@ export function HqShell() {
   return (
     <div className="flex min-h-screen">
       <aside className="hidden w-60 flex-col gap-6 bg-[#0A1424] p-4 text-slate-200 md:flex">
-        <div className="font-bold text-white">Unified Work Hub HQ</div>
+        <div className="flex items-center gap-2 font-bold text-white">
+          <BrandMark className="h-7 w-7" /> Unified Work Hub HQ
+        </div>
         <nav aria-label="HQ" className="flex flex-col gap-1">
           {links()}
         </nav>
@@ -407,7 +408,9 @@ export function HqShell() {
       <main className="flex-1 p-6 md:p-10">
         {/* Phones (Sprint 53G): the side menu is hidden below md, so HQ needs its own menu button. */}
         <div className="-mx-6 -mt-6 mb-4 flex items-center justify-between bg-[#0A1424] px-4 py-3 text-white md:hidden">
-          <span className="font-bold">Unified Work Hub HQ</span>
+          <span className="flex items-center gap-2 font-bold">
+            <BrandMark className="h-7 w-7" /> Unified Work Hub HQ
+          </span>
           <button
             type="button"
             aria-expanded={menuOpen}

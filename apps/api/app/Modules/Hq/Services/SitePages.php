@@ -51,9 +51,9 @@ final readonly class SitePages
         return $page;
     }
 
-    public function publish(HqSitePage $page, HqStaff $staff): HqSitePage
+    public function publish(HqSitePage $page, ?HqStaff $staff): HqSitePage
     {
-        $page->update(['status' => 'published', 'published_at' => $page->published_at ?? now(), 'review_note' => null, 'updated_by' => $staff->id]);
+        $page->update(['status' => 'published', 'published_at' => $page->published_at ?? now(), 'review_note' => null, 'updated_by' => $staff?->id]);
         $this->audit->record('hq.site.page_published', 'hq_site_page', $page->id, ['path' => $page->path(), 'source' => $page->source], $staff);
 
         return $page;

@@ -10,6 +10,7 @@ import {
   ExternalLink,
   FilePlus2,
   Globe,
+  Layers,
   Newspaper,
   Plus,
   Trash2,
@@ -112,6 +113,7 @@ export function WebsitePagesPage() {
           >
             <FilePlus2 aria-hidden className="h-4 w-4" /> New page
           </Link>
+          <IndustryPagesButton />
           <Link
             to="/website/new?kind=blog"
             className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-semibold"
@@ -203,6 +205,40 @@ export function WebsitePagesPage() {
         )}
       </Card>
     </div>
+  );
+}
+
+/** One draft page per industry from the industry packs (Sprint 55E); pages already there stay. */
+function IndustryPagesButton() {
+  const queryClient = useQueryClient();
+  const form = useSubmit();
+  const [done, setDone] = useState<string | null>(null);
+  return (
+    <span className="flex flex-col items-end gap-1">
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={form.busy}
+        onClick={() =>
+          void form.run(async () => {
+            const r = await hq<{ data: { created: number; skipped: number } }>(
+              'POST',
+              'site-pages/industries',
+            );
+            setDone(
+              r.data.created > 0
+                ? `${r.data.created} industry pages added as drafts`
+                : 'Every industry already has a page',
+            );
+            await queryClient.invalidateQueries({ queryKey: ['hq-site-pages'] });
+          })
+        }
+      >
+        <Layers aria-hidden className="h-4 w-4" /> Industry pages
+      </Button>
+      {done ? <span className="text-xs text-emerald-700">{done}</span> : null}
+      {form.message ? <span className="text-xs text-red-700">{form.message}</span> : null}
+    </span>
   );
 }
 
