@@ -9,7 +9,6 @@ import { FormMessage } from '../auth/AuthLayout';
 import { WebsiteBot } from './WebsiteBot';
 import { bookDemo, faqJsonLd } from './landingContent';
 import {
-  Comparison,
   Faq,
   FeatureTabs,
   FinalCta,
@@ -18,10 +17,9 @@ import {
   HowItWorks,
   Industries,
   Prices,
-  Problem,
-  Trust,
   WorksWith,
 } from './Landing';
+import { ChaosCost, DayBeforeAfter, FrustrationPicker, RiskFree } from './Connect';
 import { useHumanCheck } from '../../lib/humanCheck';
 
 interface WebsitePackage {
@@ -158,6 +156,9 @@ export function WebsiteHome() {
   const trial = options.data?.trial;
   const packages = (options.data?.packages ?? []).filter((p) => p.price_per_seat > 0);
   const wa = options.data?.whatsapp;
+  // The trial length is set in HQ; 30 days is the launch recommendation when it is off.
+  const trialDays = trial?.on ? trial.days : 30;
+  const waUrl = wa ? waLink(wa.number, 'Hi, I’d like to know more about Unified Work Hub.') : null;
   useEffect(() => {
     document.title =
       'Unified Work Hub: WhatsApp, jobs, approvals, invoices and payroll for South African businesses';
@@ -169,22 +170,19 @@ export function WebsiteHome() {
   }, []);
   return (
     <Shell dark>
-      <Hero trialDays={trial?.on ? trial.days : null} />
+      <Hero trialDays={trialDays} />
       <WorksWith />
-      <Problem />
+      <FrustrationPicker />
+      <DayBeforeAfter />
       <HowItWorks />
       <FeatureTabs />
+      <ChaosCost />
       <Groups />
       <Industries />
-      <Comparison />
+      <RiskFree trialDays={trialDays} whatsapp={waUrl} />
       <Prices packages={packages} />
-      <Trust />
       <Faq />
-      <FinalCta
-        whatsapp={
-          wa ? waLink(wa.number, 'Hi, I’d like to know more about Unified Work Hub.') : null
-        }
-      />
+      <FinalCta whatsapp={waUrl} />
     </Shell>
   );
 }

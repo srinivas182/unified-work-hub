@@ -49,7 +49,15 @@ describe('website', () => {
     expect(screen.getByText('R 199.00')).toBeInTheDocument();
     expect(screen.getByText('From 10 people.')).toBeInTheDocument();
     expect(screen.queryByText('Free', { selector: 'h3' })).not.toBeInTheDocument();
-    expect(screen.getByText('14 days free')).toBeInTheDocument();
+    expect(screen.getAllByText('14 days free').length).toBeGreaterThan(0);
+    // Sprint 55A: the risk-free promises and the frustration picker.
+    expect(
+      screen.getByText('Money back on your first month', { selector: 'h3' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Fix these 2 in my free trial/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/build?words='),
+    );
     expect(screen.getAllByRole('link', { name: /Start free/ })[0]).toHaveAttribute(
       'href',
       '/sign-up',

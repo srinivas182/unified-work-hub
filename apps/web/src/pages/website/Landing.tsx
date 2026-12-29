@@ -9,19 +9,15 @@ import {
   CheckCircle2,
   ChevronDown,
   CircleDollarSign,
-  Clock3,
   HardHat,
   Inbox,
   Laptop,
-  Lock,
   MapPin,
   MessageCircle,
   Network,
-  PhoneOff,
   PlayCircle,
   Receipt,
   Scale,
-  ShieldCheck,
   Smartphone,
   Sparkles,
   Stethoscope,
@@ -31,11 +27,11 @@ import {
   Users,
   Wallet,
   Workflow,
-  X,
   type LucideIcon,
 } from 'lucide-react';
 import { rand } from '../../lib/plan';
 import { bookDemo, faqs } from './landingContent';
+import { HeroBuildBox } from './Connect';
 
 /**
  * The marketing home page (Sprint 55A): a result-first promise, the product shown working,
@@ -107,7 +103,7 @@ const slides: { key: string; eyebrow: string; lead: string; accent: string; body
   },
 ];
 
-export function Hero({ trialDays }: { trialDays: number | null }) {
+export function Hero({ trialDays }: { trialDays: number }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   useEffect(() => {
@@ -150,20 +146,28 @@ export function Hero({ trialDays }: { trialDays: number | null }) {
             </span>
           </h1>
           <p className="max-w-xl text-lg text-slate-300">{slide.body}</p>
-          <div className="flex flex-wrap gap-3">
-            <Link to="/sign-up" className={primaryBtn}>
-              Start free <ArrowRight aria-hidden className="h-5 w-5" />
+          <HeroBuildBox />
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold">
+            <Link
+              to="/sign-up"
+              className="inline-flex items-center gap-1 text-emerald-300 hover:text-emerald-200"
+            >
+              Start free trial <ArrowRight aria-hidden className="h-4 w-4" />
             </Link>
-            <button type="button" onClick={bookDemo} className={ghostBtn}>
-              <PlayCircle aria-hidden className="h-5 w-5" /> Book a 20-minute demo
+            <button
+              type="button"
+              onClick={bookDemo}
+              className="inline-flex items-center gap-1.5 text-white/90 hover:text-white"
+            >
+              <PlayCircle aria-hidden className="h-4 w-4" /> Book a 20-minute demo
             </button>
           </div>
           <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-300">
             {[
-              trialDays ? `${trialDays} days free` : 'Free to try',
+              `${trialDays} days free`,
               'No card needed',
-              'Hosted in South Africa',
-              'Set up in a day',
+              'Money back on your first month',
+              'We move you in, free',
             ].map((t) => (
               <li key={t} className="flex items-center gap-1.5">
                 <CheckCircle2 aria-hidden className="h-4 w-4 text-emerald-400" /> {t}
@@ -497,66 +501,6 @@ export function WorksWith() {
         ].map((n) => (
           <span key={n}>{n}</span>
         ))}
-      </div>
-    </section>
-  );
-}
-
-/* ---------------- Problem ---------------- */
-
-export function Problem() {
-  const pains: [LucideIcon, string, string, string][] = [
-    [
-      MessageCircle,
-      'Requests lost in WhatsApp groups',
-      'Clients message five different phones. Nobody knows who said yes.',
-      'from-rose-500 to-orange-400',
-    ],
-    [
-      PhoneOff,
-      'You phone around to find out',
-      'Every “where are we with…” is a call, a voice note, a wait.',
-      'from-amber-500 to-yellow-400',
-    ],
-    [
-      Clock3,
-      'Approvals wait for you',
-      'Quotes, purchases and leave sit until the owner is free.',
-      'from-indigo-500 to-violet-400',
-    ],
-    [
-      Building2,
-      'Every company works differently',
-      'Own spreadsheets, own tools, no single view of the group.',
-      'from-sky-500 to-cyan-400',
-    ],
-  ];
-  return (
-    <section className="bg-slate-50">
-      <div className="mx-auto max-w-6xl px-4 py-20">
-        <div className="mx-auto max-w-2xl text-center">
-          <Eyebrow tone="rose">Sound familiar?</Eyebrow>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Growing businesses run on chats, spreadsheets and phone calls
-          </h2>
-          <p className="mt-3 text-slate-600">
-            It works at five people. At fifty, or across three companies, things slip through the
-            cracks.
-          </p>
-        </div>
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {pains.map(([Icon, t, d, g]) => (
-            <div key={t} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-              <span
-                className={`grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br ${g} text-white shadow-md`}
-              >
-                <Icon aria-hidden className="h-5 w-5" />
-              </span>
-              <h3 className="mt-4 font-semibold text-slate-900">{t}</h3>
-              <p className="mt-1 text-sm text-slate-600">{d}</p>
-            </div>
-          ))}
-        </div>
       </div>
     </section>
   );
@@ -936,61 +880,6 @@ export function Industries() {
   );
 }
 
-/* ---------------- Comparison ---------------- */
-
-export function Comparison() {
-  const rows: [string, boolean, boolean][] = [
-    ['Every WhatsApp and email in one place', false, true],
-    ['Each job has one owner and a deadline', false, true],
-    ['Approvals from your phone or WhatsApp', false, true],
-    ['Warned before work runs late', false, true],
-    ['VAT invoices, books and payroll for SA', false, true],
-    ['One view across all your companies', false, true],
-  ];
-  return (
-    <section className="bg-slate-50">
-      <div className="mx-auto max-w-4xl px-4 py-20">
-        <div className="text-center">
-          <Eyebrow tone="indigo">Before and after</Eyebrow>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Chats and spreadsheets vs one hub
-          </h2>
-        </div>
-        <div className="mt-10 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="bg-slate-900 text-white">
-                <th className="p-4 font-semibold">What you need</th>
-                <th className="p-4 text-center font-semibold">WhatsApp groups + spreadsheets</th>
-                <th className="p-4 text-center font-semibold text-emerald-300">Unified Work Hub</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(([t, a, b]) => (
-                <tr key={t} className="border-t border-slate-100">
-                  <td className="p-4 font-medium text-slate-800">{t}</td>
-                  <td className="p-4 text-center">
-                    {a ? (
-                      <Check className="mx-auto h-5 w-5 text-emerald-500" />
-                    ) : (
-                      <X aria-label="No" className="mx-auto h-5 w-5 text-rose-400" />
-                    )}
-                  </td>
-                  <td className="p-4 text-center">
-                    {b ? (
-                      <Check aria-label="Yes" className="mx-auto h-5 w-5 text-emerald-500" />
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /* ---------------- Prices ---------------- */
 
 export function Prices({ packages }: { packages: LandingPackage[] }) {
@@ -1057,36 +946,6 @@ export function Prices({ packages }: { packages: LandingPackage[] }) {
             </Link>
           </div>
         )}
-      </div>
-    </section>
-  );
-}
-
-/* ---------------- Trust ---------------- */
-
-export function Trust() {
-  const items: [LucideIcon, string, string][] = [
-    [MapPin, 'Hosted in South Africa', 'Your data stays in the country.'],
-    [ShieldCheck, 'POPIA by design', 'See, export or delete personal information in the app.'],
-    [Lock, 'Protected by design', 'Two-step sign-in, encryption, each customer kept apart.'],
-    [Sparkles, 'AI drafts, people approve', 'Nothing you write is used to train AI.'],
-  ];
-  return (
-    <section className="bg-gradient-to-br from-emerald-50 via-white to-indigo-50">
-      <div className="mx-auto max-w-6xl px-4 py-16">
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map(([Icon, t, d]) => (
-            <div key={t} className="flex gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-emerald-600 shadow-sm ring-1 ring-slate-200">
-                <Icon aria-hidden className="h-5 w-5" />
-              </span>
-              <div>
-                <h3 className="font-semibold text-slate-900">{t}</h3>
-                <p className="text-sm text-slate-600">{d}</p>
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
     </section>
   );
