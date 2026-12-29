@@ -166,6 +166,39 @@ describe('routing', () => {
     expect(seen[1]?.url).toBe('https://za-1.cells.example/api/v1/sign-up');
   });
 
+  it('sends the website pages on the shared address to the control plane, server-rendered (Sprint 55C)', async () => {
+    const seen = captureFetch();
+    for (const path of [
+      '/solutions/job-card-app',
+      '/blog',
+      '/blog/whatsapp-for-business',
+      '/sitemap.xml',
+      '/robots.txt',
+      '/llms.txt',
+    ]) {
+      await handle(new Request(`https://app.uwh.example${path}`), env());
+    }
+    expect(seen.map((r) => r.url)).toEqual([
+      'https://control.example/api/v1/site/html/solutions/job-card-app',
+      'https://control.example/api/v1/site/html/blog',
+      'https://control.example/api/v1/site/html/blog/whatsapp-for-business',
+      'https://control.example/api/v1/site/sitemap.xml',
+      'https://control.example/api/v1/site/robots.txt',
+      'https://control.example/api/v1/site/llms.txt',
+    ]);
+  });
+
+  it('keeps workspaces out of search engines', async () => {
+    const seen = captureFetch();
+    const robots = await handle(new Request('https://acme.uwh.example/robots.txt'), env());
+    expect(await robots.text()).toContain('Disallow: /');
+    const page = await handle(new Request('https://acme.uwh.example/inbox'), env());
+    expect(page.headers.get('X-Robots-Tag')).toBe('noindex');
+    const shared = await handle(new Request('https://app.uwh.example/'), env());
+    expect(shared.headers.get('X-Robots-Tag')).toBeNull();
+    expect(seen.map((r) => r.url)).toEqual(['https://web.example/inbox', 'https://web.example/']);
+  });
+
   it('answers security.txt on any address, pointing at the bug bounty page', async () => {
     const seen = captureFetch();
     const response = await handle(

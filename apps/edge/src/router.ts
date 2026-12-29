@@ -25,6 +25,16 @@ export interface Route {
 const HEADER_LIFETIME_SECONDS = 300;
 
 /** Paths handled by the cell rather than the static web app: the API, CSRF cookies and live updates (Reverb, /app/*). */
+/** Website paths on the shared address and where the control plane serves them (Sprint 55C). */
+export function sitePath(path: string): string | null {
+  if (path === '/sitemap.xml') return '/api/v1/site/sitemap.xml';
+  if (path === '/robots.txt') return '/api/v1/site/robots.txt';
+  if (path === '/llms.txt') return '/api/v1/site/llms.txt';
+  if (path === '/blog' || path === '/blog/') return '/api/v1/site/html/blog';
+  const m = /^\/(solutions|blog)\/([a-z0-9-]{1,80})\/?$/.exec(path);
+  return m ? `/api/v1/site/html/${m[1]}/${m[2]}` : null;
+}
+
 function isApiPath(path: string): boolean {
   return (
     path.startsWith('/api/') ||
@@ -68,9 +78,10 @@ async function forward(
   origin: string,
   host: string,
   extra: Record<string, string> = {},
+  path?: string,
 ): Promise<Request> {
   const url = new URL(request.url);
-  const target = new URL(url.pathname + url.search, origin);
+  const target = new URL((path ?? url.pathname) + url.search, origin);
   const headers = new Headers(request.headers);
   // Collect first: deleting while iterating a Headers object skips entries.
   const names = Array.from(headers.keys());
@@ -120,8 +131,26 @@ export async function handle(
     return securityTxt(env.PLATFORM_DOMAIN, now());
   }
 
+  // The public website pages are server-rendered on the control plane (Sprint 55C, ADR-0155).
+  if (host === `app.${env.PLATFORM_DOMAIN}`) {
+    const site = sitePath(path);
+    if (site !== null) {
+      return fetch(await forward(request, env, env.CONTROL_PLANE_ORIGIN, host, {}, site));
+    }
+  } else if (path === '/robots.txt') {
+    // Workspaces are private: only the shared address is for search engines.
+    return new Response('User-agent: *\nDisallow: /\n', {
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'public, max-age=86400',
+      },
+    });
+  }
+
   if (!isApiPath(path)) {
-    return withPageHeaders(await fetch(await forward(request, env, env.WEB_ORIGIN, host)));
+    const page = withPageHeaders(await fetch(await forward(request, env, env.WEB_ORIGIN, host)));
+    if (host !== `app.${env.PLATFORM_DOMAIN}`) page.headers.set('X-Robots-Tag', 'noindex');
+    return page;
   }
 
   // HQ and the partner portal live on the control plane (ADR-0021, ADR-0131).

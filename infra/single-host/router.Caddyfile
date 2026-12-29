@@ -11,7 +11,9 @@
 :80 {
 	# The internal API is only reachable inside our network, never from outside.
 	@internal path /internal/*
-	respond @internal 404
+	handle @internal {
+		respond 404
+	}
 
 	# The bare domain goes to the shared address (sign-up and finding a workspace).
 	@bare host {$UWH_DOMAIN}
@@ -34,6 +36,45 @@
 	handle @controlplane_shared {
 		reverse_proxy cp-web:8080
 	}
+
+	# The public website pages, server-rendered on the control plane (Sprint 55C, ADR-0155).
+	@site_page {
+		host app.{$UWH_DOMAIN}
+		path_regexp page ^/(solutions|blog)/([a-z0-9-]{1,80})/?$
+	}
+	handle @site_page {
+		rewrite * /api/v1/site/html/{re.page.1}/{re.page.2}
+		reverse_proxy cp-web:8080
+	}
+	@site_blog {
+		host app.{$UWH_DOMAIN}
+		path /blog /blog/
+	}
+	handle @site_blog {
+		rewrite * /api/v1/site/html/blog
+		reverse_proxy cp-web:8080
+	}
+	@site_files {
+		host app.{$UWH_DOMAIN}
+		path /sitemap.xml /robots.txt /llms.txt
+	}
+	handle @site_files {
+		rewrite * /api/v1/site{path}
+		reverse_proxy cp-web:8080
+	}
+
+	# Workspaces are private: only the shared address is for search engines.
+	@workspace_robots {
+		not host app.{$UWH_DOMAIN}
+		path /robots.txt
+	}
+	handle @workspace_robots {
+		respond `User-agent: *
+Disallow: /
+` 200
+	}
+	@workspace_pages not host app.{$UWH_DOMAIN}
+	header @workspace_pages X-Robots-Tag noindex
 
 	# Everything else: the web app and every workspace's API, on the cell.
 	handle {

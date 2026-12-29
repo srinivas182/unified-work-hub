@@ -41,10 +41,13 @@ final class HqAccess
     /** The pilot: the board, weekly check-ins and pilot feedback (Sprint 49B, ADR-0142). */
     public const PILOT_MANAGE = 'pilot.manage';
 
+    /** The public website: pages, blog posts and the AI drafts waiting for review (Sprint 55C, ADR-0155). */
+    public const SITE_MANAGE = 'site.manage';
+
     /** @var array<string, list<string>> */
     private const ROLES = [
         HqStaff::ROLE_ADMIN => [self::CUSTOMERS_VIEW, self::CUSTOMERS_PAUSE, self::FEATURES_MANAGE, self::PACKAGES_MANAGE,
-            self::SUBSCRIPTIONS_MANAGE, self::REGISTRY_MANAGE, self::AUDIT_VIEW, self::PLATFORM_MANAGE, self::SECURITY_MANAGE, self::CELLS_MANAGE, self::PILOT_MANAGE],
+            self::SUBSCRIPTIONS_MANAGE, self::REGISTRY_MANAGE, self::AUDIT_VIEW, self::PLATFORM_MANAGE, self::SECURITY_MANAGE, self::CELLS_MANAGE, self::PILOT_MANAGE, self::SITE_MANAGE],
         HqStaff::ROLE_SUPPORT => [self::CUSTOMERS_VIEW, self::CUSTOMERS_PAUSE, self::FEATURES_MANAGE, self::AUDIT_VIEW, self::PILOT_MANAGE],
         HqStaff::ROLE_FINANCE => [self::CUSTOMERS_VIEW, self::PACKAGES_MANAGE, self::SUBSCRIPTIONS_MANAGE, self::AUDIT_VIEW],
     ];
@@ -59,7 +62,7 @@ final class HqAccess
     {
         if ($staff->role === HqStaff::ROLE_OWNER) {
             return [self::CUSTOMERS_VIEW, self::CUSTOMERS_PAUSE, self::FEATURES_MANAGE, self::PACKAGES_MANAGE,
-                self::SUBSCRIPTIONS_MANAGE, self::REGISTRY_MANAGE, self::AUDIT_VIEW, self::STAFF_MANAGE, self::PLATFORM_MANAGE, self::SECURITY_MANAGE, self::CELLS_MANAGE, self::PILOT_MANAGE];
+                self::SUBSCRIPTIONS_MANAGE, self::REGISTRY_MANAGE, self::AUDIT_VIEW, self::STAFF_MANAGE, self::PLATFORM_MANAGE, self::SECURITY_MANAGE, self::CELLS_MANAGE, self::PILOT_MANAGE, self::SITE_MANAGE];
         }
 
         return self::ROLES[$staff->role] ?? [];
