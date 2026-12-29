@@ -1124,6 +1124,18 @@ From the [security review](../security/security-review-2026-12.md), 26 December 
 
 **Done when:** every finding in the review is fixed or has a named owner and date, and the outside test has nothing high or critical.
 
+## Sprint 55: Website, brand and being found
+
+Goal: a website South African owners connect with and act on, and steady visibility in search and AI answers within one or two quarters.
+
+- [x] 55A: landing page: hero carousel with four hooks and product visuals, "See my hub" in the hero, the frustration picker, the day before and after, the cost of chasing, the zero-risk trial (30 days free, money back on the first paid month, free move-in), FAQ structured data ([report](sprint-55a.md))
+- [ ] 55B: sign-in, sign-up, forgot password and HQ sign-in redesigned in the same style
+- [ ] 55C: website builder in HQ: pages from blocks, live preview and publish; every page with its own search title, description, share image, structured data and sitemap entry (SEO and AEO)
+- [ ] 55D: AI content engine: two pages and two blogs drafted every day for South African searches, each with visuals and a call to action, approved in HQ before publishing
+- [ ] 55E: brand identity (logo, colours, type, tagline) and a page for each industry
+
+**Done when:** the site is live, every page is crawlable with structured data, and the content queue publishes approved pages every day.
+
 ## Phase 11: Africa (about 4 sprints per country)
 
 1. **Country set-up:** currency, tax rules, holidays, formats, in-country cell.
