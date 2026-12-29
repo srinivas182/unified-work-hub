@@ -113,3 +113,23 @@ Migrations run by themselves before the new version starts.
 - No Worker edge: visitors' addresses aren't signed, so limits per address see the router's address. Limits per account still work.
 - No ClamAV, no off-site backups, no S3: files are kept on the server in Docker volumes.
 - One server: no high availability.
+
+## Automatic deploys
+
+After this is set up, every merge to `main` deploys itself: GitHub runs `.github/workflows/deploy-test.yml`, which connects to the server with a key that can only run `deploy.sh`. The script pulls `main`, rebuilds, starts the stack, checks health, and goes back to the previous version if the new one is not healthy. Changes to docs only don't deploy. The log is in `/var/log/uwh/deploy.log`.
+
+One-time set-up on the server (as root):
+
+```bash
+chmod +x /opt/uwh/infra/single-host/deploy.sh
+ssh-keygen -t ed25519 -N '' -C github-deploy -f /root/.ssh/uwh_github_deploy
+echo "command=\"/opt/uwh/infra/single-host/deploy.sh\",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty $(cat /root/.ssh/uwh_github_deploy.pub)" >> /root/.ssh/authorized_keys
+cat /root/.ssh/uwh_github_deploy        # private key -> secret TEST_SERVER_SSH_KEY
+ssh-keyscan -t ed25519 206.189.115.210  # -> secret TEST_SERVER_KNOWN_HOSTS
+```
+
+In GitHub: Settings → Environments → New environment `test`, then add the secrets `TEST_SERVER_HOST` (the server's IP), `TEST_SERVER_SSH_KEY` and `TEST_SERVER_KNOWN_HOSTS`. Delete the private key file from the server afterwards: `rm /root/.ssh/uwh_github_deploy`.
+
+When the repository becomes private, the server also needs read access to pull: create a second key (`ssh-keygen -t ed25519 -N '' -f /root/.ssh/uwh_repo_read`), add its `.pub` in GitHub under Settings → Deploy keys (read only), and switch the remote: `git -C /opt/uwh remote set-url origin git@github.com:srinivas182/unified-work-hub.git` with a `Host github.com` entry in `/root/.ssh/config` pointing at that key.
+
+Deploy by hand any time: `sudo /opt/uwh/infra/single-host/deploy.sh --force`. Run the workflow from GitHub → Actions → "Deploy to test server" → Run workflow.
