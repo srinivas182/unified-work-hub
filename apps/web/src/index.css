@@ -148,3 +148,33 @@ body {
     transform: translateY(0);
   }
 }
+
+/* Account pages (Sprint 55B): roomier fields and a bold main button. */
+.uwh-auth input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+.uwh-auth select,
+.uwh-auth textarea {
+  min-height: 3rem;
+  border-radius: 0.75rem;
+  padding-left: 0.9rem;
+  padding-right: 0.9rem;
+  font-size: 1rem;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.uwh-auth input:focus,
+.uwh-auth select:focus,
+.uwh-auth textarea:focus {
+  border-color: var(--uwh-color-brand);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--uwh-color-brand) 18%, transparent);
+  outline: none;
+}
+.uwh-auth button,
+.uwh-auth a[role='button'] {
+  min-height: 3rem;
+  border-radius: 0.75rem;
+}
+.uwh-auth button[type='submit'] {
+  font-size: 1rem;
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--uwh-color-brand) 70%, transparent);
+}

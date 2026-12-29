@@ -30,6 +30,8 @@ import {
   Package,
   ScrollText,
   ShieldAlert,
+  Clock,
+  Lock,
   type LucideIcon,
   UserPlus,
   Siren,
@@ -46,17 +48,57 @@ import { useHqMe } from './hooks';
 import { getPasskey, passkeysSupported } from '../lib/passkeys';
 import { HqBuddy } from './HqBuddy';
 
+/** HQ sign-in and set-up (Sprint 55B): the form beside a reminder of how HQ stays safe. */
 function Centered({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#0A1424] p-6">
-      <div className="w-full max-w-md rounded-xl bg-surface p-8 shadow-lg">
-        <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-          Unified Work Hub HQ
+    <div className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="flex flex-col px-5 py-6 sm:px-10">
+        <p className="flex items-center gap-2 font-bold">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 font-extrabold text-slate-900">
+            U
+          </span>
+          Unified Work Hub{' '}
+          <span className="rounded-md bg-slate-900 px-1.5 py-0.5 text-xs text-white">HQ</span>
         </p>
-        <h1 className="mb-6 text-2xl font-bold">{title}</h1>
-        {children}
+        <main className="uwh-auth mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+          <h1 className="mb-6 text-3xl font-bold tracking-tight">{title}</h1>
+          {children}
+        </main>
+        <p className="text-xs text-text-muted">
+          For Unified Work Hub staff only. Every action is recorded.
+        </p>
       </div>
-    </main>
+      <aside className="relative hidden overflow-hidden bg-[#0A1424] text-white lg:flex lg:flex-col lg:justify-center lg:px-14">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-24 -top-24 h-[460px] w-[460px] rounded-full bg-[radial-gradient(closest-side,rgba(16,185,129,0.3),transparent)]"
+        />
+        <div className="relative max-w-md">
+          <p className="text-sm font-semibold text-emerald-300">Unified Work Hub HQ</p>
+          <p className="mt-3 text-4xl font-extrabold leading-tight tracking-tight">
+            Run the platform. Keep every customer safe.
+          </p>
+          <ul className="mt-10 flex flex-col gap-3">
+            {[
+              [ShieldCheck, 'Two-step sign-in or a passkey, every time'],
+              [Clock, 'Signs out after 30 minutes without activity'],
+              [ScrollText, 'Every HQ action is in the audit log'],
+              [Lock, 'HQ never sees customers’ business records'],
+            ].map(([Icon, text]) => {
+              const I = Icon as LucideIcon;
+              return (
+                <li
+                  key={text as string}
+                  className="flex items-center gap-3 rounded-xl bg-white/5 px-4 py-3 ring-1 ring-white/10"
+                >
+                  <I aria-hidden className="h-5 w-5 shrink-0 text-emerald-400" /> {text as string}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </aside>
+    </div>
   );
 }
 
