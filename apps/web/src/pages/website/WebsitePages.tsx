@@ -21,6 +21,7 @@ import {
 } from './Landing';
 import { ChaosCost, DayBeforeAfter, FrustrationPicker, RiskFree } from './Connect';
 import { useHumanCheck } from '../../lib/humanCheck';
+import { BrandMark } from '../../components/brand/BrandMark';
 
 interface WebsitePackage {
   key: string;
@@ -80,9 +81,7 @@ function Shell({ children, dark = false }: { children: ReactNode; dark?: boolean
       >
         <nav aria-label="Website" className="mx-auto flex max-w-6xl items-center gap-5 px-4 py-3">
           <Link to="/" className="flex items-center gap-2 font-bold">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 font-extrabold text-slate-900">
-              U
-            </span>
+            <BrandMark />
             Unified Work Hub
           </Link>
           <span className="flex-1" />

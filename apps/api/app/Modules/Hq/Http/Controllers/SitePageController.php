@@ -8,6 +8,7 @@ use App\Modules\Hq\Models\HqSitePage;
 use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Services\HqAccess;
 use App\Modules\Hq\Services\SiteBlocks;
+use App\Modules\Hq\Services\SiteIndustryPages;
 use App\Modules\Hq\Services\SitePages;
 use App\Modules\Hq\Services\SiteRenderer;
 use App\Modules\Hq\Services\SiteSeo;
@@ -109,6 +110,14 @@ final readonly class SitePageController
 
         return ['kind' => (string) $data['kind'], 'slug' => isset($data['slug']) ? (string) $data['slug'] : null, 'title' => (string) $data['title'],
             'description' => (string) $data['description'], 'keyword' => isset($data['keyword']) ? (string) $data['keyword'] : null, 'blocks' => $data['blocks']];
+    }
+
+    /** A draft page for each industry, from the industry packs (Sprint 55E); pages HQ already has stay as they are. */
+    public function industries(SiteIndustryPages $industries): JsonResponse
+    {
+        $staff = self::authorize();
+
+        return response()->json(['data' => $industries->create(false, $staff)], 201);
     }
 
     private static function authorize(): HqStaff

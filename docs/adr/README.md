@@ -158,6 +158,7 @@
 | 0154 | [Supply chain, security alerts and pinned outgoing calls](0154-supply-chain-alerts-and-outgoing-calls.md)                               | Accepted                         |
 | 0155 | [Website builder in HQ, with server-rendered pages for search and answer engines](0155-website-builder-and-server-rendered-pages.md)    | Accepted                         |
 | 0156 | [AI content engine with people approving every page](0156-ai-content-engine.md)                                                         | Accepted                         |
+| 0157 | [Brand mark and a website page for each industry](0157-brand-mark-and-industry-pages.md)                                                | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

@@ -3,6 +3,7 @@ import { Briefcase, CheckCircle2, MapPin, Receipt, ShieldCheck } from 'lucide-re
 import { t } from '@uwh/i18n';
 import { CompanyMark } from '../../lib/branding';
 import { useBranding } from '../../lib/branding-context';
+import { BrandMark } from '../../components/brand/BrandMark';
 
 export type AuthAside = 'signin' | 'signup' | 'reset' | 'join';
 
@@ -98,6 +99,9 @@ function PlatformAside({ kind }: { kind: AuthAside }) {
         className="pointer-events-none absolute -bottom-32 -left-20 h-[420px] w-[420px] rounded-full bg-[radial-gradient(closest-side,rgba(99,102,241,0.3),transparent)]"
       />
       <div className="relative max-w-lg">
+        <p className="mb-10 flex items-center gap-2 text-lg font-bold">
+          <BrandMark className="h-9 w-9" /> Unified Work Hub
+        </p>
         <p className="text-sm font-semibold text-emerald-300">{copy.eyebrow}</p>
         <p className="mt-3 text-4xl font-extrabold leading-tight tracking-tight">{copy.title}</p>
         <p className="mt-4 text-slate-300">{copy.body}</p>

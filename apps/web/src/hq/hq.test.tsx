@@ -404,4 +404,27 @@ describe('website builder (Sprint 55C)', () => {
     await waitFor(() => expect(saved).toMatchObject({ enabled: false }));
     expect(await screen.findByText(/Switched off/)).toBeInTheDocument();
   });
+
+  it('adds a draft page for each industry', async () => {
+    mockApi({
+      'GET /hq/me': () =>
+        json({
+          data: { ...owner, abilities: [...owner.abilities, 'site.manage'] },
+          two_factor_setup_required: false,
+        }),
+      'GET /hq/site-pages': () => json({ data: [], counts: { review: 0, draft: 0, published: 0 } }),
+      'GET /hq/site-engine': () =>
+        json({
+          data: {
+            settings: { enabled: false, pages_per_day: 2, blogs_per_day: 2, guidance: '' },
+            available: false,
+            topics: [],
+          },
+        }),
+      'POST /hq/site-pages/industries': () => json({ data: { created: 16, skipped: 0 } }, 201),
+    });
+    renderRoutes(hqRoutes, '/website');
+    await userEvent.click(await screen.findByRole('button', { name: 'Industry pages' }));
+    expect(await screen.findByText('16 industry pages added as drafts')).toBeInTheDocument();
+  });
 });
