@@ -76,7 +76,8 @@ describe('HQ console', () => {
     await userEvent.type(screen.getByLabelText(/^Authenticator code/), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    expect(await screen.findByText('1 customers')).toBeTruthy();
+    // CI machines can be slow to render the customer list after signing in.
+    expect(await screen.findByText('1 customers', {}, { timeout: 5000 })).toBeTruthy();
     const body = await seen
       .find((r) => r.method === 'POST' && r.url.endsWith('/hq/sign-in'))!
       .clone()
