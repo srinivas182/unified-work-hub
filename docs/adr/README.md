@@ -156,6 +156,7 @@
 | 0152 | [Phishing and abuse](0152-phishing-and-abuse.md)                                                                                        | Accepted                         |
 | 0153 | [Malware scanning, payroll bank approval, per-workspace keys and locked backups](0153-files-payroll-keys-backups.md)                    | Accepted                         |
 | 0154 | [Supply chain, security alerts and pinned outgoing calls](0154-supply-chain-alerts-and-outgoing-calls.md)                               | Accepted                         |
+| 0155 | [Website builder in HQ, with server-rendered pages for search and answer engines](0155-website-builder-and-server-rendered-pages.md)    | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

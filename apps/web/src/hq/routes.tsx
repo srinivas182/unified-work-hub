@@ -13,6 +13,8 @@ const WebsiteBotPage = lazyPage(() => import('./WebsiteBotPage'), 'WebsiteBotPag
 const HqStatusPage = lazyPage(() => import('./HqStatusPage'), 'HqStatusPage');
 const QuarantinesPage = lazyPage(() => import('./QuarantinesPage'), 'QuarantinesPage');
 const SecurityAlertsPage = lazyPage(() => import('./SecurityAlertsPage'), 'SecurityAlertsPage');
+const WebsitePagesPage = lazyPage(() => import('./WebsitePages'), 'WebsitePagesPage');
+const WebsiteEditorPage = lazyPage(() => import('./WebsitePages'), 'WebsiteEditorPage');
 const SecurityCompromisesPage = lazyPage(
   () => import('./SecurityCompromisesPage'),
   'SecurityCompromisesPage',
@@ -55,6 +57,8 @@ export const hqRoutes: RouteObject[] = [
       { path: 'status', element: <HqStatusPage /> },
       { path: 'quarantines', element: <QuarantinesPage /> },
       { path: 'security-alerts', element: <SecurityAlertsPage /> },
+      { path: 'website', element: <WebsitePagesPage /> },
+      { path: 'website/:id', element: <WebsiteEditorPage /> },
       { path: 'security-compromises', element: <SecurityCompromisesPage /> },
       { path: 'security-reports', element: <SecurityReportsPage /> },
       { path: 'audit', element: <HqAuditPage /> },

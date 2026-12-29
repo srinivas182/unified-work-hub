@@ -23,6 +23,7 @@ use App\Modules\Hq\Http\Controllers\PartnersController;
 use App\Modules\Hq\Http\Controllers\PaystackWebhookController;
 use App\Modules\Hq\Http\Controllers\PilotController;
 use App\Modules\Hq\Http\Controllers\PlatformController;
+use App\Modules\Hq\Http\Controllers\PublicSiteController;
 use App\Modules\Hq\Http\Controllers\QuarantineController;
 use App\Modules\Hq\Http\Controllers\RegistryController;
 use App\Modules\Hq\Http\Controllers\RewardsController;
@@ -30,6 +31,7 @@ use App\Modules\Hq\Http\Controllers\SecurityAlertController;
 use App\Modules\Hq\Http\Controllers\SecurityCompromiseController;
 use App\Modules\Hq\Http\Controllers\SecurityReportController;
 use App\Modules\Hq\Http\Controllers\SignUpSettingsController;
+use App\Modules\Hq\Http\Controllers\SitePageController;
 use App\Modules\Hq\Http\Controllers\WebsiteBotController;
 use Illuminate\Support\Facades\Route;
 
@@ -51,6 +53,16 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::delete('passkeys/{passkey}', [HqPasskeyController::class, 'destroy'])->whereUuid('passkey')->name('passkeys.destroy');
 
         Route::get('overview', OverviewController::class)->name('overview');
+        // HQ → Website (Sprint 55C, ADR-0155).
+        Route::get('site-pages', [SitePageController::class, 'index'])->name('site-pages.index');
+        Route::post('site-pages', [SitePageController::class, 'store'])->name('site-pages.store');
+        Route::post('site-pages/preview', [SitePageController::class, 'preview'])->middleware('throttle:120,1')->name('site-pages.preview');
+        Route::get('site-pages/{page}', [SitePageController::class, 'show'])->whereUuid('page')->name('site-pages.show');
+        Route::put('site-pages/{page}', [SitePageController::class, 'update'])->whereUuid('page')->name('site-pages.update');
+        Route::post('site-pages/{page}/publish', [SitePageController::class, 'publish'])->whereUuid('page')->name('site-pages.publish');
+        Route::post('site-pages/{page}/unpublish', [SitePageController::class, 'unpublish'])->whereUuid('page')->name('site-pages.unpublish');
+        Route::post('site-pages/{page}/reject', [SitePageController::class, 'reject'])->whereUuid('page')->name('site-pages.reject');
+        Route::delete('site-pages/{page}', [SitePageController::class, 'destroy'])->whereUuid('page')->name('site-pages.destroy');
         Route::get('insights/{page}', HqInsightsController::class)->where('page', '[a-z-]{2,30}')->middleware('throttle:120,1')->name('insights');
         Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('customers/{group}', [CustomerController::class, 'show'])->whereUuid('group')->name('customers.show');
@@ -166,4 +178,13 @@ Route::prefix('security')->name('security.')->group(function (): void {
     Route::post('reports', [SecurityReportController::class, 'store'])->middleware(['throttle:10,1', 'human-check'])->name('reports.store');
     Route::post('abuse-reports', [AbuseReportController::class, 'store'])->middleware(['throttle:10,1', 'human-check'])->name('abuse-reports.store');
     Route::get('thanks', [SecurityReportController::class, 'thanks'])->middleware('throttle:60,1')->name('thanks');
+});
+
+// The public website pages, server-rendered (Sprint 55C, ADR-0155). Reached through the edge.
+Route::prefix('site')->name('site.')->middleware('throttle:300,1')->group(function (): void {
+    Route::get('html/blog', [PublicSiteController::class, 'blog'])->name('blog');
+    Route::get('html/{section}/{slug}', [PublicSiteController::class, 'page'])->where(['section' => 'solutions|blog', 'slug' => '[a-z0-9-]{1,80}'])->name('page');
+    Route::get('sitemap.xml', [PublicSiteController::class, 'sitemap'])->name('sitemap');
+    Route::get('robots.txt', [PublicSiteController::class, 'robots'])->name('robots');
+    Route::get('llms.txt', [PublicSiteController::class, 'llms'])->name('llms');
 });

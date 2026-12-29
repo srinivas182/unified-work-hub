@@ -308,3 +308,68 @@ describe('security alerts (Sprint 54D)', () => {
     expect(acknowledged).toBe(true);
   });
 });
+
+describe('website builder (Sprint 55C)', () => {
+  const page = {
+    id: 'p1',
+    kind: 'page',
+    slug: 'job-card-app',
+    path: '/solutions/job-card-app',
+    url: 'https://app.uwh.test/solutions/job-card-app',
+    title: 'Job card app for South African technicians',
+    description: 'Send jobs to technicians on their phones.',
+    keyword: 'job card app',
+    status: 'review',
+    source: 'ai',
+    review_note: null,
+    words: 640,
+    seo: {
+      score: 88,
+      checks: [{ key: 'faq', label: 'Has questions and answers', ok: true, hint: '' }],
+    },
+    published_at: null,
+    updated_at: '2027-04-01T08:00:00Z',
+    blocks: [
+      {
+        type: 'hero',
+        title: 'The job card app your technicians will use',
+        eyebrow: '',
+        accent: '',
+        body: '',
+        cta_label: 'Start free',
+        cta_url: '/sign-up',
+      },
+    ],
+  };
+
+  it('lists pages with AI drafts waiting, and approves one from the editor', async () => {
+    let published = false;
+    mockApi({
+      'GET /hq/me': () =>
+        json({
+          data: { ...owner, abilities: [...owner.abilities, 'site.manage'] },
+          two_factor_setup_required: false,
+        }),
+      'GET /hq/site-pages': () =>
+        json({ data: [page], counts: { review: 1, draft: 0, published: 0 } }),
+      'GET /hq/site-pages/p1': () => json({ data: page }),
+      'POST /hq/site-pages/preview': () =>
+        json({ data: { html: '<h1>Preview</h1>', seo: page.seo } }),
+      'PUT /hq/site-pages/p1': () => json({ data: page }),
+      'POST /hq/site-pages/p1/publish': () => {
+        published = true;
+        return json({ data: { ...page, status: 'published' } });
+      },
+    });
+    renderRoutes(hqRoutes, '/website');
+    expect(
+      await screen.findByText('Job card app for South African technicians'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('AI draft')).toBeInTheDocument();
+    expect(screen.getAllByText('Waiting for review').length).toBeGreaterThan(0);
+
+    renderRoutes(hqRoutes, '/website/p1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve and publish' }));
+    await waitFor(() => expect(published).toBe(true));
+  });
+});
