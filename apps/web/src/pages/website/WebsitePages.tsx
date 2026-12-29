@@ -1,25 +1,27 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import {
-  ArrowRight,
-  Building2,
-  Check,
-  HardHat,
-  Laptop,
-  MessageCircle,
-  Scale,
-  ShieldCheck,
-  Sparkles,
-  Truck,
-  Workflow,
-} from 'lucide-react';
+import { Check, MessageCircle } from 'lucide-react';
 import { api, unwrap } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
-import { rand } from '../../lib/plan';
 import { waLink } from '../../lib/whatsapp';
 import { FormMessage } from '../auth/AuthLayout';
 import { WebsiteBot } from './WebsiteBot';
+import { bookDemo, faqJsonLd } from './landingContent';
+import {
+  Comparison,
+  Faq,
+  FeatureTabs,
+  FinalCta,
+  Groups,
+  Hero,
+  HowItWorks,
+  Industries,
+  Prices,
+  Problem,
+  Trust,
+  WorksWith,
+} from './Landing';
 import { useHumanCheck } from '../../lib/humanCheck';
 
 interface WebsitePackage {
@@ -68,24 +70,39 @@ const starters = [
   },
 ];
 
-function Shell({ children }: { children: ReactNode }) {
+function Shell({ children, dark = false }: { children: ReactNode; dark?: boolean }) {
   const options = useOptions();
   const wa = options.data?.whatsapp;
   return (
     <div className="min-h-screen bg-background text-text">
-      <header className="sticky top-0 z-10 border-b border-border bg-surface/95 backdrop-blur">
-        <nav aria-label="Website" className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
+      <header
+        className={`sticky top-0 z-20 border-b backdrop-blur ${
+          dark ? 'border-white/10 bg-[#071a2f]/90 text-white' : 'border-border bg-surface/95'
+        }`}
+      >
+        <nav aria-label="Website" className="mx-auto flex max-w-6xl items-center gap-5 px-4 py-3">
           <Link to="/" className="flex items-center gap-2 font-bold">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-brand-contrast">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 font-extrabold text-slate-900">
               U
             </span>
             Unified Work Hub
           </Link>
           <span className="flex-1" />
-          <a href="/#prices" className="hidden text-sm sm:inline">
-            Prices
-          </a>
-          <Link to="/find-workspace" className="hidden text-sm sm:inline">
+          {[
+            ['/#product', 'Product'],
+            ['/#industries', 'Industries'],
+            ['/#prices', 'Prices'],
+            ['/#faq', 'FAQ'],
+          ].map(([href, label]) => (
+            <a
+              key={href}
+              href={href}
+              className="hidden text-sm font-medium opacity-90 hover:opacity-100 md:inline"
+            >
+              {label}
+            </a>
+          ))}
+          <Link to="/find-workspace" className="hidden text-sm font-medium sm:inline">
             Sign in
           </Link>
           {wa ? (
@@ -93,16 +110,23 @@ function Shell({ children }: { children: ReactNode }) {
               href={waLink(wa.number, 'Hi, I’d like to know more about Unified Work Hub.')}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden items-center gap-1 text-sm sm:inline-flex"
+              className="hidden items-center gap-1 text-sm font-medium lg:inline-flex"
             >
-              <MessageCircle aria-hidden className="h-4 w-4" /> WhatsApp us
+              <MessageCircle aria-hidden className="h-4 w-4" /> WhatsApp
             </a>
           ) : null}
-          <Link
-            to="/build"
-            className="inline-flex min-h-10 items-center rounded-md bg-brand px-3 text-sm font-semibold text-brand-contrast"
+          <button
+            type="button"
+            onClick={bookDemo}
+            className="hidden text-sm font-semibold sm:inline"
           >
-            Build my hub
+            Book a demo
+          </button>
+          <Link
+            to="/sign-up"
+            className="inline-flex min-h-10 items-center rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 px-4 text-sm font-semibold text-white shadow"
+          >
+            Start free
           </Link>
         </nav>
       </header>
@@ -133,218 +157,35 @@ export function WebsiteHome() {
   const options = useOptions();
   const trial = options.data?.trial;
   const packages = (options.data?.packages ?? []).filter((p) => p.price_per_seat > 0);
+  const wa = options.data?.whatsapp;
+  useEffect(() => {
+    document.title =
+      'Unified Work Hub: WhatsApp, jobs, approvals, invoices and payroll for South African businesses';
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.text = faqJsonLd();
+    document.head.appendChild(script);
+    return () => script.remove();
+  }, []);
   return (
-    <Shell>
-      <section className="mx-auto grid max-w-6xl gap-8 px-4 py-14 md:grid-cols-2 md:py-20">
-        <div className="flex flex-col gap-5">
-          <h1 className="text-4xl font-bold leading-tight md:text-5xl">
-            WhatsApp, email, jobs and approvals for every company in your group. One hub.
-          </h1>
-          <p className="text-lg text-text-muted">
-            Tell us what your business does. In a minute you have a hub set up in your words, with
-            your job forms and starter workflows. Change anything later by dragging, typing or
-            talking.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              to="/build"
-              className="inline-flex min-h-12 items-center gap-2 rounded-md bg-brand px-5 font-semibold text-brand-contrast"
-            >
-              <Sparkles aria-hidden className="h-5 w-5" /> Build my hub
-            </Link>
-            <Link
-              to="/sign-up"
-              className="inline-flex min-h-12 items-center rounded-md border border-border bg-surface px-5 font-semibold"
-            >
-              Start free
-            </Link>
-          </div>
-          <p className="text-sm text-text-muted">
-            {trial?.on ? `${trial.days} days free, everything included. ` : ''}No card needed. Rand
-            prices, VAT invoices, POPIA by design.
-          </p>
-        </div>
-        <QuickBuild />
-      </section>
-
-      <section className="border-y border-border bg-surface">
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-12 md:grid-cols-3">
-          {[
-            ['1', 'Describe your business', 'A few sentences, or tap an example. No email yet.'],
-            [
-              '2',
-              'Check your hub',
-              'Your words, job forms and workflows, ready in a minute. Keep what fits.',
-            ],
-            [
-              '3',
-              'Work from day one',
-              'WhatsApp and email land in one inbox, become jobs, and get approved on the phone.',
-            ],
-          ].map(([n, t, d]) => (
-            <div key={n} className="flex gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/10 font-bold text-brand">
-                {n}
-              </span>
-              <div>
-                <h2 className="font-semibold">{t}</h2>
-                <p className="text-sm text-text-muted">{d}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-12">
-        <h2 className="mb-6 text-2xl font-bold">Set up for how South African businesses work</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            [
-              Laptop,
-              'IT support',
-              'Tickets from WhatsApp, client devices, support contracts with hours left.',
-            ],
-            [
-              HardHat,
-              'Building',
-              'Variations approved on WhatsApp, site logs with no signal, snag lists.',
-            ],
-            [
-              Building2,
-              'Property',
-              'Leases with renewal reminders, repairs approved by owners in one tap.',
-            ],
-            [Truck, 'Deliveries', 'Dispatch board, proof of delivery, tracking links on WhatsApp.'],
-            [
-              Scale,
-              'Professional services',
-              'Key dates, FICA documents, fixed-fee and retainer billing.',
-            ],
-            [
-              Workflow,
-              'Groups of companies',
-              'Work routed between your companies, one view for the owner.',
-            ],
-          ].map(([Icon, t, d]) => {
-            const I = Icon as typeof Laptop;
-            return (
-              <div key={t as string} className="rounded-xl border border-border bg-surface p-4">
-                <I aria-hidden className="mb-2 h-6 w-6 text-brand" />
-                <h3 className="font-semibold">{t as string}</h3>
-                <p className="text-sm text-text-muted">{d as string}</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <section id="prices" className="border-y border-border bg-surface">
-        <div className="mx-auto max-w-6xl px-4 py-12">
-          <h2 className="mb-1 text-2xl font-bold">Prices in rand</h2>
-          <p className="mb-6 text-sm text-text-muted">
-            Per person a month, plus VAT. Guests (clients, contractors) are free. Change or stop any
-            time.
-          </p>
-          {packages.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-3">
-              {packages.map((p) => (
-                <div
-                  key={p.key}
-                  className="flex flex-col gap-2 rounded-xl border border-border p-5"
-                >
-                  <h3 className="text-lg font-semibold">{p.name}</h3>
-                  <p>
-                    <span className="text-3xl font-bold">{rand(p.price_per_seat)}</span>
-                    <span className="text-sm text-text-muted"> per person a month</span>
-                  </p>
-                  {p.description ? (
-                    <p className="text-sm text-text-muted">{p.description}</p>
-                  ) : null}
-                  {p.min_seats > 1 ? (
-                    <p className="text-xs text-text-muted">From {p.min_seats} people.</p>
-                  ) : null}
-                  <Link
-                    to="/sign-up"
-                    className="mt-auto inline-flex min-h-11 items-center justify-center rounded-md border border-border font-semibold"
-                  >
-                    Try free
-                  </Link>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm">
-              Prices are on their way. Start free meanwhile: no card needed.
-            </p>
-          )}
-        </div>
-      </section>
-
-      <section className="mx-auto grid max-w-6xl gap-6 px-4 py-12 md:grid-cols-2">
-        <div className="flex gap-3">
-          <MessageCircle aria-hidden className="h-6 w-6 shrink-0 text-brand" />
-          <div>
-            <h2 className="font-semibold">WhatsApp first</h2>
-            <p className="text-sm text-text-muted">
-              Customers write on WhatsApp; you answer from the shared inbox, turn it into a job and
-              see the cost of a message before you send it.
-            </p>
-          </div>
-        </div>
-        <div className="flex gap-3">
-          <ShieldCheck aria-hidden className="h-6 w-6 shrink-0 text-brand" />
-          <div>
-            <h2 className="font-semibold">Your data stays yours</h2>
-            <p className="text-sm text-text-muted">
-              Each group’s data is kept apart. AI drafts, people approve, and nothing you write is
-              used to train AI. Built for POPIA.
-            </p>
-          </div>
-        </div>
-      </section>
-    </Shell>
-  );
-}
-
-/** The short version on the home page: a sentence and a button. */
-function QuickBuild() {
-  const [text, setText] = useState('');
-  return (
-    <form
-      action="/build"
-      className="flex flex-col gap-3 self-center rounded-2xl border border-border bg-surface p-5 shadow-sm"
-    >
-      <label htmlFor="quick-words" className="font-semibold">
-        What does your business do?
-      </label>
-      <textarea
-        id="quick-words"
-        name="words"
-        rows={4}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="For example: we fix laptops and networks for small offices in Soweto."
-        className="rounded-md border border-border bg-background p-3"
+    <Shell dark>
+      <Hero trialDays={trial?.on ? trial.days : null} />
+      <WorksWith />
+      <Problem />
+      <HowItWorks />
+      <FeatureTabs />
+      <Groups />
+      <Industries />
+      <Comparison />
+      <Prices packages={packages} />
+      <Trust />
+      <Faq />
+      <FinalCta
+        whatsapp={
+          wa ? waLink(wa.number, 'Hi, I’d like to know more about Unified Work Hub.') : null
+        }
       />
-      <div className="flex flex-wrap gap-1.5">
-        {starters.map((s) => (
-          <button
-            key={s.label}
-            type="button"
-            onClick={() => setText(s.text)}
-            className="min-h-8 rounded-full border border-border px-3 text-xs"
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
-      <button
-        type="submit"
-        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-brand font-semibold text-brand-contrast"
-      >
-        Build my hub <ArrowRight aria-hidden className="h-4 w-4" />
-      </button>
-    </form>
+    </Shell>
   );
 }
 
