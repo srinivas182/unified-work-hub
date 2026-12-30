@@ -31,6 +31,7 @@ final readonly class PlatformConfig
         'meta.app_secret' => ['uwh.inbox.whatsapp.app_secret'],
         'meta.verify_token' => ['uwh.inbox.whatsapp.verify_token'],
         // Sprint 56A: email sending set in HQ instead of the server file.
+        'email.api_key' => ['mail.mailers.brevo.key'],
         'email.host' => ['mail.mailers.smtp.host'],
         'email.port' => ['mail.mailers.smtp.port'],
         'email.username' => ['mail.mailers.smtp.username'],
@@ -99,8 +100,11 @@ final readonly class PlatformConfig
                 $this->config->set($path, $value);
             }
         }
-        // Email set in HQ (Sprint 56A): send through it, with TLS from the start on port 465.
-        if (($stored['email.host'] ?? '') !== '' && ($stored['email.password'] ?? '') !== '') {
+        // Email set in HQ: Brevo's API when its key is there (ADR-0161), otherwise SMTP (Sprint 56A),
+        // with TLS from the start on port 465.
+        if (($stored['email.api_key'] ?? '') !== '') {
+            $this->config->set('mail.default', 'brevo');
+        } elseif (($stored['email.host'] ?? '') !== '' && ($stored['email.password'] ?? '') !== '') {
             $this->config->set('mail.default', 'smtp');
             $this->config->set('mail.mailers.smtp.url', null);
             $this->config->set('mail.mailers.smtp.scheme', ($stored['email.port'] ?? '') === '465' ? 'smtps' : 'smtp');

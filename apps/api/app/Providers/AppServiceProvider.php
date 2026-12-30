@@ -16,7 +16,9 @@ use App\Support\Files\MalwareScanner;
 use App\Support\Platform\PlatformConfig;
 use App\Support\Security\AbuseReportLink;
 use App\Support\Security\ConfigSigningKeys;
+use App\Support\Security\NewWorkspaceSendingTrust;
 use App\Support\Security\SendingLimit;
+use App\Support\Security\SendingTrust;
 use App\Support\Security\SigningKeys;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -24,14 +26,22 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoApiTransport;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // The Organisation module binds the package-aware limit on cells; elsewhere the new-workspace limit.
+        $this->app->bindIf(SendingTrust::class, NewWorkspaceSendingTrust::class);
+        $this->app->bind('uwh.mail.http', fn (): HttpClientInterface => HttpClient::create(['timeout' => 15]));
+
         // Cells accept internal requests only from the control plane. The
         // ControlPlane module rebinds this to per-cell keys on the control plane.
         $this->app->singletonIf(SigningKeys::class, ConfigSigningKeys::class);
@@ -44,6 +54,12 @@ final class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Email through Brevo's HTTPS API (ADR-0161). The HTTP client is bound so tests can replace it.
+        Mail::extend('brevo', fn (array $config): BrevoApiTransport => new BrevoApiTransport(
+            (string) ($config['key'] ?? ''),
+            $this->app->make('uwh.mail.http'),
+        ));
+
         // Catch lazy loading, silently discarded attributes and missing attributes
         // during development and tests; never throw in production.
         Model::shouldBeStrict(! $this->app->isProduction());

@@ -52,6 +52,11 @@ final readonly class PlatformSettings
                     'updated_at' => $row?->updated_at?->toIso8601String(),
                 ];
             }
+            if ($group === 'email') {
+                // Set up means a way to send: the Brevo key, or an SMTP server with its password.
+                $has = fn (string $f): bool => $stored->has("email.{$f}") || $this->serverValue("email.{$f}") !== '';
+                $complete = $complete && ($has('api_key') || ($has('host') && $has('password')));
+            }
             $tested = json_decode((string) ($stored->get("test.{$group}")->value ?? ''), true);
             $lastTest = is_array($tested) ? ['ok' => (bool) ($tested['ok'] ?? false), 'message' => (string) ($tested['message'] ?? ''), 'at' => (string) ($tested['at'] ?? '')] : null;
             $out[] = [
@@ -142,7 +147,9 @@ final readonly class PlatformSettings
         $v = fn (string $field): string => $this->effective("{$group}.{$field}");
         try {
             return match ($group) {
-                'email' => $this->testEmail($v('host'), $v('port'), $v('username'), $v('password'), $v('from_address'), $v('from_name'), $staff),
+                'email' => $v('api_key') !== ''
+                    ? $this->testBrevo($v('api_key'), $v('from_address'), $v('from_name'), $staff)
+                    : $this->testEmail($v('host'), $v('port'), $v('username'), $v('password'), $v('from_address'), $v('from_name'), $staff),
                 'microsoft' => $this->testMicrosoft($v('client_id'), $v('client_secret'), $v('tenant')),
                 'google' => $v('client_id') !== '' && $v('client_secret') !== ''
                     ? ['ok' => true, 'message' => 'Both are set. Google checks them the first time someone connects; if that fails, check the redirect addresses.']
@@ -212,7 +219,7 @@ final readonly class PlatformSettings
     private function testEmail(string $host, string $port, string $username, string $password, string $from, string $name, ?HqStaff $staff): array
     {
         if ($host === '' || $password === '' || $from === '') {
-            return ['ok' => false, 'message' => 'Add the SMTP server, password and send-from address first.'];
+            return ['ok' => false, 'message' => 'Add the Brevo API key (or an SMTP server and password) and the send-from address first.'];
         }
         if ($staff === null) {
             return ['ok' => false, 'message' => 'Sign in to send yourself a test email.'];
@@ -236,6 +243,40 @@ final readonly class PlatformSettings
         }
 
         return ['ok' => true, 'message' => "Sent a test email to {$staff->email}. Check the inbox (and spam)."];
+    }
+
+    /**
+     * Sends a real test email through Brevo's API (ADR-0161) and says plainly why it didn't go.
+     *
+     * @return array{ok: bool, message: string}
+     */
+    private function testBrevo(string $key, string $from, string $name, ?HqStaff $staff): array
+    {
+        if ($from === '') {
+            return ['ok' => false, 'message' => 'Add the send-from address first.'];
+        }
+        if ($staff === null) {
+            return ['ok' => false, 'message' => 'Sign in to send yourself a test email.'];
+        }
+        $mailer = 'hq_test_brevo';
+        $this->config->set("mail.mailers.{$mailer}", ['transport' => 'brevo', 'key' => $key]);
+        try {
+            Mail::mailer($mailer)->raw("This is a test from Unified Work Hub HQ, sent through Brevo. If you can read this, email sending works.\n\nSent to {$staff->email}.", function (Message $m) use ($staff, $from, $name): void {
+                $m->to($staff->email)->from($from, $name !== '' ? $name : 'Unified Work Hub')->subject('Test email from Unified Work Hub');
+            });
+        } catch (\Throwable $e) {
+            $why = mb_strtolower($e->getMessage());
+
+            return ['ok' => false, 'message' => match (true) {
+                str_contains($why, '401') || str_contains($why, 'key not found') || str_contains($why, 'unauthorized') => 'Brevo didn’t accept this API key. Create a new one under SMTP & API → API keys.',
+                str_contains($why, 'sender') || str_contains($why, 'from') => 'Brevo refused the send-from address. Add and verify it (or its domain) under Senders, domains & dedicated IPs.',
+                str_contains($why, 'ip') && str_contains($why, 'authoris') => 'Brevo blocked this server’s address. In Brevo → Security → Authorised IPs, allow it or turn the check off.',
+                str_contains($why, 'timeout') || str_contains($why, 'resolve') || str_contains($why, 'connect') => 'We couldn’t reach Brevo from the server. Try again in a minute.',
+                default => 'The email didn’t send: '.mb_substr($e->getMessage(), 0, 160),
+            }];
+        }
+
+        return ['ok' => true, 'message' => "Sent a test email through Brevo to {$staff->email}. Check the inbox (and spam)."];
     }
 
     /** @return array{ok: bool, message: string} */

@@ -51,6 +51,13 @@ return [
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
+        // Brevo's HTTPS API (ADR-0161): the default way to send. Works where SMTP ports are blocked
+        // (DigitalOcean blocks them on new servers). Usually set in HQ → Integrations → Email sending.
+        'brevo' => [
+            'transport' => 'brevo',
+            'key' => env('BREVO_API_KEY'),
+        ],
+
         'ses' => [
             'transport' => 'ses',
         ],

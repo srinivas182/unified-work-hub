@@ -162,6 +162,7 @@
 | 0158 | [Email sending set in HQ](0158-email-sending-set-in-hq.md)                                                                              | Accepted                         |
 | 0159 | [Payment providers behind one dispatcher](0159-payment-providers-behind-one-dispatcher.md)                                              | Accepted                         |
 | 0160 | [App-styled form controls over real browser fields](0160-app-styled-form-controls-over-real-fields.md)                                  | Accepted                         |
+| 0161 | [Brevo's API as the default way to send email](0161-brevo-api-as-default-email-sending.md)                                              | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 
