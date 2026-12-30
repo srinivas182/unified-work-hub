@@ -5,6 +5,7 @@ import { at, json, mockApi, renderRoutes } from '../../test/render';
 import { niceDate, STARTERS, stateLine, type ContractDetail } from '../../lib/contracts';
 import { ContractDialog } from './ContractDialog';
 import { ContractPage } from './ContractPage';
+import { ContractsPage } from './ContractsPage';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -132,5 +133,35 @@ describe('a contract up for renewal', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Renew' }));
     expect(await screen.findByText('Decide by 1 Apr 2028')).toBeInTheDocument();
     expect(renewed).toBe(true);
+  });
+});
+
+describe('the contracts list', () => {
+  it('lists the company’s contracts as the API sends them', async () => {
+    mockApi({
+      'GET /me': () =>
+        json({
+          data: {
+            user: { id: 'u1', name: 'Lerato' },
+            workspace: {
+              name: 'G',
+              host: 'g',
+              companies: [{ id: 'c1', name: 'Ekasi iT Solutions' }],
+            },
+            memberships: [],
+            permissions: {
+              owner: false,
+              group: [],
+              companies: { c1: ['contracts.contract.manage'] },
+              guest_company_ids: [],
+            },
+          },
+        }),
+      'GET /contracts': () =>
+        json({ data: [lease], summary: { active: 1, decide_90: 1, overdue: 0, yearly_minor: 0 } }),
+    });
+    renderRoutes([at('/contracts', <ContractsPage />)], '/contracts');
+    expect(await screen.findByText(lease.title)).toBeInTheDocument();
+    expect(screen.queryByText('Never miss a renewal again')).not.toBeInTheDocument();
   });
 });

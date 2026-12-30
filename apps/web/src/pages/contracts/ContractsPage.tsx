@@ -46,7 +46,7 @@ export function ContractsPage() {
         message="An owner can switch them on in Settings → Modules."
       />
     );
-  const rows = list.data?.contracts ?? [];
+  const rows = list.data?.data ?? [];
   const s = list.data?.summary;
   const needs = (c: ContractRow) => c.state === 'decide' || c.state === 'overdue';
   const shown = rows.filter((c) =>

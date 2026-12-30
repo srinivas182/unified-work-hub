@@ -42,8 +42,9 @@ export interface ContractDetail extends ContractRow {
   can_manage: boolean;
 }
 
+/** The API answers `{ data: [...], summary }` (ContractController::index). */
 export interface ContractList {
-  contracts: ContractRow[];
+  data: ContractRow[];
   summary: { active: number; decide_90: number; overdue: number; yearly_minor: number };
 }
 
