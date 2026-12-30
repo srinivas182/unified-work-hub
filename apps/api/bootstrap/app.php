@@ -8,6 +8,7 @@ use App\Support\Http\RequireHumanCheck;
 use App\Support\Http\RequireRecentAuth;
 use App\Support\Http\ScanUploads;
 use App\Support\Http\SecurityHeaders;
+use App\Support\Http\ThrottlePerRoute;
 use App\Support\Security\VerifyInternalRequest;
 use App\Support\Tenancy\ClearTenantContext;
 use App\Support\Tenancy\ResolveTenantFromHost;
@@ -34,7 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->throttleApi();
 
         $middleware->group('internal', [ClearTenantContext::class, VerifyInternalRequest::class]);
-        $middleware->alias(['tenant' => ResolveTenantFromHost::class, 'recent-auth' => RequireRecentAuth::class, 'human-check' => RequireHumanCheck::class]);
+        $middleware->alias(['throttle' => ThrottlePerRoute::class, 'tenant' => ResolveTenantFromHost::class, 'recent-auth' => RequireRecentAuth::class, 'human-check' => RequireHumanCheck::class]);
 
         // Behind Cloudflare and the DigitalOcean load balancer (ADR-0016). Their
         // host and scheme headers are trusted; the visitor's address is not
