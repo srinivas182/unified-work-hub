@@ -106,7 +106,7 @@ final readonly class StaffRecords
      * Adds a new starter: the record, an onboarding job from a checklist (tasks due from the start date, given to the manager), and an invite.
      *
      * @param  array{company_id: string, full_name: string, job_title: string, department?: string|null, manager_id?: string|null, employment_type?: string|null,
-     *     start_date: string, work_email?: string|null, work_phone?: string|null, first_day_note?: string|null, checklist_id?: string|null, invite?: bool}  $d
+     *     start_date: string, work_email?: string|null, work_phone?: string|null, first_day_note?: string|null, checklist_id?: string|null, invite?: bool, user_id?: string|null}  $d
      * @return array{record: array<string, mixed>, invite: array{link: string, whatsapp_url: string|null}|null}
      */
     public function create(array $d): array
@@ -115,6 +115,18 @@ final readonly class StaffRecords
         $this->assertManage($companyId);
         $fields = $this->clean($companyId, $d);
         $invite = (bool) ($d['invite'] ?? false);
+        // Someone already in the workspace: link them now instead of inviting them (Sprint 56C).
+        $existing = isset($d['user_id']) && is_string($d['user_id']) && $d['user_id'] !== '' ? $d['user_id'] : null;
+        if ($existing !== null) {
+            if (! $this->people->isAssignable($existing, $companyId)) {
+                throw $this->invalid('user_id', 'Choose someone who works in this company.');
+            }
+            if (StaffRecord::query()->where('company_id', $companyId)->where('user_id', $existing)->whereNull('end_date')->exists()) {
+                throw $this->invalid('user_id', 'They already have a staff record here.');
+            }
+            $fields['user_id'] = $existing;
+            $invite = false;
+        }
         if ($invite && $fields['work_email'] === null && $fields['work_phone'] === null) {
             throw $this->invalid('work_email', 'Add a work email or cell number to invite them.');
         }

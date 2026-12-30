@@ -238,6 +238,7 @@ function AddStarter({
   const [done, setDone] = useState<Added | null>(null);
   const [contact, setContact] = useState({ email: '', phone: '' });
   const [invite, setInvite] = useState(true);
+  const [existing, setExisting] = useState('');
   const select = 'min-h-11 rounded-md border border-border bg-surface px-3 text-sm';
   const err = act.fieldErrors;
 
@@ -250,7 +251,8 @@ function AddStarter({
     const r = await act.run(() =>
       sendJson<{ data: Added }>('POST', 'staff', {
         company_id: companyId,
-        full_name: v('full_name'),
+        user_id: existing || null,
+        full_name: v('full_name') ?? managers.find((m) => m.id === existing)?.name ?? null,
         job_title: v('job_title'),
         department: v('department'),
         manager_id: v('manager_id'),
@@ -260,7 +262,7 @@ function AddStarter({
         work_phone: contact.phone.trim() || null,
         first_day_note: v('first_day_note'),
         checklist_id: v('checklist_id'),
-        invite: invite && canInvite,
+        invite: !existing && invite && canInvite,
       }),
     );
     if (r) {
@@ -345,14 +347,41 @@ function AddStarter({
           <X aria-hidden className="h-4 w-4" />
         </button>
       </div>
+      <label className="flex flex-col gap-1 text-sm font-semibold">
+        Already uses the hub?
+        <select
+          name="user_id"
+          value={existing}
+          onChange={(e) => setExisting(e.target.value)}
+          className={select}
+        >
+          <option value="">No, this is a new starter</option>
+          {managers.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+        <span className="text-xs font-normal text-text-muted">
+          For people who joined before their staff record was made: their leave, payroll and
+          payslips link to their account.
+        </span>
+        {err.user_id ? (
+          <span role="alert" className="text-xs text-danger">
+            {err.user_id}
+          </span>
+        ) : null}
+      </label>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Field
-          label="Full name"
-          name="full_name"
-          required
-          error={err.full_name}
-          autoComplete="off"
-        />
+        {existing ? null : (
+          <Field
+            label="Full name"
+            name="full_name"
+            required
+            error={err.full_name}
+            autoComplete="off"
+          />
+        )}
         <Field
           label="Job title"
           name="job_title"
