@@ -27,6 +27,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PragmaRX\Google2FA\Google2FA;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 const HQ_PASSWORD = 'a-very-long-hq-password';
 
@@ -382,6 +384,37 @@ it('sets email sending in HQ, sends a test email, and shows what needs attention
     hq('POST', 'platform/email/test')->assertOk()->assertJsonPath('data.ok', true)
         ->assertJsonPath('data.message', "Sent a test email to {$staff->email}. Check the inbox (and spam).");
     expect(collect(hq('GET', 'platform')->json('data'))->firstWhere('key', 'email')['status'])->toBe('connected');
+});
+
+it('sends through Brevo’s API when HQ has its key, with plain words when Brevo says no (ADR-0161)', function (): void {
+    $sent = [];
+    $replies = [new MockResponse('{"messageId":"<1@brevo>"}', ['http_code' => 201]), new MockResponse('{"code":"unauthorized","message":"Key not found"}', ['http_code' => 401])];
+    app()->bind('uwh.mail.http', function () use (&$sent, &$replies) {
+        return new MockHttpClient(function (string $method, string $url, array $options) use (&$sent, &$replies) {
+            $sent[] = ['method' => $method, 'url' => $url, 'headers' => $options['normalized_headers'] ?? [], 'body' => json_decode((string) $options['body'], true)];
+
+            return array_shift($replies);
+        });
+    });
+    hqSignIn($staff = hqStaff())->assertOk();
+    hq('PUT', 'platform/email', ['values' => ['api_key' => 'smtp-key-not-api']])->assertUnprocessable()->assertJsonValidationErrors(['values.api_key']);
+    hq('PUT', 'platform/email', ['values' => ['api_key' => 'xkeysib-'.str_repeat('a1', 20), 'from_address' => 'hello@uwh.example', 'from_name' => 'Unified Work Hub']])->assertOk();
+
+    // No SMTP details needed: the key alone sets email up, here and on the cells.
+    expect(config('mail.default'))->toBe('brevo')->and(config('mail.mailers.brevo.key'))->toBe('xkeysib-'.str_repeat('a1', 20));
+    $push = collect($this->cellCalls)->last(fn ($r) => str_ends_with($r->url(), '/internal/v1/platform/settings'));
+    expect($push['settings'])->toHaveKey('email.api_key');
+    expect(collect(hq('GET', 'platform')->json('data'))->firstWhere('key', 'email')['status'])->not->toBe('not_set');
+
+    hq('POST', 'platform/email/test')->assertOk()->assertJsonPath('data.ok', true)
+        ->assertJsonPath('data.message', "Sent a test email through Brevo to {$staff->email}. Check the inbox (and spam).");
+    expect($sent[0]['url'])->toBe('https://api.brevo.com/v3/smtp/email')
+        ->and($sent[0]['headers']['api-key'][0] ?? '')->toBe('api-key: xkeysib-'.str_repeat('a1', 20))
+        ->and($sent[0]['body']['sender'])->toMatchArray(['email' => 'hello@uwh.example'])
+        ->and($sent[0]['body']['to'][0]['email'])->toBe($staff->email);
+
+    hq('POST', 'platform/email/test')->assertOk()->assertJsonPath('data.ok', false)
+        ->assertJsonPath('data.message', 'Brevo didn’t accept this API key. Create a new one under SMTP & API → API keys.');
 });
 
 it('checks platform keys with the provider and keeps them to HQ admins', function (): void {
