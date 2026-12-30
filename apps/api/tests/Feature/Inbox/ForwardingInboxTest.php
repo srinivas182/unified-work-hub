@@ -204,3 +204,17 @@ it('replies through our sender with Reply-To the company address, threaded, and 
     actAs($this->ws, $this->ws->addMember('staff', 'Julocode'));
     api('POST', "inbox/conversations/{$c['id']}/replies", ['body' => 'Hi'])->assertNotFound();
 });
+
+it('shows the group’s own inbox address to people who work a company’s inbox, without letting them change it', function (): void {
+    actAs($this->ws, $this->ws->owner);
+    $group = api('POST', 'inbox/mailboxes', ['company_id' => null, 'name' => 'Gatsheni enquiries'])->assertCreated()->json('data');
+
+    actAs($this->ws, $this->admin);
+    expect(collect(api('GET', 'inbox/mailboxes')->assertOk()->json('data'))->pluck('id'))->toContain($group['id']);
+    expect(collect(api('GET', 'inbox/mailboxes?manage=1')->assertOk()->json('data'))->pluck('id'))->not->toContain($group['id']);
+    expect(api('DELETE', "inbox/mailboxes/{$group['id']}")->status())->toBeIn([403, 404]); // can't remove it
+
+    $outsider = $this->ws->addMember('company_admin', 'Julocode');
+    actAs($this->ws, $outsider);
+    expect(collect(api('GET', 'inbox/mailboxes')->json('data'))->pluck('id'))->toContain($group['id']); // same group: Julocode's emails come in there too
+});

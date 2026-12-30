@@ -44,7 +44,14 @@ final readonly class Mailboxes
     /** @return Collection<int, Mailbox> */
     public function list(string $permission = Permissions::VIEW): Collection
     {
-        return $this->access->visible(Mailbox::query(), $permission)->orderBy('name')->get();
+        $query = $this->access->visible(Mailbox::query(), $permission);
+        // Everyone who works the inbox sees the group's own address (read only): client emails
+        // to it are routed to their company, so "No mailboxes yet" would be wrong (tester, 30 Dec 2026).
+        if ($permission === Permissions::VIEW && $this->access->viewsAnyCompany()) {
+            $query->orWhere(fn ($q) => $q->whereNull('company_id'));
+        }
+
+        return $query->orderBy('name')->get();
     }
 
     public function createForwarding(?string $companyId, string $name, ?string $publicAddress): Mailbox
