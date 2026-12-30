@@ -1,3 +1,4 @@
+import { quoted } from '../lib/quoted';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -102,8 +103,8 @@ export function HubToCheck() {
           <div className="flex-1">
             <h2 className="font-semibold">Your hub is ready to check</h2>
             <p className="text-sm text-text-muted">
-              Built from “{description.length > 110 ? `${description.slice(0, 110)}…` : description}
-              ”. Nothing changes until you say yes. About two minutes.
+              Built from “{quoted(description)}”. Nothing changes until you say yes. About two
+              minutes.
             </p>
           </div>
           <Link
