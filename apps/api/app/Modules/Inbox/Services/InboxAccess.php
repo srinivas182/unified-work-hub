@@ -52,6 +52,18 @@ final readonly class InboxAccess
         }
     }
 
+    /** True when the person can work the inbox of at least one company (not as a guest). */
+    public function viewsAnyCompany(): bool
+    {
+        foreach ($this->access->companiesWhere(Permissions::VIEW) as $c) {
+            if (! $this->access->isGuestIn($c)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Limits a query on a company-scoped inbox table to what the person may see.
      *
