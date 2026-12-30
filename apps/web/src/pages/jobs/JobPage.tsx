@@ -150,17 +150,26 @@ export function JobPage() {
           </Link>
           <p className="font-mono text-xs text-text-muted">{j.reference}</p>
           {j.can.edit ? (
-            <input
+            // A textarea that grows with the title, so a long title wraps on a phone instead of being cut off.
+            <textarea
               aria-label="Title"
-              className="w-full rounded-md border border-transparent bg-transparent text-2xl font-bold hover:border-border focus:border-border"
+              rows={1}
+              maxLength={200}
+              className="field-sizing-content w-full resize-none rounded-md border border-transparent bg-transparent text-2xl font-bold hover:border-border focus:border-border"
               defaultValue={j.title}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
+              }}
               onBlur={(e) => {
                 const v = e.currentTarget.value.trim();
                 if (v && v !== j.title) void patch({ title: v });
               }}
             />
           ) : (
-            <h1 className="text-2xl font-bold">{j.title}</h1>
+            <h1 className="text-2xl font-bold break-words">{j.title}</h1>
           )}
         </div>
         <JobTimeTarget jobId={j.id} />
