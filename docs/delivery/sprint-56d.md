@@ -18,3 +18,5 @@ Dushyanth's second list of 12 points. Each one was reproduced in dark mode, fixe
 | 12  | Unreadable maintenance card                   | Light tint in dark mode (fixed in #181)                                                    | Checked again: dark tint, readable text                                                               |
 
 Also fixed: a mistyped company id on the service desk board gave a server error; it now gets a 422 (the module switch check only looks up real ids). Client email addresses must have a domain with a dot, the same rule as the web app's check.
+
+Retest of part 1, point 8 (HQ partners): the empty form now says what to fill in under each field, in plain words, before anything is sent.
