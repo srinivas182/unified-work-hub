@@ -486,7 +486,10 @@ export function HqShell() {
         <div className="flex items-center gap-2 font-bold text-white">
           <BrandMark className="h-7 w-7" /> Unified Work Hub HQ
         </div>
-        <nav aria-label="HQ" className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1">
+        <nav
+          aria-label="HQ"
+          className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1"
+        >
           {links()}
         </nav>
         <div className="mt-auto text-xs">
