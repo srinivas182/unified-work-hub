@@ -7,6 +7,7 @@ namespace App\Modules\Identity\Providers;
 use App\Modules\Identity\Console\CreateAcceptanceWorkspace;
 use App\Modules\Identity\Console\CreateLoadTestWorkspace;
 use App\Modules\Identity\Console\PurgePrivacyExports;
+use App\Modules\Identity\Console\SetSampleAccountsPassword;
 use App\Modules\Identity\Contracts\Access;
 use App\Modules\Identity\Contracts\AccessGrants;
 use App\Modules\Identity\Contracts\ActingTokens;
@@ -74,7 +75,8 @@ final class IdentityServiceProvider extends ServiceProvider
         Membership::deleted($report);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([CreateLoadTestWorkspace::class, CreateAcceptanceWorkspace::class, PurgePrivacyExports::class]);
+            $this->commands([CreateLoadTestWorkspace::class, CreateAcceptanceWorkspace::class,
+                SetSampleAccountsPassword::class, PurgePrivacyExports::class]);
         }
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('identity:purge-privacy-exports')->dailyAt('02:50')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();

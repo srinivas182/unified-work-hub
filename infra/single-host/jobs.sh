@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Named jobs on the single-host test server, run through deploy.sh by GitHub Actions ("Server job")
+# with the same SSH key, which can't run anything else. Only the jobs below exist; secrets arrive on
+# standard input (one line), never as arguments, and are never printed or logged.
+set -euo pipefail
+
+REPO_DIR="${UWH_REPO_DIR:-/opt/uwh}"
+STACK_DIR="$REPO_DIR/infra/single-host"
+LOG_DIR="/var/log/uwh"
+mkdir -p "$LOG_DIR"
+job="${1:-}"
+if ! [[ "$job" =~ ^[a-z][a-z-]{1,40}$ ]]; then
+  echo "Unknown job. Jobs: status, sample-password, email-worker-key." >&2
+  exit 64
+fi
+echo "=== Job '$job' started $(date -u +%FT%TZ)" >> "$LOG_DIR/jobs.log"
+
+# Not in the middle of a deploy.
+exec 9>/var/lock/uwh-deploy.lock
+flock -w 900 9 || { echo "A deploy is still running; try again later."; exit 75; }
+cd "$STACK_DIR"
+
+read_secret() {
+  local value
+  IFS= read -r value || true
+  if [ -z "$value" ]; then
+    echo "This job needs its secret on standard input; none came." >&2
+    exit 65
+  fi
+  printf '%s' "$value"
+}
+
+case "$job" in
+  status)
+    # What's running, and whether both sides answer.
+    echo "Code: $(git -C "$REPO_DIR" log -1 --format='%h %s (%cr)')"
+    docker compose ps --format 'table {{.Service}}\t{{.State}}\t{{.Status}}'
+    for svc in cell-web cp-web; do
+      if docker compose exec -T "$svc" wget -qO- http://127.0.0.1:8080/api/v1/health >/dev/null 2>&1; then
+        echo "$svc: healthy"
+      else
+        echo "$svc: NOT answering"
+      fi
+    done
+    ;;
+
+  sample-password)
+    # One known password for the sample acceptance accounts (@example.invalid only; never production).
+    UWH_SAMPLE_PASSWORD="$(read_secret)"
+    export UWH_SAMPLE_PASSWORD
+    docker compose exec -T -e UWH_SAMPLE_PASSWORD cell-web php artisan uwh:acceptance-workspace:password </dev/null
+    unset UWH_SAMPLE_PASSWORD
+    ;;
+
+  email-worker-key)
+    # Gives the Cloudflare email worker the edge key from cell.env, so the key never leaves this server.
+    token="$(read_secret)"
+    edge_key="$(grep -E '^UWH_EDGE_KEY=' "$STACK_DIR/cell.env" | head -1 | cut -d= -f2-)"
+    if ! [[ "$edge_key" =~ ^[A-Za-z0-9+/=_-]{32,}$ ]]; then
+      echo "UWH_EDGE_KEY in cell.env is missing or unexpected." >&2
+      exit 66
+    fi
+    account="$(curl -fsS -H "Authorization: Bearer $token" https://api.cloudflare.com/client/v4/accounts \
+      | grep -oE '"id":"[a-f0-9]{32}"' | head -1 | cut -d'"' -f4)"
+    if [ -z "$account" ]; then
+      echo "Cloudflare didn't accept the token, or it can't see an account." >&2
+      exit 67
+    fi
+    printf '{"name":"EDGE_KEY","text":"%s","type":"secret_text"}' "$edge_key" \
+      | curl -fsS -o /dev/null -X PUT -H "Authorization: Bearer $token" -H 'Content-Type: application/json' --data @- \
+        "https://api.cloudflare.com/client/v4/accounts/$account/workers/scripts/uwh-email/secrets"
+    unset token edge_key
+    echo "The email worker has the edge key."
+    ;;
+
+  *)
+    echo "Unknown job '$job'. Jobs: status, sample-password, email-worker-key." >&2
+    exit 64
+    ;;
+esac
+echo "=== Job '$job' finished $(date -u +%FT%TZ)" >> "$LOG_DIR/jobs.log"

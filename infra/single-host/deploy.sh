@@ -1,7 +1,23 @@
 #!/usr/bin/env bash
 # Deploys the latest main on the single-host test server, and rolls back if it doesn't come up healthy.
 # Run by GitHub Actions over SSH (a key that can run only this script), or by hand: sudo /opt/uwh/infra/single-host/deploy.sh
+#
+# The key's forced command passes what the caller asked for in SSH_ORIGINAL_COMMAND:
+#   deploy          deploy the latest main (the default)
+#   job <name>      run one of the named jobs in jobs.sh (a fixed list; anything else is refused)
 set -euo pipefail
+
+request="${SSH_ORIGINAL_COMMAND:-deploy}"
+case "$request" in
+  deploy) ;;
+  "job "*)
+    exec "$(dirname "$(readlink -f "$0")")/jobs.sh" "${request#job }"
+    ;;
+  *)
+    echo "Unknown request. This key can only deploy or run a named job." >&2
+    exit 64
+    ;;
+esac
 
 REPO_DIR="${UWH_REPO_DIR:-/opt/uwh}"
 STACK_DIR="$REPO_DIR/infra/single-host"

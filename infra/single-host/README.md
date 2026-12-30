@@ -93,23 +93,26 @@ Then open http://localhost:8025.
 
 A mailbox's forwarding address (`<workspace>.<token>@in.<domain>`) needs Cloudflare to receive the email and pass it on. On this server a small Worker does that, using the same code as the production edge ([email-only.ts](../../apps/edge/src/email-only.ts)). The router lets exactly one internal path through (`POST /internal/v1/inbox/inbound`); the server accepts it only when it is signed with `UWH_EDGE_KEY` and less than five minutes old, and refuses a repeat.
 
-One time, on your computer:
+It's set up from GitHub, with no login to Cloudflare or the server (see “Server jobs” below):
 
-```bash
-cd apps/edge
-cp ../../infra/single-host/email-worker.toml.example wrangler.email.toml   # check PLATFORM_DOMAIN and CELL_ORIGIN
-npx wrangler login
-npx wrangler secret put EDGE_KEY --config wrangler.email.toml   # paste UWH_EDGE_KEY from the server's cell.env
-npx wrangler deploy --config wrangler.email.toml
-```
-
-Then in the Cloudflare dashboard, on the domain:
-
-1. **Email → Email Routing → Get started** (if it isn't on yet). Cloudflare adds its MX records.
-2. **Settings → Subdomains → Add subdomain:** `in`. Accept the MX records it adds for `in.<domain>`.
-3. **Routing rules → Catch-all address → Edit:** action **Send to a Worker**, worker **uwh-email**, then turn the catch-all on.
+1. In Cloudflare, **My Profile → API Tokens → Create Token → Create Custom Token**, with:
+   - Account → **Workers Scripts → Edit**
+   - Zone → **Email Routing Rules → Edit**, Zone → **DNS → Edit**, Zone → **Zone → Read**
+   - Zone resources: **Include → Specific zone → unifiedworkhub.co.za** only.
+2. In GitHub, **Settings → Environments → test → Add environment secret**: `CLOUDFLARE_API_TOKEN`.
+3. **Actions → Server job → Run workflow → email-worker.** It deploys the worker ([wrangler.email.toml](../../apps/edge/wrangler.email.toml)), gives it `UWH_EDGE_KEY` straight from the server (the key never leaves the server otherwise), turns on Email Routing for `in.<domain>` only and sends the catch-all to the worker. A catch-all already sending mail elsewhere is left alone, and the job says so.
 
 Test: in the workspace, Inbox → Settings shows the forwarding address. Send an email to it from Gmail; within a minute it's in the Inbox and, if the mailbox makes tickets, a ticket. An address with an unknown token bounces with "Unknown address."
+
+## Server jobs
+
+Jobs that used to need a login run from **GitHub → Actions → Server job → Run workflow**. They use the deploy key, which can only run `deploy.sh`; `deploy.sh` accepts `job <name>` for the fixed list in [jobs.sh](jobs.sh) and refuses anything else. Secrets travel on standard input, never as arguments, and are never printed.
+
+| Job               | What it does                                                                                     | Needs (test environment secret) |
+| ----------------- | ------------------------------------------------------------------------------------------------ | ------------------------------- |
+| `status`          | Shows the running code, each container's state, and whether both sides answer.                   | nothing                         |
+| `sample-password` | Gives the sample acceptance accounts (`@example.invalid` only, never production) one password.   | `TEST_ACCOUNTS_PASSWORD`        |
+| `email-worker`    | Deploys the email worker, gives it the edge key and routes `in.<domain>` mail to it (see above). | `CLOUDFLARE_API_TOKEN`          |
 
 ## Updating
 

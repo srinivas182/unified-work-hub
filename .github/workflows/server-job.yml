@@ -1,0 +1,109 @@
+# Named jobs on the single-host test server, so nobody has to log in to run them (infra/single-host/jobs.sh).
+# Uses the deploy key, which can only run deploy.sh; deploy.sh accepts "job <name>" for the jobs in jobs.sh.
+# Secrets go to the server on standard input, never as arguments.
+name: Server job
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: What to run
+        required: true
+        type: choice
+        options:
+          - status
+          - sample-password
+          - email-worker
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-test
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: ${{ inputs.job }}
+    runs-on: ubuntu-latest
+    environment: test
+    timeout-minutes: 20
+    env:
+      HOST: ${{ secrets.TEST_SERVER_HOST }}
+      USER_NAME: ${{ secrets.TEST_SERVER_USER || 'root' }}
+    steps:
+      - name: Set up the deploy key
+        env:
+          KEY: ${{ secrets.TEST_SERVER_SSH_KEY }}
+          KNOWN: ${{ secrets.TEST_SERVER_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KEY" ] || [ -z "$KNOWN" ]; then
+            echo "The deploy secrets are not set." >> "$GITHUB_STEP_SUMMARY"; exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+
+      - name: Status
+        if: inputs.job == 'status'
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "job status" </dev/null | tee status.txt
+          { echo '```'; cat status.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Password for the sample accounts
+        if: inputs.job == 'sample-password'
+        env:
+          PASSWORD: ${{ secrets.TEST_ACCOUNTS_PASSWORD }}
+        run: |
+          if [ -z "$PASSWORD" ]; then echo "Add the TEST_ACCOUNTS_PASSWORD secret to the test environment first." >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
+          printf '%s\n' "$PASSWORD" | ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "job sample-password" | tee out.txt
+          cat out.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check out the code
+        if: inputs.job == 'email-worker'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Deploy the email worker
+        if: inputs.job == 'email-worker'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        working-directory: apps/edge
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "Add the CLOUDFLARE_API_TOKEN secret to the test environment first." >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
+          CLOUDFLARE_ACCOUNT_ID="$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts | jq -r '.result[0].id')"
+          export CLOUDFLARE_ACCOUNT_ID
+          npx --yes wrangler@4 deploy --config wrangler.email.toml
+
+      - name: Give the worker the edge key (from the server)
+        if: inputs.job == 'email-worker'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: printf '%s\n' "$CLOUDFLARE_API_TOKEN" | ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "job email-worker-key"
+
+      - name: Route in.<domain> emails to the worker
+        if: inputs.job == 'email-worker'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DOMAIN: unifiedworkhub.co.za
+        run: |
+          api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' "$@"; }
+          zone="$(api "https://api.cloudflare.com/client/v4/zones?name=$DOMAIN" | jq -r '.result[0].id // empty')"
+          if [ -z "$zone" ]; then echo "The token can't see the $DOMAIN zone." >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
+          # Email Routing for the subdomain only (adds its MX and SPF records); the main domain's mail is left alone.
+          dns="$(api -X POST "https://api.cloudflare.com/client/v4/zones/$zone/email/routing/dns" --data "{\"name\":\"in.$DOMAIN\"}")"
+          echo "Subdomain routing: $(echo "$dns" | jq -c '{success, errors: [.errors[]?.message]}')"
+          # The catch-all sends every address to the worker, which only takes forwarding addresses.
+          # An existing catch-all pointing somewhere else is never overwritten.
+          current="$(api "https://api.cloudflare.com/client/v4/zones/$zone/email/routing/rules/catch_all")"
+          if echo "$current" | jq -e '.result.enabled == true and ((.result.actions[0].value // []) | index("uwh-email") | not) and (.result.actions[0].type != "drop")' >/dev/null; then
+            echo "The catch-all rule already sends mail somewhere else; left as it is. Point it to the worker uwh-email in Cloudflare if that's intended." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          api -X PUT "https://api.cloudflare.com/client/v4/zones/$zone/email/routing/rules/catch_all" \
+            --data '{"enabled":true,"matchers":[{"type":"all"}],"actions":[{"type":"worker","value":["uwh-email"]}],"name":"Unified Work Hub forwarding addresses"}' \
+            | jq -e '.success' >/dev/null
+          echo "Emails to anything@in.$DOMAIN now go to the uwh-email worker. Send one from Gmail to test." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
