@@ -66,9 +66,22 @@ final readonly class PublicInvoiceController
     /** Payfast's notification for one payment attempt. */
     public function payfast(Request $request, string $attempt): Response
     {
+        return $this->webhook($request, 'payfast', $attempt);
+    }
+
+    /**
+     * Any provider's notification (Sprint 56B): to one attempt's address, or to the
+     * company's (Yoco, Stripe, Netcash). Each is checked with the provider before it counts.
+     */
+    public function webhook(Request $request, string $provider, ?string $attempt = null): Response
+    {
         /** @var array<string, string> $fields */
         $fields = array_map('strval', array_filter($request->request->all(), 'is_scalar'));
-        $ok = $this->invoices->notified('payfast', $attempt, $fields, (string) $request->getContent(), []);
+        $headers = [];
+        foreach (['x-paystack-signature', 'stripe-signature', 'webhook-id', 'webhook-timestamp', 'webhook-signature', 'ik-appid', 'ik-sign'] as $name) {
+            $headers[$name] = (string) $request->header($name, '');
+        }
+        $ok = $this->invoices->notified($provider, $attempt, $fields, (string) $request->getContent(), $headers);
 
         return response()->noContent($ok ? 200 : 400);
     }

@@ -27,7 +27,7 @@ use Illuminate\Database\QueryException;
  */
 final readonly class AutoPosting
 {
-    public const PAYMENT_METHODS = ['eft', 'card', 'paystack', 'payfast', 'cash', 'other'];
+    public const PAYMENT_METHODS = ['eft', 'card', 'paystack', 'payfast', 'yoco', 'ozow', 'peach', 'ikhokha', 'netcash', 'stripe', 'paypal', 'cash', 'other'];
 
     public function __construct(
         private Books $books,
@@ -273,7 +273,8 @@ final readonly class AutoPosting
     public static function methodLabel(string $method): string
     {
         return match ($method) {
-            'eft' => 'EFT', 'card' => 'Card', 'paystack' => 'Paystack', 'payfast' => 'PayFast', 'cash' => 'Cash', default => 'Other',
+            'eft' => 'EFT', 'card' => 'Card', 'paystack' => 'Paystack', 'payfast' => 'PayFast', 'yoco' => 'Yoco', 'ozow' => 'Ozow', 'peach' => 'Peach Payments',
+            'ikhokha' => 'iKhokha', 'netcash' => 'Netcash', 'stripe' => 'Stripe', 'paypal' => 'PayPal', 'cash' => 'Cash', default => 'Other',
         };
     }
 }

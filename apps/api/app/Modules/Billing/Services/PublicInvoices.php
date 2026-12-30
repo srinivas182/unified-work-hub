@@ -81,7 +81,7 @@ final readonly class PublicInvoices
             if ($owed === 0) {
                 throw new ProblemException(409, 'paid', 'Already paid', 'This invoice is already paid. Thank you.');
             }
-            if (! in_array($provider, $this->payments->available($invoice->company_id), true)) {
+            if (! in_array($provider, $this->payments->available($invoice->company_id, $invoice->currency), true)) {
                 throw new ProblemException(422, 'not-connected', 'Not available', 'That way of paying isn’t available. Choose another, or pay by EFT.');
             }
             $email ??= $invoice->bill_to['email'] ?? null;
@@ -89,11 +89,17 @@ final readonly class PublicInvoices
                 'reference' => 'UWH-'.Str::upper(Str::random(20)), 'amount_minor' => $owed, 'status' => 'pending', 'payer_email' => $email]);
             $page = $this->sending->webUrl($invoice->company_id, '/i/'.$token);
 
-            return $this->payments->start($invoice->company_id, $provider, new PaymentRequest(
+            $started = $this->payments->start($invoice->company_id, $provider, new PaymentRequest(
                 $attempt->reference, $owed, $invoice->currency, 'Invoice '.$invoice->number.' from '.$this->sending->companyName($invoice), $email,
                 $page.'?paid='.$attempt->reference, $page.'?cancelled=1',
-                $this->sending->webUrl($invoice->company_id, '/api/v1/billing/webhooks/payfast/'.$attempt->id),
+                $this->sending->webUrl($invoice->company_id, '/api/v1/billing/webhooks/'.$provider.'/'.$attempt->id),
+                $this->sending->webUrl($invoice->company_id, '/api/v1/billing/webhooks/'.$provider),
             ));
+            if ($started->providerReference !== null) {
+                $attempt->forceFill(['provider_reference' => mb_substr($started->providerReference, 0, 255)])->save();
+            }
+
+            return $started->url;
         });
     }
 
@@ -107,7 +113,7 @@ final readonly class PublicInvoices
         return $this->withLink($token, function (InvoiceLink $l, Invoice $invoice) use ($reference): array {
             $attempt = PaymentAttempt::query()->where('invoice_id', $invoice->id)->where('reference', $reference)->first();
             if ($attempt instanceof PaymentAttempt && $attempt->status === 'pending') {
-                $this->ledger->fromProvider($attempt, $this->payments->verify($invoice->company_id, $attempt->provider, $attempt->reference));
+                $this->ledger->fromProvider($attempt, $this->payments->verify($invoice->company_id, $attempt->provider, $attempt->reference, $attempt->provider_reference));
             }
 
             return $this->present($invoice->refresh()) + ['attempt' => $attempt instanceof PaymentAttempt ? $attempt->refresh()->status : null];
@@ -115,8 +121,8 @@ final readonly class PublicInvoices
     }
 
     /**
-     * A provider's notification. Paystack sends the reference in a signed
-     * body; Payfast posts to the attempt's own address.
+     * A provider's notification: to the attempt's own address, or to the
+     * company's address for providers with one webhook per account.
      *
      * @param  array<string, string>  $fields
      * @param  array<string, string>  $headers
@@ -124,13 +130,16 @@ final readonly class PublicInvoices
     public function notified(string $provider, ?string $attemptId, array $fields, string $raw, array $headers): bool
     {
         return $this->inWorkspace(function () use ($provider, $attemptId, $fields, $raw, $headers): bool {
+            // Per-payment addresses name the attempt; account-wide webhooks are matched by the provider's reference (Sprint 56B).
             $attempt = null;
-            if ($provider === 'payfast' && $attemptId !== null) {
-                $attempt = PaymentAttempt::query()->where('provider', 'payfast')->find($attemptId);
-            } elseif ($provider === 'paystack') {
-                $body = json_decode($raw, true);
-                $reference = is_array($body) && is_array($body['data'] ?? null) ? (string) ($body['data']['reference'] ?? '') : '';
-                $attempt = $reference !== '' ? PaymentAttempt::query()->where('provider', 'paystack')->where('reference', $reference)->first() : null;
+            if ($attemptId !== null) {
+                $attempt = PaymentAttempt::query()->where('provider', $provider)->find($attemptId);
+            } else {
+                $hint = $this->payments->lookup($provider, $fields, $raw);
+                $attempt = isset($hint['reference']) ? PaymentAttempt::query()->where('provider', $provider)->where('reference', $hint['reference'])->first() : null;
+                if (! $attempt instanceof PaymentAttempt && isset($hint['provider_reference'])) {
+                    $attempt = PaymentAttempt::query()->where('provider', $provider)->where('provider_reference', $hint['provider_reference'])->first();
+                }
             }
             if (! $attempt instanceof PaymentAttempt) {
                 return false;
@@ -179,7 +188,7 @@ final readonly class PublicInvoices
             ])->all()),
             'totals' => ['subtotal_minor' => $i->subtotal_minor, 'vat_minor' => $i->vat_minor, 'total_minor' => $i->total_minor],
             'owed_minor' => $owed, 'paid_minor' => $i->total_minor - $owed,
-            'pay_with' => $owed > 0 ? $this->payments->available($i->company_id) : [],
+            'pay_with' => $owed > 0 ? $this->payments->available($i->company_id, $i->currency) : [],
             'bank_details' => $s->bank_details, 'reference' => $i->number,
             'notes' => $i->notes, 'terms' => $i->terms,
         ];

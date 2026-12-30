@@ -16,5 +16,7 @@ final readonly class PaymentRequest
         public string $returnUrl,
         public string $cancelUrl,
         public string $notifyUrl,
+        // Sprint 56B: one address per company, for providers that register a single webhook (Yoco).
+        public ?string $accountNotifyUrl = null,
     ) {}
 }

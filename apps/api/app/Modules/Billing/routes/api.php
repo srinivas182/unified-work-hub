@@ -27,6 +27,9 @@ Route::middleware(['tenant', 'throttle:signing'])->group(function (): void {
 Route::middleware(['tenant', 'throttle:api'])->group(function (): void {
     Route::post('billing/webhooks/paystack', [PublicInvoiceController::class, 'paystack'])->name('billing.webhooks.paystack');
     Route::post('billing/webhooks/payfast/{attempt}', [PublicInvoiceController::class, 'payfast'])->whereUuid('attempt')->name('billing.webhooks.payfast');
+    // Sprint 56B: every other provider, per attempt or per company.
+    Route::post('billing/webhooks/{provider}/{attempt?}', [PublicInvoiceController::class, 'webhook'])
+        ->whereIn('provider', ['yoco', 'ozow', 'peach', 'ikhokha', 'netcash', 'stripe', 'paypal'])->whereUuid('attempt')->name('billing.webhooks.provider');
 });
 
 Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void {

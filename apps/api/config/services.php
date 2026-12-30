@@ -37,4 +37,9 @@ return [
         ],
     ],
 
+    // Netcash Pay Now software vendor key (m2), issued by Netcash to us as the software vendor (Sprint 56B).
+    'netcash' => [
+        'vendor_key' => env('NETCASH_VENDOR_KEY'),
+    ],
+
 ];
