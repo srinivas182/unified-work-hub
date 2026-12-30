@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Modules\Identity\Models\PushToken;
+use App\Modules\Identity\Notifications\Channels\ExpoPushChannel;
 use App\Modules\Work\Notifications\JobAssignedToYou;
 use Illuminate\Http\Client\Request;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\Workspace;
 
@@ -37,5 +39,14 @@ it('registers phones and pushes notifications through Expo, dropping uninstalled
 it('skips people without a phone', function (): void {
     Http::fake();
     $this->tech->notify(new JobAssignedToYou('EKA-7', 'Fix router', 'Sipho', 'https://x.test/jobs/1', null));
+    Http::assertNothingSent();
+});
+
+it('skips people without an account, such as a client emailed on demand, instead of failing the request', function (): void {
+    Http::fake();
+    $this->ws->within(fn () => (new ExpoPushChannel)->send(
+        new AnonymousNotifiable,
+        new JobAssignedToYou('EKA-7', 'Fix router', 'Sipho', 'https://x.test/jobs/1', null),
+    ));
     Http::assertNothingSent();
 });
