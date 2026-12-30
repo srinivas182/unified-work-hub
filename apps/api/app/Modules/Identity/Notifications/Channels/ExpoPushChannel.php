@@ -23,7 +23,12 @@ final class ExpoPushChannel
         if (! $notification instanceof PushMessage || ! method_exists($notifiable, 'getKey')) {
             return;
         }
-        $tokens = PushToken::query()->where('user_id', (string) $notifiable->getKey())->pluck('token')->all();
+        // People without an account (a client signing a document, sent an email on demand) have no phone to push to.
+        $key = $notifiable->getKey();
+        if (! is_string($key) || $key === '') {
+            return;
+        }
+        $tokens = PushToken::query()->where('user_id', $key)->pluck('token')->all();
         if ($tokens === []) {
             return;
         }
