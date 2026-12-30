@@ -9,7 +9,20 @@
 }
 
 :80 {
-	# The internal API is only reachable inside our network, never from outside.
+	# One exception: client emails from the email worker (Cloudflare Email Routing). Each is
+	# signed with the edge key and the server refuses anything unsigned or stale.
+	@inbound {
+		path /internal/v1/inbox/inbound
+		method POST
+	}
+	handle @inbound {
+		request_body {
+			max_size 26MB
+		}
+		reverse_proxy cell-web:8080
+	}
+
+	# Everything else in the internal API is only reachable inside our network, never from outside.
 	@internal path /internal/*
 	handle @internal {
 		respond 404
