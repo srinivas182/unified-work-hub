@@ -3,10 +3,11 @@ import { ModuleKpis } from '../../components/ModuleKpis';
 import { Contact as ContactIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { Avatar, Button, Card, EmptyState } from '../../components/ui';
+import { Avatar, Button, Card, EmptyState, FieldError } from '../../components/ui';
 import { api, unwrap } from '../../lib/api';
 import { useCompanies } from '../../lib/branding-context';
 import { field, useSubmit } from '../../lib/forms';
+import { emailListProblem, phoneListProblem, splitList } from '../../lib/validate';
 import { getJson } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
 
@@ -128,11 +129,16 @@ function ClientForm({ client, onDone }: { client?: Client; onDone: () => void })
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
-    const split = (name: string) =>
-      field(data, name)
-        .split(/[,;\n]/)
-        .map((x) => x.trim())
-        .filter(Boolean);
+    const split = (name: string) => splitList(field(data, name));
+    const name = field(data, 'name');
+    if (
+      !form.check({
+        name: !name ? 'Fill in the client’s name.' : name.length < 2 && 'Use at least 2 letters.',
+        emails: emailListProblem(field(data, 'emails')),
+        phones: phoneListProblem(field(data, 'phones')),
+      })
+    )
+      return;
     const home = field(data, 'home_company_id') || null;
     const body = {
       name: field(data, 'name'),
@@ -173,7 +179,14 @@ function ClientForm({ client, onDone }: { client?: Client; onDone: () => void })
       <form onSubmit={(e) => void save(e)} className="grid gap-3 sm:grid-cols-2" noValidate>
         <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2">
           Name
-          <input name="name" className={input} defaultValue={client?.name} required />
+          <input
+            name="name"
+            className={input}
+            defaultValue={client?.name}
+            required
+            aria-invalid={form.fieldErrors.name ? true : undefined}
+          />
+          <FieldError message={form.fieldErrors.name} />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">
           Email addresses
@@ -182,6 +195,12 @@ function ClientForm({ client, onDone }: { client?: Client; onDone: () => void })
             className={input}
             defaultValue={client?.emails.join(', ')}
             placeholder="office@school.co.za"
+            inputMode="email"
+            aria-invalid={form.fieldErrors.emails ? true : undefined}
+          />
+          <FieldError
+            message={form.fieldErrors.emails}
+            hint="Separate more than one with a comma."
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -191,6 +210,12 @@ function ClientForm({ client, onDone }: { client?: Client; onDone: () => void })
             className={input}
             defaultValue={client?.phones.join(', ')}
             placeholder="082 123 4567"
+            inputMode="tel"
+            aria-invalid={form.fieldErrors.phones ? true : undefined}
+          />
+          <FieldError
+            message={form.fieldErrors.phones}
+            hint="Separate more than one with a comma."
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -224,15 +249,7 @@ function ClientForm({ client, onDone }: { client?: Client; onDone: () => void })
           ))}
         </fieldset>
         <div className="sm:col-span-2">
-          <FormMessage
-            message={
-              form.message ??
-              form.fieldErrors.emails ??
-              form.fieldErrors.phones ??
-              form.fieldErrors.name ??
-              form.fieldErrors.company_ids
-            }
-          />
+          <FormMessage message={form.message ?? form.fieldErrors.company_ids} />
         </div>
         <div className="flex gap-2 sm:col-span-2">
           <Button type="submit" loading={form.busy}>

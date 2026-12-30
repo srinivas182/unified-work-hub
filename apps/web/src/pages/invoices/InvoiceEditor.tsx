@@ -43,6 +43,7 @@ import { longDate, paperInput } from '../quotes/paperUtils';
 import { SendDialog } from '../quotes/SendDialog';
 import { EInvoicePanel } from './EInvoicePanel';
 import { PaymentPanel } from './PaymentPanel';
+import { confirmAction } from '../../lib/confirm';
 
 type Header = Pick<
   Invoice,
@@ -242,7 +243,7 @@ function Editor({ initial }: { initial: Invoice }) {
     });
   const remove = () =>
     act(async () => {
-      if (!window.confirm(`Remove this draft ${nameWord}?`)) return;
+      if (!(await confirmAction(`Remove this draft ${nameWord}?`))) return;
       await sendJson('DELETE', `billing/invoices/${doc.id}`);
       await queryClient.invalidateQueries({ queryKey: ['invoices'] });
       navigate('/invoices');

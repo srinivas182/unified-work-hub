@@ -37,6 +37,7 @@ import {
 import { useSubmit } from '../../lib/forms';
 import { FormMessage } from '../auth/AuthLayout';
 import { StartQuote } from '../quotes/StartQuote';
+import { confirmAction } from '../../lib/confirm';
 
 const kinds: Record<TimelineKind, { icon: LucideIcon; label: string; tone: string }> = {
   email: { icon: Mail, label: 'Email', tone: 'bg-sky-100 text-sky-700' },
@@ -306,7 +307,7 @@ function Timeline({
   }
 
   async function remove(item: TimelineItem) {
-    if (!window.confirm('Remove this entry?')) return;
+    if (!(await confirmAction('Remove this entry?'))) return;
     await api.DELETE('/clients/{client}/activities/{activity}', {
       params: { path: { client: clientId, activity: item.id } },
     });

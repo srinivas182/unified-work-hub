@@ -91,3 +91,13 @@ it('keeps a client’s page inside its workspace', function (): void {
     $this->withHeader('Origin', 'http://'.$other->host())->getJson($other->url("clients/{$this->client['id']}"))->assertNotFound();
     $this->withHeader('Origin', 'http://'.$other->host())->postJson($other->url("clients/{$this->client['id']}/activities"), ['kind' => 'note', 'body' => 'hello'])->assertNotFound();
 });
+
+it('says plainly which email address or cell number is wrong (tester observation)', function (): void {
+    $errors = api('POST', 'clients', ['name' => 'Maza Williams', 'emails' => ['maza.williams@test'], 'phones' => ['082 123 4567', '08456712']])
+        ->assertStatus(422)->json('errors');
+    expect($errors)->toMatchArray([
+        'emails.0' => ['“maza.williams@test” isn’t an email address. Use one like name@company.co.za.'],
+        'phones.1' => ['“08456712” isn’t a cell number. Use one like 082 123 4567 or +27 82 123 4567.'],
+    ]);
+    expect(api('POST', 'clients', ['name' => ''])->assertStatus(422)->json('errors.name'))->toBe(['Fill in the client’s name.']);
+});

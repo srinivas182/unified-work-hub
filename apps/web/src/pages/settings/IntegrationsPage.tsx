@@ -32,6 +32,7 @@ import {
   type IntegrationField,
 } from '../../lib/integrations';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 const input = 'min-h-11 w-full rounded-md border bg-surface px-3 text-sm';
 
@@ -458,7 +459,7 @@ function ConnectDrawer({
   }
 
   async function remove(c: IntegrationConnection) {
-    if (!window.confirm(`Remove ${entry.name}? You can connect it again any time.`)) return;
+    if (!(await confirmAction(`Remove ${entry.name}? You can connect it again any time.`))) return;
     const ok = await actions.run(async () => {
       unwrap(
         await api.DELETE('/integrations/connections/{connection}', {

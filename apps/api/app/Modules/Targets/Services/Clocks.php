@@ -131,6 +131,9 @@ final readonly class Clocks
     /** Follows the job through its statuses. */
     public function statusChanged(string $jobId, string $from, string $to, string $category): void
     {
+        if (in_array($category, ['open', 'active'], true)) {
+            $this->reopen($jobId);
+        }
         $clocks = Clock::query()->where('job_id', $jobId)->whereNull('stopped_at')->get();
         if ($clocks->isEmpty()) {
             return;
@@ -249,6 +252,19 @@ final readonly class Clocks
             'outcome' => $used <= $clock->target_minutes ? 'met' : 'missed',
         ])->save();
         $this->unplan($clock);
+    }
+
+    /**
+     * A finished job was opened again (moved back from Fixed or Done): its fix clock carries on
+     * from the time already used, so the badge stops saying "on time" for work that isn't done.
+     * The reply clock stays stopped: the client already had their reply.
+     */
+    private function reopen(string $jobId): void
+    {
+        $clock = Clock::query()->where('job_id', $jobId)->where('kind', 'resolve')->whereNotNull('stopped_at')->first();
+        if ($clock instanceof Clock) {
+            $clock->fill(['stopped_at' => null, 'outcome' => null, 'running_since' => null, 'due_at' => null])->save();
+        }
     }
 
     private function pause(Clock $clock): void

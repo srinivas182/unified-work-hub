@@ -377,6 +377,28 @@ function FirstSteps({
   onPlace: () => void;
   onItem: () => void;
 }) {
+  // Places are in: one step left, so a single line rather than a big card.
+  if (!noPlaces)
+    return (
+      <section className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3">
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-brand/10 text-brand">
+          <Boxes aria-hidden className="h-5 w-5" />
+        </span>
+        <p className="min-w-0 flex-1 text-sm">
+          <span className="font-semibold">Places are ready. Last step: add your items.</span>{' '}
+          <span className="text-text-muted">
+            Name and code are enough. Scan barcodes if they have them.
+          </span>
+        </p>
+        {manages ? (
+          <Button className="min-h-9 px-3" onClick={onItem}>
+            Add an item
+          </Button>
+        ) : (
+          <span className="text-sm text-text-muted">Ask an admin to add items.</span>
+        )}
+      </section>
+    );
   return (
     <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-6">
       <div className="flex items-center gap-3">

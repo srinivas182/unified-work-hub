@@ -10,6 +10,7 @@ import { roleBody, roleChoices, useRoles } from '../../../lib/roles';
 import { useSubmit } from '../../../lib/forms';
 import { FormMessage } from '../../auth/AuthLayout';
 import { companyNameOf, selectClass } from './shared';
+import { confirmAction } from '../../../lib/confirm';
 
 export interface Person {
   id: string;
@@ -103,9 +104,9 @@ export function PeopleList() {
 
   async function remove(p: Person) {
     if (
-      !window.confirm(
+      !(await confirmAction(
         `Remove ${p.name ?? 'this person'} from ${companyNameOf(companies, p.company_id)}?`,
-      )
+      ))
     )
       return;
     if (

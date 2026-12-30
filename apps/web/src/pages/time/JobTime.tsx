@@ -3,8 +3,8 @@ import { useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import { companiesWhere } from '../../lib/permissions';
 import { sendJson } from '../../lib/quotes';
-import { clock, hours, useJobTime } from '../../lib/time';
-import { useElapsed, useTimeRefresh } from '../../lib/useTime';
+import { stopwatch, hours, useJobTime } from '../../lib/time';
+import { useElapsedSeconds, useTimeRefresh } from '../../lib/useTime';
 import { FormMessage } from '../auth/AuthLayout';
 
 /** Time on a job, with a one-tap timer (Sprint 24B). */
@@ -15,7 +15,7 @@ export function JobTime({ job }: { job: { id: string; company_id: string; title:
   const act = useSubmit();
   const refresh = useTimeRefresh();
   const t = time.data;
-  const elapsed = useElapsed(t?.running_here);
+  const seconds = useElapsedSeconds(t?.running_here);
   if (!can || !t) return null;
   const start = () =>
     act
@@ -52,7 +52,7 @@ export function JobTime({ job }: { job: { id: string; company_id: string; title:
             className="inline-flex min-h-11 items-center gap-2 rounded-md bg-danger px-4 text-sm font-semibold text-white"
           >
             <Pause aria-hidden className="h-4 w-4" /> Stop ·{' '}
-            <span className="font-mono tabular-nums">{clock(elapsed) || '0:00'}</span>
+            <span className="font-mono tabular-nums">{stopwatch(seconds)}</span>
           </button>
         ) : (
           <button

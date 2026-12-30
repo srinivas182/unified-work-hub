@@ -8,6 +8,7 @@ import { useSubmit } from '../../lib/forms';
 import { createPasskey, passkeysSupported } from '../../lib/passkeys';
 import { FormMessage } from '../auth/AuthLayout';
 import { useSignInOptions } from '../../lib/signInOptions';
+import { confirmAction } from '../../lib/confirm';
 
 interface PasskeyRow {
   id: string;
@@ -78,7 +79,7 @@ export function PasskeysCard() {
   }
 
   async function remove(row: PasskeyRow) {
-    if (!window.confirm(`Remove the passkey “${row.name}”?`)) return;
+    if (!(await confirmAction(`Remove the passkey “${row.name}”?`))) return;
     await form.run(async () =>
       unwrap(await api.DELETE('/me/passkeys/{passkey}', { params: { path: { passkey: row.id } } })),
     );

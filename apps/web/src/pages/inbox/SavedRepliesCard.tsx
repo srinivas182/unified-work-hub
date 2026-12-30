@@ -6,6 +6,7 @@ import { api, unwrap } from '../../lib/api';
 import { field, useSubmit } from '../../lib/forms';
 import { FormMessage } from '../auth/AuthLayout';
 import { useSavedReplies, type SavedReply } from './SavedReplies';
+import { confirmAction } from '../../lib/confirm';
 
 /** Keep the company's saved replies: answers people insert with "/". */
 export function SavedRepliesCard({ companyId }: { companyId: string | null }) {
@@ -44,7 +45,7 @@ export function SavedRepliesCard({ companyId }: { companyId: string | null }) {
   }
 
   async function remove(r: SavedReply) {
-    if (!window.confirm(`Remove the saved reply “${r.title}”?`)) return;
+    if (!(await confirmAction(`Remove the saved reply “${r.title}”?`))) return;
     await form.run(async () =>
       unwrap(
         await api.DELETE('/inbox/saved-replies/{reply}', { params: { path: { reply: r.id } } }),

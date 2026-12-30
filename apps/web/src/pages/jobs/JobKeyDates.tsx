@@ -8,6 +8,7 @@ import { isoDay, kindWords, useJobKeyDates, whenWords, type KeyDateKind } from '
 import { dayLabel } from '../../lib/leave';
 import { sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 /**
  * Key dates on a job (Sprint 27A): SARS deadlines, prescription and court
@@ -28,7 +29,7 @@ export function JobKeyDates({ job, canChange }: { job: { id: string }; canChange
   }
   async function remove(id: string) {
     if (
-      window.confirm('Remove this date and its reminders?') &&
+      (await confirmAction('Remove this date and its reminders?')) &&
       (await act.run(() => sendJson('DELETE', `key-dates/${id}`)))
     )
       refresh();

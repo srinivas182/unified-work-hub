@@ -18,6 +18,7 @@ import { companiesWhere } from '../../lib/permissions';
 import { sendJson } from '../../lib/quotes';
 import { SupplierPicker } from '../purchases/SupplierPicker';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 /**
  * Supplier systems on Settings → Integrations (Sprint 24D): suppliers whose
@@ -42,7 +43,9 @@ export function SupplierSystems({ companyId }: { companyId: string | null }) {
   async function change(c: Connection, status: 'active' | 'paused' | 'revoked') {
     if (
       status === 'revoked' &&
-      !window.confirm(`Remove ${c.supplier.name}’s connection? Their key stops working at once.`)
+      !(await confirmAction(
+        `Remove ${c.supplier.name}’s connection? Their key stops working at once.`,
+      ))
     )
       return;
     if (await act.run(() => sendJson('PUT', `purchasing/connections/${c.id}/status`, { status })))

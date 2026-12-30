@@ -76,6 +76,30 @@ it('counts down reply and fix times, stops the reply on the first move and pause
     expect(api('GET', "desk/board?company_id={$this->ekasi}&filter=mine")->json('data.counts.open'))->toBe(0);
 });
 
+it('starts the fix clock again when a fixed ticket is moved back (tester observation)', function (): void {
+    api('POST', 'desk/setup', ['company_id' => $this->ekasi])->assertOk();
+    actAs($this->ws, $this->agent);
+    $t = api('POST', 'desk/tickets', ['company_id' => $this->ekasi, 'title' => 'System is not working properly', 'priority' => 'high', 'channel' => 'phone'])
+        ->assertCreated()->json('data');
+    api('PATCH', "jobs/{$t['job_id']}", ['status' => 'open'])->assertOk();
+    $this->travelTo(CarbonImmutable::parse('2027-03-01 09:00', 'Africa/Johannesburg'));
+    api('PATCH', "jobs/{$t['job_id']}", ['status' => 'fixed'])->assertOk();
+    $resolve = fn (): array => collect(api('GET', "desk/tickets/{$t['job_id']}")->json('data.ticket.clocks'))->firstWhere('kind', 'resolve');
+    expect($resolve())->toMatchArray(['stage' => 'met', 'used_minutes' => 60])->and($resolve()['stopped_at'])->not->toBeNull();
+
+    // Moved back to "Working on it": no longer "Fix: on time"; the hour already used still counts.
+    $this->travelTo(CarbonImmutable::parse('2027-03-01 10:00', 'Africa/Johannesburg'));
+    api('PATCH', "jobs/{$t['job_id']}", ['status' => 'open'])->assertOk();
+    expect($resolve())->toMatchArray(['stopped_at' => null, 'paused' => false, 'used_minutes' => 60]);
+    $card = deskCard(api('GET', "desk/board?company_id={$this->ekasi}")->json('data'), $t['job_id']);
+    expect($card['column'])->toBe('open')->and(collect($card['clocks'])->firstWhere('kind', 'resolve')['stopped_at'])->toBeNull();
+
+    // To "Waiting on the client": paused, and the reply clock stays done.
+    api('PATCH', "jobs/{$t['job_id']}", ['status' => 'waiting'])->assertOk();
+    $clocks = collect(api('GET', "desk/tickets/{$t['job_id']}")->json('data.ticket.clocks'))->keyBy('kind');
+    expect($clocks['resolve']['paused'])->toBeTrue()->and($clocks['respond']['stopped_at'])->not->toBeNull();
+});
+
 it('makes a job from a ticket and marks the ticket fixed when the job is done', function (): void {
     api('POST', 'desk/setup', ['company_id' => $this->ekasi])->assertOk();
     actAs($this->ws, $this->agent);
@@ -93,6 +117,10 @@ it('makes a job from a ticket and marks the ticket fixed when the job is done', 
     api('PATCH', "jobs/{$job['id']}", ['status' => 'done'])->assertOk();
     expect(api('GET', "jobs/{$t['job_id']}")->json('data.status'))->toBe('fixed');
     expect(collect(api('GET', "desk/tickets/{$t['job_id']}")->json('data.ticket.clocks'))->firstWhere('kind', 'resolve')['stage'])->toBe('met');
+});
+
+it('answers a mistyped company with a message, not a server error', function (): void {
+    api('GET', 'desk/board?company_id=X')->assertStatus(422)->assertJsonPath('errors.company_id.0', fn (string $m): bool => $m !== '');
 });
 
 it('keeps tickets to their company and workspace', function (): void {

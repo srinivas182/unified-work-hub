@@ -136,6 +136,20 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
   );
 });
 
+/**
+ * The message under a field: what to fix in red when there's a problem, otherwise an optional
+ * hint. Sits inside the field's label, so screen readers read it with the field.
+ */
+export function FieldError({ message, hint }: { message?: string | undefined; hint?: string }) {
+  if (message)
+    return (
+      <span role="alert" className="text-xs font-semibold text-danger">
+        {message}
+      </span>
+    );
+  return hint ? <span className="text-xs font-normal text-text-muted">{hint}</span> : null;
+}
+
 /** Empty states teach: say what goes here and offer the first action. */
 export function EmptyState({
   title,

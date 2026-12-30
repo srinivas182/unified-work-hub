@@ -33,10 +33,11 @@ final readonly class EnsureModuleOn
         }
         $company = $request->route('company');
         $company = is_string($company) ? $company : $request->input('company_id');
-        if (is_string($company) && $company !== '') {
+        // Only a real company id is looked up; anything else is left to the request's own checks (422, not a 500).
+        if (is_string($company) && Str::isUuid($company)) {
             // A visitor without an account (a client on a booking or help page) sees the group, not its companies:
             // read the named company's switch as that company, still inside this group.
-            $off = $context->companyIds === [] && $context->userId === null && Str::isUuid($company)
+            $off = $context->companyIds === [] && $context->userId === null
                 ? ! $this->tenancy->run(new TenantContext($context->groupId, [$company]), fn (): bool => $this->switches->isOn($moduleKey, $company))
                 : ! $this->switches->isOn($moduleKey, $company);
         } else {

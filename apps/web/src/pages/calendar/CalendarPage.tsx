@@ -17,6 +17,7 @@ import {
 import { getJson } from '../../lib/jobs';
 import { companiesWhere } from '../../lib/permissions';
 import { BookForm } from './BookForm';
+import { confirmAction } from '../../lib/confirm';
 
 type View = 'month' | 'week' | 'day';
 
@@ -615,7 +616,8 @@ function EntryCard({
   }
 
   async function cancel() {
-    if (!window.confirm('Cancel this for everyone? Their calendars will be updated.')) return;
+    if (!(await confirmAction('Cancel this for everyone? Their calendars will be updated.')))
+      return;
     await api.DELETE('/calendar/events/{event}', { params: { path: { event: entry.id } } });
     onClose();
     onChanged();

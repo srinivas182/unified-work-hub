@@ -6,6 +6,7 @@ import { getJson } from '../../lib/jobs';
 import { methodNames, type Invoice } from '../../lib/invoices';
 import { money, sendJson } from '../../lib/quotes';
 import { longDate, whenWords } from '../quotes/paperUtils';
+import { confirmAction } from '../../lib/confirm';
 
 /**
  * Money on an issued invoice (Sprint 22D): what's been paid and how, what's
@@ -74,7 +75,11 @@ export function PaymentPanel({
   }
 
   async function remove(id: string) {
-    if (!window.confirm('Remove this payment? Use this only for a payment recorded by mistake.'))
+    if (
+      !(await confirmAction(
+        'Remove this payment? Use this only for a payment recorded by mistake.',
+      ))
+    )
       return;
     await sendJson('DELETE', `billing/payments/${id}`);
     onChange((await getJson<{ data: Invoice }>(`billing/invoices/${invoice.id}`)).data);

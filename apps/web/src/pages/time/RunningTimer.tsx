@@ -4,8 +4,8 @@ import { useMe } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import { companiesWhere } from '../../lib/permissions';
 import { sendJson } from '../../lib/quotes';
-import { clock, hours, useRunning } from '../../lib/time';
-import { useElapsed, useTimeRefresh } from '../../lib/useTime';
+import { stopwatch, hours, useRunning } from '../../lib/time';
+import { useElapsedSeconds, useTimeRefresh } from '../../lib/useTime';
 
 /** A small bar on every page while your timer runs, so it's never forgotten (Sprint 24B). */
 export function RunningTimer() {
@@ -13,7 +13,8 @@ export function RunningTimer() {
   const where = useLocation();
   const can = companiesWhere(me.data, 'time.entry.log').length > 0;
   const running = useRunning(can).data;
-  const elapsed = useElapsed(running);
+  const seconds = useElapsedSeconds(running);
+  const elapsed = Math.floor(seconds / 60);
   const act = useSubmit();
   const refresh = useTimeRefresh();
   if (!running || where.pathname.startsWith('/time')) return null;
@@ -28,7 +29,7 @@ export function RunningTimer() {
         className="font-mono font-semibold tabular-nums"
         aria-label={`Timer running for ${hours(elapsed)}`}
       >
-        {clock(elapsed) || '0:00'}
+        {stopwatch(seconds)}
       </span>
       <Link to="/time" className="min-w-0 flex-1 truncate underline-offset-2 hover:underline">
         {running.long ? `Is the timer on ${what} still going? Tell us when you stopped.` : what}
