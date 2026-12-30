@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { CalendarClock, CheckSquare } from 'lucide-react';
 import { Link } from 'react-router';
 import { Avatar } from '../../components/ui';
@@ -60,20 +61,27 @@ export function JobCard({
   onDragStart?: () => void;
 }) {
   const done = job.status_category === 'done' || job.status_category === 'cancelled';
+  const [dragging, setDragging] = useState(false);
   return (
     <article
       draggable={!!onDragStart}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/plain', job.id);
         e.dataTransfer.effectAllowed = 'move';
+        // The card itself is what moves, not a link preview (tester observation, 30 Dec 2026).
+        const box = e.currentTarget.getBoundingClientRect();
+        e.dataTransfer.setDragImage?.(e.currentTarget, e.clientX - box.left, e.clientY - box.top);
+        setDragging(true);
         onDragStart?.();
       }}
-      className={`group relative flex cursor-grab flex-col gap-2 overflow-hidden rounded-lg border border-border bg-surface p-3 pl-4 text-sm shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing ${done ? 'opacity-70' : ''}`}
+      onDragEnd={() => setDragging(false)}
+      className={`group relative flex cursor-grab flex-col gap-2 overflow-hidden rounded-lg border border-border bg-surface p-3 pl-4 text-sm shadow-sm transition-shadow hover:shadow-md active:cursor-grabbing ${done ? 'opacity-70' : ''} ${dragging ? 'opacity-40 ring-2 ring-brand/40' : ''}`}
     >
       <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${priorityBar(job.priority)}`} />
       <div className="flex items-start justify-between gap-2">
         <Link
           to={`/jobs/${job.id}`}
+          draggable={false}
           className={`font-semibold leading-snug hover:underline ${done ? 'line-through' : ''}`}
         >
           {job.title}

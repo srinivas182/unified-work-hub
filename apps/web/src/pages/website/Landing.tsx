@@ -219,7 +219,7 @@ function WhatsAppVisual() {
       role="img"
       aria-label="A WhatsApp chat on a phone, and the job it became"
     >
-      <div className="mx-auto w-64 rounded-[2.2rem] border-[10px] border-slate-900 bg-[#e5ddd5] text-slate-900 shadow-2xl">
+      <div className="keep-light mx-auto w-64 rounded-[2.2rem] border-[10px] border-slate-900 bg-[#e5ddd5] text-slate-900 shadow-2xl">
         <div className="flex items-center gap-2 rounded-t-[1.5rem] bg-[#075e54] px-3 py-2.5 text-white">
           <span className="grid h-7 w-7 place-items-center rounded-full bg-white/20 text-xs font-bold">
             E

@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router';
 import { preloadCurrentPage, router } from './router';
 import { BrandingProvider } from './lib/branding';
 import { ConfirmItIsYouDialog } from './components/ConfirmItIsYou';
+import { FieldHints } from './components/FieldHints';
 import './index.css';
 
 const queryClient = new QueryClient();
@@ -16,6 +17,7 @@ createRoot(document.getElementById('root') as HTMLElement).render(
       <BrandingProvider>
         <RouterProvider router={router} />
         <ConfirmItIsYouDialog />
+        <FieldHints />
       </BrandingProvider>
     </QueryClientProvider>
   </StrictMode>,

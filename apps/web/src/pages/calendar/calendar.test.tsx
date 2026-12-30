@@ -1,3 +1,4 @@
+import { BookForm } from './BookForm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -106,5 +107,24 @@ describe('calendar', () => {
     expect(new Date(body.ends_at).getTime() - new Date(body.starts_at).getTime()).toBe(
       3 * 3_600_000,
     );
+  });
+});
+
+describe('booking a meeting', () => {
+  it('says what’s missing under the field instead of sending, and moves to it', async () => {
+    let sent = false;
+    mockApi({
+      'POST /calendar/events': () => {
+        sent = true;
+        return json({ data: {} });
+      },
+    });
+    renderRoutes([at('/', <BookForm companyId="c1" onBooked={() => undefined} />)], '/');
+    await userEvent.click(screen.getByRole('button', { name: 'Book' }));
+    expect(
+      await screen.findByText('Give it a title, for example “Site meeting with the client”.'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Title').getAttribute('aria-invalid')).toBe('true');
+    expect(sent).toBe(false);
   });
 });

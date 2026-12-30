@@ -35,6 +35,16 @@ export function BookForm({
     const data = new FormData(e.currentTarget);
     const startsAt = new Date(String(data.get('starts_at')));
     const minutes = Number(data.get('minutes') || 60);
+    if (
+      !form.check({
+        title:
+          !jobId &&
+          !String(data.get('title') || '').trim() &&
+          'Give it a title, for example “Site meeting with the client”.',
+        starts_at: Number.isNaN(startsAt.getTime()) && 'Choose the day and time.',
+      })
+    )
+      return;
     const ok = await form.run(async () =>
       unwrap(
         await api.POST('/calendar/events', {
@@ -55,7 +65,7 @@ export function BookForm({
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
+    <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
       <div role="radiogroup" aria-label="What" className="flex gap-2">
         {(['site_visit', 'meeting'] as const).map((k) => (
           <label key={k} className="flex items-center gap-1 text-sm">
@@ -64,7 +74,7 @@ export function BookForm({
           </label>
         ))}
       </div>
-      {jobId ? null : <Field label="Title" name="title" required />}
+      {jobId ? null : <Field label="Title" name="title" required error={form.fieldErrors.title} />}
       <Field
         label="When"
         name="starts_at"
@@ -113,7 +123,12 @@ export function BookForm({
           ))}
         </fieldset>
       ) : null}
-      <FormMessage message={form.message} />
+      <FormMessage
+        message={
+          form.message ??
+          Object.entries(form.fieldErrors).find(([k]) => k !== 'title' && k !== 'starts_at')?.[1]
+        }
+      />
       <Button type="submit" loading={form.busy}>
         Book
       </Button>
