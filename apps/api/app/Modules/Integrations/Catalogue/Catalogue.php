@@ -25,10 +25,10 @@ final readonly class Catalogue
     /** @var array<string, KeyProvider> */
     private array $keyed;
 
-    public function __construct(Paystack $paystack, PayFast $payfast, Ozow $ozow, Yoco $yoco, Peach $peach, Smtp $smtp, Postmark $postmark, Mailgun $mailgun, Stitch $stitch, Xero $xero, Sage $sage, QuickBooks $quickBooks, SimplePay $simplePay)
+    public function __construct(Paystack $paystack, PayFast $payfast, Ozow $ozow, Yoco $yoco, Peach $peach, IKhokha $ikhokha, Netcash $netcash, PayPal $paypal, Stripe $stripe, Smtp $smtp, Postmark $postmark, Mailgun $mailgun, Stitch $stitch, Xero $xero, Sage $sage, QuickBooks $quickBooks, SimplePay $simplePay)
     {
         $keyed = [];
-        foreach ([$paystack, $payfast, $ozow, $yoco, $peach, $smtp, $postmark, $mailgun, $stitch, $xero, $sage, $quickBooks, $simplePay] as $provider) {
+        foreach ([$paystack, $payfast, $ozow, $yoco, $peach, $ikhokha, $netcash, $paypal, $stripe, $smtp, $postmark, $mailgun, $stitch, $xero, $sage, $quickBooks, $simplePay] as $provider) {
             $keyed[$provider->key()] = $provider;
         }
         $this->keyed = $keyed;

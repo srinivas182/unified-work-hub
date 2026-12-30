@@ -160,6 +160,7 @@
 | 0156 | [AI content engine with people approving every page](0156-ai-content-engine.md)                                                         | Accepted                         |
 | 0157 | [Brand mark and a website page for each industry](0157-brand-mark-and-industry-pages.md)                                                | Accepted                         |
 | 0158 | [Email sending set in HQ](0158-email-sending-set-in-hq.md)                                                                              | Accepted                         |
+| 0159 | [Payment providers behind one dispatcher](0159-payment-providers-behind-one-dispatcher.md)                                              | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

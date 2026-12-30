@@ -246,8 +246,15 @@ export interface PublicInvoice {
 }
 
 export const methodNames: Record<string, string> = {
+  stripe: 'card (Stripe)',
   paystack: 'Paystack',
   payfast: 'Payfast',
+  yoco: 'card (Yoco)',
+  ozow: 'instant EFT (Ozow)',
+  peach: 'Peach Payments',
+  ikhokha: 'iKhokha',
+  netcash: 'Netcash',
+  paypal: 'PayPal',
   eft: 'EFT',
   cash: 'Cash',
   card: 'Card',

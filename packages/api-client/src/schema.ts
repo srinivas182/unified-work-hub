@@ -8271,6 +8271,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing/webhooks/{provider}/{attempt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Any provider's notification (Sprint 56B): to one attempt's address, or to the
+         *     company's (Yoco, Stripe, Netcash). Each is checked with the provider before it counts
+         */
+        post: operations["v1.billing.webhooks.provider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/repair-links/{token}": {
         parameters: {
             query?: never;
@@ -37801,8 +37821,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @enum {string} */
-                    provider: "paystack" | "payfast";
+                    provider: string;
                     /** Format: email */
                     email?: string | null;
                 };
@@ -37913,6 +37932,41 @@ export interface operations {
             header?: never;
             path: {
                 attempt: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.billing.webhooks.provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+                /** @description **Optional** */
+                attempt: string | null;
             };
             cookie?: never;
         };

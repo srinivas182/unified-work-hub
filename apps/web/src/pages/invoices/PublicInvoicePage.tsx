@@ -128,7 +128,7 @@ function Pay({ token, inv }: { token: string; inv: PublicInvoice }) {
       </h1>
       {inv.pay_with.length > 0 ? (
         <>
-          {inv.pay_with.includes('paystack') && !inv.bill_to.email ? (
+          {inv.pay_with.some((p) => p === 'paystack' || p === 'stripe') && !inv.bill_to.email ? (
             <label className="flex flex-col gap-1 text-sm">
               <span>Your email, for the receipt</span>
               <input
@@ -140,14 +140,14 @@ function Pay({ token, inv }: { token: string; inv: PublicInvoice }) {
               />
             </label>
           ) : null}
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className={`grid gap-2 ${inv.pay_with.length > 1 ? 'sm:grid-cols-2' : ''}`}>
             {inv.pay_with.map((p) => (
               <button
                 key={p}
                 type="button"
                 disabled={busy !== undefined}
                 onClick={() => void pay(p)}
-                className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-md px-5 font-semibold text-white disabled:opacity-60"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-5 font-semibold text-white disabled:opacity-60"
                 style={{ background: inv.company.color }}
               >
                 <CreditCard aria-hidden className="h-5 w-5" />{' '}
@@ -156,8 +156,7 @@ function Pay({ token, inv }: { token: string; inv: PublicInvoice }) {
             ))}
           </div>
           <p className="text-xs text-slate-500">
-            You’ll pay on the {inv.pay_with.map((p) => methodNames[p] ?? p).join(' or ')} page. Card
-            details never reach us.
+            You’ll finish on the provider’s own secure page. Card and bank details never reach us.
           </p>
         </>
       ) : null}

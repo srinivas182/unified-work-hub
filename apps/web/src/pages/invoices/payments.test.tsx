@@ -195,6 +195,35 @@ describe('the client’s invoice page', () => {
     expect(body).toEqual({ provider: 'paystack', email: 'thandi@orlandoclinic.co.za' });
   });
 
+  it('offers every connected provider by name and sends the payer to Stripe Checkout', async () => {
+    let body: Record<string, unknown> | undefined;
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign, origin: window.location.origin });
+    mockApi({
+      'GET /invoice-links/tok': () =>
+        json({
+          data: {
+            ...page,
+            bill_to: { ...page.bill_to, email: 'accounts@orlandoclinic.co.za' },
+            pay_with: ['stripe', 'yoco', 'ozow'],
+          },
+        }),
+      'POST /invoice-links/tok/pay': async (r) => {
+        body = (await r.json()) as Record<string, unknown>;
+        return json({ data: { url: 'https://checkout.stripe.com/c/pay/cs_test_1' } });
+      },
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/i/:token', <PublicInvoicePage />)], '/i/tok');
+    expect(await screen.findByRole('button', { name: 'Pay with instant EFT (Ozow)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pay with card (Yoco)' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Pay with card (Stripe)' }));
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test_1'),
+    );
+    expect(body).toMatchObject({ provider: 'stripe' });
+  });
+
   it('checks with the provider when the payer comes back', async () => {
     mockApi({
       'GET /invoice-links/tok/returned': () =>

@@ -64948,10 +64948,7 @@
                                 "properties": {
                                     "provider": {
                                         "type": "string",
-                                        "enum": [
-                                            "paystack",
-                                            "payfast"
-                                        ]
+                                        "pattern": "^[a-z]{3,12}$"
                                     },
                                     "email": {
                                         "type": [
@@ -65147,6 +65144,70 @@
                         "schema": {
                             "type": "string"
                         }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/billing/webhooks/{provider}/{attempt}": {
+            "post": {
+                "operationId": "v1.billing.webhooks.provider",
+                "summary": "Any provider's notification (Sprint 56B): to one attempt's address, or to the\ncompany's (Yoco, Stripe, Netcash). Each is checked with the provider before it counts",
+                "tags": [
+                    "PublicInvoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "provider",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "attempt",
+                        "in": "path",
+                        "required": true,
+                        "description": "**Optional**",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        },
+                        "x-optional": true
                     }
                 ],
                 "responses": {
