@@ -89,6 +89,28 @@ ssh -L 8025:127.0.0.1:8025 root@<server ip>
 
 Then open http://localhost:8025.
 
+## Client emails to the forwarding address
+
+A mailbox's forwarding address (`<workspace>.<token>@in.<domain>`) needs Cloudflare to receive the email and pass it on. On this server a small Worker does that, using the same code as the production edge ([email-only.ts](../../apps/edge/src/email-only.ts)). The router lets exactly one internal path through (`POST /internal/v1/inbox/inbound`); the server accepts it only when it is signed with `UWH_EDGE_KEY` and less than five minutes old, and refuses a repeat.
+
+One time, on your computer:
+
+```bash
+cd apps/edge
+cp ../../infra/single-host/email-worker.toml.example wrangler.email.toml   # check PLATFORM_DOMAIN and CELL_ORIGIN
+npx wrangler login
+npx wrangler secret put EDGE_KEY --config wrangler.email.toml   # paste UWH_EDGE_KEY from the server's cell.env
+npx wrangler deploy --config wrangler.email.toml
+```
+
+Then in the Cloudflare dashboard, on the domain:
+
+1. **Email → Email Routing → Get started** (if it isn't on yet). Cloudflare adds its MX records.
+2. **Settings → Subdomains → Add subdomain:** `in`. Accept the MX records it adds for `in.<domain>`.
+3. **Routing rules → Catch-all address → Edit:** action **Send to a Worker**, worker **uwh-email**, then turn the catch-all on.
+
+Test: in the workspace, Inbox → Settings shows the forwarding address. Send an email to it from Gmail; within a minute it's in the Inbox and, if the mailbox makes tickets, a ticket. An address with an unknown token bounces with "Unknown address."
+
 ## Updating
 
 ```bash
