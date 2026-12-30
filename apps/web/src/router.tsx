@@ -20,6 +20,7 @@ import { ConfirmSignUpPage, WelcomePage } from './pages/auth/ConfirmSignUpPage';
 import { SignInContinuePage, SignInPage } from './pages/auth/SignInPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
 import { KeepPage } from './components/GettingStarted';
+import { NotFoundPage } from './pages/NotFoundPage';
 const JobPage = lazyPage(() => import('./pages/jobs/JobPage'), 'JobPage');
 const JobsPage = lazyPage(() => import('./pages/jobs/JobsPage'), 'JobsPage');
 const CompaniesPage = lazyPage(() => import('./pages/settings/CompaniesPage'), 'CompaniesPage');
@@ -391,6 +392,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'settings/audit', element: <AuditLogPage /> },
           { path: 'settings/devices', element: <Navigate to="/settings/security" replace /> },
           { path: 'design', element: <DesignSystemPage /> },
+          { path: '*', element: <NotFoundPage /> },
         ],
       },
     ],
