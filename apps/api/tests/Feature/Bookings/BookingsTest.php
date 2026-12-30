@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Bookings\Notifications\BookingNews;
 use App\Support\Mail\DocumentEmail;
+use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -117,4 +118,13 @@ it('lets the team see bookings and book clients in, and keeps another workspace 
     // The page is per workspace: another workspace's address doesn't show this company's page.
     $this->withHeader('Origin', 'http://'.$other->host())->getJson($other->url("book/{$this->co}"))->assertNotFound();
     $other->within(fn () => expect(DB::table('bookings')->count())->toBe(0));
+});
+
+it('opens the booking page for a visitor with no account, on the group’s own address', function (): void {
+    // A real visitor arrives with no tenant context left over from a signed-in request.
+    app(TenantContextManager::class)->clear();
+    pub('GET', "book/{$this->co}")->assertOk()->assertJsonPath('data.company.name', 'Ekasi iT Solutions');
+
+    app(TenantContextManager::class)->clear();
+    pub('GET', 'book/'.$this->ws->companies['Gatsheni Holdings'])->assertForbidden(); // switched off there
 });
