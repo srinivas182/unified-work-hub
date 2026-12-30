@@ -568,7 +568,10 @@ function Board({
               e.preventDefault();
               if (over !== col.key) setOver(col.key);
             }}
-            onDragLeave={() => setOver(null)}
+            onDragLeave={(e) => {
+              // Moving over a card inside the column isn't leaving it: no flicker.
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
+            }}
             onDrop={(e: DragEvent) => {
               setOver(null);
               const job = columns

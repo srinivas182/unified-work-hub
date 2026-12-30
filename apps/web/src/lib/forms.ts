@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { asProblem, problemCode, type ApiProblem } from '@uwh/api-client';
 
 export interface FormState {
@@ -16,8 +16,41 @@ export interface FormState {
  */
 export function useSubmit() {
   const [state, setState] = useState<FormState>({ busy: false, fieldErrors: {} });
+  // Once the messages have rendered: outline every named field, move to the first, and say in
+  // words anything not already shown under a field.
+  const [unseenMessage, setUnseenMessage] = useState<string | undefined>();
+  useEffect(() => {
+    const keys = Object.keys(state.fieldErrors);
+    if (keys.length === 0) return;
+    // After the messages under the fields have painted.
+    const t = window.setTimeout(() => {
+      const unseen = markProblems(keys);
+      setUnseenMessage(summary(unseen.map((k) => state.fieldErrors[k] ?? '')));
+      focusFirstProblem();
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [state.fieldErrors]);
+
+  /**
+   * Shows messages under the fields before anything is sent, the same way as the server's,
+   * and moves to the first one (forms use noValidate, so the browser's own bubbles never show).
+   * Returns true when there is nothing to fix.
+   */
+  function check(errors: Record<string, string | false | null | undefined>): boolean {
+    const fieldErrors = Object.fromEntries(
+      Object.entries(errors).filter(
+        (e): e is [string, string] => typeof e[1] === 'string' && e[1] !== '',
+      ),
+    );
+    const keys = Object.keys(fieldErrors);
+    clearProblems();
+    if (keys.length === 0) return true;
+    setState({ busy: false, fieldErrors });
+    return false;
+  }
 
   async function run<T>(action: () => Promise<T>): Promise<T | undefined> {
+    clearProblems();
     setState({ busy: true, fieldErrors: {} });
     try {
       const result = await action();
@@ -31,12 +64,14 @@ export function useSubmit() {
           messages[0] ?? '',
         ]),
       );
+      const keys = Object.keys(fieldErrors);
       setState({
         busy: false,
         fieldErrors,
         ...(problem ? { problem } : {}),
+        // Forms that don't show messages under each field still say what to fix.
         message:
-          Object.keys(fieldErrors).length > 0
+          keys.length > 0
             ? undefined
             : (problem?.detail ?? 'Something went wrong. Please try again.'),
       } as FormState);
@@ -44,11 +79,62 @@ export function useSubmit() {
     }
   }
 
-  return { ...state, code: problemCode(state.problem), run };
+  return {
+    ...state,
+    message: state.message ?? unseenMessage,
+    code: problemCode(state.problem),
+    run,
+    check,
+  };
 }
 
 /** Reads a form field as a trimmed string. */
 export function field(form: FormData, name: string): string {
   const value = form.get(name);
   return typeof value === 'string' ? value.trim() : '';
+}
+
+/** After the messages render, scroll to and focus the first field that needs fixing. */
+export function focusFirstProblem(): void {
+  if (typeof window === 'undefined') return;
+  window.setTimeout(() => {
+    const el = document.querySelector<HTMLElement>('[aria-invalid="true"], [data-problem="true"]');
+    if (!el) return;
+    el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    el.focus?.({ preventScroll: true });
+  }, 0);
+}
+
+/** What to say near the button: the messages for fields the person can't see outlined, or a pointer to them. */
+function summary(unseen: string[]): string | undefined {
+  const first = unseen.find((m) => m.trim() !== '');
+  if (!first) return undefined; // every field is outlined and has its own message
+  return unseen.length > 1 ? `${first} (and ${unseen.length - 1} more to fix)` : first;
+}
+
+/**
+ * Outlines the fields the server or a check named, even on forms without per-field messages.
+ * Returns the names with no message of their own on the page (no field, or a field without
+ * a message under it), so the form says those in words.
+ */
+function markProblems(names: string[]): string[] {
+  if (typeof document === 'undefined') return names;
+  const unseen: string[] = [];
+  for (const name of names) {
+    const base = name.split('.')[0] ?? name;
+    const els = document.querySelectorAll<HTMLElement>(
+      `[name="${CSS.escape(name)}"], [name="${CSS.escape(base)}"]`,
+    );
+    els.forEach((el) => el.setAttribute('data-problem', 'true'));
+    const hasOwnMessage = Array.from(els).some((el) => el.getAttribute('aria-invalid') === 'true');
+    if (!hasOwnMessage) unseen.push(name);
+  }
+  return unseen;
+}
+
+function clearProblems(): void {
+  if (typeof document === 'undefined') return;
+  document
+    .querySelectorAll('[data-problem="true"]')
+    .forEach((el) => el.removeAttribute('data-problem'));
 }

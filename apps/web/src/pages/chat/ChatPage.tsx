@@ -380,7 +380,9 @@ function Room({ id, room, live }: { id: string; room: ChatRoom | undefined; live
                 >
                   <div
                     className={`relative rounded-lg px-3 py-1.5 text-sm shadow-sm ${
-                      m.mine ? 'bg-[#D9FDD3] text-slate-900' : 'bg-white text-slate-900'
+                      m.mine
+                        ? 'keep-light bg-[#D9FDD3] text-slate-900'
+                        : 'bg-white text-slate-900 ring-1 ring-black/5'
                     } ${firstOfRun ? (m.mine ? 'rounded-tr-none' : 'rounded-tl-none') : ''}`}
                   >
                     {!m.mine && room?.kind === 'group' && firstOfRun ? (

@@ -46,6 +46,15 @@ export function CheckInsCard({ groupId }: { groupId: string }) {
   const [actions, setActions] = useState<{ text: string; who: string; due: string }[]>([]);
 
   async function save() {
+    if (
+      !form.check({
+        notes:
+          !notes.trim() &&
+          !actions.some((a) => a.text.trim()) &&
+          'Write what was discussed, or add an action, before saving.',
+      })
+    )
+      return;
     const ok = await form.run(async () => {
       await hq('POST', `customers/${groupId}/check-ins`, {
         held_on: heldOn,
@@ -168,7 +177,9 @@ export function CheckInsCard({ groupId }: { groupId: string }) {
             <label className="flex flex-col gap-1">
               Notes
               <textarea
+                name="notes"
                 rows={3}
+                aria-invalid={form.fieldErrors.notes ? true : undefined}
                 className="rounded-md border border-border p-2"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}

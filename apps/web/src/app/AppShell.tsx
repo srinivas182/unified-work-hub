@@ -415,7 +415,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-screen">
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-5 overflow-y-auto overscroll-contain scroll-smooth nav-scroll bg-[#0A1424] p-3 text-slate-300 md:flex ${compact ? 'w-[68px]' : 'w-64'}`}
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain scroll-smooth nav-scroll bg-[#0A1424] p-3 text-slate-300 md:flex ${compact ? 'w-[68px]' : 'w-64'}`}
       >
         <CompanySwitcher compact={compact} />
         <QuickBarButton compact={compact} onOpen={openQuick} />
