@@ -115,3 +115,20 @@ it('keeps staff records inside their company and workspace', function (): void {
     api('POST', 'staff', ['company_id' => $this->ekasi, 'full_name' => 'X', 'job_title' => 'Y', 'start_date' => '2027-01-11'])->assertForbidden();
     expect($other->within(fn () => DB::table('staff_records')->count()))->toBe(0);
 });
+
+it('links a staff record to someone who already uses the hub, so their leave and payroll work (Sprint 56C)', function (): void {
+    actAs($this->ws, $this->owner);
+    $r = api('POST', 'staff', ['company_id' => $this->ekasi, 'user_id' => $this->tech->id, 'full_name' => (string) $this->tech->name, 'job_title' => 'Field technician', 'start_date' => '2026-03-01', 'invite' => true])
+        ->assertCreated();
+    expect($r->json('data.record.joined'))->toBeTrue()->and($r->json('data.invite'))->toBeNull();
+
+    // Once only, and only for people in this company.
+    api('POST', 'staff', ['company_id' => $this->ekasi, 'user_id' => $this->tech->id, 'full_name' => 'Again', 'job_title' => 'Tech', 'start_date' => '2026-03-01'])
+        ->assertUnprocessable()->assertJsonValidationErrors(['user_id']);
+    api('POST', 'staff', ['company_id' => $this->ekasi, 'user_id' => $this->dev->id, 'full_name' => 'Dev', 'job_title' => 'Developer', 'start_date' => '2026-03-01'])
+        ->assertUnprocessable()->assertJsonValidationErrors(['user_id']);
+
+    // They can now ask for leave.
+    actAs($this->ws, $this->tech);
+    expect(api('GET', 'leave/me?company_id='.$this->ekasi)->assertOk()->json('data.record'))->not->toBeNull();
+});

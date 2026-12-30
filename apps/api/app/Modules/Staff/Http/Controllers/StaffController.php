@@ -21,6 +21,8 @@ final readonly class StaffController
         'work_email' => ['nullable', 'string', 'max:190'],
         'work_phone' => ['nullable', 'string', 'max:20'],
         'first_day_note' => ['nullable', 'string', 'max:500'],
+        // Sprint 56C: someone who already uses the hub (joined before their staff record was made).
+        'user_id' => ['nullable', 'uuid'],
     ];
 
     public function __construct(private StaffRecords $staff) {}
