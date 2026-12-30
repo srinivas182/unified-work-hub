@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Handshake, Plus } from 'lucide-react';
 import { Button, Field } from '../components/ui';
 import { field, useSubmit } from '../lib/forms';
+import { isEmail } from '../lib/validate';
 import { FormMessage } from '../pages/auth/AuthLayout';
 import { rand, type PartnerOverview } from '../partners/client';
 import { hq } from './client';
@@ -46,6 +47,16 @@ export function PartnersPage() {
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const f = new FormData(event.currentTarget);
+    if (
+      !form.check({
+        name: !field(f, 'name') && 'Fill in the business name.',
+        contact_name: !field(f, 'contact_name') && 'Fill in who we deal with there.',
+        email: !field(f, 'email')
+          ? 'Fill in their email: they sign in with it.'
+          : !isEmail(field(f, 'email')) && 'Type an email address, like name@company.co.za.',
+      })
+    )
+      return;
     const r = await form.run(() =>
       hq<{ data: PartnerDetail }>('POST', 'partners', {
         name: field(f, 'name'),
@@ -95,10 +106,33 @@ export function PartnersPage() {
           className="grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-3"
           noValidate
         >
-          <Field name="name" label="Business name" placeholder="Ekasi iT Solutions" required />
-          <Field name="contact_name" label="Contact person" placeholder="Sipho Ndlovu" required />
-          <Field name="email" type="email" label="Their email (they sign in with it)" required />
-          <Field name="code" label="Referral code (optional)" placeholder="EKASI" />
+          <Field
+            name="name"
+            label="Business name"
+            placeholder="Ekasi iT Solutions"
+            required
+            error={form.fieldErrors.name}
+          />
+          <Field
+            name="contact_name"
+            label="Contact person"
+            placeholder="Sipho Ndlovu"
+            required
+            error={form.fieldErrors.contact_name}
+          />
+          <Field
+            name="email"
+            type="email"
+            label="Their email (they sign in with it)"
+            required
+            error={form.fieldErrors.email}
+          />
+          <Field
+            name="code"
+            label="Referral code (optional)"
+            placeholder="EKASI"
+            error={form.fieldErrors.code}
+          />
           <Field name="commission_percent" type="number" label="Share (%)" defaultValue="20" />
           <Field
             name="commission_months"

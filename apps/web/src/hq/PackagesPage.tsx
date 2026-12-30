@@ -152,6 +152,19 @@ function PackageEditor({ editing, onDone }: { editing: Package | 'new'; onDone: 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const key = field(data, 'key');
+    if (
+      !form.check({
+        key:
+          !existing &&
+          (!key
+            ? 'Fill in a key, like work-hub.'
+            : !/^[a-z][a-z0-9-]*$/.test(key) &&
+              'Start with a letter, then lowercase letters, numbers and dashes, like work-hub.'),
+        name: !field(data, 'name') && 'Fill in the package name.',
+      })
+    )
+      return;
     const body = {
       name: field(data, 'name'),
       description: field(data, 'description') || null,
@@ -169,7 +182,7 @@ function PackageEditor({ editing, onDone }: { editing: Package | 'new'; onDone: 
     const ok = await form.run(() =>
       existing
         ? hq('PUT', `packages/${existing.id}`, body)
-        : hq('POST', 'packages', { ...body, key: field(data, 'key') }),
+        : hq('POST', 'packages', { ...body, key }),
     );
     if (ok) onDone();
   }

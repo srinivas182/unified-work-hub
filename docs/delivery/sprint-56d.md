@@ -18,3 +18,9 @@ Dushyanth's second list of 12 points. Each one was reproduced in dark mode, fixe
 | 12  | Unreadable maintenance card                   | Light tint in dark mode (fixed in #181)                                                    | Checked again: dark tint, readable text                                                               |
 
 Also fixed: a mistyped company id on the service desk board gave a server error; it now gets a 422 (the module switch check only looks up real ids). Client email addresses must have a domain with a dot, the same rule as the web app's check.
+
+Retest of part 1:
+
+- Point 8 (HQ partners): the empty form says what to fill in under each field, in plain words, before anything is sent.
+- Point 10 (weekly check-ins): the Notes box was outlined but no words appeared, because the form helper took any outlined field as already showing its message. It now looks for the message text with the field (label, description or the element after it) and otherwise says it by the button.
+- Point 11 (packages): key and name are checked before sending, with plain messages under the fields and the same key rule as the server.

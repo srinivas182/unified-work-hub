@@ -24,7 +24,7 @@ export function useSubmit() {
     if (keys.length === 0) return;
     // After the messages under the fields have painted.
     const t = window.setTimeout(() => {
-      const unseen = markProblems(keys);
+      const unseen = markProblems(state.fieldErrors);
       setUnseenMessage(summary(unseen.map((k) => state.fieldErrors[k] ?? '')));
       focusFirstProblem();
     }, 0);
@@ -135,22 +135,35 @@ function summary(unseen: string[]): string | undefined {
 
 /**
  * Outlines the fields the server or a check named, even on forms without per-field messages.
- * Returns the names with no message of their own on the page (no field, or a field without
- * a message under it), so the form says those in words.
+ * Returns the names whose message isn't shown with the field (no field, or only a red outline),
+ * so the form says those in words near its button.
  */
-function markProblems(names: string[]): string[] {
-  if (typeof document === 'undefined') return names;
+function markProblems(errors: Record<string, string>): string[] {
+  if (typeof document === 'undefined') return Object.keys(errors);
   const unseen: string[] = [];
-  for (const name of names) {
+  for (const [name, message] of Object.entries(errors)) {
     const base = name.split('.')[0] ?? name;
     const els = document.querySelectorAll<HTMLElement>(
       `[name="${CSS.escape(name)}"], [name="${CSS.escape(base)}"]`,
     );
     els.forEach((el) => el.setAttribute('data-problem', 'true'));
-    const hasOwnMessage = Array.from(els).some((el) => el.getAttribute('aria-invalid') === 'true');
+    // Its own message: the words are shown with the field (in its label, its description or
+    // right after it), not just a red outline.
+    const hasOwnMessage = Array.from(els).some(
+      (el) => message !== '' && nearText(el).includes(message),
+    );
     if (!hasOwnMessage) unseen.push(name);
   }
   return unseen;
+}
+
+/** The text shown with a field: its label, what aria-describedby points at, and the next element. */
+function nearText(el: HTMLElement): string {
+  const parts = [el.closest('label')?.textContent ?? ''];
+  for (const id of (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean))
+    parts.push(document.getElementById(id)?.textContent ?? '');
+  parts.push(el.nextElementSibling?.textContent ?? '');
+  return parts.join(' ');
 }
 
 function clearProblems(): void {
