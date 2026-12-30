@@ -245,3 +245,34 @@ describe('time on the board and the timer (Part 2, points 3 and 8)', () => {
     expect(stopwatch(3725)).toBe('1:02:05');
   });
 });
+
+describe('a field outlined without words of its own (retest of part 1, point 10)', () => {
+  it('says the message near the button instead of only outlining the field', async () => {
+    const { useSubmit } = await import('../lib/forms');
+    function Form() {
+      const form = useSubmit();
+      return (
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            form.check({ notes: 'Write what was discussed, or add an action, before saving.' });
+          }}
+        >
+          <label>
+            Notes
+            <textarea name="notes" aria-invalid={form.fieldErrors.notes ? true : undefined} />
+          </label>
+          <button type="submit">Save check-in</button>
+          {form.message ? <p role="alert">{form.message}</p> : null}
+        </form>
+      );
+    }
+    render(<Form />);
+    await userEvent.click(screen.getByRole('button', { name: 'Save check-in' }));
+    expect(
+      await screen.findByText('Write what was discussed, or add an action, before saving.'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Notes').getAttribute('data-problem')).toBe('true');
+  });
+});
