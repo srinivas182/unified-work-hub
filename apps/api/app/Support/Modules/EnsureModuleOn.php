@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Support\Modules;
 
 use App\Support\Http\ProblemException;
+use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -32,7 +34,11 @@ final readonly class EnsureModuleOn
         $company = $request->route('company');
         $company = is_string($company) ? $company : $request->input('company_id');
         if (is_string($company) && $company !== '') {
-            $off = ! $this->switches->isOn($moduleKey, $company);
+            // A visitor without an account (a client on a booking or help page) sees the group, not its companies:
+            // read the named company's switch as that company, still inside this group.
+            $off = $context->companyIds === [] && $context->userId === null && Str::isUuid($company)
+                ? ! $this->tenancy->run(new TenantContext($context->groupId, [$company]), fn (): bool => $this->switches->isOn($moduleKey, $company))
+                : ! $this->switches->isOn($moduleKey, $company);
         } else {
             $companies = $context->companyIds;
             $off = $companies !== [] && count(array_filter($this->switches->offFor($companies), fn (array $keys): bool => in_array($moduleKey, $keys, true))) === count($companies);
