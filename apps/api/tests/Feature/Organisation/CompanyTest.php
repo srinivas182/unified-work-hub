@@ -114,3 +114,11 @@ it('lets staff see their companies but change nothing', function (): void {
     $this->withHeader('Origin', $this->origin)->putJson($this->ws->url('companies/'.$this->ws->companyId('Ekasi iT Solutions').'/branding'), ['brand_color' => null, 'wording' => []])
         ->assertForbidden();
 });
+
+it('shows the holding company on the group’s own address, not whichever company came first', function (): void {
+    // Ekasi exists before the holding company is added, like a group that grew this way.
+    signInWeb($this->ws, (string) $this->ws->owner->email);
+    $this->withHeader('Origin', $this->origin)->postJson($this->ws->url('companies'), ['name' => 'Gatsheni Holdings'])->assertCreated();
+
+    $this->getJson($this->ws->url('workspace'))->assertOk()->assertJsonPath('data.company.name', 'Gatsheni Holdings');
+});

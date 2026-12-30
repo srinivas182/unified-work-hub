@@ -93,14 +93,20 @@ final class WorkspaceController
         return response($svg, 200, ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'public, max-age=3600', 'X-Content-Type-Options' => 'nosniff']);
     }
 
-    /** The company this address belongs to (the group's first company on the group's own address). */
+    /**
+     * The company this address belongs to. On the group's own address: the company named
+     * like the group (the holding company), else the group's first company.
+     */
     private function company(Request $request): ?Company
     {
         $companyId = $request->attributes->get('uwh.company_id');
+        if (is_string($companyId)) {
+            return Company::query()->active()->find($companyId);
+        }
+        $group = app(Organisations::class)->currentGroup();
 
-        return is_string($companyId)
-            ? Company::query()->active()->find($companyId)
-            : Company::query()->active()->oldest()->first();
+        return ($group !== null ? Company::query()->active()->where('name', $group->name)->oldest()->first() : null)
+            ?? Company::query()->active()->oldest()->first();
     }
 
     private static function luminance(string $hex): float
