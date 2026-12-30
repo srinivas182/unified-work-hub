@@ -37,6 +37,7 @@ final readonly class CompanyService
     {
         $groupId = $this->groupId();
         $this->assertNameAllowed($name);
+        $this->assertNameFree($name);
         // Sprint 29A: the package may limit how many companies a group has.
         $this->entitlements->assertWithin('companies', Company::query()->count() + 1);
 
@@ -64,6 +65,7 @@ final readonly class CompanyService
     public function rename(Company $company, string $name, ?string $legalName): Company
     {
         $this->assertNameAllowed($name, $legalName);
+        $this->assertNameFree($name, $company->id);
         $before = ['name' => $company->name, 'legal_name' => $company->legal_name];
         DB::transaction(function () use ($company, $name, $legalName, $before): void {
             $company->fill(['name' => $name, 'legal_name' => $legalName])->save();
@@ -181,6 +183,25 @@ final readonly class CompanyService
             if ($looksLike !== null && ($group === null || Lookalike::name($group->name) !== $looksLike)) {
                 throw ValidationException::withMessages(['name' => "This name looks like {$looksLike}. To use it, WhatsApp us and we’ll check it with you first."]);
             }
+        }
+    }
+
+    /**
+     * Two companies in one group can't share a name (capitals and spaces ignored): people pick
+     * the company by name in menus, reports and the company switcher. Archived companies count
+     * too, since they can be brought back.
+     */
+    private function assertNameFree(string $name, ?string $exceptId = null): void
+    {
+        $clean = mb_strtolower((string) preg_replace('/\s+/u', ' ', trim($name)));
+        $taken = Company::query()
+            ->when($exceptId !== null, fn ($q) => $q->whereKeyNot($exceptId))
+            ->get(['id', 'name', 'archived_at'])
+            ->first(fn (Company $c): bool => mb_strtolower((string) preg_replace('/\s+/u', ' ', trim($c->name))) === $clean);
+        if ($taken instanceof Company) {
+            throw ValidationException::withMessages(['name' => $taken->archived_at !== null
+                ? "There’s an archived company called {$taken->name}. Bring it back from the archive, or choose another name."
+                : "There’s already a company called {$taken->name} in this group. Choose another name."]);
         }
     }
 
