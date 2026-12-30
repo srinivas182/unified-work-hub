@@ -69,8 +69,8 @@ final readonly class EnterpriseCells
             $started = $r->status() === 204;
         }
         $message = $started ? 'Building. This page shows each step as it finishes.'
-            : ($repo === '' || $token === '' ? 'Waiting: add the GitHub repository and token under Platform keys → Cell building, then press Start again.'
-                : 'GitHub didn’t start the build. Check the token and workflow under Platform keys, then press Start again.');
+            : ($repo === '' || $token === '' ? 'Waiting: add the GitHub repository and token under Integrations → Cell building, then press Start again.'
+                : 'GitHub didn’t start the build. Check the token and workflow under Integrations, then press Start again.');
 
         return ['cell' => (array) $this->fleet->find($made['id']), 'started' => $started, 'message' => $message];
     }

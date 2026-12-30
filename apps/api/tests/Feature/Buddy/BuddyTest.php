@@ -140,7 +140,7 @@ it('says plainly when the AI isn’t set up', function (): void {
         }
     });
     actAs($this->ws, $this->tech);
-    say('Hi')->assertStatus(503)->assertJsonPath('detail', fn ($d) => str_contains((string) $d, 'Platform keys'));
+    say('Hi')->assertStatus(503)->assertJsonPath('detail', fn ($d) => str_contains((string) $d, 'Integrations'));
 });
 
 it('hands over to another company the person works in, and never to one they don’t (Sprint 47B-2)', function (): void {

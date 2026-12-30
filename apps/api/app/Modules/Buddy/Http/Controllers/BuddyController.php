@@ -51,7 +51,7 @@ final readonly class BuddyController
     {
         $d = $request->validate(['audio' => ['required', 'file', 'max:10240', 'mimetypes:audio/webm,audio/ogg,audio/mpeg,audio/mp4,audio/wav,audio/x-m4a,video/webm'], 'conversation_id' => ['nullable', 'uuid'], 'company_id' => ['nullable', 'uuid'], 'channel' => ['sometimes', Rule::in(['app', 'phone'])]]);
         if (! $transcriber->available()) {
-            throw new ProblemException(503, 'voice-unavailable', 'Voice isn’t set up', 'Typing works; voice needs the transcription key in Platform keys.');
+            throw new ProblemException(503, 'voice-unavailable', 'Voice isn’t set up', 'Typing works; voice needs the voice key in HQ → Integrations.');
         }
         $file = $request->file('audio');
         $text = $transcriber->transcribe((string) $file?->get(), (string) $file?->getClientOriginalName(), (string) $file?->getMimeType());

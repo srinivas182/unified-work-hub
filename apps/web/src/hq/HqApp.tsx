@@ -24,7 +24,8 @@ import {
   Building2,
   Gift,
   Handshake,
-  KeyRound,
+  ChevronDown,
+  Plug,
   LayoutDashboard,
   Lightbulb,
   Package,
@@ -269,36 +270,77 @@ export function HqTwoFactorPage() {
   );
 }
 
-const nav: { to: string; label: string; icon: LucideIcon; ability?: string }[] = [
-  { to: '/overview', label: 'Overview', icon: LayoutDashboard },
-  { to: '/customers', label: 'Customers', icon: Building2 },
-  { to: '/pilot', label: 'Pilot', icon: Flag },
-  { to: '/launch-scope', label: 'Launch scope', icon: ClipboardCheck },
-  { to: '/launch-readiness', label: 'Launch readiness', icon: Rocket },
-  { to: '/launch', label: 'Launch', icon: DoorOpen },
-  { to: '/cells', label: 'Cells', icon: Server },
-  { to: '/packages', label: 'Packages', icon: Package },
-  { to: '/partners', label: 'Partners', icon: Handshake, ability: 'customers.view' },
-  { to: '/registry', label: 'Modules and templates', icon: Blocks },
-  { to: '/feedback', label: 'Ideas and issues', icon: Lightbulb },
-  { to: '/whats-new', label: 'What’s new', icon: Gift },
-  { to: '/website-bot', label: 'Website bot', icon: Bot },
-  { to: '/website', label: 'Website', icon: Globe, ability: 'site.manage' },
-  { to: '/status', label: 'Status page', icon: Activity },
-  { to: '/quarantines', label: 'Quarantines', icon: ShieldAlert },
-  { to: '/security-compromises', label: 'Security compromises', icon: Siren },
-  { to: '/security-alerts', label: 'Security alerts', icon: BellRing, ability: 'security.manage' },
-  { to: '/security-reports', label: 'Security reports', icon: Bug, ability: 'security.manage' },
-  { to: '/platform', label: 'Platform keys', icon: KeyRound, ability: 'platform.manage' },
-  { to: '/sign-ups', label: 'Sign-ups', icon: UserPlus, ability: 'platform.manage' },
+type NavItem = { to: string; label: string; icon: LucideIcon; ability?: string };
+
+/** HQ's menu in plain groups (Sprint 56A); each person sees only what their role allows. */
+const navGroups: { name: string; items: NavItem[] }[] = [
   {
-    to: '/cancelled-workspaces',
-    label: 'Cancelled workspaces',
-    icon: Trash2,
-    ability: 'platform.manage',
+    name: 'Customers',
+    items: [
+      { to: '/overview', label: 'Overview', icon: LayoutDashboard },
+      { to: '/customers', label: 'Customers', icon: Building2 },
+      { to: '/sign-ups', label: 'Sign-ups', icon: UserPlus, ability: 'platform.manage' },
+      {
+        to: '/cancelled-workspaces',
+        label: 'Cancelled workspaces',
+        icon: Trash2,
+        ability: 'platform.manage',
+      },
+      { to: '/feedback', label: 'Ideas and issues', icon: Lightbulb },
+    ],
   },
-  { to: '/audit', label: 'HQ audit log', icon: ScrollText, ability: 'audit.view' },
-  { to: '/my-sign-in', label: 'My sign-in', icon: ShieldCheck },
+  {
+    name: 'Sales and growth',
+    items: [
+      { to: '/packages', label: 'Packages and prices', icon: Package },
+      { to: '/partners', label: 'Partners', icon: Handshake, ability: 'customers.view' },
+      { to: '/pilot', label: 'Pilot', icon: Flag },
+      { to: '/website', label: 'Website', icon: Globe, ability: 'site.manage' },
+      { to: '/website-bot', label: 'Website bot', icon: Bot },
+    ],
+  },
+  {
+    name: 'Launch',
+    items: [
+      { to: '/launch-scope', label: 'Launch scope', icon: ClipboardCheck },
+      { to: '/launch-readiness', label: 'Launch readiness', icon: Rocket },
+      { to: '/launch', label: 'Launch switches', icon: DoorOpen },
+    ],
+  },
+  {
+    name: 'Product',
+    items: [
+      { to: '/registry', label: 'Modules and templates', icon: Blocks },
+      { to: '/whats-new', label: 'What’s new', icon: Gift },
+    ],
+  },
+  {
+    name: 'Platform',
+    items: [
+      { to: '/integrations', label: 'Integrations', icon: Plug, ability: 'platform.manage' },
+      { to: '/cells', label: 'Cells', icon: Server },
+      { to: '/status', label: 'Status page', icon: Activity },
+    ],
+  },
+  {
+    name: 'Security',
+    items: [
+      {
+        to: '/security-alerts',
+        label: 'Security alerts',
+        icon: BellRing,
+        ability: 'security.manage',
+      },
+      { to: '/security-reports', label: 'Security reports', icon: Bug, ability: 'security.manage' },
+      { to: '/security-compromises', label: 'Security compromises', icon: Siren },
+      { to: '/quarantines', label: 'Quarantines', icon: ShieldAlert },
+      { to: '/audit', label: 'HQ audit log', icon: ScrollText, ability: 'audit.view' },
+    ],
+  },
+  {
+    name: 'Me',
+    items: [{ to: '/my-sign-in', label: 'My sign-in', icon: ShieldCheck }],
+  },
 ];
 
 /** HQ signs out after 30 minutes without activity; the server enforces it too (Sprint 54A-2). */
@@ -347,6 +389,45 @@ function useIdleSignOut(signOut: () => void): { warn: boolean; stay: () => void 
   };
 }
 
+/** A menu heading that folds its links away; remembered per heading in this browser. */
+function NavGroup({ name, children }: { name: string; children: ReactNode }) {
+  const storeKey = `uwh.hq.nav.${name}`;
+  const [open, setOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem(storeKey) !== 'closed';
+    } catch {
+      return true;
+    }
+  });
+  const toggle = () => {
+    setOpen((o) => {
+      try {
+        window.localStorage.setItem(storeKey, o ? 'closed' : 'open');
+      } catch {
+        // Storage can be blocked; the menu still works.
+      }
+      return !o;
+    });
+  };
+  return (
+    <div className="flex flex-col gap-0.5">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        className="flex items-center justify-between px-3 py-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase hover:text-slate-200"
+      >
+        {name}
+        <ChevronDown
+          aria-hidden
+          className={`h-3.5 w-3.5 transition-transform ${open ? '' : '-rotate-90'}`}
+        />
+      </button>
+      {open ? children : null}
+    </div>
+  );
+}
+
 export function HqShell() {
   const me = useHqMe();
   const navigate = useNavigate();
@@ -376,30 +457,36 @@ export function HqShell() {
     );
   if (me.data?.two_factor_setup_required) return <Navigate to="/two-factor" replace />;
   const staff = me.data?.data;
+  const allowed = (n: NavItem) => !n.ability || staff?.abilities.includes(n.ability);
   const links = (onPick?: () => void) =>
-    nav
-      .filter((n) => !n.ability || staff?.abilities.includes(n.ability))
-      .map((n) => (
-        <NavLink
-          onClick={onPick}
-          key={n.to}
-          to={n.to}
-          className={({ isActive }) =>
-            `flex items-center gap-3 rounded-md px-3 py-2 text-sm ${isActive ? 'bg-white/10 font-semibold text-white' : 'hover:bg-white/5'}`
-          }
-        >
-          {createElement(n.icon, { 'aria-hidden': true, className: 'h-4 w-4' })}
-          {n.label}
-        </NavLink>
+    navGroups
+      .map((g) => ({ ...g, items: g.items.filter(allowed) }))
+      .filter((g) => g.items.length > 0)
+      .map((g) => (
+        <NavGroup key={g.name} name={g.name}>
+          {g.items.map((n) => (
+            <NavLink
+              onClick={onPick}
+              key={n.to}
+              to={n.to}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-md px-3 py-1.5 text-sm ${isActive ? 'bg-white/10 font-semibold text-white' : 'hover:bg-white/5'}`
+              }
+            >
+              {createElement(n.icon, { 'aria-hidden': true, className: 'h-4 w-4' })}
+              {n.label}
+            </NavLink>
+          ))}
+        </NavGroup>
       ));
 
   return (
     <div className="flex min-h-screen">
-      <aside className="hidden w-60 flex-col gap-6 bg-[#0A1424] p-4 text-slate-200 md:flex">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-6 bg-[#0A1424] p-4 text-slate-200 md:flex">
         <div className="flex items-center gap-2 font-bold text-white">
           <BrandMark className="h-7 w-7" /> Unified Work Hub HQ
         </div>
-        <nav aria-label="HQ" className="flex flex-col gap-1">
+        <nav aria-label="HQ" className="flex flex-col gap-3 overflow-y-auto">
           {links()}
         </nav>
         <div className="mt-auto text-xs">

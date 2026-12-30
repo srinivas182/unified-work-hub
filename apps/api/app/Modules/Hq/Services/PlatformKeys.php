@@ -16,6 +16,7 @@ final class PlatformKeys
     {
         return [
             'microsoft' => [
+                'category' => 'signin',
                 'name' => 'Microsoft',
                 'used_for' => 'Sign in with Microsoft, Outlook mailboxes and Outlook calendars',
                 'console_url' => 'https://entra.microsoft.com',
@@ -33,6 +34,7 @@ final class PlatformKeys
                 ],
             ],
             'google' => [
+                'category' => 'signin',
                 'name' => 'Google',
                 'used_for' => 'Sign in with Google, Gmail mailboxes and Google calendars',
                 'console_url' => 'https://console.cloud.google.com/apis/credentials',
@@ -49,6 +51,7 @@ final class PlatformKeys
                 ],
             ],
             'meta' => [
+                'category' => 'messaging',
                 'name' => 'Meta (WhatsApp)',
                 'used_for' => 'WhatsApp Business numbers in the inbox',
                 'console_url' => 'https://developers.facebook.com/apps',
@@ -63,7 +66,28 @@ final class PlatformKeys
                     ['key' => 'verify_token', 'label' => 'Verify token', 'kind' => 'secret', 'generate' => true],
                 ],
             ],
+            'email' => [
+                'category' => 'messaging',
+                'name' => 'Email sending',
+                'used_for' => 'Invites, password resets, approvals by email, invoices and quotes, reminders and HQ emails',
+                'console_url' => 'https://app.brevo.com/settings/keys/smtp',
+                'steps' => [
+                    'Choose a provider that gives you SMTP details. Brevo is free for 300 emails a day; Zoho Mail, Microsoft 365 and Google Workspace work too. The button opens Brevo’s SMTP page.',
+                    'Copy the SMTP server, port (587), login and SMTP key (the password) into the boxes below.',
+                    'Add your sending domain at the provider and copy the SPF and DKIM records it gives you into Cloudflare → DNS, so emails don’t land in spam. Add a DMARC record too: v=DMARC1; p=quarantine.',
+                    'Save, then press Test: we send a test email to you.',
+                ],
+                'fields' => [
+                    ['key' => 'host', 'label' => 'SMTP server', 'kind' => 'text', 'pattern' => '^[a-z0-9.-]+\\.[a-z]{2,}$', 'pattern_hint' => 'Just the server name, like smtp-relay.brevo.com.'],
+                    ['key' => 'port', 'label' => 'Port', 'kind' => 'text', 'default' => '587', 'pattern' => '^(25|465|587|2525)$', 'pattern_hint' => 'Usually 587 (or 465).'],
+                    ['key' => 'username', 'label' => 'Login', 'kind' => 'text'],
+                    ['key' => 'password', 'label' => 'Password or SMTP key', 'kind' => 'secret'],
+                    ['key' => 'from_address', 'label' => 'Send from (email address)', 'kind' => 'text', 'pattern' => '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$', 'pattern_hint' => 'An address on your own domain, like hello@unifiedworkhub.co.za.'],
+                    ['key' => 'from_name', 'label' => 'Send from (name)', 'kind' => 'text', 'default' => 'Unified Work Hub'],
+                ],
+            ],
             'ai' => [
+                'category' => 'ai',
                 'name' => 'AI drafting',
                 'used_for' => 'Building workflows from a description, the guide, reading invoices and drafting replies',
                 'console_url' => 'https://console.anthropic.com/settings/keys',
@@ -77,6 +101,7 @@ final class PlatformKeys
                 ],
             ],
             'transcribe' => [
+                'category' => 'ai',
                 'name' => 'Voice to text',
                 'used_for' => 'Building workflows and logging visits by voice',
                 'console_url' => 'https://platform.openai.com/api-keys',
@@ -91,6 +116,7 @@ final class PlatformKeys
                 ],
             ],
             'paystack' => [
+                'category' => 'payments',
                 'name' => 'Card payments for subscriptions (Paystack)',
                 'used_for' => 'Customers paying for their package by card, in rand, with retries when a card fails',
                 'console_url' => 'https://dashboard.paystack.com/#/settings/developers',
@@ -105,6 +131,7 @@ final class PlatformKeys
                 ],
             ],
             'billing' => [
+                'category' => 'payments',
                 'name' => 'Our invoices',
                 'used_for' => 'The details on every VAT invoice we send customers, and whether payments are real yet',
                 'console_url' => 'https://www.sars.gov.za/types-of-tax/value-added-tax/',
@@ -120,6 +147,7 @@ final class PlatformKeys
                 ],
             ],
             'our_whatsapp' => [
+                'category' => 'business',
                 'name' => 'Our WhatsApp',
                 'used_for' => 'The WhatsApp numbers on the website and the in-app help, answered from our own inbox and service desk',
                 'console_url' => 'https://business.facebook.com/wa/manage/phone-numbers/',
@@ -131,12 +159,13 @@ final class PlatformKeys
                     ['key' => 'sales', 'label' => 'Sales number', 'kind' => 'text', 'optional' => true, 'pattern' => '^\\+\\d{10,15}$', 'pattern_hint' => 'Like +27821234567.'],
                     ['key' => 'support', 'label' => 'Support number', 'kind' => 'text', 'optional' => true, 'pattern' => '^\\+\\d{10,15}$', 'pattern_hint' => 'Like +27821234567.'],
                     ['key' => 'hours', 'label' => 'When we answer', 'kind' => 'text', 'default' => 'Weekdays 8:00 to 17:00'],
-                    ['key' => 'demo_email', 'label' => 'Email for demo bookings', 'kind' => 'text', 'optional' => true, 'pattern' => '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$', 'pattern_hint' => 'Like sales@example.co.za.', 'help' => 'Told when someone books a demo on the website (Sprint 30E).'],
+                    ['key' => 'demo_email', 'label' => 'Email for demo bookings', 'kind' => 'text', 'optional' => true, 'pattern' => '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$', 'pattern_hint' => 'Like sales@example.co.za.', 'help' => 'Told when someone books a demo on the website.'],
                 ],
             ],
             'privacy' => [
+                'category' => 'business',
                 'name' => 'Information Officer',
-                'used_for' => 'Who answers privacy questions for us, shown on the website’s privacy page and in our PAIA manual (POPIA s55, Sprint 31D)',
+                'used_for' => 'Who answers privacy questions for us, shown on the website’s privacy page and in our PAIA manual (POPIA section 55)',
                 'console_url' => 'https://eservices.inforegulator.org.za/',
                 'steps' => [
                     'By law the head of the company is the Information Officer unless they appoint someone else. Register them, and any deputy, on the Information Regulator’s eServices portal.',
@@ -151,8 +180,9 @@ final class PlatformKeys
                 ],
             ],
             'provisioning' => [
+                'category' => 'platform',
                 'name' => 'Cell building (GitHub)',
-                'used_for' => 'Building an enterprise cell in one step from HQ → Cells (Sprint 47A). Kept on the control plane only; never sent to cells.',
+                'used_for' => 'Building an enterprise cell in one step from HQ → Cells. Kept on the control plane only; never sent to cells.',
                 'console_url' => 'https://github.com/settings/personal-access-tokens/new',
                 'control_plane_only' => true,
                 'steps' => [
@@ -168,8 +198,9 @@ final class PlatformKeys
                 ],
             ],
             'rewards' => [
+                'category' => 'business',
                 'name' => 'Rewards',
-                'used_for' => 'Credit customers earn for accepted ideas and confirmed bugs, taken off their next invoice (Sprint 30D)',
+                'used_for' => 'Credit customers earn for accepted ideas and confirmed bugs, taken off their next invoice',
                 'console_url' => 'https://www.sars.gov.za/types-of-tax/value-added-tax/',
                 'steps' => [
                     'An idea earns when you move it to Planned or later; an issue earns when you move it to Being worked on or Done. Once per item.',
@@ -182,6 +213,7 @@ final class PlatformKeys
                 ],
             ],
             'whatsapp_prices' => [
+                'category' => 'messaging',
                 'name' => 'WhatsApp prices',
                 'used_for' => 'What one delivered WhatsApp message costs from a customer’s credit, before VAT',
                 'console_url' => 'https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing',
@@ -201,6 +233,7 @@ final class PlatformKeys
                 ],
             ],
             'turnstile' => [
+                'category' => 'security',
                 'name' => 'Human check',
                 'used_for' => 'Stopping bots at sign-in, sign-up and public forms (Cloudflare Turnstile, free)',
                 'console_url' => 'https://dash.cloudflare.com/?to=/:account/turnstile',
@@ -215,6 +248,7 @@ final class PlatformKeys
                 ],
             ],
             'expo' => [
+                'category' => 'messaging',
                 'name' => 'Phone notifications',
                 'used_for' => 'Push notifications to the phone app',
                 'console_url' => 'https://expo.dev/settings/access-tokens',

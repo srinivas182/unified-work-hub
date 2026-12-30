@@ -75,7 +75,7 @@ export function FeedbackInboxPage() {
       <p className="text-sm text-text-muted">
         When the same idea comes from more than one workspace, merge it: one answer then reaches
         everyone who asked or voted. Moving an idea to Planned, or an issue to Being worked on,
-        gives its workspace a reward once (amounts in Platform keys → Rewards).
+        gives its workspace a reward once (amounts in Integrations → Rewards).
       </p>
       <Card>
         <ul className="flex flex-col divide-y divide-border">

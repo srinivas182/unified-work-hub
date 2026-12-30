@@ -59,9 +59,9 @@ final readonly class PlatformController
      */
     public function test(string $group): JsonResponse
     {
-        $this->authorize();
+        $staff = $this->authorize();
 
-        return response()->json(['data' => $this->settings->test($group)]);
+        return response()->json(['data' => $this->settings->test($group, $staff)]);
     }
 
     /** Every key set in HQ, for cells (signed internal call). */

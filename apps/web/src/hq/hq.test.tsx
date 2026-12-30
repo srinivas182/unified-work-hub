@@ -428,4 +428,48 @@ describe('website builder (Sprint 55C)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Industry pages' }));
     expect(await screen.findByText('16 industry pages added as drafts')).toBeInTheDocument();
   });
+
+  it('groups the menu and shows integrations by section with status (56A)', async () => {
+    const group = (key: string, category: string, status: string, name: string) => ({
+      key,
+      category,
+      status,
+      name,
+      used_for: `${name} things`,
+      console_url: 'https://example.com',
+      steps: ['Open the page', 'Copy the key'],
+      redirects: [],
+      ready: status !== 'not_set',
+      last_test: status === 'failing' ? { ok: false, message: 'Key refused', at: '' } : null,
+      fields: [
+        { key: 'k', label: 'Key', kind: 'secret', source: null, value: null, updated_at: null },
+      ],
+    });
+    mockApi({
+      'GET /hq/me': () =>
+        json({
+          data: { ...owner, abilities: [...owner.abilities, 'platform.manage'] },
+          two_factor_setup_required: false,
+        }),
+      'GET /hq/platform': () =>
+        json({
+          data: [
+            group('ai', 'ai', 'connected', 'AI drafting'),
+            group('email', 'messaging', 'not_set', 'Email sending'),
+            group('paystack', 'payments', 'failing', 'Paystack'),
+          ],
+        }),
+    });
+    renderRoutes(hqRoutes, '/integrations');
+    expect(await screen.findByRole('heading', { name: 'Integrations' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /AI and voice/ })).toBeInTheDocument();
+    expect(screen.getByText('Last test: Key refused')).toBeInTheDocument();
+    expect(screen.getAllByText('Needs attention').length).toBeGreaterThan(0);
+    const menu = screen.getByRole('navigation', { name: 'HQ' });
+    expect(within(menu).getByRole('button', { name: /Security/ })).toBeInTheDocument();
+    await userEvent.click(within(menu).getByRole('button', { name: /Platform/ }));
+    expect(within(menu).queryByRole('link', { name: 'Integrations' })).toBeNull();
+    await userEvent.click(screen.getAllByRole('button', { name: /Set up/ })[0]!);
+    expect(screen.getByText('How to get the keys')).toBeInTheDocument();
+  });
 });
