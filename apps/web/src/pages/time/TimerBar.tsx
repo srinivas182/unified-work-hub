@@ -3,10 +3,10 @@ import { Pause, Play } from 'lucide-react';
 import { Button } from '../../components/ui';
 import { useSubmit } from '../../lib/forms';
 import { sendJson } from '../../lib/quotes';
-import { clock, hours, type Running, type TimeEntry, type TimeJob } from '../../lib/time';
+import { stopwatch, hours, type Running, type TimeEntry, type TimeJob } from '../../lib/time';
 import { FormMessage } from '../auth/AuthLayout';
 import { JobSearch } from './JobSearch';
-import { useElapsed, useTimeRefresh } from '../../lib/useTime';
+import { useElapsedSeconds, useTimeRefresh } from '../../lib/useTime';
 
 /** Start a timer on a job, or see the running one and stop it (asking when, if it was forgotten). */
 export function TimerBar({
@@ -20,7 +20,8 @@ export function TimerBar({
 }) {
   const act = useSubmit();
   const refresh = useTimeRefresh();
-  const elapsed = useElapsed(running);
+  const seconds = useElapsedSeconds(running);
+  const elapsed = Math.floor(seconds / 60);
   const [job, setJob] = useState<TimeJob | null>(null);
   const [picking, setPicking] = useState(false);
   const [note, setNote] = useState('');
@@ -81,7 +82,7 @@ export function TimerBar({
           className="font-mono text-3xl font-bold tabular-nums"
           aria-label={`Running for ${hours(elapsed)}`}
         >
-          {clock(elapsed) || '0:00'}
+          {stopwatch(seconds)}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">

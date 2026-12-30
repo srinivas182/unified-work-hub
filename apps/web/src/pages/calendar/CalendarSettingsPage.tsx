@@ -5,6 +5,7 @@ import { api, unwrap } from '../../lib/api';
 import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 interface ConnectionState {
   connection: {
@@ -94,9 +95,9 @@ export function CalendarSettingsPage() {
                 variant="ghost"
                 onClick={async () => {
                   if (
-                    !window.confirm(
+                    !(await confirmAction(
                       'Disconnect your calendar? Entries we added there will be removed.',
-                    )
+                    ))
                   )
                     return;
                   await api.DELETE('/calendar/connection');

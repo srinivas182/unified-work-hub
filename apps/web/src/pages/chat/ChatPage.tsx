@@ -29,6 +29,7 @@ import { useSubmit } from '../../lib/forms';
 import { getJson, splitMentions } from '../../lib/jobs';
 import { useLiveChannel } from '../../lib/realtime';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 /** Team chat: your chats on the left, the open chat on the right. */
 export function ChatPage() {
@@ -290,7 +291,7 @@ function Room({ id, room, live }: { id: string; room: ChatRoom | undefined; live
   }
 
   async function remove(m: ChatMessage) {
-    if (!window.confirm('Remove this message for everyone?')) return;
+    if (!(await confirmAction('Remove this message for everyone?'))) return;
     await form.run(async () =>
       unwrap(await api.DELETE('/chat/messages/{message}', { params: { path: { message: m.id } } })),
     );

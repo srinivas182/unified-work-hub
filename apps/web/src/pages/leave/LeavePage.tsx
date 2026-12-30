@@ -41,6 +41,7 @@ import {
 import { sendForm, sendJson } from '../../lib/quotes';
 import { useAssignable } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 /** Leave (Sprint 26A): what I have left, how many days some dates would take, and my team's balances. */
 export function LeavePage() {
@@ -470,7 +471,7 @@ function RequestRow({ r }: { r: LeaveRequest }) {
   const act = useSubmit();
   const s = statusWords[r.status];
   async function cancel() {
-    if (!window.confirm('Cancel this leave?')) return;
+    if (!(await confirmAction('Cancel this leave?'))) return;
     if (await act.run(() => sendJson('POST', `leave/requests/${r.id}/cancel`))) {
       void queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
       void queryClient.invalidateQueries({ queryKey: ['leave-me'] });

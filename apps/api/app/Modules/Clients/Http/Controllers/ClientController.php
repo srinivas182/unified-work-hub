@@ -68,13 +68,22 @@ final readonly class ClientController
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'emails' => ['nullable', 'array', 'max:10'],
-            'emails.*' => ['string', 'email', 'max:190'],
+            'emails.*' => ['string', 'email', 'regex:/@[^@\s]+\.[^@\s.]{2,}$/', 'max:190'],
             'phones' => ['nullable', 'array', 'max:10'],
             'phones.*' => ['string', 'max:30', 'regex:/^[+\d\s()-]{9,30}$/'],
             'home_company_id' => ['nullable', 'uuid'],
             'company_ids' => ['nullable', 'array', 'max:50'],
             'company_ids.*' => ['uuid'],
             'shared' => ['sometimes', 'boolean'],
+        ], [
+            'name.required' => 'Fill in the client’s name.',
+            'name.min' => 'Use at least 2 letters for the client’s name.',
+            'emails.*.email' => '“:input” isn’t an email address. Use one like name@company.co.za.',
+            'emails.*.regex' => '“:input” isn’t an email address. Use one like name@company.co.za.',
+            'phones.*.regex' => '“:input” isn’t a cell number. Use one like 082 123 4567 or +27 82 123 4567.',
+            'phones.*.max' => '“:input” is too long for a cell number.',
+            'emails.max' => 'Add at most 10 email addresses.',
+            'phones.max' => 'Add at most 10 cell numbers.',
         ]);
 
         return [

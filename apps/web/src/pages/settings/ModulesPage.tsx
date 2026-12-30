@@ -13,6 +13,7 @@ import {
 import { can, memberCompanies } from '../../lib/permissions';
 import { sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 /**
  * Settings → Modules (Sprint 26C, ADR-0065): what each module does, what it
@@ -115,9 +116,9 @@ function ModuleCard({
   async function flip() {
     if (
       m.on &&
-      !window.confirm(
+      !(await confirmAction(
         `Switch off ${m.name} for this company? Nobody here will see it, and its information is kept for when you switch it back on.`,
-      )
+      ))
     )
       return;
     const r = await act.run(() =>

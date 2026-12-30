@@ -7,6 +7,7 @@ import { field, useSubmit } from '../lib/forms';
 import { FormMessage } from '../pages/auth/AuthLayout';
 import { hq, money, type Package } from './client';
 import { useHqCan } from './hooks';
+import { confirmAction } from '../lib/confirm';
 
 interface Registry {
   data: { key: string; name: string; core: boolean; roles: string[] }[];
@@ -36,7 +37,7 @@ export function PackagesPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['hq-packages'] });
 
   async function run(path: string, confirmText?: string) {
-    if (confirmText && !window.confirm(confirmText)) return;
+    if (confirmText && !(await confirmAction(confirmText))) return;
     if (await action.run(() => hq('POST', path))) await refresh();
   }
 

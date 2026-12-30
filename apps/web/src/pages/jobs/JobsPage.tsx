@@ -42,6 +42,7 @@ import {
 } from '../../lib/jobs';
 import { can, companiesWhere, memberCompanies } from '../../lib/permissions';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
 type Layout = 'list' | 'board' | 'timeline';
@@ -712,7 +713,7 @@ function SavedViews({
   async function save() {
     const name = window.prompt('Name this view');
     if (!name) return;
-    const share = canShare && window.confirm('Share it with everyone in the company?');
+    const share = canShare && (await confirmAction('Share it with everyone in the company?'));
     await api.POST('/job-views', {
       body: {
         name,

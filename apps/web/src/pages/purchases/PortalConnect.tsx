@@ -5,6 +5,7 @@ import { apiOrigin } from '../../lib/api';
 import { connectionWords, eventWords, host, type PortalConnections } from '../../lib/connections';
 import { getJson } from '../../lib/jobs';
 import { sendJson } from '../../lib/quotes';
+import { confirmAction } from '../../lib/confirm';
 
 const card = 'rounded-xl bg-white p-4 shadow-sm sm:p-6';
 const input = 'min-h-11 rounded-md border border-slate-300 bg-white px-3 font-normal';
@@ -52,9 +53,9 @@ export function PortalConnect({ token }: { token: string }) {
   async function reveal(id: string, rotate = false) {
     if (
       rotate &&
-      !window.confirm(
+      !(await confirmAction(
         'Make a new key? The old key stops working at once. Updates are signed with both secrets for 24 hours.',
-      )
+      ))
     )
       return;
     const r = await run(() =>

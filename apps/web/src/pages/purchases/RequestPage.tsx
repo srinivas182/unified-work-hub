@@ -15,6 +15,7 @@ import {
 } from '../../lib/purchasing';
 import { FormMessage } from '../auth/AuthLayout';
 import { Chip, PhotoStrip, Steps } from './parts';
+import { confirmAction } from '../../lib/confirm';
 
 /** One purchase request: where it's got to, its photos and lines, and the next step for whoever is looking. */
 export function RequestPage() {
@@ -39,7 +40,7 @@ export function RequestPage() {
   }
 
   async function cancel() {
-    if (!window.confirm('Cancel this request?')) return;
+    if (!(await confirmAction('Cancel this request?'))) return;
     const done = await act.run(() =>
       sendJson<{ data: PurchaseRequest }>('POST', `purchasing/requests/${r!.id}/cancel`),
     );

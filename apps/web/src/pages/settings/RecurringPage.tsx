@@ -25,6 +25,7 @@ import {
   type TaskTemplate,
 } from '../../lib/recurring';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 const input = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
 const blank =
@@ -55,7 +56,7 @@ export function RecurringPage() {
   }
 
   async function remove(r: RecurringJob) {
-    if (!window.confirm(`Stop “${r.title}” for good? Jobs already made stay.`)) return;
+    if (!(await confirmAction(`Stop “${r.title}” for good? Jobs already made stay.`))) return;
     await api.DELETE('/recurring-jobs/{recurring}', { params: { path: { recurring: r.id } } });
     await queryClient.invalidateQueries({ queryKey: ['recurring-jobs'] });
   }
@@ -436,7 +437,7 @@ function TemplateForm({
   }
 
   async function remove() {
-    if (!editing || !window.confirm(`Remove the checklist “${editing.name}”?`)) return;
+    if (!editing || !(await confirmAction(`Remove the checklist “${editing.name}”?`))) return;
     await api.DELETE('/task-templates/{template}', { params: { path: { template: editing.id } } });
     await queryClient.invalidateQueries({ queryKey: ['task-templates'] });
     onDone();

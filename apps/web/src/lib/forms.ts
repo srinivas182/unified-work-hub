@@ -28,7 +28,28 @@ export function useSubmit() {
       setUnseenMessage(summary(unseen.map((k) => state.fieldErrors[k] ?? '')));
       focusFirstProblem();
     }, 0);
-    return () => window.clearTimeout(t);
+    // A message goes as soon as the person changes that field, rather than waiting for Save.
+    const fixed = (e: Event) => {
+      const name = (e.target as HTMLInputElement | null)?.getAttribute?.('name');
+      if (!name) return;
+      const gone = keys.filter((k) => k === name || k.split('.')[0] === name);
+      if (gone.length === 0) return;
+      (e.target as HTMLElement).removeAttribute('data-problem');
+      setUnseenMessage(undefined);
+      setState((s) => ({
+        ...s,
+        fieldErrors: Object.fromEntries(
+          Object.entries(s.fieldErrors).filter(([k]) => !gone.includes(k)),
+        ),
+      }));
+    };
+    document.addEventListener('input', fixed, true);
+    document.addEventListener('change', fixed, true);
+    return () => {
+      window.clearTimeout(t);
+      document.removeEventListener('input', fixed, true);
+      document.removeEventListener('change', fixed, true);
+    };
   }, [state.fieldErrors]);
 
   /**
@@ -58,12 +79,12 @@ export function useSubmit() {
       return result;
     } catch (error) {
       const problem = asProblem(error);
-      const fieldErrors = Object.fromEntries(
-        Object.entries(problem?.errors ?? {}).map(([field, messages]) => [
-          field,
-          messages[0] ?? '',
-        ]),
-      );
+      const fieldErrors: Record<string, string> = {};
+      for (const [key, messages] of Object.entries(problem?.errors ?? {})) {
+        // "phones.0" is one entry of the "phones" field: show it on that field.
+        const field = /^[^.]+\.\d+$/.test(key) ? key.replace(/\.\d+$/, '') : key;
+        fieldErrors[field] ??= messages[0] ?? '';
+      }
       const keys = Object.keys(fieldErrors);
       setState({
         busy: false,

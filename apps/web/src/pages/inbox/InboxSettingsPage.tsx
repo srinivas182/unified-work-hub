@@ -10,6 +10,7 @@ import { getJson } from '../../lib/jobs';
 import { can, memberCompanies } from '../../lib/permissions';
 import { FormMessage } from '../auth/AuthLayout';
 import { SavedRepliesCard } from './SavedRepliesCard';
+import { confirmAction } from '../../lib/confirm';
 
 const selectClass = 'min-h-11 rounded-md border border-border bg-surface px-2 text-sm';
 
@@ -127,7 +128,11 @@ export function InboxSettingsPage() {
   }
 
   async function disconnect(m: Mailbox) {
-    if (!window.confirm(`Stop receiving email in “${m.name}”? Emails so far stay in the inbox.`))
+    if (
+      !(await confirmAction(
+        `Stop receiving email in “${m.name}”? Emails so far stay in the inbox.`,
+      ))
+    )
       return;
     const ok = await actions.run(async () => {
       const result = await api.DELETE('/inbox/mailboxes/{mailbox}', {

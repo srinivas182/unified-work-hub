@@ -142,6 +142,28 @@ export function clockText(
   return { text: `${verb} in ${hoursText(left)}`, tone };
 }
 
+/**
+ * How a card's clocks look straight after it's dropped in another column, before the server's
+ * figures arrive: paused while waiting on someone, stopped when fixed, running again when reopened.
+ */
+export function clocksAfterMove(
+  clocks: DeskClock[],
+  column: { category: string; paused: boolean } | undefined,
+): DeskClock[] {
+  if (!column) return clocks;
+  const done = column.category === 'done';
+  return clocks.map((c) => {
+    if (c.kind === 'respond' && c.stopped_at) return c;
+    if (done) {
+      if (c.stopped_at) return c;
+      const met = c.due_at === null || Date.parse(c.due_at) >= Date.now();
+      return { ...c, stopped_at: new Date().toISOString(), stage: met ? 'met' : 'missed' };
+    }
+    const reopened = c.stopped_at ? { ...c, stopped_at: null, stage: 'on_track' as const } : c;
+    return { ...reopened, paused: column.paused };
+  });
+}
+
 export const toneClass = {
   ok: 'bg-emerald-50 text-emerald-900 border-emerald-200',
   warn: 'bg-amber-50 text-amber-900 border-amber-300',

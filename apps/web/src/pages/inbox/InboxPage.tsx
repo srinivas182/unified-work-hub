@@ -117,7 +117,7 @@ export function InboxPage() {
   });
 
   return (
-    <div className="grid h-full gap-4 lg:grid-cols-[24rem_1fr]">
+    <div className="grid h-full content-start gap-4 lg:grid-cols-[24rem_1fr] lg:grid-rows-[auto_minmax(0,1fr)]">
       <div className="lg:col-span-2">
         <ModuleKpis module="inbox" title="Inbox at a glance" compact />
       </div>

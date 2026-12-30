@@ -44,6 +44,7 @@ import {
   type Quote,
   type QuoteLine,
 } from '../../lib/quotes';
+import { confirmAction } from '../../lib/confirm';
 
 type Header = Pick<
   Quote,
@@ -230,7 +231,7 @@ function Editor({ initial }: { initial: Quote }) {
     navigate(`/quotes/${copy.data.id}`);
   }
   async function remove() {
-    if (!window.confirm(`Remove quote ${initial.number}? This can’t be undone.`)) return;
+    if (!(await confirmAction(`Remove quote ${initial.number}? This can’t be undone.`))) return;
     await sendJson('DELETE', `billing/quotes/${initial.id}`);
     await queryClient.invalidateQueries({ queryKey: ['quotes'] });
     navigate('/quotes');

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { at, json, mockApi, renderRoutes } from '../../test/render';
 import { sinceWords, warmth } from '../../lib/clients';
 import { ClientPage } from './ClientPage';
+import { ClientsPage } from './ClientsPage';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -109,5 +110,62 @@ describe('client page', () => {
         .clone()
         .json(),
     ).toEqual({ kind: 'visit', body: 'Checked the new router.' });
+  });
+});
+
+describe('new client form (Part 2, points 6 and 7)', () => {
+  function open() {
+    const seen = mockApi({
+      'GET /clients': () => json({ data: [], can_manage: true }),
+      'GET /companies': () => json({ data: [{ id: 'c1', name: 'Ekasi iT Solutions' }] }),
+      'GET /insights/clients': () => json({ message: 'none' }, 404),
+      'POST /clients': () =>
+        json(
+          {
+            type: 'https://docs.unifiedworkhub.app/problems/validation',
+            title: 'Some details need fixing',
+            status: 422,
+            detail: 'Check the highlighted fields and try again.',
+            errors: { 'phones.0': ['“0845 6712” isn’t a cell number. Use one like 082 123 4567.'] },
+          },
+          422,
+        ),
+    });
+    renderRoutes([at('/clients', <ClientsPage />)], '/clients');
+    return seen;
+  }
+
+  it('says what to fix under each field before sending, and clears it once fixed', async () => {
+    const seen = open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Add a client' }));
+    await userEvent.type(screen.getByLabelText('Name'), 'Maza Williams');
+    await userEvent.type(screen.getByLabelText(/Email addresses/), 'maza.williams@test');
+    await userEvent.type(screen.getByLabelText(/Cell numbers/), '08456712');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(
+      await screen.findByText(
+        '“maza.williams@test” isn’t an email address. Use one like name@company.co.za.',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('“08456712” isn’t a cell number. Use one like 082 123 4567.'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText(/Cell numbers/).getAttribute('aria-invalid')).toBe('true');
+    expect(seen.some((r) => r.method === 'POST')).toBe(false);
+    await userEvent.type(screen.getByLabelText(/Cell numbers/), '9');
+    expect(screen.queryByText(/isn’t a cell number/)).toBeNull();
+    expect(screen.getByText(/isn’t an email address/)).toBeTruthy();
+  });
+
+  it('shows the server’s message for one of several numbers under the cell numbers field', async () => {
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Add a client' }));
+    await userEvent.type(screen.getByLabelText('Name'), 'Maza Williams');
+    await userEvent.type(screen.getByLabelText(/Cell numbers/), '0845 6712 3');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(
+      await screen.findByText('“0845 6712” isn’t a cell number. Use one like 082 123 4567.'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText(/Cell numbers/).getAttribute('aria-invalid')).toBe('true');
   });
 });

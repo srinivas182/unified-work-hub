@@ -10,6 +10,7 @@ import {
   boardKey,
   channelWords,
   clockText,
+  clocksAfterMove,
   toneClass,
   useDeskBoard,
   type DeskBoard,
@@ -60,13 +61,15 @@ export function DeskPage() {
     const key = boardKey(company, filter);
     const before = queryClient.getQueryData<DeskBoard>(key);
     if (before) {
+      const target = before.columns.find((c) => c.key === status);
+      const moved = { ...card, status, clocks: clocksAfterMove(card.clocks, target) };
       queryClient.setQueryData<DeskBoard>(key, {
         ...before,
         columns: before.columns.map((c) => ({
           ...c,
           tickets:
             c.key === status
-              ? [...c.tickets.filter((t) => t.id !== card.id), { ...card, status }]
+              ? [...c.tickets.filter((t) => t.id !== card.id), moved]
               : c.tickets.filter((t) => t.id !== card.id),
         })),
       });

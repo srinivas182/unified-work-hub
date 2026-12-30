@@ -40,6 +40,7 @@ import {
 import { FormMessage } from '../auth/AuthLayout';
 import { startViewAs } from '../../lib/viewAs';
 import { companyNameOf, selectClass } from './people/shared';
+import { confirmAction } from '../../lib/confirm';
 
 type Editing = { mode: 'new' } | { mode: 'edit'; role: CustomRole };
 
@@ -373,7 +374,7 @@ function RoleEditor({
   }
 
   async function onDelete() {
-    if (!existing || !window.confirm(`Delete the role “${existing.name}”?`)) return;
+    if (!existing || !(await confirmAction(`Delete the role “${existing.name}”?`))) return;
     if (
       await form.run(async () =>
         unwrap(await api.DELETE('/roles/{role}', { params: { path: { role: existing.id } } })),
