@@ -36,6 +36,10 @@ final class Workspace
             $workspace = new self($group);
             $workspace->companies = array_flip($group->companies);
             foreach ($moreCompanies as $company) {
+                // A group named like its only company already has it (names are unique in a group).
+                if (isset($workspace->companies[$company])) {
+                    continue;
+                }
                 // Through the real service, so each company gets its own web address.
                 $workspace->companies[$company] = app(CompanyService::class)->create($company)->id;
             }

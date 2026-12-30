@@ -35,6 +35,21 @@ it('adds a company with its own web address', function (): void {
     $this->withHeader('Origin', $this->origin)->getJson($this->ws->url('companies'))->assertJsonCount(3, 'data');
 });
 
+it('refuses a second company with the same name in a group, capitals and spaces ignored', function (): void {
+    signInWeb($this->ws, (string) $this->ws->owner->email);
+    $add = fn (string $name) => $this->withHeader('Origin', $this->origin)->postJson($this->ws->url('companies'), ['name' => $name]);
+
+    $add('  ekasi it   SOLUTIONS ')->assertUnprocessable()
+        ->assertJsonPath('errors.name.0', 'There’s already a company called Ekasi iT Solutions in this group. Choose another name.');
+    $julocode = $add('Julocode')->assertCreated()->json('data.id');
+
+    // Renaming onto another company's name is refused; keeping its own name (or recasing it) is fine.
+    $rename = fn (string $id, string $name) => $this->withHeader('Origin', $this->origin)->patchJson($this->ws->url("companies/{$id}"), ['name' => $name]);
+    $rename($julocode, 'Ekasi iT Solutions')->assertUnprocessable()->assertJsonValidationErrors(['name']);
+    $rename($julocode, 'JULOCODE')->assertOk();
+    $this->withHeader('Origin', $this->origin)->getJson($this->ws->url('companies'))->assertJsonCount(3, 'data');
+});
+
 it('lists the terms a company may rename', function (): void {
     signInWeb($this->ws, (string) $this->ws->owner->email);
 
@@ -117,7 +132,9 @@ it('lets staff see their companies but change nothing', function (): void {
 
 it('shows the holding company on the group’s own address, not whichever company came first', function (): void {
     // Ekasi exists before the holding company is added, like a group that grew this way.
+    // The fixture's own holding company gets another name first, so the group's name is free.
     signInWeb($this->ws, (string) $this->ws->owner->email);
+    $this->withHeader('Origin', $this->origin)->patchJson($this->ws->url('companies/'.$this->ws->companyId('Gatsheni Holdings')), ['name' => 'Gatsheni Old Office'])->assertOk();
     $this->withHeader('Origin', $this->origin)->postJson($this->ws->url('companies'), ['name' => 'Gatsheni Holdings'])->assertCreated();
 
     $this->getJson($this->ws->url('workspace'))->assertOk()->assertJsonPath('data.company.name', 'Gatsheni Holdings');
