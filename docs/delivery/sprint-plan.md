@@ -1141,8 +1141,8 @@ Goal: a website South African owners connect with and act on, and steady visibil
 Goal: an owner can connect every outside service from HQ by following steps, take payments through any major provider, and see the whole group journey proven step by step.
 
 - [x] 56A: HQ menu in plain groups (Customers, Sales and growth, Launch, Product, Platform, Security, Me); one Integrations page with sections, status (connected, needs attention, not set up), steps to get the keys, Test on every card; email sending set in HQ instead of server files ([ADR-0158](../adr/0158-email-sending-set-in-hq.md), [report](sprint-56a.md))
-- [ ] 56B: payment links on invoices and quotes through Paystack, PayFast, Yoco, Ozow, Peach Payments, iKhokha, Netcash, PayPal and Stripe, each with set-up steps, a test and signed confirmations
-- [ ] 56C: end-to-end journey of Gatsheni Holdings, Ekasi iT Solutions and Julocode across every module, run on a local copy with positive and negative tests, fixed until all pass, then a PDF for the tester
+- [x] 56B: payment links on invoices and quotes through Paystack, PayFast, Yoco, Ozow, Peach Payments, iKhokha, Netcash, PayPal and Stripe, each with set-up steps, a test and signed confirmations
+- [x] 56C: end-to-end journey of Gatsheni Holdings, Ekasi iT Solutions and Julocode across every module, run on a local copy with positive and negative tests, fixed until all pass, then a PDF for the tester
 
 **Done when:** every integration card has steps and a test, a company can choose any of the nine providers, and the journey PDF shows every step passing.
 

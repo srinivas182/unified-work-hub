@@ -87,6 +87,7 @@ return [
     'api.v1.billing.statements.send' => 'Statements::send',
     'api.v1.billing.webhooks.payfast' => 'billing.payment.recorded (signature checked)',
     'api.v1.billing.webhooks.paystack' => 'billing.payment.recorded (signature checked)',
+    'api.v1.billing.webhooks.provider' => 'billing.payment.recorded (each provider’s signature checked, or the payment read back from the provider)',
     'api.v1.billing.public-invoice.pay' => 'exempt: starts a payment; the result is billing.payment.recorded',
     'api.v1.payroll.emp201.submitted' => 'Emp201::markSubmitted',
     'api.v1.payroll.employees.store' => 'Employees::add',

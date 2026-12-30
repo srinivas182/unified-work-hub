@@ -7,6 +7,7 @@ namespace App\Modules\Integrations\Services\Gateways;
 use App\Modules\Integrations\Contracts\PaymentRequest;
 use App\Modules\Integrations\Contracts\PaymentResult;
 use App\Modules\Integrations\Contracts\PaymentStart;
+use App\Support\Http\ProblemException;
 
 /**
  * Netcash Pay Now (Sprint 56B). Netcash's notification carries no signature, so each
@@ -75,7 +76,8 @@ final readonly class Netcash implements Gateway
     {
         $key = config('services.netcash.vendor_key');
         if (! is_string($key) || $key === '') {
-            throw new \RuntimeException('Netcash payments need the platform vendor key (NETCASH_VENDOR_KEY).');
+            // The platform hasn't been given its Netcash vendor key yet: say so to the payer, don't fail.
+            throw new ProblemException(503, 'payment-provider', 'Netcash isn’t ready yet', 'Netcash can’t take payments here yet. Pay another way, or by EFT.');
         }
 
         return $key;

@@ -151,7 +151,7 @@ it('writes down what couldn’t post, never stopping the invoice, and posts it o
 it('keeps where things land to people who manage the books, inside the company', function (): void {
     setUpBooksFor($this);
     actAs($this->ws, $this->ws->addMember('company_admin', 'Ekasi iT Solutions'));
-    api('GET', 'accounting/mappings?company_id='.$this->ekasi)->assertOk()->assertJsonCount(6, 'data.methods');
+    api('GET', 'accounting/mappings?company_id='.$this->ekasi)->assertOk()->assertJsonCount(13, 'data.methods');
     api('PUT', 'accounting/mappings', ['company_id' => $this->ekasi, 'kind' => 'payment_method', 'ref' => 'cash', 'account_id' => ($this->acc)('1050')])->assertForbidden();
     api('POST', 'accounting/catch-up', ['company_id' => $this->ekasi])->assertForbidden();
     actAs($this->ws, $this->finance);

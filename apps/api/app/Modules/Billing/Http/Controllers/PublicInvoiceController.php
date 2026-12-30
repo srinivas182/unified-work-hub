@@ -38,7 +38,7 @@ final readonly class PublicInvoiceController
      */
     public function pay(Request $request, string $token): JsonResponse
     {
-        $data = $request->validate(['provider' => ['required', 'in:paystack,payfast'], 'email' => ['nullable', 'email:rfc', 'max:160']]);
+        $data = $request->validate(['provider' => ['required', 'string', 'regex:/^[a-z]{3,12}$/'], 'email' => ['nullable', 'email:rfc', 'max:160']]);
 
         return response()->json(['data' => ['url' => $this->invoices->pay($token, (string) $data['provider'], isset($data['email']) ? (string) $data['email'] : null)]]);
     }
