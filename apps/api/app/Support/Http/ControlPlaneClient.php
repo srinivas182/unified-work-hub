@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Http;
 
 use App\Support\Security\RequestSignature;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -55,7 +56,9 @@ final class ControlPlaneClient
         $json = $body === null ? '' : json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
         $headers = RequestSignature::headers((string) config('uwh.cell'), $key, $method, $path, $json);
 
-        $request = Http::withHeaders($headers)->acceptJson()->timeout(10)->retry(2, 500, throw: false);
+        // Retry only when the request never arrived: the signature's nonce is single use, so resending
+        // after the other side answered (even with an error) would be refused as a replay and hide the real error.
+        $request = Http::withHeaders($headers)->acceptJson()->timeout(10)->retry(2, 500, fn (\Throwable $e): bool => $e instanceof ConnectionException, throw: false);
         if ($body !== null) {
             $request = $request->withBody($json, 'application/json');
         }
