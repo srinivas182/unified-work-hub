@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { plainMessage, type Fillable } from '../lib/fieldMessages';
 
 /**
@@ -18,6 +18,7 @@ interface Hint {
 
 export function FieldHints() {
   const [hint, setHint] = useState<Hint | null>(null);
+  const target = useRef<Fillable | null>(null);
 
   useEffect(() => {
     let first = true;
@@ -45,6 +46,7 @@ export function FieldHints() {
       if (first) {
         first = false;
         shownFor = el;
+        target.current = el;
         el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
         el.focus({ preventScroll: true });
         window.setTimeout(() => {
@@ -62,6 +64,7 @@ export function FieldHints() {
         el.removeAttribute('data-problem');
       if (el === shownFor) {
         shownFor = null;
+        target.current = null;
         setHint(null);
       }
     }
@@ -74,6 +77,20 @@ export function FieldHints() {
       document.removeEventListener('change', onChange, true);
     };
   }, []);
+
+  // The field went away (Cancel closed its form) or was hidden: the message goes too
+  // (tester observation, 31 Dec 2026: “Fill this in.” stayed on the Sales page).
+  useEffect(() => {
+    if (!hint) return;
+    const timer = window.setInterval(() => {
+      const el = target.current;
+      if (!el || !el.isConnected || el.closest('[hidden]')) {
+        target.current = null;
+        setHint(null);
+      }
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [hint]);
 
   if (!hint) return null;
   return (

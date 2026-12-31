@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Circle, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Circle, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { Button } from '../components/ui';
 import { FormMessage } from '../pages/auth/AuthLayout';
 import { useSubmit } from '../lib/forms';
@@ -75,7 +75,7 @@ export function SafeguardsPanel({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex min-h-10 w-full items-center gap-2 px-3 text-left"
+        className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-left hover:bg-background"
       >
         <Icon
           aria-hidden
@@ -87,6 +87,11 @@ export function SafeguardsPanel({
         <span className="ml-auto text-xs text-text-muted">
           {c ? `${c.done} of ${c.total} safeguards` : 'Hosting safeguards'}
         </span>
+        <span className="text-xs font-semibold text-brand">{open ? 'Hide' : 'Show'}</span>
+        <ChevronDown
+          aria-hidden
+          className={`h-4 w-4 text-text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+        />
       </button>
       {open && c ? (
         <div className="flex flex-col gap-2 border-t border-border p-3">

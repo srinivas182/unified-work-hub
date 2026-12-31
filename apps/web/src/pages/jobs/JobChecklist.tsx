@@ -1,6 +1,17 @@
 import { useTaskTemplates } from '../../lib/recurring';
 import { useState, type FormEvent } from 'react';
-import { ArrowDown, ArrowUp, Check, ListPlus, Plus, Trash2, Workflow } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  CalendarPlus,
+  Check,
+  ChevronDown,
+  ListPlus,
+  Plus,
+  Trash2,
+  Workflow,
+  X,
+} from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Avatar, Card } from '../../components/ui';
 import { api, useMe } from '../../lib/api';
@@ -116,7 +127,7 @@ export function JobChecklist({ job, queryKey }: { job: JobDetail; queryKey: read
           return (
             <li
               key={t.id}
-              className="group flex items-center gap-3 border-t border-border py-2 first:border-t-0"
+              className="group flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border py-2.5 first:border-t-0 sm:flex-nowrap"
             >
               <button
                 type="button"
@@ -125,11 +136,11 @@ export function JobChecklist({ job, queryKey }: { job: JobDetail; queryKey: read
                 aria-label={`${t.done ? 'Not done' : 'Done'}: ${t.title}`}
                 disabled={!canTick}
                 onClick={() => void change(t, { done: !t.done })}
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 transition ${t.done ? 'border-brand bg-brand text-white' : 'border-slate-300 hover:border-brand'} disabled:opacity-50`}
+                className={`flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded border-2 transition focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none ${t.done ? 'border-brand bg-brand text-white' : 'border-slate-400 bg-surface hover:border-brand hover:bg-brand/10'} disabled:cursor-not-allowed disabled:opacity-50`}
               >
-                {t.done ? <Check aria-hidden className="h-4 w-4" /> : null}
+                {t.done ? <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={3} /> : null}
               </button>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-40">
                 <p className={`text-sm ${t.done ? 'text-text-muted line-through' : 'font-medium'}`}>
                   {t.title}
                   {t.from_workflow ? (
@@ -143,53 +154,72 @@ export function JobChecklist({ job, queryKey }: { job: JobDetail; queryKey: read
                   <p className="text-xs text-text-muted">Done by {t.done_by}</p>
                 ) : null}
               </div>
-              <DueChip iso={t.due_at} done={t.done} />
-              {job.can.update ? (
-                <select
-                  aria-label={`Who does “${t.title}”`}
-                  value={t.owner?.id ?? ''}
-                  onChange={(e) => void change(t, { owner_id: e.currentTarget.value || null })}
-                  className="max-w-36 rounded-md border border-transparent bg-transparent text-xs hover:border-border"
-                >
-                  <option value="">Nobody yet</option>
-                  {(people.data ?? []).map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-              <Avatar name={t.owner?.name ?? ''} size="sm" />
-              {job.can.update ? (
-                <span className="flex opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100">
-                  <button
-                    type="button"
-                    aria-label={`Move “${t.title}” up`}
-                    disabled={i === 0}
-                    onClick={() => void shift(i, -1)}
-                    className="p-1 disabled:opacity-30"
-                  >
-                    <ArrowUp aria-hidden className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Move “${t.title}” down`}
-                    disabled={i === tasks.length - 1}
-                    onClick={() => void shift(i, 1)}
-                    className="p-1 disabled:opacity-30"
-                  >
-                    <ArrowDown aria-hidden className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Remove “${t.title}”`}
-                    onClick={() => void remove(t)}
-                    className="p-1 text-danger"
-                  >
-                    <Trash2 aria-hidden className="h-4 w-4" />
-                  </button>
-                </span>
-              ) : null}
+              <div className="ml-8 flex shrink-0 items-center gap-2 sm:ml-0">
+                <TaskDate
+                  task={t}
+                  editable={job.can.update}
+                  onChange={(iso) => void change(t, { due_at: iso })}
+                />
+                {job.can.update ? (
+                  <label className="relative inline-flex cursor-pointer items-center">
+                    <span className="sr-only">Who does “{t.title}”</span>
+                    <span className="pointer-events-none absolute left-1">
+                      <Avatar name={t.owner?.name ?? '?'} size="sm" />
+                    </span>
+                    <select
+                      aria-label={`Who does “${t.title}”`}
+                      value={t.owner?.id ?? ''}
+                      onChange={(e) => void change(t, { owner_id: e.currentTarget.value || null })}
+                      className="min-h-8 max-w-40 cursor-pointer appearance-none truncate rounded-full border border-border bg-surface py-1 pr-7 pl-9 text-xs hover:border-brand"
+                    >
+                      <option value="">Nobody yet</option>
+                      {(people.data ?? []).map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      aria-hidden
+                      className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-text-muted"
+                    />
+                  </label>
+                ) : t.owner ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs">
+                    <Avatar name={t.owner.name ?? ''} size="sm" /> {t.owner.name}
+                  </span>
+                ) : null}
+                {job.can.update ? (
+                  <span className="flex opacity-100 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                    <button
+                      type="button"
+                      aria-label={`Move “${t.title}” up`}
+                      disabled={i === 0}
+                      onClick={() => void shift(i, -1)}
+                      className="cursor-pointer rounded p-1 hover:bg-background disabled:cursor-default disabled:opacity-30"
+                    >
+                      <ArrowUp aria-hidden className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Move “${t.title}” down`}
+                      disabled={i === tasks.length - 1}
+                      onClick={() => void shift(i, 1)}
+                      className="cursor-pointer rounded p-1 hover:bg-background disabled:cursor-default disabled:opacity-30"
+                    >
+                      <ArrowDown aria-hidden className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remove “${t.title}”`}
+                      onClick={() => void remove(t)}
+                      className="cursor-pointer rounded p-1 text-danger hover:bg-background"
+                    >
+                      <Trash2 aria-hidden className="h-4 w-4" />
+                    </button>
+                  </span>
+                ) : null}
+              </div>
             </li>
           );
         })}
@@ -197,22 +227,27 @@ export function JobChecklist({ job, queryKey }: { job: JobDetail; queryKey: read
       {job.can.update ? (
         <form
           onSubmit={(e) => void add(e)}
-          className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3"
+          className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-center"
         >
-          <Plus aria-hidden className="h-4 w-4 text-text-muted" />
-          <input
-            aria-label="New task"
-            placeholder="Add a task, e.g. Site survey"
-            value={title}
-            onChange={(e) => setTitle(e.currentTarget.value)}
-            maxLength={200}
-            className="min-h-10 min-w-48 flex-1 rounded-md border border-border bg-surface px-3 text-sm"
-          />
+          <label className="relative flex items-center">
+            <Plus
+              aria-hidden
+              className="pointer-events-none absolute left-3 h-4 w-4 text-text-muted"
+            />
+            <input
+              aria-label="New task"
+              placeholder="Add a task, e.g. Site survey"
+              value={title}
+              onChange={(e) => setTitle(e.currentTarget.value)}
+              maxLength={200}
+              className="min-h-10 w-full rounded-md border border-border bg-surface pr-3 pl-9 text-sm"
+            />
+          </label>
           <select
             aria-label="For"
             value={owner}
             onChange={(e) => setOwner(e.currentTarget.value)}
-            className="min-h-10 rounded-md border border-border bg-surface px-2 text-sm"
+            className="min-h-10 cursor-pointer rounded-md border border-border bg-surface px-3 text-sm"
           >
             <option value="">For anyone</option>
             {(people.data ?? []).map((p) => (
@@ -226,11 +261,11 @@ export function JobChecklist({ job, queryKey }: { job: JobDetail; queryKey: read
             aria-label="Due"
             value={due}
             onChange={(e) => setDue(e.currentTarget.value)}
-            className="min-h-10 rounded-md border border-border bg-surface px-2 text-sm"
+            className="min-h-10 cursor-pointer rounded-md border border-border bg-surface px-3 text-sm"
           />
           <button
             type="submit"
-            className="min-h-10 rounded-md bg-brand px-4 text-sm font-semibold text-brand-contrast"
+            className="min-h-10 cursor-pointer rounded-md bg-brand px-5 text-sm font-semibold text-brand-contrast hover:opacity-90"
           >
             Add
           </button>
@@ -239,6 +274,80 @@ export function JobChecklist({ job, queryKey }: { job: JobDetail; queryKey: read
       {job.can.update ? <AddChecklist job={job} onAdded={refresh} onMessage={setMessage} /> : null}
       <FormMessage message={message} />
     </Card>
+  );
+}
+
+/** A task's deadline: shown as a chip, set or changed in place (tester observation, 31 Dec 2026). */
+function TaskDate({
+  task,
+  editable,
+  onChange,
+}: {
+  task: JobTask;
+  editable: boolean;
+  onChange: (iso: string | null) => void;
+}) {
+  // The date box's starting value, worked out when it opens; null while closed.
+  const [editing, setEditing] = useState<string | null>(null);
+  if (!editable) return <DueChip iso={task.due_at} done={task.done} />;
+  if (editing !== null) {
+    const local = editing;
+    return (
+      <span className="inline-flex items-center gap-1">
+        <input
+          type="datetime-local"
+          aria-label={`Due for “${task.title}”`}
+          defaultValue={local}
+          autoFocus
+          onChange={(e) => {
+            if (e.currentTarget.value) {
+              onChange(new Date(e.currentTarget.value).toISOString());
+              setEditing(null);
+            }
+          }}
+          onKeyDown={(e) => e.key === 'Escape' && setEditing(null)}
+          className="min-h-8 rounded-md border border-border bg-surface px-2 text-xs"
+        />
+        {task.due_at ? (
+          <button
+            type="button"
+            aria-label={`Clear the date for “${task.title}”`}
+            onClick={() => {
+              onChange(null);
+              setEditing(null);
+            }}
+            className="cursor-pointer rounded p-1 text-text-muted hover:bg-background"
+          >
+            <X aria-hidden className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        const d = task.due_at ? new Date(task.due_at) : null;
+        setEditing(
+          d
+            ? new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+            : '',
+        );
+      }}
+      aria-label={
+        task.due_at ? `Change the date for “${task.title}”` : `Add a date for “${task.title}”`
+      }
+      className="cursor-pointer rounded-full hover:ring-2 hover:ring-brand/30"
+    >
+      {task.due_at ? (
+        <DueChip iso={task.due_at} done={task.done} />
+      ) : (
+        <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2 py-0.5 text-xs text-text-muted">
+          <CalendarPlus aria-hidden className="h-3 w-3" /> Add date
+        </span>
+      )}
+    </button>
   );
 }
 
