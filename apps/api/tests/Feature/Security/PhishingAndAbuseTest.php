@@ -112,9 +112,9 @@ describe('phishing warnings in the inbox', function (): void {
         $this->box = api('POST', 'inbox/mailboxes', ['company_id' => $this->ekasi, 'name' => 'Support', 'public_address' => 'info@ekasi.co.za'])->assertCreated()->json('data');
     });
 
-    function openFirst(): array
+    function openFirst(string $status = 'any'): array
     {
-        $id = api('GET', 'inbox/conversations?status=any')->assertOk()->json('data.0.id');
+        $id = api('GET', "inbox/conversations?status={$status}")->assertOk()->json('data.0.id');
 
         return api('GET', "inbox/conversations/{$id}")->assertOk()->json('data');
     }
@@ -126,7 +126,8 @@ describe('phishing warnings in the inbox', function (): void {
             'html' => '<p>Your account is locked. <a href="https://collect-payments.ru/fnb">https://www.fnb.co.za/unlock</a></p>',
         ]))->assertStatus(202);
 
-        $message = openFirst()['messages'][0];
+        // Failed sender checks also put it in Possible spam (57G).
+        $message = openFirst('spam')['messages'][0];
         $kinds = array_column($message['safety'], 'kind');
         expect($kinds)->toBe(['sender_checks', 'lookalike_brand', 'reply_elsewhere', 'link_mismatch'])
             ->and($message['safety'][1]['text'])->toBe('The address fnb-secure.com looks like FNB, but it isn’t theirs.')
@@ -141,7 +142,7 @@ describe('phishing warnings in the inbox', function (): void {
     it('reads Cloudflare’s ARC results for forwarding addresses', function (): void {
         fromEdge($this->box['address'], mimeEmail(['from' => 'Thabo <thabo@supplier.co.za>',
             'headers' => ['ARC-Authentication-Results: i=1; mx.cloudflare.net; dkim=fail header.d=supplier.co.za; dmarc=fail header.from=supplier.co.za policy.dmarc=none; spf=softfail']]))->assertStatus(202);
-        expect(array_column(openFirst()['messages'][0]['safety'], 'kind'))->toBe(['sender_checks']);
+        expect(array_column(openFirst('spam')['messages'][0]['safety'], 'kind'))->toBe(['sender_checks']);
     });
 
     it('stays quiet for an ordinary email that passed its checks', function (): void {
