@@ -10,7 +10,7 @@ LOG_DIR="/var/log/uwh"
 mkdir -p "$LOG_DIR"
 job="${1:-}"
 if ! [[ "$job" =~ ^[a-z][a-z-]{1,40}$ ]]; then
-  echo "Unknown job. Jobs: status, sample-password, email-worker-key." >&2
+  echo "Unknown job. Jobs: status, sample-password, email-worker-key, hq-packages." >&2
   exit 64
 fi
 echo "=== Job '$job' started $(date -u +%FT%TZ)" >> "$LOG_DIR/jobs.log"
@@ -73,8 +73,13 @@ case "$job" in
     echo "The email worker has the edge key."
     ;;
 
+  hq-packages)
+    # Read-only: the packages as HQ's Packages page receives them (names, prices, modules; no personal data).
+    docker compose exec -T cp-web php artisan uwh:hq:packages </dev/null
+    ;;
+
   *)
-    echo "Unknown job '$job'. Jobs: status, sample-password, email-worker-key." >&2
+    echo "Unknown job '$job'. Jobs: status, sample-password, email-worker-key, hq-packages." >&2
     exit 64
     ;;
 esac
