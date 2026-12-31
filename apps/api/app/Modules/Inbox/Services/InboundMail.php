@@ -16,6 +16,7 @@ use App\Modules\Inbox\Models\Message;
 use App\Modules\Inbox\Notifications\NewEmailOnYourConversation;
 use App\Modules\Organisation\Contracts\Organisations;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -35,6 +36,7 @@ final readonly class InboundMail
         private Organisations $organisations,
         private MailSafety $safety,
         private AttachmentGuard $guard,
+        private SpamGuard $spam,
     ) {}
 
     public function receive(Mailbox $mailbox, string $raw, ?string $threadKey = null, ?string $externalId = null): ?Message
@@ -50,17 +52,28 @@ final readonly class InboundMail
         // Sprint 54B: phishing warnings, worked out before storing.
         $own = array_values(array_unique(array_filter([MailSafety::domainOf($mailbox->address), MailSafety::domainOf((string) $mailbox->public_address)])));
         $warnings = $this->safety->assess($email, $own);
+        // Sprint 57G: blocked senders and floods are dropped; suspicious email goes to Possible spam.
+        $spam = $this->spam->check($mailbox, $email, $own);
+        if ($spam['verdict'] === SpamGuard::DROP) {
+            Log::info('inbox.inbound.dropped', ['reason' => $spam['reason'], 'mailbox' => $mailbox->id]);
+
+            return null;
+        }
+        $isSpam = $spam['verdict'] === SpamGuard::SPAM;
+        if ($isSpam && $spam['reason'] !== null && ! (str_starts_with($spam['reason'], 'This email failed') && in_array('sender_checks', array_column($warnings, 'kind'), true))) {
+            $warnings[] = ['kind' => 'possible_spam', 'text' => $spam['reason']];
+        }
         // Sprint 54C: attachments are checked for malware before they're stored.
         $verdicts = $this->scanAttachments($email);
 
-        [$message, $conversation, $isNew, $notify] = DB::transaction(function () use ($mailbox, $email, $threadKey, $externalId, $warnings, $verdicts): array {
+        [$message, $conversation, $isNew, $notify] = DB::transaction(function () use ($mailbox, $email, $threadKey, $externalId, $warnings, $verdicts, $isSpam): array {
             $conversation = $this->findConversation($mailbox, $email, $threadKey);
             $isNew = $conversation === null;
             $conversation ??= Conversation::create([
                 'company_id' => $mailbox->company_id,
                 'mailbox_id' => $mailbox->id,
                 'subject' => $this->subject($email->subject),
-                'status' => 'open',
+                'status' => $isSpam ? 'spam' : 'open',
                 'thread_key' => $threadKey,
                 'contact_email' => $email->fromEmail,
                 'contact_name' => $email->fromName,
@@ -92,7 +105,8 @@ final readonly class InboundMail
             $this->storeAttachments($mailbox, $message, $email, $verdicts);
 
             // A reply from the customer brings a closed or waiting conversation back.
-            $reopen = ! $isNew && ! $email->automated && $conversation->status !== 'open';
+            // Possible spam stays there until someone says it isn't (57G).
+            $reopen = ! $isNew && ! $email->automated && ! in_array($conversation->status, ['open', 'spam'], true);
             $conversation->forceFill([
                 'status' => $reopen ? 'open' : $conversation->status,
                 'thread_key' => $conversation->thread_key ?? $threadKey,
@@ -100,10 +114,13 @@ final readonly class InboundMail
                 'last_message_at' => max($conversation->last_message_at ?? $email->date, $email->date),
             ])->save();
 
-            return [$message, $conversation, $isNew, ! $isNew && $conversation->assignee_id !== null && ! $email->automated];
+            return [$message, $conversation, $isNew, ! $isNew && $conversation->assignee_id !== null && ! $email->automated && $conversation->status !== 'spam'];
         });
 
         broadcast(new InboxChanged($conversation->company_id, $conversation->id));
+        if ($conversation->status === 'spam') {
+            return $message; // no alerts or automations for Possible spam
+        }
         MessageReceived::dispatch($mailbox->group_id, $mailbox->company_id, $conversation->id, $message->id, $isNew, $conversation->job_id, $conversation->job_company_id, $conversation->subject);
 
         if ($notify && $conversation->assignee_id !== null) {

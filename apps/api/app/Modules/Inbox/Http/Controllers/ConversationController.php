@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Inbox\Http\Controllers;
 
 use App\Modules\Inbox\Http\Presenters\InboxPresenter;
+use App\Modules\Inbox\Services\BlockedSenders;
 use App\Modules\Inbox\Services\Conversations;
 use App\Modules\Inbox\Services\InboxAccess;
 use App\Modules\Inbox\Services\Replies;
@@ -28,7 +29,7 @@ final readonly class ConversationController
     {
         $filters = $request->validate([
             'view' => ['nullable', 'in:all,mine,unassigned'],
-            'status' => ['nullable', 'in:open,waiting,closed,any'],
+            'status' => ['nullable', 'in:open,waiting,closed,spam,any'],
             'mailbox_id' => ['nullable', 'uuid'],
             'company_id' => ['nullable', 'string', 'max:36'],
             'q' => ['nullable', 'string', 'max:100'],
@@ -54,7 +55,7 @@ final readonly class ConversationController
     public function update(Request $request, string $conversation, Conversations $conversations, InboxAccess $access, InboxPresenter $presenter): JsonResponse
     {
         $data = $request->validate([
-            'status' => ['sometimes', 'in:open,waiting,closed'],
+            'status' => ['sometimes', 'in:open,waiting,closed,spam'],
             'assignee_id' => ['sometimes', 'nullable', 'uuid'],
         ]);
         $c = $access->conversation($conversation);
@@ -220,5 +221,14 @@ final readonly class ConversationController
         $conversations->reportPhishing($access->conversation($conversation), $message);
 
         return response()->json(['status' => 'reported']);
+    }
+
+    /** Sprint 57G: blocks this conversation's sender (or their domain) and moves it to Possible spam. */
+    public function blockSender(Request $request, string $conversation, BlockedSenders $blocked, InboxAccess $access): JsonResponse
+    {
+        $data = $request->validate(['whole_domain' => ['sometimes', 'boolean']]);
+        $b = $blocked->blockFrom($access->conversation($conversation), (bool) ($data['whole_domain'] ?? false));
+
+        return response()->json(['data' => ['id' => $b->id, 'address' => $b->address, 'company_id' => $b->company_id]], 201);
     }
 }

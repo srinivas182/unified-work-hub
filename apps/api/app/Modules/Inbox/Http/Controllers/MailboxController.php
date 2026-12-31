@@ -196,4 +196,12 @@ final readonly class MailboxController
 
         return response()->noContent();
     }
+
+    /** Sprint 57G: a new address for a forwarding mailbox; the old one stops working. */
+    public function newAddress(Request $request, string $mailbox, Mailboxes $mailboxes, InboxAccess $access, InboxPresenter $presenter): JsonResponse
+    {
+        $data = $request->validate(['hard_to_guess' => ['sometimes', 'boolean']]);
+
+        return response()->json(['data' => $presenter->mailbox($mailboxes->newAddress($access->mailbox($mailbox), (bool) ($data['hard_to_guess'] ?? false)))]);
+    }
 }

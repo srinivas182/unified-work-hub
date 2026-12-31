@@ -220,6 +220,7 @@ export function InboxPage() {
             <option value="waiting">Waiting for them</option>
             <option value="closed">Done</option>
             <option value="any">Everything</option>
+            <option value="spam">Possible spam</option>
           </select>
           {(mailboxes.data?.data.length ?? 0) > 1 ? (
             <select

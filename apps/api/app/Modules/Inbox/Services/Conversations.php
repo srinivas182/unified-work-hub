@@ -108,6 +108,8 @@ final readonly class Conversations
         $status = $filters['status'] ?? 'open';
         if ($status !== 'any') {
             $query->where('status', $status);
+        } else {
+            $query->where('status', '!=', 'spam'); // Possible spam only shows when asked for (57G)
         }
         if (($filters['mailbox_id'] ?? null) !== null) {
             $query->where('mailbox_id', $filters['mailbox_id']);
@@ -171,9 +173,13 @@ final readonly class Conversations
     {
         $this->access->assert(Permissions::REPLY, $conversation->company_id, 'You can’t work on these emails.');
         if (! in_array($status, Conversation::STATUSES, true)) {
-            throw new ProblemException(422, 'bad-status', 'Unknown status', 'Use open, waiting or closed.');
+            throw new ProblemException(422, 'bad-status', 'Unknown status', 'Use open, waiting, closed or spam.');
         }
+        $was = $conversation->status;
         $conversation->forceFill(['status' => $status])->save();
+        if (($was === 'spam') !== ($status === 'spam')) {
+            $this->audit->record($status === 'spam' ? 'inbox.conversation.marked_spam' : 'inbox.conversation.not_spam', 'conversation', $conversation->id, $conversation->company_id, []);
+        }
         broadcast(new InboxChanged($conversation->company_id, $conversation->id));
 
         return $conversation;

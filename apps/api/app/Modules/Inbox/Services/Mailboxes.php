@@ -57,14 +57,8 @@ final readonly class Mailboxes
     public function createForwarding(?string $companyId, string $name, ?string $publicAddress, ?string $label = null): Mailbox
     {
         $this->assertManage($companyId);
-        $group = $this->organisations->currentGroup() ?? throw new \LogicException('No workspace.');
         // Sprint 57D: readable, like ekasi-it-solutions@ or ekasi-it-solutions-support@ (owner's decision).
-        $base = $group->slug;
-        if ($companyId !== null) {
-            $host = (string) $this->organisations->companyHost($companyId);
-            $suffix = '.'.config('uwh.platform_domain');
-            $base = str_ends_with($host, $suffix) ? substr($host, 0, -strlen($suffix)) : ($group->companies[$companyId] ?? $group->slug);
-        }
+        $base = $this->base($companyId);
 
         return DB::transaction(function () use ($companyId, $name, $publicAddress, $base, $label): Mailbox {
             $local = $this->addresses->freeLocal($base, $label);
@@ -217,6 +211,56 @@ final readonly class Mailboxes
         $mailbox->save();
 
         return $mailbox;
+    }
+
+    /**
+     * Gives a forwarding mailbox a new address and stops the old readable one (Sprint 57G).
+     * Hard to guess adds six random letters and numbers (ekasi-it-solutions-k7m2qx@), so
+     * spammers who guessed the old one can't reach it. Forwarding rules must be updated.
+     */
+    public function newAddress(Mailbox $mailbox, bool $hardToGuess): Mailbox
+    {
+        $this->assertManage($mailbox->company_id);
+        if ($mailbox->kind !== Mailbox::KIND_FORWARDING || $mailbox->status === Mailbox::STATUS_DISCONNECTED) {
+            throw new ProblemException(422, 'not-forwarding', 'Can’t change this address', 'Only our own forwarding addresses can be changed.');
+        }
+        $base = $this->base($mailbox->company_id);
+
+        return DB::transaction(function () use ($mailbox, $hardToGuess, $base): Mailbox {
+            $before = $mailbox->address;
+            $label = $hardToGuess ? self::randomLabel() : null;
+            $local = $this->addresses->freeLocal($base, $label);
+            InboxRoute::query()->where('mailbox_id', $mailbox->id)->delete(); // the old addresses stop working
+            $this->addresses->attach($mailbox, $local);
+            $this->audit->record('inbox.mailbox.new_address', 'mailbox', $mailbox->id, $mailbox->company_id, ['before' => ['address' => $before], 'after' => ['address' => $mailbox->address, 'hard_to_guess' => $hardToGuess]]);
+
+            return $mailbox;
+        });
+    }
+
+    /** Six letters and numbers that are easy to read aloud (no 0/o, 1/l/i). */
+    private static function randomLabel(): string
+    {
+        $chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+        $out = '';
+        for ($i = 0; $i < 6; $i++) {
+            $out .= $chars[random_int(0, strlen($chars) - 1)];
+        }
+
+        return $out;
+    }
+
+    /** The web address a company's (or the group's) inbox addresses start with, so the edge finds the cell. */
+    private function base(?string $companyId): string
+    {
+        $group = $this->organisations->currentGroup() ?? throw new \LogicException('No workspace.');
+        if ($companyId === null) {
+            return $group->slug;
+        }
+        $host = (string) $this->organisations->companyHost($companyId);
+        $suffix = '.'.config('uwh.platform_domain');
+
+        return str_ends_with($host, $suffix) ? substr($host, 0, -strlen($suffix)) : ($group->companies[$companyId] ?? $group->slug);
     }
 
     /** Stops mail coming in and forgets the provider's tokens. Conversations stay. */

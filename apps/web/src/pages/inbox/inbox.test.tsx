@@ -477,4 +477,72 @@ describe('InboxSettingsPage', () => {
     expect(await screen.findByText(/Reported as phishing/)).toBeInTheDocument();
     expect(seen.some((r) => r.url.endsWith('/report-phishing'))).toBe(true);
   });
+
+  it('shows Possible spam with Not spam and Block sender (57G)', async () => {
+    vi.stubGlobal('confirm', () => true);
+    let status = 'spam';
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /inbox/mailboxes': () =>
+        json({ data: [mailbox], providers: { microsoft: false, google: false } }),
+      'GET /inbox/conversations': () => json({ data: [], next_cursor: null }),
+      'GET /inbox/conversations/cv1': () => json({ data: { ...detail, status } }),
+      'POST /inbox/conversations/cv1/block-sender': () =>
+        json({ data: { id: 'b1', address: 'thandi@client.co.za', company_id: 'c1' } }, 201),
+      'PATCH /inbox/conversations/cv1': () => {
+        status = 'open';
+        return json({ data: { ...summary, status } });
+      },
+    });
+    renderRoutes([at('/inbox/:conversationId', <InboxPage />)], '/inbox/cv1');
+    expect(await screen.findByText('This is in Possible spam')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Block sender' }));
+    await waitFor(() => expect(seen.some((r) => r.url.endsWith('/block-sender'))).toBe(true));
+    await userEvent.click(screen.getByRole('button', { name: 'Not spam' }));
+    await waitFor(() =>
+      expect(screen.queryByText('This is in Possible spam')).not.toBeInTheDocument(),
+    );
+    expect(screen.getAllByRole('option', { name: 'Possible spam' }).length).toBeGreaterThan(0);
+  });
+});
+
+describe('InboxSettingsPage spam protection (57G)', () => {
+  it('makes an address hard to guess and lists blocked senders to unblock', async () => {
+    vi.stubGlobal('confirm', () => true);
+    let address = mailbox.address.replace('.k7p2x9q4m1ab', '');
+    let blocked = [
+      {
+        id: 'b1',
+        address: '@cheap-deals.example',
+        whole_domain: true,
+        company_id: 'c1',
+        times_blocked: 3,
+      },
+    ];
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /inbox/mailboxes': () =>
+        json({ data: [{ ...mailbox, address }], providers: { microsoft: false, google: false } }),
+      'GET /inbox/saved-replies': () => json({ data: [] }),
+      'GET /inbox/blocked-senders': () => json({ data: blocked }),
+      'POST /inbox/mailboxes/m1/new-address': () => {
+        address = 'gatsheni-k7m2qx@in.uwh.test';
+        return json({ data: { ...mailbox, address } });
+      },
+      'DELETE /inbox/blocked-senders/b1': () => {
+        blocked = [];
+        return new Response(null, { status: 204 });
+      },
+    });
+    renderRoutes([at('/settings/inbox', <InboxSettingsPage />)], '/settings/inbox');
+    expect(await screen.findByText('Everyone at cheap-deals.example')).toBeInTheDocument();
+    expect(screen.getByText(/3 emails stopped/)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Make it hard to guess' }));
+    expect(await screen.findByText('gatsheni-k7m2qx@in.uwh.test')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Easy-to-read address' })).toBeInTheDocument();
+    const post = seen.find((r) => r.url.endsWith('/new-address'));
+    expect(await post?.clone().json()).toEqual({ hard_to_guess: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Unblock' }));
+    expect(await screen.findByText('Nobody is blocked.')).toBeInTheDocument();
+  });
 });

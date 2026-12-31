@@ -1291,6 +1291,38 @@ export interface paths {
         patch: operations["v1.billing.items.update"];
         trace?: never;
     };
+    "/inbox/blocked-senders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.inbox.blocked-senders.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inbox/blocked-senders/{blocked}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["v1.inbox.blocked-senders.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/book/{company}": {
         parameters: {
             query?: never;
@@ -3025,6 +3057,23 @@ export interface paths {
          * @description Marks it for colleagues, closes the conversation and records who reported it.
          */
         post: operations["v1.inbox.messages.report-phishing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inbox/conversations/{conversation}/block-sender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sprint 57G: blocks this conversation's sender (or their domain) and moves it to Possible spam */
+        post: operations["v1.inbox.conversations.block-sender"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6744,6 +6793,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["v1.inbox.mailboxes.update"];
+        trace?: never;
+    };
+    "/inbox/mailboxes/{mailbox}/new-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sprint 57G: a new address for a forwarding mailbox; the old one stops working */
+        post: operations["v1.inbox.mailboxes.new-address"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/me": {
@@ -17113,6 +17179,57 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.inbox.blocked-senders.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            address: string;
+                            whole_domain: boolean;
+                            company_id: string | null;
+                            times_blocked: number;
+                            last_blocked_at: string | null;
+                            created_at: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.inbox.blocked-senders.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                blocked: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "v1.bookings.public.page": {
         parameters: {
             query?: never;
@@ -22735,7 +22852,7 @@ export interface operations {
         parameters: {
             query?: {
                 view?: "all" | "mine" | "unassigned" | null;
-                status?: "open" | "waiting" | "closed" | "any" | null;
+                status?: "open" | "waiting" | "closed" | "spam" | "any" | null;
                 mailbox_id?: string | null;
                 company_id?: string | null;
                 q?: string | null;
@@ -22853,7 +22970,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    status?: "open" | "waiting" | "closed";
+                    status?: "open" | "waiting" | "closed" | "spam";
                     /** Format: uuid */
                     assignee_id?: string | null;
                 };
@@ -22917,6 +23034,53 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.inbox.conversations.block-sender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    whole_domain?: boolean;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            address: string;
+                            company_id: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -33364,6 +33528,61 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.inbox.mailboxes.new-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mailbox: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    hard_to_guess?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string | null;
+                            name: string;
+                            kind: string;
+                            address: string;
+                            public_address: string | null;
+                            status: string;
+                            last_synced_at: string | null;
+                            problem: string | null;
+                            sends_from: string;
+                            job_updates: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.me.show": {
