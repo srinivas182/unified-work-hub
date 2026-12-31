@@ -104,15 +104,15 @@ export function CellsPage() {
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Cells</h1>
+          <h1 className="text-2xl font-bold">Servers</h1>
           <p className="max-w-2xl text-sm text-text-muted">
-            Each cell is a full copy of Unified Work Hub with its own servers and database. Most
-            customers share a cell; an enterprise customer can have one of their own.
+            Each server runs a full copy of Unified Work Hub with its own database. Most customers
+            share one; a big customer can have their own.
           </p>
         </div>
         {canManage ? (
           <Button onClick={() => setAdding((v) => !v)}>
-            <Server aria-hidden className="h-4 w-4" /> New cell
+            <Server aria-hidden className="h-4 w-4" /> New server
           </Button>
         ) : null}
       </div>
@@ -303,7 +303,7 @@ function NewCell({
   }
 
   return (
-    <Card title="New cell">
+    <Card title="New server">
       {result ? (
         <div className="flex flex-col gap-2 text-sm">
           <p role="status">{result}</p>
@@ -316,7 +316,7 @@ function NewCell({
           <label className="flex flex-col gap-1">
             For one customer?{' '}
             <span className="text-xs text-text-muted">
-              Leave empty for another shared cell, for more room.
+              Leave empty for another shared server, for more room.
             </span>
             {customer ? (
               <span className="flex items-center gap-2">
@@ -415,7 +415,7 @@ function NewCell({
           ) : null}
           <FormMessage message={form.message} />
           <Button className="self-start" loading={form.busy} onClick={() => void build()}>
-            Build the cell
+            Build the server
           </Button>
         </div>
       )}
@@ -433,18 +433,18 @@ function CapacityBar({ capacity, onBuild }: { capacity: Capacity; onBuild?: () =
       <span className="font-semibold">
         {capacity.warn
           ? capacity.open === 0
-            ? 'No shared cell takes new sign-ups.'
-            : 'Shared cells are nearly full.'
+            ? 'No shared server takes new sign-ups.'
+            : 'Shared servers are nearly full.'
           : `Room for ${capacity.room.toLocaleString('en-ZA')} more customers.`}
       </span>
       <span className="text-text-muted">
-        {capacity.open} open shared {capacity.open === 1 ? 'cell' : 'cells'} · each holds{' '}
+        {capacity.open} open shared {capacity.open === 1 ? 'server' : 'servers'} · each holds{' '}
         {capacity.capacity.toLocaleString('en-ZA')} · closes to sign-ups at 90% · new sign-ups go to
-        the cell with most room
+        the server with most room
       </span>
       {capacity.warn && onBuild ? (
         <Button className="ml-auto" onClick={onBuild}>
-          Build another shared cell
+          Build another shared server
         </Button>
       ) : null}
     </section>

@@ -7,7 +7,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { NavLink, Navigate, Outlet, useNavigate, useSearchParams } from 'react-router';
+import { NavLink, Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   DoorOpen,
   Fingerprint,
@@ -15,12 +15,9 @@ import {
   Rocket,
   ClipboardCheck,
   Flag,
-  BellRing,
-  Bug,
   Server,
   Activity,
   Blocks,
-  Bot,
   Building2,
   Gift,
   Handshake,
@@ -36,7 +33,6 @@ import {
   Lock,
   type LucideIcon,
   UserPlus,
-  Siren,
   Menu,
   Trash2,
   X,
@@ -135,7 +131,7 @@ export function HqSignInPage() {
     });
     if (!result) return;
     await queryClient.invalidateQueries({ queryKey: ['hq-me'] });
-    navigate('/customers');
+    navigate('/dashboard');
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -150,7 +146,7 @@ export function HqSignInPage() {
     );
     if (!result) return;
     await queryClient.invalidateQueries({ queryKey: ['hq-me'] });
-    navigate(result.two_factor_setup_required ? '/two-factor' : '/customers');
+    navigate(result.two_factor_setup_required ? '/two-factor' : '/dashboard');
   }
 
   return (
@@ -211,7 +207,7 @@ export function HqTwoFactorPage() {
             const code = field(new FormData(event.currentTarget), 'code');
             if (await form.run(() => hq('POST', 'two-factor/confirm', { code }))) {
               await queryClient.invalidateQueries({ queryKey: ['hq-me'] });
-              navigate('/customers');
+              navigate('/dashboard');
             }
           }}
         >
@@ -271,78 +267,109 @@ export function HqTwoFactorPage() {
   );
 }
 
-type NavItem = { to: string; label: string; icon: LucideIcon; ability?: string };
+type NavItem = {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  ability?: string;
+  /** Pages shown as tabs under this one menu item (Sprint 57A). */
+  tabs?: { to: string; label: string; ability?: string }[];
+};
 
-/** HQ's menu in plain groups (Sprint 56A); each person sees only what their role allows. */
+/** The tabs for merged pages: Website and its bot; the five security pages. */
+const websiteTabs = [
+  { to: '/website', label: 'Website pages', ability: 'site.manage' },
+  { to: '/website-bot', label: 'Website bot' },
+];
+const securityTabs = [
+  { to: '/security-alerts', label: 'Alerts', ability: 'security.manage' },
+  { to: '/security-reports', label: 'Reports from researchers', ability: 'security.manage' },
+  { to: '/security-compromises', label: 'Data incidents' },
+  { to: '/quarantines', label: 'Quarantines' },
+  { to: '/audit', label: 'HQ audit log', ability: 'audit.view' },
+];
+
+const dashboardItem: NavItem = { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard };
+
+/** HQ's menu in plain groups (Sprint 56A; fewer items in 57A); each person sees only what their role allows. */
 const navGroups: { name: string; items: NavItem[] }[] = [
   {
     name: 'Customers',
     items: [
-      { to: '/overview', label: 'Overview', icon: LayoutDashboard },
       { to: '/customers', label: 'Customers', icon: Building2 },
       { to: '/sign-ups', label: 'Sign-ups', icon: UserPlus, ability: 'platform.manage' },
+      { to: '/feedback', label: 'Ideas and issues', icon: Lightbulb },
       {
         to: '/cancelled-workspaces',
         label: 'Cancelled workspaces',
         icon: Trash2,
         ability: 'platform.manage',
       },
-      { to: '/feedback', label: 'Ideas and issues', icon: Lightbulb },
     ],
   },
   {
-    name: 'Sales and growth',
+    name: 'Sales and website',
     items: [
       { to: '/packages', label: 'Packages and prices', icon: Package },
       { to: '/partners', label: 'Partners', icon: Handshake, ability: 'customers.view' },
       { to: '/pilot', label: 'Pilot', icon: Flag },
-      { to: '/website', label: 'Website', icon: Globe, ability: 'site.manage' },
-      { to: '/website-bot', label: 'Website bot', icon: Bot },
+      { to: '/website', label: 'Website and bot', icon: Globe, tabs: websiteTabs },
+      { to: '/whats-new', label: 'What’s new', icon: Gift },
     ],
   },
   {
     name: 'Launch',
     items: [
-      { to: '/launch-scope', label: 'Launch scope', icon: ClipboardCheck },
-      { to: '/launch-readiness', label: 'Launch readiness', icon: Rocket },
-      { to: '/launch', label: 'Launch switches', icon: DoorOpen },
-    ],
-  },
-  {
-    name: 'Product',
-    items: [
-      { to: '/registry', label: 'Modules and templates', icon: Blocks },
-      { to: '/whats-new', label: 'What’s new', icon: Gift },
+      { to: '/launch-readiness', label: 'Launch checks', icon: Rocket },
+      { to: '/launch-scope', label: 'What’s in at launch', icon: ClipboardCheck },
+      { to: '/launch', label: 'Open the doors', icon: DoorOpen },
     ],
   },
   {
     name: 'Platform',
     items: [
       { to: '/integrations', label: 'Integrations', icon: Plug, ability: 'platform.manage' },
-      { to: '/cells', label: 'Cells', icon: Server },
+      { to: '/cells', label: 'Servers', icon: Server },
       { to: '/status', label: 'Status page', icon: Activity },
+      { to: '/registry', label: 'Modules and templates', icon: Blocks },
     ],
   },
   {
     name: 'Security',
-    items: [
-      {
-        to: '/security-alerts',
-        label: 'Security alerts',
-        icon: BellRing,
-        ability: 'security.manage',
-      },
-      { to: '/security-reports', label: 'Security reports', icon: Bug, ability: 'security.manage' },
-      { to: '/security-compromises', label: 'Security compromises', icon: Siren },
-      { to: '/quarantines', label: 'Quarantines', icon: ShieldAlert },
-      { to: '/audit', label: 'HQ audit log', icon: ScrollText, ability: 'audit.view' },
-    ],
-  },
-  {
-    name: 'Me',
-    items: [{ to: '/my-sign-in', label: 'My sign-in', icon: ShieldCheck }],
+    items: [{ to: '/security-alerts', label: 'Security', icon: ShieldAlert, tabs: securityTabs }],
   },
 ];
+
+/** Does this menu item own the page at `path` (itself, a sub-page, or one of its tabs)? */
+function owns(item: NavItem, path: string): boolean {
+  const roots = item.tabs ? item.tabs.map((t) => t.to) : [item.to];
+  return roots.some((r) => path === r || path.startsWith(`${r}/`));
+}
+
+/** Tabs across the top of merged pages, so they read as one page. */
+function SectionTabs({ path, can }: { path: string; can: (ability?: string) => boolean }) {
+  const item = navGroups.flatMap((g) => g.items).find((i) => i.tabs && owns(i, path));
+  const tabs = item?.tabs?.filter((t) => can(t.ability)) ?? [];
+  if (!item || tabs.length < 2) return null;
+  return (
+    <nav
+      aria-label={`${item.label} sections`}
+      className="mx-auto mb-5 flex max-w-6xl gap-1 overflow-x-auto border-b border-border"
+    >
+      {tabs.map((t) => (
+        <NavLink
+          key={t.to}
+          to={t.to}
+          className={({ isActive }) =>
+            `-mb-px shrink-0 border-b-2 px-3 py-2 text-sm ${isActive || path.startsWith(`${t.to}/`) ? 'border-brand font-semibold text-text' : 'border-transparent text-text-muted hover:text-text'}`
+          }
+        >
+          {t.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
 
 /** HQ signs out after 30 minutes without activity; the server enforces it too (Sprint 54A-2). */
 export const HQ_IDLE_MS = 30 * 60_000;
@@ -390,31 +417,23 @@ function useIdleSignOut(signOut: () => void): { warn: boolean; stay: () => void 
   };
 }
 
-/** A menu heading that folds its links away; remembered per heading in this browser. */
-function NavGroup({ name, children }: { name: string; children: ReactNode }) {
-  const storeKey = `uwh.hq.nav.${name}`;
-  const [open, setOpen] = useState(() => {
-    try {
-      return window.localStorage.getItem(storeKey) !== 'closed';
-    } catch {
-      return true;
-    }
-  });
-  const toggle = () => {
-    setOpen((o) => {
-      try {
-        window.localStorage.setItem(storeKey, o ? 'closed' : 'open');
-      } catch {
-        // Storage can be blocked; the menu still works.
-      }
-      return !o;
-    });
-  };
+/** A menu heading that folds its links away. The group holding the current page opens itself. */
+function NavGroup({
+  name,
+  open,
+  onToggle,
+  children,
+}: {
+  name: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-0.5">
       <button
         type="button"
-        onClick={toggle}
+        onClick={onToggle}
         aria-expanded={open}
         className="flex items-center justify-between px-3 py-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase hover:text-slate-200"
       >
@@ -434,6 +453,9 @@ export function HqShell() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const [find, setFind] = useState('');
   const idleSignOut = useCallback(() => {
     void hq('POST', 'sign-out')
       .catch(() => undefined)
@@ -458,28 +480,83 @@ export function HqShell() {
     );
   if (me.data?.two_factor_setup_required) return <Navigate to="/two-factor" replace />;
   const staff = me.data?.data;
-  const allowed = (n: NavItem) => !n.ability || staff?.abilities.includes(n.ability);
-  const links = (onPick?: () => void) =>
-    navGroups
-      .map((g) => ({ ...g, items: g.items.filter(allowed) }))
-      .filter((g) => g.items.length > 0)
-      .map((g) => (
-        <NavGroup key={g.name} name={g.name}>
-          {g.items.map((n) => (
-            <NavLink
-              onClick={onPick}
-              key={n.to}
-              to={n.to}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-md px-3 py-1.5 text-sm ${isActive ? 'bg-white/10 font-semibold text-white' : 'hover:bg-white/5'}`
-              }
+  const can = (ability?: string) => !ability || (staff?.abilities.includes(ability) ?? false);
+  const target = (n: NavItem) => n.tabs?.find((t) => can(t.ability))?.to ?? n.to;
+  const allowed = (n: NavItem) => (n.tabs ? n.tabs.some((t) => can(t.ability)) : can(n.ability));
+  const words = find.trim().toLowerCase();
+  const link = (n: NavItem, onPick?: () => void) => (
+    <NavLink
+      onClick={() => {
+        setFind('');
+        onPick?.();
+      }}
+      key={n.label}
+      to={target(n)}
+      aria-current={owns(n, pathname) ? 'page' : undefined}
+      className={`flex items-center gap-3 rounded-md px-3 py-1.5 text-sm ${owns(n, pathname) ? 'bg-white/10 font-semibold text-white' : 'hover:bg-white/5'}`}
+    >
+      {createElement(n.icon, { 'aria-hidden': true, className: 'h-4 w-4 shrink-0' })}
+      {n.label}
+    </NavLink>
+  );
+  const links = (onPick?: () => void) => (
+    <>
+      <input
+        type="search"
+        aria-label="Search the menu"
+        placeholder="Search the menu…"
+        value={find}
+        onChange={(e) => setFind(e.target.value)}
+        className="mb-1 min-h-9 w-full rounded-md border border-white/15 bg-white/5 px-3 text-sm text-white placeholder:text-slate-400"
+      />
+      {!words || 'dashboard'.includes(words) ? link(dashboardItem, onPick) : null}
+      {navGroups
+        .map((g) => ({
+          ...g,
+          items: g.items
+            .filter(allowed)
+            .filter(
+              (n) =>
+                !words ||
+                n.label.toLowerCase().includes(words) ||
+                g.name.toLowerCase().includes(words) ||
+                (n.tabs ?? []).some((t) => t.label.toLowerCase().includes(words)),
+            ),
+        }))
+        .filter((g) => g.items.length > 0)
+        .map((g) => {
+          const here = g.items.some((n) => owns(n, pathname));
+          // On the Dashboard nothing is "here": open Customers, the group used most.
+          const home = !navGroups.some((x) => x.items.some((n) => owns(n, pathname)));
+          const open =
+            words !== '' || (toggled[g.name] ?? (here || (home && g.name === 'Customers')));
+          return (
+            <NavGroup
+              key={g.name}
+              name={g.name}
+              open={open}
+              onToggle={() => setToggled((t) => ({ ...t, [g.name]: !open }))}
             >
-              {createElement(n.icon, { 'aria-hidden': true, className: 'h-4 w-4' })}
-              {n.label}
-            </NavLink>
-          ))}
-        </NavGroup>
-      ));
+              {g.items.map((n) => link(n, onPick))}
+            </NavGroup>
+          );
+        })}
+      {words &&
+      !'dashboard'.includes(words) &&
+      navGroups.every((g) =>
+        g.items
+          .filter(allowed)
+          .every(
+            (n) =>
+              !n.label.toLowerCase().includes(words) &&
+              !g.name.toLowerCase().includes(words) &&
+              !(n.tabs ?? []).some((t) => t.label.toLowerCase().includes(words)),
+          ),
+      ) ? (
+        <p className="px-3 text-sm text-slate-400">Nothing called that.</p>
+      ) : null}
+    </>
+  );
 
   return (
     <div className="flex min-h-screen">
@@ -496,6 +573,9 @@ export function HqShell() {
         <div className="mt-auto text-xs">
           <p className="font-semibold text-white">{staff?.name}</p>
           <p className="capitalize">{staff?.role}</p>
+          <NavLink to="/my-sign-in" className="mt-2 mr-3 inline-block underline">
+            My sign-in
+          </NavLink>
           <button
             type="button"
             className="mt-2 underline"
@@ -555,6 +635,7 @@ export function HqShell() {
             </Button>
           </div>
         ) : null}
+        <SectionTabs path={pathname} can={can} />
         <PageErrorBoundary>
           <Outlet />
         </PageErrorBoundary>

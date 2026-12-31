@@ -84,13 +84,13 @@ final readonly class HqInsightsController
 
         return [
             'kpis' => [
-                Insight::kpi('cells', 'Cells', count($cells)),
-                Insight::kpi('customers', 'Customers on cells', array_sum(array_column($cells, 'customers'))),
+                Insight::kpi('cells', 'Servers', count($cells)),
+                Insight::kpi('customers', 'Customers', array_sum(array_column($cells, 'customers'))),
                 Insight::kpi('silent', 'Workspaces not reporting', $silent = array_sum(array_column($cells, 'not_reporting')), tone: Insight::zeroIsGood($silent)),
                 Insight::kpi('regions', 'Regions', count(array_unique(array_column($cells, 'region')))),
             ],
             'series' => null,
-            'breakdown' => $cells !== [] ? ['title' => 'Customers on each cell', 'items' => array_map(fn (array $c): array => ['label' => $c['key'].' ('.($words[$c['status']] ?? $c['status']).')', 'value' => $c['customers']], $cells)] : null,
+            'breakdown' => $cells !== [] ? ['title' => 'Customers on each server', 'items' => array_map(fn (array $c): array => ['label' => $c['key'].' ('.($words[$c['status']] ?? $c['status']).')', 'value' => $c['customers']], $cells)] : null,
         ];
     }
 

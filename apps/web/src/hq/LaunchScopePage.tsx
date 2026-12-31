@@ -6,6 +6,7 @@ import { FormMessage } from '../pages/auth/AuthLayout';
 import { useSubmit } from '../lib/forms';
 import { hq } from './client';
 import { useHqCan } from './hooks';
+import { plain } from './words';
 
 type Decision = 'in' | 'later' | 'out';
 
@@ -56,6 +57,7 @@ export function LaunchScopePage() {
   const queryClient = useQueryClient();
   const form = useSubmit();
   const [tab, setTab] = useState<'module' | 'pack'>('module');
+  const [show, setShow] = useState<'open' | 'decided' | 'core' | null>(null);
   const b = board.data?.data;
 
   async function run(fn: () => Promise<unknown>) {
@@ -74,7 +76,15 @@ export function LaunchScopePage() {
         className="h-64 animate-pulse rounded-xl bg-border/40"
       />
     );
-  const items = b.items.filter((i) => i.kind === tab);
+  const ofKind = b.items.filter((i) => i.kind === tab);
+  const groups = {
+    open: ofKind.filter((i) => i.decision === null && !i.core),
+    decided: ofKind.filter((i) => i.decision !== null && !i.core),
+    core: ofKind.filter((i) => i.core),
+  };
+  // Start on what still needs a decision; the always-in parts stay out of the way.
+  const view = show ?? (groups.open.length > 0 ? 'open' : 'decided');
+  const items = groups[view];
   const open = b.items.filter((i) => i.decision === null);
 
   return (
@@ -82,7 +92,7 @@ export function LaunchScopePage() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            <ClipboardCheck aria-hidden className="h-6 w-6 text-brand" /> Launch scope
+            <ClipboardCheck aria-hidden className="h-6 w-6 text-brand" /> What’s in at launch
           </h1>
           <p className="text-sm text-text-muted">
             What’s in the public launch, module by module and industry by industry.
@@ -171,7 +181,10 @@ export function LaunchScopePage() {
             role="tab"
             type="button"
             aria-selected={tab === k}
-            onClick={() => setTab(k)}
+            onClick={() => {
+              setTab(k);
+              setShow(null);
+            }}
             className={`flex min-h-9 items-center gap-1.5 rounded px-3 text-sm font-semibold ${tab === k ? 'bg-brand text-white' : ''}`}
           >
             <Icon aria-hidden className="h-4 w-4" /> {label}
@@ -179,9 +192,36 @@ export function LaunchScopePage() {
         ))}
       </div>
 
+      <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
+        {(
+          [
+            ['open', 'Still to decide'],
+            ['decided', 'Decided'],
+            ['core', 'Always in'],
+          ] as const
+        ).map(([k, label]) =>
+          groups[k].length > 0 || k === 'open' ? (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={view === k}
+              onClick={() => setShow(k)}
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm ${view === k ? 'border-brand bg-brand text-white' : 'border-border bg-surface hover:bg-background'}`}
+            >
+              {label} <span className="tabular-nums opacity-70">{groups[k].length}</span>
+            </button>
+          ) : null,
+        )}
+      </div>
+
+      {items.length === 0 ? (
+        <p className="rounded-xl border border-border bg-surface p-4 text-sm text-text-muted">
+          Nothing left to decide here.
+        </p>
+      ) : null}
       <ul
         aria-label={tab === 'module' ? 'Modules' : 'Industries'}
-        className="flex flex-col divide-y divide-border rounded-xl border border-border bg-surface"
+        className="flex flex-col divide-y divide-border rounded-xl border border-border bg-surface empty:hidden"
       >
         {items.map((i) => (
           <li key={i.key} className="flex flex-wrap items-center gap-3 p-3 text-sm">
@@ -194,7 +234,7 @@ export function LaunchScopePage() {
                   </span>
                 ) : null}
               </p>
-              <p className="text-xs text-text-muted">{i.note ?? i.about}</p>
+              <p className="text-xs text-text-muted">{i.note ?? plain(i.about)}</p>
               {i.kind === 'pack' ? (
                 <p className="text-xs">
                   {i.fit ? (

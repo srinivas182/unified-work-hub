@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Field } from '../components/ui';
@@ -5,6 +6,7 @@ import { field, useSubmit } from '../lib/forms';
 import { FormMessage } from '../pages/auth/AuthLayout';
 import { hq } from './client';
 import { useHqCan } from './hooks';
+import { auditWords, plain } from './words';
 
 interface ModuleInfo {
   key: string;
@@ -35,6 +37,13 @@ interface HqEvent {
   ip: string | null;
 }
 
+const kindWords: Record<string, string> = {
+  'industry-pack': 'Industry pack',
+  workflow: 'Workflow',
+  form: 'Form',
+  report: 'Report',
+};
+
 /** Module registry (from manifests) and the templates; industry packs open in the studio. */
 export function RegistryPage() {
   const queryClient = useQueryClient();
@@ -44,6 +53,7 @@ export function RegistryPage() {
     queryKey: ['hq-modules'],
     queryFn: () => hq<{ data: ModuleInfo[] }>('GET', 'modules'),
   });
+  const [find, setFind] = useState('');
   const templates = useQuery({
     queryKey: ['hq-templates'],
     queryFn: () => hq<{ data: Template[] }>('GET', 'templates'),
@@ -51,21 +61,40 @@ export function RegistryPage() {
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
-      <h1 className="text-2xl font-bold">Modules and templates</h1>
+      <header>
+        <h1 className="text-2xl font-bold">Modules and templates</h1>
+        <p className="text-sm text-text-muted">
+          The parts of the product customers use. Core parts are always on; the rest each company
+          can switch on in its settings.
+        </p>
+      </header>
       <Card title="Modules">
-        <ul className="flex flex-col divide-y divide-border">
-          {(modules.data?.data ?? []).map((m) => (
-            <li key={m.key} className="py-2 text-sm">
-              <span className="font-semibold">{m.name}</span>{' '}
-              <span className="text-xs text-text-muted">
-                {m.key} v{m.version} · {m.core ? 'core' : 'optional'} · runs on{' '}
-                {m.roles.join(' and ')}
-              </span>
-              <span className="block text-xs text-text-muted">
-                {m.description} {m.permissions} permissions, {m.audit_events} audit events.
-              </span>
-            </li>
-          ))}
+        <input
+          type="search"
+          aria-label="Search modules"
+          placeholder="Search modules…"
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+          className="mb-3 min-h-10 w-full rounded-md border border-border bg-surface px-3 text-sm sm:w-72"
+        />
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {(modules.data?.data ?? [])
+            .filter((m) =>
+              `${m.name} ${m.description}`.toLowerCase().includes(find.trim().toLowerCase()),
+            )
+            .map((m) => (
+              <li key={m.key} className="rounded-lg border border-border p-3 text-sm">
+                <span className="flex items-center gap-2 font-semibold">
+                  {m.name}
+                  <span
+                    className={`rounded-full px-2 text-xs font-normal ${m.core ? 'bg-brand/10 text-brand' : 'bg-slate-100 text-text-muted'}`}
+                  >
+                    {m.core ? 'Always on' : 'Optional'}
+                  </span>
+                </span>
+                <span className="mt-1 block text-text-muted">{plain(m.description)}</span>
+              </li>
+            ))}
         </ul>
       </Card>
       <Card title="Templates">
@@ -85,8 +114,9 @@ export function RegistryPage() {
                 t.name
               )}{' '}
               <span className="text-xs text-text-muted">
-                {t.kind}
-                {t.industry ? ` · ${t.industry}` : ''} · v{t.version} · {t.status}
+                {kindWords[t.kind] ?? t.kind}
+                {t.industry ? ` · ${t.industry}` : ''} ·{' '}
+                {t.status === 'published' ? 'Live' : 'Draft'}
               </span>
             </li>
           ))}
@@ -145,7 +175,7 @@ export function RegistryPage() {
   );
 }
 
-/** What HQ staff did. */
+/** What HQ staff did, in plain sentences. */
 export function HqAuditPage() {
   const events = useQuery({
     queryKey: ['hq-audit'],
@@ -153,16 +183,27 @@ export function HqAuditPage() {
   });
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
-      <h1 className="text-2xl font-bold">HQ audit log</h1>
+      <header>
+        <h1 className="text-2xl font-bold">HQ audit log</h1>
+        <p className="text-sm text-text-muted">Everything HQ staff did, newest first.</p>
+      </header>
       <Card title="Latest">
+        {(events.data?.data ?? []).length === 0 ? (
+          <p className="text-sm text-text-muted">Nothing yet.</p>
+        ) : null}
         <ul className="flex flex-col divide-y divide-border">
           {(events.data?.data ?? []).map((e) => (
-            <li key={e.id} className="py-2 text-sm">
-              <span className="font-semibold">{e.staff_name ?? 'System'}</span>{' '}
-              <span className="font-mono text-xs">{e.action}</span>
-              <span className="block text-xs text-text-muted">
-                {new Date(e.occurred_at).toLocaleString('en-ZA')} · {e.subject_type ?? ''}{' '}
-                {e.subject_id ?? ''} · {e.ip ?? ''}
+            <li key={e.id} className="flex flex-wrap items-baseline gap-x-3 py-2 text-sm">
+              <span>
+                <span className="font-semibold">{e.staff_name ?? 'The system'}</span>:{' '}
+                {auditWords(e.action)}
+              </span>
+              <span className="text-xs text-text-muted sm:ml-auto">
+                {new Date(e.occurred_at).toLocaleString('en-ZA', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+                {e.ip ? ` · from ${e.ip}` : ''}
               </span>
             </li>
           ))}

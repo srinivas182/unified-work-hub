@@ -58,11 +58,16 @@ describe('HQ launch scope (Sprint 50)', () => {
     renderRoutes([at('/launch-scope', <LaunchScopePage />)], '/launch-scope');
 
     expect(await screen.findByRole('button', { name: /Confirm launch scope/ })).toBeDisabled();
+    // The list starts on what still needs a decision; always-in parts sit behind their own filter.
+    expect(screen.getByRole('list', { name: 'Modules' })).toHaveTextContent('Assets');
+    expect(screen.getByRole('list', { name: 'Modules' })).not.toHaveTextContent('Work');
+    await user.click(screen.getByRole('button', { name: /Always in/ }));
     expect(
       within(screen.getByRole('radiogroup', { name: 'Work in the launch' })).getByRole('radio', {
         name: 'In',
       }),
     ).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: /Still to decide/ }));
     await user.click(screen.getByRole('button', { name: /Mark the 2 still open as in/ }));
     const put = calls.find((r) => r.method === 'PUT');
     expect(await put!.clone().json()).toEqual({

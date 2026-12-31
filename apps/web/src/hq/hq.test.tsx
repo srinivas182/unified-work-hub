@@ -68,6 +68,17 @@ describe('HQ console', () => {
       'POST /hq/sign-in': () => json({ data: owner, two_factor_setup_required: false }),
       'GET /hq/me': () => json({ data: owner, two_factor_setup_required: false }),
       'GET /hq/customers': () => json({ data: [customer], meta: { total: 1 } }),
+      'GET /hq/overview': () =>
+        json({
+          data: {
+            customers: { total: 1, trial: 1 },
+            new_per_week: [],
+            monthly_revenue: [],
+            seats: { sold: 0, used: 10, guests: 0 },
+            attention: { over_seats: 0, trials_ending: 0, feedback_waiting: 0 },
+            cells: [],
+          },
+        }),
     });
     renderRoutes(hqRoutes, '/sign-in');
 
@@ -76,8 +87,8 @@ describe('HQ console', () => {
     await userEvent.type(screen.getByLabelText(/^Authenticator code/), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    // CI machines can be slow to render the customer list after signing in.
-    expect(await screen.findByText('1 customers', {}, { timeout: 5000 })).toBeTruthy();
+    // Signing in lands on the Dashboard (Sprint 57A).
+    expect(await screen.findByText('Dashboard.', {}, { timeout: 5000 })).toBeTruthy();
     const body = await seen
       .find((r) => r.method === 'POST' && r.url.endsWith('/hq/sign-in'))!
       .clone()
@@ -87,7 +98,8 @@ describe('HQ console', () => {
       password: 'a-very-long-hq-password',
       code: '123456',
     });
-    expect(screen.getByText('Over by 2')).toBeTruthy();
+    await userEvent.click(screen.getAllByRole('link', { name: 'Customers' })[0]!);
+    expect(await screen.findByText('Over by 2', {}, { timeout: 5000 })).toBeTruthy();
   });
 
   it('gives phones a menu button with the same pages, and skips the workspace call (53G)', async () => {
@@ -103,7 +115,8 @@ describe('HQ console', () => {
     expect(menu.querySelectorAll('a').length).toBe(
       screen.getByRole('navigation', { name: 'HQ' }).querySelectorAll('a').length,
     );
-    await userEvent.click(within(menu).getByRole('link', { name: 'HQ audit log' }));
+    await userEvent.click(within(menu).getByRole('button', { name: /Security/ }));
+    await userEvent.click(within(menu).getByRole('link', { name: 'Security' }));
     expect(screen.queryByRole('navigation', { name: 'HQ menu' })).toBeNull();
     expect(seen.some((r) => r.url.endsWith('/workspace'))).toBe(false);
   });
@@ -163,11 +176,15 @@ describe('HQ console', () => {
         }),
     });
     renderRoutes(hqRoutes, '/');
-    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeTruthy();
-    expect(screen.getByText('104 / 120')).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening), Nomsa/ }),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByText('104')).toBeTruthy();
     expect(screen.getByText(/using more seats than they pay for/)).toBeTruthy();
-    expect(screen.queryByText(/new ideas and issues/)).toBeNull();
-    expect(screen.getByText('Needs a look')).toBeTruthy();
+    expect(screen.getByText(/1 trial ending this week/)).toBeTruthy();
+    expect(screen.queryByText(/ideas and issues to answer/)).toBeNull();
+    expect(screen.getByText('Need a look')).toBeTruthy();
     expect(
       screen.getByRole('group', { name: /New customers per week: 12 new customers/ }),
     ).toBeTruthy();
@@ -462,14 +479,34 @@ describe('website builder (Sprint 55C)', () => {
     });
     renderRoutes(hqRoutes, '/integrations');
     expect(await screen.findByRole('heading', { name: 'Integrations' })).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: /AI and voice/ })).toBeInTheDocument();
-    expect(screen.getByText('Last test: Key refused')).toBeInTheDocument();
-    expect(screen.getAllByText('Needs attention').length).toBeGreaterThan(0);
+    expect(await screen.findByText('Last test: Key refused')).toBeInTheDocument();
+    expect(screen.getByText(/Needed before testing:/).closest('p')).toHaveTextContent(
+      'Email sending and Paystack',
+    );
+    const list = () => screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
+    // The number tiles filter.
+    await userEvent.click(screen.getByRole('button', { name: /^0?1\s*Connected/ }));
+    expect(list().some((t) => t.includes('AI drafting'))).toBe(true);
+    expect(list().some((t) => t.includes('Paystack'))).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: /^1\s*Connected/ }));
+    // The category chips filter.
+    await userEvent.click(screen.getByRole('button', { name: /^Payments/ }));
+    expect(list().some((t) => t.includes('Paystack'))).toBe(true);
+    expect(list().some((t) => t.includes('AI drafting'))).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: /^All/ }));
+    // The menu: Dashboard first, only the group of this page open, and a search box.
     const menu = screen.getByRole('navigation', { name: 'HQ' });
-    expect(within(menu).getByRole('button', { name: /Security/ })).toBeInTheDocument();
-    await userEvent.click(within(menu).getByRole('button', { name: /Platform/ }));
+    expect(within(menu).getAllByRole('link')[0]).toHaveTextContent('Dashboard');
+    expect(within(menu).getByRole('link', { name: 'Integrations' })).toBeInTheDocument();
+    expect(within(menu).queryByRole('link', { name: 'Packages and prices' })).toBeNull();
+    await userEvent.type(within(menu).getByRole('searchbox', { name: 'Search the menu' }), 'pack');
+    expect(within(menu).getByRole('link', { name: 'Packages and prices' })).toBeInTheDocument();
     expect(within(menu).queryByRole('link', { name: 'Integrations' })).toBeNull();
-    await userEvent.click(screen.getAllByRole('button', { name: /Set up/ })[0]!);
-    expect(screen.getByText('How to get the keys')).toBeInTheDocument();
+    // Set up opens the side panel.
+    await userEvent.click(screen.getByRole('button', { name: 'Set up Email sending' }));
+    const panel = screen.getByRole('dialog', { name: 'Email sending' });
+    expect(within(panel).getByText('How to set it up')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
