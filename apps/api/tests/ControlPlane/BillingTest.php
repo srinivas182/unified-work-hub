@@ -459,3 +459,11 @@ it('charges the saved card for the days left when a paying customer adds an add-
     // Another workspace's cell can't add or remove add-ons for this one.
     billingCall('POST', '/addons/remove', ['key' => 'priority-support'], 'za-2', 'other-secret')->assertStatus(409);
 });
+
+it('sends the owner back to any of the workspace’s own addresses, even when none is marked main, and never elsewhere', function (): void {
+    DirectoryHost::query()->where('group_id', $this->group)->update(['is_primary' => false]);
+    DirectoryHost::create(['host' => 'gatsheni.co.za', 'group_id' => $this->group, 'is_primary' => false]);
+    billingCall('POST', '/checkout', $this->details)->assertOk(); // gatsheni.uwh.test
+    billingCall('POST', '/checkout', [...$this->details, 'return_url' => 'https://gatsheni.co.za/settings/plan'])->assertOk();
+    billingCall('POST', '/checkout', [...$this->details, 'return_url' => 'https://evil.example/settings/plan'])->assertUnprocessable()->assertJsonPath('errors.return_url.0', 'That return address isn’t this workspace.');
+});
