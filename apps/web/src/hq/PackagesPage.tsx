@@ -8,6 +8,7 @@ import { FormMessage } from '../pages/auth/AuthLayout';
 import { hq, money, type Package } from './client';
 import { useHqCan } from './hooks';
 import { confirmAction } from '../lib/confirm';
+import { AddonsCard } from './AddonsCard';
 
 interface Registry {
   data: { key: string; name: string; core: boolean; roles: string[] }[];
@@ -134,6 +135,7 @@ export function PackagesPage() {
           ))}
         </ul>
       </Card>
+      <AddonsCard canManage={canManage} />
     </div>
   );
 }

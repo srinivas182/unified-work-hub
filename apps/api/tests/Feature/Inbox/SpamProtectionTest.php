@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__.'/helpers.php';
 
+use App\Modules\Inbox\Models\Attachment;
 use App\Modules\Inbox\Models\Conversation;
 use App\Modules\Inbox\Models\Message;
 use App\Modules\Inbox\Notifications\NewEmailOnYourConversation;
@@ -149,4 +150,27 @@ it('gives an address a hard-to-guess replacement; the old one stops working', fu
     // Only people who set up inboxes.
     actAs($this->ws, $this->tech);
     api('POST', "inbox/mailboxes/{$box['id']}/new-address", ['hard_to_guess' => true])->assertNotFound();
+});
+
+it('deletes Possible spam after the keep time, but keeps spam turned into a job and everything else (57H)', function (): void {
+    config(['uwh.inbox.spam_keep_days' => 30]);
+    fromEdge($this->address, mimeEmail(['from' => 'old@spam.example', 'subject' => 'Old spam', 'attachment' => ['offer.pdf', '%PDF-1.4 old']]))->assertStatus(202);
+    fromEdge($this->address, mimeEmail(['from' => 'new@spam.example', 'subject' => 'New spam']))->assertStatus(202);
+    fromEdge($this->address, mimeEmail(['subject' => 'Old real email']))->assertStatus(202);
+    actAs($this->ws, $this->admin);
+    foreach (api('GET', 'inbox/conversations')->json('data') as $c) {
+        if ($c['subject'] !== 'Old real email') {
+            api('PATCH', "inbox/conversations/{$c['id']}", ['status' => 'spam'])->assertOk();
+        }
+    }
+    $file = inWs(fn () => Attachment::query()->value('path'));
+    expect(Storage::disk('local')->exists($file))->toBeTrue();
+    inWs(fn () => Conversation::query()->whereIn('subject', ['Old spam', 'Old real email'])->update(['last_message_at' => now()->subDays(31)]));
+
+    $this->artisan('inbox:clean-spam')->assertSuccessful();
+
+    expect(inWs(fn () => Conversation::query()->pluck('subject')->sort()->values()->all()))->toBe(['New spam', 'Old real email'])
+        ->and(kept('Old spam'))->toBeFalse()
+        ->and(Storage::disk('local')->exists($file))->toBeFalse();
+    expect(api('GET', 'inbox/mailboxes')->json('spam_keep_days'))->toBe(30);
 });

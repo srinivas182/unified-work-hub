@@ -21,4 +21,4 @@ Email from the company's own domains is never treated as spam. Blocking, unblock
 ## Consequences
 
 - Spam stays visible to people who look (Possible spam filter), so nothing real is lost silently, apart from blocked senders and floods past 60 an hour.
-- Possible spam is not yet deleted automatically; a retention setting can be added later.
+- Possible spam nobody brings back is deleted after 30 days (`uwh.inbox.spam_keep_days`, daily `inbox:clean-spam`, Sprint 57H), with its emails and files. Conversations turned into a job or a lead are kept. The banner on a spam conversation says when it goes.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\ControlPlane\Models\Cell;
 use App\Modules\ControlPlane\Models\DirectoryGroup;
 use App\Modules\ControlPlane\Models\DirectoryHost;
+use App\Modules\Hq\Models\Addon;
 use App\Modules\Hq\Models\BillingAccount;
 use App\Modules\Hq\Models\HqFeedback;
 use App\Modules\Hq\Models\HqInvoice;
@@ -394,4 +395,67 @@ it('caps rewards per workspace a month and gives none to an idea merged into ano
         ->and($rewards->earn($make('Print job cards')))->toBeNull();
     Carbon::setTestNow(Carbon::parse('2027-03-01 09:00', 'Africa/Johannesburg'));
     expect($rewards->earn($make('Offline photos')))->toBe(10000);
+});
+
+/** Sprint 57H: the three sample add-ons, on sale. */
+function sampleAddons(): void
+{
+    foreach ([['payroll', 'Payroll', 'per_person', 3900, 'payroll'], ['priority-support', 'Priority support', 'flat', 49900, null], ['desk-extra', 'Desk', 'per_person', 1000, 'desk'], ['old', 'Old', 'flat', 100, null]] as [$k, $n, $p, $price, $m]) {
+        Addon::create(['key' => $k, 'name' => $n, 'pricing' => $p, 'price_minor' => $price, 'currency' => 'ZAR', 'module' => $m, 'status' => $k === 'old' ? 'retired' : 'published']);
+    }
+}
+
+it('adds an add-on on a trial for free, then bills it with the package and at each renewal; removing waits for the next charge (57H)', function (): void {
+    sampleAddons();
+    $s = billingCall('GET', '')->assertOk()->json('data');
+    expect(collect($s['addons'])->pluck('key')->all())->toBe(['desk-extra', 'payroll', 'priority-support']) // retired ones aren't offered
+        ->and(collect($s['addons'])->firstWhere('key', 'desk-extra')['included'])->toBeTrue(); // Growth (the trial) has the desk
+
+    // Already in the package; not on sale.
+    billingCall('POST', '/addons', ['key' => 'desk-extra', 'return_url' => $this->details['return_url']])->assertStatus(409);
+    billingCall('POST', '/addons', ['key' => 'old', 'return_url' => $this->details['return_url']])->assertNotFound();
+
+    // On a trial: on straight away, nothing to pay yet; payroll switches on in the workspace.
+    billingCall('POST', '/addons', ['key' => 'payroll', 'return_url' => $this->details['return_url']])->assertOk()->assertJsonPath('data.done', true);
+    $push = collect($this->cellCalls)->last(fn ($c) => str_ends_with($c->url(), '/entitlements'));
+    expect($push['modules'])->toContain('payroll')->toContain('property');
+    expect(HqInvoice::query()->count())->toBe(0);
+
+    // The first payment: Starter for 5 plus payroll for 5.
+    $invoice = subscribeByCard($this->details);
+    expect(array_column($invoice->lines, 'amount_minor'))->toBe([99500, 19500])
+        ->and($invoice->lines[1]['description'])->toBe('Add-on: Payroll for 5 people, 10 Feb to 9 Mar 2027')
+        ->and($invoice->subtotal_minor)->toBe(119000);
+    expect(billingCall('GET', '')->json('data.monthly.subtotal'))->toBe(119000);
+
+    // Removing while paying: kept until the next charge, then off the bill and out of the workspace.
+    billingCall('POST', '/addons/remove', ['key' => 'payroll'])->assertOk()->assertJsonPath('data.message', 'Payroll stays until 10 Mar, then it’s off your bill.');
+    expect(billingCall('GET', '')->json('data.next_charge.subtotal'))->toBe(99500);
+    Carbon::setTestNow(Carbon::parse('2027-03-10 06:00', 'Africa/Johannesburg'));
+    $this->artisan('hq:billing')->assertSuccessful();
+    $renewal = HqInvoice::query()->where('kind', 'renewal')->sole();
+    expect(array_column($renewal->lines, 'amount_minor'))->toBe([99500]);
+    $push = collect($this->cellCalls)->last(fn ($c) => str_ends_with($c->url(), '/entitlements'));
+    expect($push['modules'])->not->toContain('payroll');
+});
+
+it('charges the saved card for the days left when a paying customer adds an add-on (57H)', function (): void {
+    sampleAddons();
+    subscribeByCard($this->details); // 10 Feb, next charge 10 Mar
+    Carbon::setTestNow(Carbon::parse('2027-02-24 09:00', 'Africa/Johannesburg')); // 14 of 28 days left
+
+    $r = billingCall('POST', '/addons', ['key' => 'priority-support', 'quantity' => 1, 'return_url' => $this->details['return_url']])->assertOk()->json('data');
+    expect($r['done'])->toBeTrue();
+    $inv = HqInvoice::query()->where('kind', 'addon')->sole();
+    expect($inv->status)->toBe('paid')->and($inv->subtotal_minor)->toBe(24950) // half of R499
+        ->and($inv->lines[0]['description'])->toBe('Add-on: Priority support, 14 days (24 Feb to 9 Mar 2027)');
+    expect(collect(billingCall('GET', '')->json('data.addons'))->firstWhere('key', 'priority-support')['active'])->toBeTrue();
+
+    // At the renewal it's a normal line.
+    Carbon::setTestNow(Carbon::parse('2027-03-10 06:00', 'Africa/Johannesburg'));
+    $this->artisan('hq:billing')->assertSuccessful();
+    expect(array_column(HqInvoice::query()->where('kind', 'renewal')->sole()->lines, 'amount_minor'))->toBe([99500, 49900]);
+
+    // Another workspace's cell can't add or remove add-ons for this one.
+    billingCall('POST', '/addons/remove', ['key' => 'priority-support'], 'za-2', 'other-secret')->assertStatus(409);
 });

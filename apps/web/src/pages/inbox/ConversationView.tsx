@@ -21,6 +21,7 @@ import {
   type ConversationStatus,
   type InboxMessage,
   type WhatsAppTemplate,
+  useMailboxes,
 } from '../../lib/inbox';
 import { FormMessage } from '../auth/AuthLayout';
 import { useTyping } from '../../lib/realtime';
@@ -223,6 +224,7 @@ function SpamBanner({
   onBlocked: () => void;
 }) {
   const block = useSubmit();
+  const keep = useMailboxes().data?.spam_keep_days ?? 30;
   const email = c.contact.email ?? '';
   const domain = email.includes('@') ? email.slice(email.lastIndexOf('@') + 1) : '';
 
@@ -257,7 +259,7 @@ function SpamBanner({
       </p>
       <p className="mt-1 text-text-muted">
         Nobody was alerted about it. If it’s a real customer, choose Not spam and it goes back to
-        the inbox.
+        the inbox. Otherwise it’s deleted after {keep} days.
       </p>
       {canAct ? (
         <div className="mt-2 flex flex-wrap items-center gap-2">

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Hq\Console;
 
+use App\Modules\Hq\Models\Addon;
 use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Models\Package;
+use App\Modules\Hq\Services\AddonService;
 use App\Modules\Hq\Services\PackageService;
 use App\Modules\Hq\Services\SignUpSettings;
 use Illuminate\Console\Command;
@@ -20,7 +22,7 @@ final class CreateSamplePackages extends Command
 {
     protected $signature = 'uwh:hq:sample-packages';
 
-    protected $description = 'Create and publish the Starter, Growth and Business packages and set the 30-day trial (not on production; safe to run again)';
+    protected $description = 'Create and publish the Starter, Growth and Business packages, three add-ons, and set the 30-day trial (not on production; safe to run again)';
 
     /** @var array<string, array{name: string, description: string, modules: list<string>, features: list<string>, price: int, min: int, companies: int|null}> */
     private const PACKAGES = [
@@ -48,7 +50,14 @@ final class CreateSamplePackages extends Command
         ],
     ];
 
-    public function handle(PackageService $packages, SignUpSettings $signUps): int
+    /** @var array<string, array{name: string, description: string, pricing: string, price: int, module: string|null}> Sprint 57H */
+    private const ADDONS = [
+        'payroll' => ['name' => 'Payroll', 'description' => 'Payslips, PAYE, UIF and SDL, and EMP201 figures, for packages without payroll.', 'pricing' => 'per_person', 'price' => 3900, 'module' => 'payroll'],
+        'accounting' => ['name' => 'Accounting', 'description' => 'Books, VAT201 and bank matching, for packages without accounting.', 'pricing' => 'per_person', 'price' => 2900, 'module' => 'accounting'],
+        'priority-support' => ['name' => 'Priority support', 'description' => 'Answers within 2 working hours, and a named person for your workspace.', 'pricing' => 'flat', 'price' => 49900, 'module' => null],
+    ];
+
+    public function handle(PackageService $packages, SignUpSettings $signUps, AddonService $addons): int
     {
         if ($this->laravel->isProduction()) {
             $this->error('Sample packages are never created on production. Make packages on the HQ Packages page.');
@@ -74,6 +83,16 @@ final class CreateSamplePackages extends Command
             ]);
             $packages->publish($draft);
             $this->line(sprintf('%s: on sale at R%s a person a month (at least %d people).', $p['name'], number_format($p['price'] / 100, 2, ',', ' '), $p['min']));
+        }
+        foreach (self::ADDONS as $key => $a) {
+            if (Addon::query()->where('key', $key)->exists()) {
+                $this->line("Add-on {$a['name']}: already there, left as it is.");
+
+                continue;
+            }
+            $addon = $addons->create($staff, ['key' => $key, 'name' => $a['name'], 'description' => $a['description'], 'pricing' => $a['pricing'], 'price_minor' => $a['price'], 'module' => $a['module']]);
+            $addons->setStatus($staff, $addon, Addon::STATUS_PUBLISHED);
+            $this->line(sprintf('Add-on %s: on sale at R%s %s.', $a['name'], number_format($a['price'] / 100, 2, ',', ' '), $a['pricing'] === 'per_person' ? 'a person a month' : 'a month'));
         }
         $signUps->save($staff, true, 'business', 'starter');
         $this->info('Free trial: new sign-ups try Business for 30 days, then move to Starter unless they choose.');

@@ -119,9 +119,12 @@ export function useMailboxes(manage = false) {
   return useQuery({
     queryKey: ['mailboxes', manage],
     queryFn: () =>
-      getJson<{ data: Mailbox[]; providers: Record<'microsoft' | 'google', boolean> }>(
-        `inbox/mailboxes${manage ? '?manage=1' : ''}`,
-      ),
+      getJson<{
+        data: Mailbox[];
+        providers: Record<'microsoft' | 'google', boolean>;
+        /** Possible spam is deleted after this many days (57H). */
+        spam_keep_days?: number;
+      }>(`inbox/mailboxes${manage ? '?manage=1' : ''}`),
     staleTime: 30_000,
   });
 }

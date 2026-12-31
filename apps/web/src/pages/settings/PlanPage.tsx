@@ -18,6 +18,7 @@ import {
   rand,
   shortDate,
   usePlan,
+  type PlanAddon,
   type PlanQuote,
   type PlanSummary,
   type Rewards,
@@ -86,6 +87,7 @@ export function PlanPage() {
           {p.owing ? <Owing plan={p} /> : null}
           <Current plan={p} />
           {p.owing ? null : <Choose key={`${p.package?.key}-${p.seats}`} plan={p} />}
+          {p.addons?.length ? <AddonsCard plan={p} addons={p.addons} /> : null}
           {p.rewards ? <RewardsCard rewards={p.rewards} /> : null}
           <Invoices plan={p} />
         </>
@@ -437,6 +439,81 @@ const rewardKind: Record<Rewards['lines'][number]['kind'], string> = {
 };
 
 /** Rewards (Sprint 30D): what you've earned for ideas and bugs, taken off the next invoice on its own. */
+/**
+ * Add-ons (Sprint 57H, ADR-0165): extras on top of the package, such as payroll on Starter.
+ * On a trial they're on straight away; when paying, the days left this month are charged now.
+ */
+function AddonsCard({ plan, addons }: { plan: PlanSummary; addons: PlanAddon[] }) {
+  const queryClient = useQueryClient();
+  const form = useSubmit();
+  const [done, setDone] = useState<string>();
+  async function change(a: PlanAddon, add: boolean) {
+    const r = await form.run(async () =>
+      unwrap(
+        await api.POST(
+          (add ? '/subscription/addons' : '/subscription/addons/remove') as never,
+          { body: { key: a.key } } as never,
+        ),
+      ),
+    );
+    const data = (r as { data?: { url?: string; message?: string } } | undefined)?.data;
+    if (data?.url) window.location.assign(data.url);
+    else if (data) {
+      setDone(data.message);
+      void queryClient.invalidateQueries({ queryKey: ['plan'] });
+      void queryClient.invalidateQueries({ queryKey: ['me'] });
+    }
+  }
+  const vat = plan.vat_registered ? ' + VAT' : '';
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+      <div>
+        <h2 className="text-lg font-semibold">Add-ons</h2>
+        <p className="text-sm text-text-muted">
+          Extras on top of your package.{' '}
+          {plan.paying
+            ? 'Adding one charges the days left this month; removing one keeps it until your next charge.'
+            : 'On a trial they’re free until you start paying.'}
+        </p>
+      </div>
+      {done ? <FormMessage tone="success" message={done} /> : null}
+      <FormMessage message={form.message} />
+      <ul className="flex flex-col divide-y divide-border">
+        {addons.map((a) => (
+          <li key={a.key} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <span className="text-sm">
+              <span className="font-semibold">{a.name}</span>{' '}
+              <span className="text-text-muted">
+                · {rand(a.price)}
+                {a.pricing === 'per_person' ? ' a person' : ''} a month{vat}
+              </span>
+              {a.description ? (
+                <span className="block text-text-muted">{a.description}</span>
+              ) : null}
+              {a.ends_on ? (
+                <span className="block">Stays until {shortDate(a.ends_on)}.</span>
+              ) : null}
+            </span>
+            {a.included ? (
+              <span className="inline-flex items-center gap-1 text-sm text-success">
+                <Check aria-hidden className="h-4 w-4" /> In your package
+              </span>
+            ) : a.active && !a.ends_on ? (
+              <Button variant="ghost" loading={form.busy} onClick={() => void change(a, false)}>
+                Remove {a.name}
+              </Button>
+            ) : a.on_sale || a.active ? (
+              <Button variant="secondary" loading={form.busy} onClick={() => void change(a, true)}>
+                {a.ends_on ? `Keep ${a.name}` : `Add ${a.name}`}
+              </Button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function RewardsCard({ rewards }: { rewards: Rewards }) {
   return (
     <section

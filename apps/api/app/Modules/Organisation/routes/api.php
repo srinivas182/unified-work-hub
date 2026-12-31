@@ -24,6 +24,8 @@ Route::middleware('tenant')->group(function (): void {
         Route::post('subscription/confirm', [SubscriptionController::class, 'confirm'])->middleware('throttle:30,1')->name('subscription.confirm');
         Route::post('subscription/payment-method', [SubscriptionController::class, 'paymentMethod'])->middleware(['throttle:10,1', 'recent-auth'])->name('subscription.payment-method');
         Route::post('subscription/cancel', [SubscriptionController::class, 'cancel'])->middleware(['throttle:10,1', 'recent-auth'])->name('subscription.cancel');
+        Route::post('subscription/addons', [SubscriptionController::class, 'addAddon'])->middleware('throttle:10,1')->name('subscription.addons.add');
+        Route::post('subscription/addons/remove', [SubscriptionController::class, 'removeAddon'])->middleware(['throttle:10,1', 'recent-auth'])->name('subscription.addons.remove');
         Route::get('subscription/invoices/{invoice}/pdf', [SubscriptionController::class, 'pdf'])->whereUuid('invoice')->name('subscription.pdf');
 
         Route::get('companies', [CompanyController::class, 'index'])->name('companies.index');

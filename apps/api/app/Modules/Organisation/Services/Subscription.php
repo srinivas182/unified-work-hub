@@ -33,7 +33,7 @@ final readonly class Subscription implements CreditTopUps
      */
     public function send(string $action, array $body): array
     {
-        if (in_array($action, ['checkout', 'payment-method', 'topup'], true)) {
+        if (in_array($action, ['checkout', 'payment-method', 'topup', 'addons'], true)) {
             $body['return_url'] = $this->returnUrl($action === 'topup' ? '/settings/credits' : '/settings/plan');
         }
 
