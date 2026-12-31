@@ -229,4 +229,64 @@ describe('your package', () => {
     ).toBeInTheDocument();
     expect(seen.filter((r) => r.url.endsWith('/subscription/confirm'))).toHaveLength(1);
   });
+
+  it('adds an add-on, shows what’s already in the package, and removes one (57H)', async () => {
+    let active = false;
+    const addons = () => [
+      {
+        key: 'desk-extra',
+        name: 'Desk',
+        description: null,
+        pricing: 'per_person',
+        price: 1000,
+        module: 'desk',
+        included: true,
+        active: false,
+        quantity: 1,
+        ends_on: null,
+        monthly: 1000,
+        on_sale: true,
+      },
+      {
+        key: 'payroll',
+        name: 'Payroll',
+        description: 'Payslips and PAYE',
+        pricing: 'per_person',
+        price: 3900,
+        module: 'payroll',
+        included: false,
+        active,
+        quantity: 1,
+        ends_on: null,
+        monthly: 3900,
+        on_sale: true,
+      },
+    ];
+    const seen = mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /subscription': () => json({ data: { ...base, addons: addons() } }),
+      'POST /subscription/addons': () => {
+        active = true;
+        return json({
+          data: {
+            done: true,
+            message: 'Payroll is on. It’s paid with your package from your first payment.',
+          },
+        });
+      },
+      'POST /subscription/addons/remove': () => {
+        active = false;
+        return json({ data: { done: true, message: 'Payroll is off.' } });
+      },
+    });
+    renderRoutes([at('/settings/plan', <PlanPage />)], '/settings/plan');
+    expect(await screen.findByText('In your package')).toBeInTheDocument();
+    expect(screen.getByText(/R\s?39(,|\.)00 a person a month \+ VAT/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add Payroll' }));
+    expect(await screen.findByText(/Payroll is on/)).toBeInTheDocument();
+    const add = seen.find((r) => r.url.endsWith('/subscription/addons'));
+    expect(await add?.clone().json()).toEqual({ key: 'payroll' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove Payroll' }));
+    expect(await screen.findByText('Payroll is off.')).toBeInTheDocument();
+  });
 });

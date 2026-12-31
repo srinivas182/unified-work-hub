@@ -33,6 +33,7 @@ final readonly class MailboxController
         return response()->json([
             'data' => $list->map(fn (Mailbox $m): array => $presenter->mailbox($m))->values()->all(),
             'providers' => $providers->available(),
+            'spam_keep_days' => (int) config('uwh.inbox.spam_keep_days'), // Possible spam is deleted after this (57H)
         ]);
     }
 

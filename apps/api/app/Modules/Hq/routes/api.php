@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Hq\Http\Controllers\AbuseReportController;
+use App\Modules\Hq\Http\Controllers\AddonController;
 use App\Modules\Hq\Http\Controllers\CancelledDataController;
 use App\Modules\Hq\Http\Controllers\CellsController;
 use App\Modules\Hq\Http\Controllers\ChangelogController;
@@ -124,6 +125,10 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('packages/{package}/publish', [PackageController::class, 'publish'])->whereUuid('package')->name('packages.publish');
         Route::post('packages/{package}/new-version', [PackageController::class, 'newVersion'])->whereUuid('package')->name('packages.new-version');
         Route::post('packages/{package}/retire', [PackageController::class, 'retire'])->whereUuid('package')->name('packages.retire');
+        Route::get('addons', [AddonController::class, 'index'])->name('addons.index');
+        Route::post('addons', [AddonController::class, 'store'])->middleware('throttle:30,1')->name('addons.store');
+        Route::put('addons/{addon}', [AddonController::class, 'update'])->whereUuid('addon')->middleware('throttle:30,1')->name('addons.update');
+        Route::post('addons/{addon}/status', [AddonController::class, 'status'])->whereUuid('addon')->middleware('throttle:30,1')->name('addons.status');
 
         Route::get('modules', [RegistryController::class, 'modules'])->name('modules.index');
         Route::get('templates', [RegistryController::class, 'templates'])->name('templates.index');

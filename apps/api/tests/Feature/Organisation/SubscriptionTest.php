@@ -65,3 +65,16 @@ it('says billing is busy without charging when HQ can’t be reached', function 
     actAs($this->ws, $this->ws->owner);
     api('GET', 'subscription')->assertStatus(502)->assertJsonPath('detail', 'We couldn’t reach billing just now. Nothing was charged. Try again in a minute.');
 });
+
+it('adds and removes add-ons through HQ, owners only, with the workspace as the return address (57H)', function (): void {
+    actAs($this->ws, $this->ws->owner);
+    api('POST', 'subscription/addons', ['key' => 'payroll'])->assertOk();
+    $add = collect($this->sent)->last();
+    expect($add->url())->toEndWith('/addons')->and($add['key'])->toBe('payroll')
+        ->and($add['return_url'])->toBe('https://'.$this->ws->host().'/settings/plan');
+    api('POST', 'subscription/addons', ['key' => 'Bad Key'])->assertUnprocessable();
+
+    actAs($this->ws, $this->ws->addMember('staff', 'Ekasi iT Solutions'));
+    api('POST', 'subscription/addons', ['key' => 'payroll'])->assertForbidden();
+    api('POST', 'subscription/addons/remove', ['key' => 'payroll'])->assertForbidden();
+});

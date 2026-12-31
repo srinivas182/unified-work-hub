@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Hq\Services\Billing;
 
 use App\Modules\ControlPlane\Contracts\Customers;
+use App\Modules\Hq\Models\Addon;
 use App\Modules\Hq\Models\BillingAccount;
 use App\Modules\Hq\Models\HqInvoice;
 use App\Modules\Hq\Models\Package;
 use App\Modules\Hq\Models\Subscription;
+use App\Modules\Hq\Models\SubscriptionAddon;
 use App\Modules\Hq\Notifications\BillingNotice;
 use App\Modules\Hq\Services\CustomerAccount;
 use App\Modules\Hq\Services\HqAudit;
@@ -50,6 +52,7 @@ final readonly class Billing
         private Customers $customers,
         private Rewards $rewards,
         private PartnerCommissions $commissions,
+        private Addons $addons,
     ) {}
 
     /** @return array<string, mixed> */
@@ -63,7 +66,8 @@ final readonly class Billing
         if ($sub !== null && $paying && $sub->package !== null) {
             $nextPackage = $sub->pending_package_id !== null ? Package::query()->find($sub->pending_package_id) ?? $sub->package : $sub->package;
             $nextSeats = $sub->pending_seats ?? $sub->seats;
-            $nextMonthly = Prices::monthly($nextPackage, $nextSeats);
+            $nextMonthly = Prices::monthly($nextPackage, $nextSeats)
+                + $this->addons->monthly($groupId, $nextSeats, $sub->next_charge_on !== null ? Carbon::parse($sub->next_charge_on->toDateString()) : null);
             $off = $this->rewards->offFor($groupId, $nextMonthly)['discount'];
             $next = $sub->cancel_at_period_end ? null : ['on' => $sub->next_charge_on?->toDateString(), 'rewards_off' => $off] + $this->amounts($nextMonthly - $off);
             if ($sub->pending_package_id !== null || $sub->pending_seats !== null) {
@@ -78,7 +82,9 @@ final readonly class Billing
             'package' => $sub?->package !== null ? ['key' => $sub->package->key, 'name' => $sub->package->name] : null,
             'seats' => $sub?->seats,
             'trial_ends_on' => $sub?->trial_ends_on?->toDateString(),
-            'monthly' => $paying && $sub?->package !== null ? $this->amounts(Prices::monthly($sub->package, $sub->seats)) : null,
+            'monthly' => $paying && $sub?->package !== null ? $this->amounts(Prices::monthly($sub->package, $sub->seats) + $this->addons->monthly($groupId, $sub->seats)) : null,
+            // Sprint 57H: add-ons on top of the package.
+            'addons' => $this->addons->offers($groupId, $sub?->package, $sub->seats ?? 1),
             'next_charge' => $next,
             'pending' => $pending,
             'cancel_at_period_end' => $sub->cancel_at_period_end ?? false,
@@ -107,8 +113,8 @@ final readonly class Billing
     {
         $sub = Subscription::query()->with('package')->where('group_id', $groupId)->first();
         $package = $this->package($packageKey, $seats);
-        $plan = $this->plan($sub, $package, $seats, $this->today());
-        $monthly = Prices::monthly($package, $seats);
+        $plan = $this->plan($sub, $package, $seats, $this->today(), $groupId);
+        $monthly = Prices::monthly($package, $seats) + $this->addons->monthly($groupId, max($seats, $package->min_seats));
 
         return [
             'package' => ['key' => $package->key, 'name' => $package->name],
@@ -141,7 +147,7 @@ final readonly class Billing
             'email' => $in['email'], 'billing_name' => $in['billing_name'], 'vat_number' => $in['vat_number'], 'address' => $in['address'],
         ]);
         $seats = max($in['seats'], $package->min_seats);
-        $plan = $this->plan($sub, $package, $seats, $this->today());
+        $plan = $this->plan($sub, $package, $seats, $this->today(), $groupId);
 
         if ($plan['when'] === 'next_charge') {
             $sub?->forceFill(['pending_package_id' => $package->id === $sub->package_id ? null : $package->id, 'pending_seats' => $seats === $sub->seats ? null : $seats])->save();
@@ -313,10 +319,12 @@ final readonly class Billing
             }
             $start = Carbon::parse($sub->next_charge_on?->toDateString());
             $end = Prices::periodEnd($start);
-            $monthly = Prices::monthly($package, $seats);
+            $this->endAddons($sub->group_id, $start);
+            $extra = $this->addons->lines($sub->group_id, $seats, $start, $end);
+            $monthly = Prices::monthly($package, $seats) + array_sum(array_column($extra, 'amount_minor'));
             // Rewards come off the renewal on their own (Sprint 30D).
             $off = $this->rewards->offFor($sub->group_id, $monthly);
-            $lines = [$this->line($package, $seats, $start, $end)];
+            $lines = [$this->line($package, $seats, $start, $end), ...$extra];
             if ($off['line'] !== null) {
                 $lines[] = $off['line'];
             }
@@ -346,6 +354,111 @@ final readonly class Billing
         }
 
         return $counts;
+    }
+
+    /**
+     * Adds an add-on (Sprint 57H, ADR-0165). On a trial, or before paying, it's on straight away and
+     * paid from the first charge. When paying, the days left in this month are charged now (to the
+     * saved card, or on the provider's page) and it's on once paid. Adding one that was being
+     * removed simply keeps it.
+     *
+     * @return array{url?: string, done?: bool, message: string}
+     */
+    public function addAddon(string $groupId, string $key, int $quantity, string $returnUrl): array
+    {
+        $addon = Addon::query()->where('key', $key)->where('status', Addon::STATUS_PUBLISHED)->first()
+            ?? throw new ProblemException(404, 'not-found', 'Not available', 'That add-on isn’t on sale.');
+        $sub = Subscription::query()->with('package')->where('group_id', $groupId)->first();
+        if ($addon->module !== null && in_array($addon->module, $sub?->package->modules ?? [], true)) {
+            throw new ProblemException(409, 'included', 'Already included', "{$addon->name} is already in your package.");
+        }
+        if ($sub !== null && $sub->status === 'past_due') {
+            throw new ProblemException(409, 'pay-first', 'Pay what’s owing first', 'Pay the open invoice first; then you can add things.');
+        }
+        $quantity = $addon->pricing === Addon::FLAT ? max(1, min(100, $quantity)) : 1;
+        $existing = SubscriptionAddon::query()->where('group_id', $groupId)->where('addon_id', $addon->id)->first();
+        if ($existing !== null && ($existing->ends_on !== null || $existing->quantity === $quantity)) {
+            $existing->forceFill(['ends_on' => null])->save();
+            $this->audit->record('hq.billing.addon_kept', 'customer', $groupId, ['after' => ['addon' => $addon->key]]);
+
+            return ['done' => true, 'message' => "{$addon->name} stays on."];
+        }
+        if (! $this->paying($sub) || $sub === null || $sub->period_start === null || $sub->next_charge_on === null) {
+            $this->startAddon($groupId, $addon->id, $quantity);
+
+            return ['done' => true, 'message' => "{$addon->name} is on. It’s paid with your package from your first payment."];
+        }
+        $seats = $sub->seats;
+        $more = $addon->monthly($seats, $quantity) - ($existing !== null ? $addon->monthly($seats, $existing->quantity) : 0);
+        $today = $this->today();
+        $next = Carbon::parse($sub->next_charge_on->toDateString());
+        $amount = $more > 0 ? Prices::prorate($more, Carbon::parse($sub->period_start->toDateString()), $next, $today) : 0;
+        if ($amount === 0) {
+            $this->startAddon($groupId, $addon->id, $quantity);
+
+            return ['done' => true, 'message' => "{$addon->name} is on. It’s on your next invoice."];
+        }
+        $days = (int) $today->diffInDays($next);
+        $line = ['description' => sprintf('Add-on: %s, %d days (%s to %s)', $addon->name, $days, $today->format('j M'), $next->copy()->subDay()->format('j M Y')),
+            'quantity' => 1, 'unit_minor' => $amount, 'amount_minor' => $amount];
+        $account = BillingAccount::query()->find($groupId) ?? throw new ProblemException(409, 'no-details', 'Add billing details', 'Pay for your package first, then add things to it.');
+        $method = $account->method === 'debit_order' ? 'debit_order' : 'card';
+        $provider = $this->payments->for($method) ?? throw new ProblemException(422, 'method-unavailable', 'Not available yet', 'Paying this way isn’t switched on yet.');
+        $invoice = $this->invoice($groupId, 'addon', $today, $next->copy()->subDay(), [$line], $amount, ['addon_id' => $addon->id, 'quantity' => $quantity]);
+        $invoice->forceFill(['method' => $method])->save();
+        $token = $this->token($account, $method);
+        if ($token !== null) {
+            $result = $provider->charge($method, $token, $invoice->id, $invoice->total_minor, $account->email);
+            if ($result->status === PaymentResult::PAID) {
+                $this->settle($invoice, $result);
+
+                return ['done' => true, 'message' => "{$addon->name} is on. The invoice is on its way to {$account->email}."];
+            }
+        }
+
+        return ['url' => $provider->checkout($method, $invoice->id, $invoice->total_minor, $account->email, $returnUrl), 'message' => 'Pay for the days left in this month.'];
+    }
+
+    /**
+     * Removes an add-on: when paying it stays until the next charge (already paid for), otherwise it goes now.
+     *
+     * @return array{done: bool, message: string}
+     */
+    public function removeAddon(string $groupId, string $key): array
+    {
+        $row = SubscriptionAddon::query()->with('addon')->where('group_id', $groupId)->whereHas('addon', fn ($q) => $q->where('key', $key))->first()
+            ?? throw new ProblemException(404, 'not-found', 'Not found', 'You don’t have that add-on.');
+        $sub = Subscription::query()->where('group_id', $groupId)->first();
+        $name = $row->addon->name ?? $key;
+        if ($this->paying($sub) && $sub?->next_charge_on !== null) {
+            $row->forceFill(['ends_on' => $sub->next_charge_on->toDateString()])->save();
+            $this->audit->record('hq.billing.addon_removed', 'customer', $groupId, ['after' => ['addon' => $key, 'ends_on' => $row->ends_on?->toDateString()]]);
+
+            return ['done' => true, 'message' => sprintf('%s stays until %s, then it’s off your bill.', $name, $sub->next_charge_on->format('j M'))];
+        }
+        $row->delete();
+        $this->accounts->refreshEntitlements($groupId);
+        $this->audit->record('hq.billing.addon_removed', 'customer', $groupId, ['after' => ['addon' => $key]]);
+
+        return ['done' => true, 'message' => "{$name} is off."];
+    }
+
+    private function startAddon(string $groupId, string $addonId, int $quantity): void
+    {
+        SubscriptionAddon::query()->updateOrCreate(['group_id' => $groupId, 'addon_id' => $addonId],
+            ['quantity' => $quantity, 'started_on' => $this->today()->toDateString(), 'ends_on' => null]);
+        $key = Addon::query()->whereKey($addonId)->value('key');
+        $this->audit->record('hq.billing.addon_added', 'customer', $groupId, ['after' => ['addon' => $key, 'quantity' => $quantity]]);
+        DB::afterCommit(fn () => $this->accounts->refreshEntitlements($groupId));
+    }
+
+    /** Add-ons removed before this charge come off now. */
+    private function endAddons(string $groupId, Carbon $on): void
+    {
+        $ended = SubscriptionAddon::query()->where('group_id', $groupId)->whereNotNull('ends_on')->where('ends_on', '<=', $on->toDateString())->delete();
+        if ($ended > 0) {
+            $this->accounts->refreshEntitlements($groupId);
+        }
     }
 
     /** Charges an invoice to the saved card or debit order; a failure plans the next try. */
@@ -405,7 +518,9 @@ final readonly class Billing
                     : ['method' => 'card', 'card_token' => $result->token, 'card_label' => $result->label, 'provider' => $this->payments->name()])->save();
             }
             $change = $locked->change;
-            if ($change !== null) {
+            if (isset($change['addon_id'])) { // Sprint 57H: an add-on paid for the days left
+                $this->startAddon($locked->group_id, (string) $change['addon_id'], (int) ($change['quantity'] ?? 1));
+            } elseif ($change !== null) {
                 $this->accounts->subscribe($locked->group_id, $change['package_id'], $change['seats'], 'active', null);
                 $fields = ['pending_package_id' => null, 'pending_seats' => null, 'past_due_since' => null];
                 if ($change['new_period']) {
@@ -472,14 +587,17 @@ final readonly class Billing
     /**
      * @return array{when: 'now'|'next_charge', subtotal: int, start: Carbon, end: Carbon, lines: list<array{description: string, quantity: int, unit_minor: int, amount_minor: int}>, new_period: bool, explain: string}
      */
-    private function plan(?Subscription $sub, Package $package, int $seats, Carbon $today): array
+    private function plan(?Subscription $sub, Package $package, int $seats, Carbon $today, ?string $groupId = null): array
     {
         $seats = max($seats, $package->min_seats);
         $monthly = Prices::monthly($package, $seats);
         if (! $this->paying($sub) || $sub === null || $sub->package === null || $sub->period_start === null || $sub->next_charge_on === null) {
             $end = Prices::periodEnd($today);
+            // Add-ons start paying with the package (Sprint 57H).
+            $extra = $groupId !== null ? $this->addons->lines($groupId, $seats, $today, $end) : [];
+            $monthly += array_sum(array_column($extra, 'amount_minor'));
 
-            return ['when' => 'now', 'subtotal' => $monthly, 'start' => $today, 'end' => $end, 'lines' => [$this->line($package, $seats, $today, $end)], 'new_period' => true,
+            return ['when' => 'now', 'subtotal' => $monthly, 'start' => $today, 'end' => $end, 'lines' => [$this->line($package, $seats, $today, $end), ...$extra], 'new_period' => true,
                 'explain' => sprintf('%s now, then the same on the %s of each month.', Prices::money($monthly + $this->vatOn($monthly)), $end->copy()->addDay()->format('jS'))];
         }
         $current = Prices::monthly($sub->package, $sub->seats);
@@ -508,7 +626,7 @@ final readonly class Billing
 
     /**
      * @param  list<array{description: string, quantity: int, unit_minor: int, amount_minor: int}>  $lines
-     * @param  array{package_id: string, seats: int, new_period: bool}|null  $change
+     * @param  array<string, mixed>|null  $change
      */
     private function invoice(string $groupId, string $kind, Carbon $start, Carbon $end, array $lines, int $subtotal, ?array $change): HqInvoice
     {

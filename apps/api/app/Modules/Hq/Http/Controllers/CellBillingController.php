@@ -109,6 +109,28 @@ final readonly class CellBillingController
     }
 
     /** @return string the workspace's main address */
+    /** Sprint 57H: add an add-on (paid for the days left when already paying). */
+    public function addAddon(Request $request, string $group): JsonResponse
+    {
+        $host = $this->assertCell($request, $group);
+        $data = $request->validate([
+            'key' => ['required', 'string', 'max:40', 'regex:/^[a-z][a-z0-9-]*$/'],
+            'quantity' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'return_url' => ['required', 'url:https,http', 'max:500'],
+        ]);
+        $this->assertReturn((string) $data['return_url'], $host);
+
+        return response()->json(['data' => $this->billing->addAddon($group, (string) $data['key'], (int) ($data['quantity'] ?? 1), (string) $data['return_url'])]);
+    }
+
+    public function removeAddon(Request $request, string $group): JsonResponse
+    {
+        $this->assertCell($request, $group);
+        $data = $request->validate(['key' => ['required', 'string', 'max:40', 'regex:/^[a-z][a-z0-9-]*$/']]);
+
+        return response()->json(['data' => $this->billing->removeAddon($group, (string) $data['key'])]);
+    }
+
     private function assertCell(Request $request, string $group): string
     {
         $customer = $this->customers->find($group);

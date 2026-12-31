@@ -78,6 +78,27 @@ final readonly class SubscriptionController
         return response()->json(['data' => $this->subscription->send('cancel', $request->validate(['cancel' => ['required', 'boolean']]))]);
     }
 
+    /**
+     * Sprint 57H: add an add-on. Returns where to pay for the days left, or done.
+     *
+     * @response array{data: array{url?: string, done?: bool, message: string}}
+     */
+    public function addAddon(Request $request): JsonResponse
+    {
+        Gate::authorize(Permissions::GROUP_MANAGE);
+        $data = $request->validate(['key' => ['required', 'string', 'max:40', 'regex:/^[a-z][a-z0-9-]*$/'], 'quantity' => ['sometimes', 'integer', 'min:1', 'max:100']]);
+
+        return response()->json(['data' => $this->subscription->send('addons', $data)]);
+    }
+
+    /** @response array{data: array{done: bool, message: string}} */
+    public function removeAddon(Request $request): JsonResponse
+    {
+        Gate::authorize(Permissions::GROUP_MANAGE);
+
+        return response()->json(['data' => $this->subscription->send('addons/remove', $request->validate(['key' => ['required', 'string', 'max:40', 'regex:/^[a-z][a-z0-9-]*$/']]))]);
+    }
+
     public function pdf(string $invoice): Response
     {
         Gate::authorize(Permissions::GROUP_MANAGE);

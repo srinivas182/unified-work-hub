@@ -509,4 +509,59 @@ describe('website builder (Sprint 55C)', () => {
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it('drafts an add-on and puts it on sale from the Packages page (57H)', async () => {
+    let list: Record<string, unknown>[] = [];
+    const seen = mockApi({
+      'GET /hq/me': () => json({ data: owner, two_factor_setup_required: false }),
+      'GET /hq/packages': () => json({ data: [] }),
+      'GET /hq/insights/packages': () =>
+        json({ data: { kpis: [], series: null, breakdown: null } }),
+      'GET /hq/modules': () =>
+        json({
+          data: [{ key: 'payroll', name: 'Payroll', core: false, roles: ['cell'] }],
+          features: [],
+        }),
+      'GET /hq/addons': () => json({ data: list }),
+      'POST /hq/addons': () => {
+        list = [
+          {
+            id: 'a1',
+            key: 'payroll',
+            name: 'Payroll',
+            description: null,
+            pricing: 'per_person',
+            price_minor: 3900,
+            currency: 'ZAR',
+            module: 'payroll',
+            status: 'draft',
+            customers: 0,
+          },
+        ];
+        return json({ data: list[0] }, 201);
+      },
+      'POST /hq/addons/a1/status': () => {
+        list = [{ ...list[0], status: 'published' }];
+        return json({ data: list[0] });
+      },
+    });
+    renderRoutes(hqRoutes, '/packages');
+    await userEvent.click(await screen.findByRole('button', { name: 'New add-on' }));
+    await userEvent.type(screen.getByLabelText(/^Key/), 'payroll');
+    await userEvent.type(screen.getByLabelText(/^Name/), 'Payroll');
+    await userEvent.type(screen.getByLabelText(/Price a month/), '39');
+    await userEvent.selectOptions(screen.getByLabelText('Switches on'), 'payroll');
+    await userEvent.click(screen.getByRole('button', { name: 'Save as a draft' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Put on sale' }));
+    expect(await screen.findByText(/On sale/)).toBeInTheDocument();
+    const post = seen.find((r) => r.method === 'POST' && r.url.endsWith('/hq/addons'));
+    expect(await post?.clone().json()).toEqual({
+      key: 'payroll',
+      name: 'Payroll',
+      description: null,
+      pricing: 'per_person',
+      price_minor: 3900,
+      module: 'payroll',
+    });
+  });
 });

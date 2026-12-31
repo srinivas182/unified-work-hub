@@ -9,6 +9,7 @@ use App\Modules\Hq\Models\FeatureOverride;
 use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Models\Package;
 use App\Modules\Hq\Models\Subscription;
+use App\Modules\Hq\Models\SubscriptionAddon;
 use App\Support\Features\FeatureFlags;
 use App\Support\Http\ProblemException;
 use Illuminate\Support\Carbon;
@@ -118,12 +119,27 @@ final readonly class CustomerAccount
         $this->customers->pushFeatures($groupId, $push);
     }
 
+    /** Pushes the package's modules again, with the add-ons' (Sprint 57H). */
+    public function refreshEntitlements(string $groupId): void
+    {
+        $subscription = Subscription::query()->with('package')->where('group_id', $groupId)->first();
+        if ($subscription?->package !== null) {
+            $this->syncEntitlements($groupId, $subscription->package, $subscription);
+        }
+    }
+
     /** The package's modules and limits apply in the cell straight away: no deploy (Sprint 29A). */
     private function syncEntitlements(string $groupId, Package $package, Subscription $subscription): void
     {
+        // Sprint 57H: add-ons that switch a part of the hub on (not ended yet).
+        $extra = SubscriptionAddon::query()->join('hq_addons', 'hq_addons.id', '=', 'hq_subscription_addons.addon_id')
+            ->where('hq_subscription_addons.group_id', $groupId)->whereNotNull('hq_addons.module')
+            ->where(fn ($q) => $q->whereNull('hq_subscription_addons.ends_on')->orWhere('hq_subscription_addons.ends_on', '>', now('Africa/Johannesburg')->toDateString()))
+            ->pluck('hq_addons.module')->all();
+        $modules = array_values(array_unique([...$package->modules, ...array_filter($extra, is_string(...))]));
         $offers = Package::query()->where('status', Package::STATUS_PUBLISHED)->orderBy('price_per_seat_minor')->get()
             ->map(fn (Package $p): array => ['key' => $p->key, 'name' => $p->name, 'modules' => $p->modules])->values()->all();
-        $this->customers->pushEntitlements($groupId, ['package' => ['key' => $package->key, 'name' => $package->name], 'modules' => $package->modules,
+        $this->customers->pushEntitlements($groupId, ['package' => ['key' => $package->key, 'name' => $package->name], 'modules' => $modules,
             'limits' => ['companies' => $package->limits['companies'] ?? null, 'people' => $package->limits['people'] ?? null], 'status' => $subscription->status,
             'trial_ends_on' => $subscription->trial_ends_on?->toDateString(), 'trial_days' => $package->trial_days, 'offers' => array_values($offers)]);
     }

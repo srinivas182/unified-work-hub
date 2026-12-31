@@ -17,6 +17,23 @@ export interface PlanOffer {
   modules: string[];
 }
 
+export interface PlanAddon {
+  key: string;
+  name: string;
+  description: string | null;
+  pricing: 'per_person' | 'flat';
+  price: number;
+  module: string | null;
+  /** Already in the package. */
+  included: boolean;
+  active: boolean;
+  quantity: number;
+  /** Removed: it stays until this day. */
+  ends_on: string | null;
+  monthly: number;
+  on_sale: boolean;
+}
+
 export interface PlanSummary {
   status: 'trial' | 'active' | 'past_due' | 'cancelled' | 'none';
   paying: boolean;
@@ -56,6 +73,8 @@ export interface PlanSummary {
   methods: ('card' | 'debit_order')[];
   vat_registered: boolean;
   test_mode: boolean;
+  /** Sprint 57H: add-ons on top of the package (prices in cents before VAT). */
+  addons?: PlanAddon[];
   /** Sprint 30D: credit for accepted ideas and confirmed bugs, in cents before VAT. */
   rewards?: Rewards;
 }

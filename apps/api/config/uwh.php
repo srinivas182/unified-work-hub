@@ -747,6 +747,8 @@ return [
         // limit they go to Possible spam; past the second they aren't kept at all.
         'per_sender_hourly' => 20,
         'per_sender_hourly_drop' => 60,
+        // Sprint 57H: Possible spam nobody brought back is deleted after this many days.
+        'spam_keep_days' => (int) env('UWH_INBOX_SPAM_KEEP_DAYS', 30),
         // First sync of a newly connected mailbox brings in this many days of mail.
         'initial_sync_days' => 3,
         'sync_every_minutes' => 2,

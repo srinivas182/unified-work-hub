@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Inbox\Providers;
 
 use App\Modules\Clients\Contracts\ClientTimelineSource;
+use App\Modules\Inbox\Console\CleanPossibleSpam;
 use App\Modules\Inbox\Console\SyncMailboxes;
 use App\Modules\Inbox\Contracts\ClientMessages;
 use App\Modules\Inbox\Contracts\ForwardingAddresses;
@@ -60,13 +61,14 @@ final class InboxServiceProvider extends ServiceProvider
         Event::listen(CompanyCreated::class, GiveEveryoneAnAddress::class);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SyncMailboxes::class]);
+            $this->commands([SyncMailboxes::class, CleanPossibleSpam::class]);
         }
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('inbox:sync')
                 ->cron('*/'.max(1, (int) config('uwh.inbox.sync_every_minutes')).' * * * *')
                 ->onOneServer()->withoutOverlapping();
+            $schedule->command('inbox:clean-spam')->dailyAt('02:40')->onOneServer()->withoutOverlapping();
         });
     }
 }

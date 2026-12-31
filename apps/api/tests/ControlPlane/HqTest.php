@@ -144,6 +144,25 @@ it('drafts, publishes and versions packages without ever changing a published on
     expect($statuses)->toBe([2 => 'published', 1 => 'superseded']);
 });
 
+it('lets finance draft, sell, reprice and stop selling add-ons; support can only look (57H)', function (): void {
+    hqSignIn(hqStaff('finance'))->assertOk();
+    $body = ['key' => 'payroll', 'name' => 'Payroll', 'description' => 'Payslips', 'pricing' => 'per_person', 'price_minor' => 3900, 'module' => 'payroll'];
+    hq('POST', 'addons', [...$body, 'module' => 'made-up'])->assertUnprocessable();
+    hq('POST', 'addons', [...$body, 'pricing' => 'weekly'])->assertUnprocessable();
+    $a = hq('POST', 'addons', $body)->assertCreated()->json('data');
+    expect($a['status'])->toBe('draft');
+    hq('POST', 'addons', $body)->assertStatus(409);
+    hq('POST', "addons/{$a['id']}/status", ['status' => 'published'])->assertOk()->assertJsonPath('data.status', 'published');
+    hq('PUT', "addons/{$a['id']}", [...array_diff_key($body, ['key' => 1]), 'price_minor' => 4500])->assertOk()->assertJsonPath('data.price_minor', 4500);
+    hq('POST', "addons/{$a['id']}/status", ['status' => 'retired'])->assertOk();
+    hq('PUT', "addons/{$a['id']}", array_diff_key($body, ['key' => 1]))->assertStatus(409);
+    expect(hq('GET', 'addons')->json('data.0.customers'))->toBe(0);
+
+    hqSignIn(hqStaff('support'))->assertOk();
+    hq('GET', 'addons')->assertOk();
+    hq('POST', 'addons', [...$body, 'key' => 'other'])->assertForbidden();
+});
+
 it('sets a subscription, works out the monthly amount and pushes package features to the cell', function (): void {
     hqSignIn(hqStaff())->assertOk();
     $id = hq('POST', 'packages', packageBody(['min_seats' => 5]))->json('data.id');
