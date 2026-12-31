@@ -158,9 +158,10 @@ final readonly class PlatformSettings
                 'ai' => $this->testAi($v('anthropic_key')),
                 'transcribe' => $this->testTranscribe($v('url'), $v('key')),
                 'paystack' => $this->testPaystack($v('secret_key')),
+                'stripe' => $this->testStripe($v('secret_key')),
                 'provisioning' => $this->testGitHub($v('github_repo'), $v('github_token'), $v('workflow')),
                 'billing' => $v('seller_name') !== ''
-                    ? ['ok' => true, 'message' => $v('mode') === 'live' ? 'Live: card payments are real.' : 'Test: no money moves until you type live.']
+                    ? ['ok' => true, 'message' => $v('mode') === 'live' ? 'Live: cards go through '.($v('provider') === 'stripe' ? 'Stripe' : 'Paystack').'.' : 'Test: no keys needed and no money moves.']
                     : ['ok' => false, 'message' => 'Add the company name first.'],
                 'our_whatsapp' => $v('support') !== '' || $v('sales') !== ''
                     ? ['ok' => true, 'message' => 'Shown on the website and in the help menu.']
@@ -304,6 +305,19 @@ final readonly class PlatformSettings
         return $r->successful()
             ? ['ok' => true, 'message' => str_starts_with($secret, 'sk_test_') ? 'Connected (test key: no money moves).' : 'Connected.']
             : ['ok' => false, 'message' => 'Paystack didn’t accept this key. Copy it again from the dashboard.'];
+    }
+
+    /** @return array{ok: bool, message: string} */
+    private function testStripe(string $secret): array
+    {
+        if ($secret === '') {
+            return ['ok' => false, 'message' => 'Add the secret key first.'];
+        }
+        $r = Http::timeout(10)->withToken($secret)->acceptJson()->get('https://api.stripe.com/v1/balance');
+
+        return $r->successful()
+            ? ['ok' => true, 'message' => str_starts_with($secret, 'sk_test_') || str_starts_with($secret, 'rk_test_') ? 'Connected (test key: no real money moves).' : 'Connected.']
+            : ['ok' => false, 'message' => 'Stripe didn’t accept this key. Copy it again from the dashboard.'];
     }
 
     private function effective(string $key): string

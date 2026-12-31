@@ -860,6 +860,7 @@ return [
     // Paying for packages (Sprint 29C, ADR-0076). Keys and mode are set in HQ → Platform keys.
     'subscriptions' => [
         'paystack_webhook' => 'https://'.env('UWH_CONTROL_HOST', 'control.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost')).'/api/v1/hq/webhooks/paystack',
+        'stripe_webhook' => 'https://'.env('UWH_CONTROL_HOST', 'control.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost')).'/api/v1/hq/webhooks/stripe',
         // Days after a failed charge to try again; then the package moves after the grace days.
         'retry_days' => [1, 3, 5],
         'grace_days' => 14,

@@ -268,6 +268,61 @@ it('takes live card payments through Paystack, checked with Paystack and its sig
         ->and(BillingAccount::query()->find($this->group)->card_label)->toBe('Visa •••• 4081, expires 11/28');
 });
 
+it('takes live card payments through Stripe when HQ chooses it, signed webhook, saved card charged later (57F)', function (): void {
+    foreach (['billing.mode' => 'live', 'billing.provider' => 'stripe', 'stripe.secret_key' => 'sk_'.'test_'.Str::random(20), 'stripe.webhook_secret' => 'whsec_'.Str::random(24)] as $k => $v) {
+        PlatformSetting::query()->create(['key' => $k, 'value' => $v]);
+    }
+    $whsec = PlatformSetting::query()->findOrFail('stripe.webhook_secret')->value;
+    $paid = false;
+    $charges = [];
+    Http::fake([
+        'api.stripe.com/v1/checkout/sessions' => function (Request $r) {
+            expect($r['payment_intent_data']['setup_future_usage'])->toBe('off_session')->and($r['line_items'][0]['price_data']['currency'])->toBe('zar');
+
+            return Http::response(['id' => 'cs_1', 'url' => 'https://checkout.stripe.com/c/pay/cs_1']);
+        },
+        'api.stripe.com/v1/payment_intents/search*' => function () use (&$paid) {
+            return Http::response(['data' => [$paid
+                ? ['id' => 'pi_1', 'status' => 'succeeded', 'amount_received' => 114425, 'customer' => 'cus_1', 'payment_method' => 'pm_1']
+                : ['id' => 'pi_1', 'status' => 'requires_payment_method', 'amount' => 114425]]]);
+        },
+        'api.stripe.com/v1/payment_methods/pm_1' => Http::response(['card' => ['brand' => 'visa', 'last4' => '4242', 'exp_month' => 12, 'exp_year' => 2034]]),
+        'api.stripe.com/v1/payment_intents' => function (Request $r) use (&$charges) {
+            $charges[] = $r->data();
+
+            return Http::response(['id' => 'pi_2', 'status' => 'succeeded', 'amount_received' => (int) $r['amount'], 'customer' => 'cus_1', 'payment_method' => 'pm_1']);
+        },
+        'za-1.example/*' => Http::response(['status' => 'ok']),
+    ]);
+
+    expect(billingCall('POST', '/checkout', $this->details)->json('data.url'))->toBe('https://checkout.stripe.com/c/pay/cs_1');
+    $invoice = HqInvoice::query()->sole();
+
+    $paid = true;
+    $body = json_encode(['type' => 'checkout.session.completed', 'data' => ['object' => ['client_reference_id' => $invoice->id]]]);
+    $t = time();
+    $hook = fn (string $sig) => $this->call('POST', 'http://control.uwh.test/api/v1/hq/webhooks/stripe', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_STRIPE_SIGNATURE' => $sig], $body);
+    $hook("t={$t},v1=wrong")->assertStatus(400);
+    $hook('t='.($t - 3600).',v1='.hash_hmac('sha256', ($t - 3600).'.'.$body, $whsec))->assertStatus(400); // too old
+    $hook("t={$t},v1=".hash_hmac('sha256', $t.'.'.$body, $whsec))->assertOk();
+    $account = BillingAccount::query()->find($this->group);
+    expect($invoice->refresh()->status)->toBe('paid')
+        ->and($account->card_label)->toBe('Visa •••• 4242, expires 12/34')
+        ->and($account->provider)->toBe('stripe');
+
+    // The saved card pays the next bill with no one present.
+    billingCall('POST', '/checkout', [...$this->details, 'package' => 'growth'])->assertOk()->assertJsonPath('data.done', true);
+    expect($charges)->toHaveCount(1)
+        ->and($charges[0])->toMatchArray(['customer' => 'cus_1', 'payment_method' => 'pm_1', 'off_session' => 'true', 'currency' => 'zar']);
+
+    // Switching back to Paystack: the Stripe card isn't charged there; the customer pays once on the new page.
+    PlatformSetting::query()->findOrFail('billing.provider')->update(['value' => 'paystack']);
+    PlatformSetting::query()->create(['key' => 'paystack.secret_key', 'value' => 'sk_'.'test_'.Str::random(20)]);
+    Http::fake(['api.paystack.co/transaction/initialize' => Http::response(['status' => true, 'data' => ['authorization_url' => 'https://checkout.paystack.com/xyz']])]);
+    $r = billingCall('POST', '/checkout', [...$this->details, 'package' => 'growth', 'seats' => 20]);
+    expect($r->json('data.url'))->toBe('https://checkout.paystack.com/xyz');
+});
+
 it('sells WhatsApp credit with VAT on the invoice and adds it in the cell, split between companies (Sprint 29D)', function (): void {
     $a = (string) Str::uuid7();
     $b = (string) Str::uuid7();

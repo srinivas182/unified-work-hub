@@ -116,7 +116,7 @@ export function OverviewPage() {
 
   const todos: Todo[] = [];
   for (const g of platform.data ?? []) {
-    if ((g.key === 'email' || g.key === 'paystack') && g.status !== 'connected') {
+    if (g.key === 'email' && g.status !== 'connected') {
       todos.push({
         key: g.key,
         urgent: true,

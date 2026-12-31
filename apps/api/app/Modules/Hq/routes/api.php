@@ -33,6 +33,7 @@ use App\Modules\Hq\Http\Controllers\SecurityReportController;
 use App\Modules\Hq\Http\Controllers\SignUpSettingsController;
 use App\Modules\Hq\Http\Controllers\SiteEngineController;
 use App\Modules\Hq\Http\Controllers\SitePageController;
+use App\Modules\Hq\Http\Controllers\StripeWebhookController;
 use App\Modules\Hq\Http\Controllers\WebsiteBotController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +43,7 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
     Route::post('sign-in/passkey/options', [HqPasskeyController::class, 'signInOptions'])->middleware('throttle:hq-sign-in')->name('sign-in.passkey.options');
     Route::post('sign-in/passkey', [HqPasskeyController::class, 'signIn'])->middleware('throttle:hq-sign-in')->name('sign-in.passkey');
     Route::post('webhooks/paystack', PaystackWebhookController::class)->middleware('throttle:120,1')->name('webhooks.paystack');
+    Route::post('webhooks/stripe', StripeWebhookController::class)->middleware('throttle:120,1')->name('webhooks.stripe');
 
     Route::middleware('hq')->group(function (): void {
         Route::get('me', [HqAuthController::class, 'me'])->name('me');

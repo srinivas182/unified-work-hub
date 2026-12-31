@@ -18,6 +18,7 @@ on:
           - hq-packages
           - email-check
           - inbox-addresses
+          - sample-packages
 
 permissions:
   contents: read
@@ -153,6 +154,10 @@ jobs:
       - name: Readable email addresses for every company
         if: inputs.job == 'inbox-addresses'
         run: ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "job inbox-addresses" </dev/null | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Sample packages and the free trial
+        if: inputs.job == 'sample-packages'
+        run: ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "job sample-packages" </dev/null | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Emails reaching the server
         if: inputs.job == 'email-check'

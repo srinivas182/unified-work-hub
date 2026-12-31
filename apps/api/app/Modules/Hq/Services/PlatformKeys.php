@@ -134,6 +134,23 @@ final class PlatformKeys
                     ['key' => 'secret_key', 'label' => 'Secret key', 'kind' => 'secret', 'pattern' => '^sk_(live|test)_', 'pattern_hint' => 'A Paystack secret key starts with sk_live_ or sk_test_.'],
                 ],
             ],
+            'stripe' => [
+                'category' => 'payments',
+                'name' => 'Card payments for subscriptions (Stripe)',
+                'used_for' => 'Customers paying for their package by card through Stripe, instead of Paystack. Kept on the control plane only.',
+                'console_url' => 'https://dashboard.stripe.com/test/apikeys',
+                'control_plane_only' => true,
+                'steps' => [
+                    'In the Stripe dashboard, open Developers, then API keys. Copy the secret key (sk_test_… while testing: no real money moves).',
+                    'Open Developers, then Webhooks, add the address below with the events checkout.session.completed and payment_intent.succeeded, and copy its signing secret (whsec_…).',
+                    'Under Our invoices, choose Stripe as the card provider and set Payments to live (with a test key nothing real is charged).',
+                ],
+                'redirects' => ['uwh.subscriptions.stripe_webhook'],
+                'fields' => [
+                    ['key' => 'secret_key', 'label' => 'Secret key', 'kind' => 'secret', 'pattern' => '^(sk|rk)_(live|test)_', 'pattern_hint' => 'A Stripe secret key starts with sk_test_ or sk_live_.'],
+                    ['key' => 'webhook_secret', 'label' => 'Webhook signing secret', 'kind' => 'secret', 'optional' => true, 'pattern' => '^whsec_', 'pattern_hint' => 'A Stripe signing secret starts with whsec_.'],
+                ],
+            ],
             'billing' => [
                 'category' => 'payments',
                 'name' => 'Our invoices',
@@ -141,13 +158,21 @@ final class PlatformKeys
                 'console_url' => 'https://www.sars.gov.za/types-of-tax/value-added-tax/',
                 'steps' => [
                     'Enter the company name, address and VAT number exactly as registered with SARS.',
-                    'Keep payments on test until the card and debit-order keys are in; test payments move no money.',
+                    'Keep payments on test while testing: sign-up, trials, changing package and invoices all work with no keys, and no money moves.',
+                    'To try real card pages, add Paystack or Stripe test keys above, choose the card provider here and set Payments to live.',
                 ],
                 'fields' => [
                     ['key' => 'seller_name', 'label' => 'Company name', 'kind' => 'text', 'default' => 'Gatsheni Holdings (Pty) Ltd'],
                     ['key' => 'seller_vat_number', 'label' => 'VAT number', 'kind' => 'text', 'optional' => true, 'pattern' => '^4\d{9}$', 'pattern_hint' => 'A South African VAT number is 10 digits starting with 4.'],
                     ['key' => 'seller_address', 'label' => 'Address', 'kind' => 'text', 'optional' => true],
-                    ['key' => 'mode', 'label' => 'Payments', 'kind' => 'text', 'default' => 'test', 'pattern' => '^(test|live)$', 'pattern_hint' => 'Type test or live.', 'help' => 'test: no money moves. live: real card payments through Paystack.'],
+                    ['key' => 'mode', 'label' => 'Payments', 'kind' => 'text', 'default' => 'test', 'pattern' => '^(test|live)$', 'pattern_hint' => 'Choose test or live.', 'help' => 'Test: no keys needed and no money moves. Live: card payments through the provider below (with its test keys, still no real money).', 'options' => [
+                        ['value' => 'test', 'label' => 'Test: no keys needed, no money moves'],
+                        ['value' => 'live', 'label' => 'Live: use the card provider below'],
+                    ]],
+                    ['key' => 'provider', 'label' => 'Card provider', 'kind' => 'text', 'default' => 'paystack', 'pattern' => '^(paystack|stripe)$', 'pattern_hint' => 'Choose Paystack or Stripe.', 'options' => [
+                        ['value' => 'paystack', 'label' => 'Paystack'],
+                        ['value' => 'stripe', 'label' => 'Stripe'],
+                    ]],
                 ],
             ],
             'our_whatsapp' => [
