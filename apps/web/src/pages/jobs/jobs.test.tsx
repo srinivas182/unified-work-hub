@@ -310,6 +310,7 @@ describe('job page', () => {
         tasks = tasks.map((t) => ({ ...t, done: true, done_by: 'Thandi' }));
         return json({ data: tasks[0] });
       },
+      'PATCH /job-tasks/t2': () => json({ data: tasks[1] }),
       'POST /jobs/j1/tasks': () => {
         tasks = [
           ...tasks,
@@ -343,6 +344,14 @@ describe('job page', () => {
       .clone()
       .json()) as { title: string; owner_id: string };
     expect(body).toMatchObject({ title: 'Order access points', owner_id: 'u2' });
+
+    // A date can be added to a task that already exists (31 Dec observation).
+    await user.click(screen.getByRole('button', { name: 'Add a date for “Order access points”' }));
+    const dateBox = screen.getByLabelText('Due for “Order access points”');
+    await user.type(dateBox, '2027-01-15T09:30');
+    const patched = seen.filter((r) => r.method === 'PATCH');
+    const last = (await patched[patched.length - 1]!.clone().json()) as { due_at?: string };
+    expect(last.due_at).toMatch(/^2027-01-15T/);
   });
 });
 
