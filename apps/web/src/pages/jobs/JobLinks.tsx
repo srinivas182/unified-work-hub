@@ -25,8 +25,19 @@ function label(l: LinkedJob): string {
  * Work between companies on a job: the linked jobs (same request, work orders)
  * with their progress, and actions to send a work order or move the job.
  */
-export function JobLinks({ job, onChanged }: { job: JobDetail; onChanged: () => void }) {
-  const [mode, setMode] = useState<'none' | 'order' | 'transfer'>('none');
+/** Sprint 57E: hidden on the job while empty (`tucked`); `start` opens it straight into its form. */
+export function JobLinks({
+  job,
+  onChanged,
+  tucked = false,
+  start = false,
+}: {
+  job: JobDetail;
+  onChanged: () => void;
+  tucked?: boolean;
+  start?: boolean;
+}) {
+  const [mode, setMode] = useState<'none' | 'order' | 'transfer'>(start ? 'order' : 'none');
   const links = useQuery({
     queryKey: ['job-links', job.id],
     queryFn: async () => (await getJson<{ data: LinkedJob[] }>(`jobs/${job.id}/links`)).data,
@@ -34,6 +45,7 @@ export function JobLinks({ job, onChanged }: { job: JobDetail; onChanged: () => 
   const canOrder = !!job.can.order;
   const canTransfer = !!job.can.transfer;
   if (!links.data?.length && !canOrder && !canTransfer) return null;
+  if (tucked && !links.data?.length && mode === 'none') return null;
 
   return (
     <Card title="Other companies">

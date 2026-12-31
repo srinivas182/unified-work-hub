@@ -31,13 +31,17 @@ export function JobDocuments({
   jobId,
   companyId,
   canManage,
+  tucked = false,
+  start = false,
 }: {
   jobId: string;
   companyId: string;
   canManage: boolean;
+  tucked?: boolean;
+  start?: boolean;
 }) {
   const queryClient = useQueryClient();
-  const [making, setMaking] = useState(false);
+  const [making, setMaking] = useState(start && canManage);
   const [sending, setSending] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState<string | null>(null);
   const key = ['documents', jobId];
@@ -58,6 +62,7 @@ export function JobDocuments({
     setPreviewing(url);
   }
 
+  if (tucked && (docs.data?.length ?? 0) === 0 && !making) return null;
   return (
     <Card title="Documents">
       <div className="flex flex-col gap-3 text-sm">

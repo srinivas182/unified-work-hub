@@ -7,9 +7,20 @@ import { getJson } from '../../lib/jobs';
 import { BookForm } from './BookForm';
 
 /** Site visits and meetings on a job, and booking one. */
-export function JobVisits({ jobId, companyId }: { jobId: string; companyId: string }) {
+/** Sprint 57E: hidden on the job while empty (`tucked`); `start` opens it straight into its form. */
+export function JobVisits({
+  jobId,
+  companyId,
+  tucked = false,
+  start = false,
+}: {
+  jobId: string;
+  companyId: string;
+  tucked?: boolean;
+  start?: boolean;
+}) {
   const queryClient = useQueryClient();
-  const [booking, setBooking] = useState(false);
+  const [booking, setBooking] = useState(start);
   // Fixed when the page opens: a month either side of today.
   const [{ from, to }] = useState(() => {
     const now = Date.now();
@@ -29,6 +40,7 @@ export function JobVisits({ jobId, companyId }: { jobId: string; companyId: stri
       ).events,
   });
 
+  if (tucked && (visits.data?.length ?? 0) === 0 && !booking) return null;
   return (
     <Card title="Visits and meetings">
       <div className="flex flex-col gap-2 text-sm">
