@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { getJson } from './jobs';
 
-export type ConversationStatus = 'open' | 'waiting' | 'closed';
+/** `spam` is Possible spam (Sprint 57G): kept, but out of the normal lists, with no alerts. */
+export type ConversationStatus = 'open' | 'waiting' | 'closed' | 'spam';
 
 export interface Mailbox {
   id: string;
@@ -89,6 +90,7 @@ export const statusLabel: Record<ConversationStatus, string> = {
   open: 'Open',
   waiting: 'Waiting for them',
   closed: 'Done',
+  spam: 'Possible spam',
 };
 
 export const kindLabel: Record<Mailbox['kind'], string> = {

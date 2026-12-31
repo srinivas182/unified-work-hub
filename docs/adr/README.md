@@ -165,6 +165,7 @@
 | 0161 | [Brevo's API as the default way to send email](0161-brevo-api-as-default-email-sending.md)                                              | Accepted                         |
 | 0162 | [Readable forwarding addresses, one per company automatically](0162-readable-forwarding-addresses.md)                                   | Accepted                         |
 | 0163 | [A choice of card provider for subscriptions (Paystack or Stripe)](0163-choice-of-card-provider-for-subscriptions.md)                   | Accepted                         |
+| 0164 | [Spam protection for readable inbox addresses](0164-spam-protection-for-readable-inbox-addresses.md)                                    | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

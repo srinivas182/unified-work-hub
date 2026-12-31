@@ -128,6 +128,26 @@ export function InboxSettingsPage() {
     if (ok) await refresh();
   }
 
+  /** Sprint 57G: a new address; hard to guess adds six random letters, so guessed spam stops. */
+  async function newAddress(m: Mailbox, hardToGuess: boolean) {
+    const question = hardToGuess
+      ? `Give “${m.name}” a hard-to-guess address? The old address stops working straight away, so change your email forwarding to the new one.`
+      : `Go back to an easy-to-read address for “${m.name}”? The current address stops working straight away.`;
+    if (!(await confirmAction(question, { confirmLabel: 'Change address' }))) return;
+    const ok = await actions.run(async () =>
+      unwrap(
+        await api.POST(
+          '/inbox/mailboxes/{mailbox}/new-address' as never,
+          {
+            params: { path: { mailbox: m.id } },
+            body: { hard_to_guess: hardToGuess },
+          } as never,
+        ),
+      ),
+    );
+    if (ok) await refresh();
+  }
+
   async function disconnect(m: Mailbox) {
     if (
       !(await confirmAction(
@@ -350,6 +370,17 @@ export function InboxSettingsPage() {
                         {m.status === 'active' ? 'Pause' : 'Start receiving again'}
                       </Button>
                     ) : null}
+                    {m.kind === 'forwarding' ? (
+                      HARD.test(m.address) ? (
+                        <Button variant="ghost" onClick={() => void newAddress(m, false)}>
+                          Easy-to-read address
+                        </Button>
+                      ) : (
+                        <Button variant="ghost" onClick={() => void newAddress(m, true)}>
+                          Make it hard to guess
+                        </Button>
+                      )
+                    ) : null}
                     <Button variant="ghost" onClick={() => void disconnect(m)}>
                       Disconnect
                     </Button>
@@ -360,7 +391,75 @@ export function InboxSettingsPage() {
           </ul>
         )}
       </Card>
+
+      <BlockedSendersCard companyName={companyName} />
     </div>
+  );
+}
+
+/** An address made hard to guess ends in six random letters and numbers (57G). */
+const HARD = /-[a-hj-km-np-z2-9]{6}@/;
+
+interface Blocked {
+  id: string;
+  address: string;
+  whole_domain: boolean;
+  company_id: string | null;
+  times_blocked: number;
+}
+
+/** Blocked senders (Sprint 57G): who is blocked, how many emails were stopped, and Unblock. */
+function BlockedSendersCard({ companyName }: { companyName: (id: string | null) => string }) {
+  const queryClient = useQueryClient();
+  const act = useSubmit();
+  const list = useQuery({
+    queryKey: ['inbox', 'blocked-senders'],
+    queryFn: async () => (await getJson<{ data: Blocked[] }>('inbox/blocked-senders')).data,
+  });
+
+  async function unblock(b: Blocked) {
+    const ok = await act.run(async () => {
+      const result = await api.DELETE(
+        '/inbox/blocked-senders/{blocked}' as never,
+        {
+          params: { path: { blocked: b.id } },
+        } as never,
+      );
+      if (!(result as { response: Response }).response.ok) unwrap(result as never);
+      return true;
+    });
+    if (ok) await queryClient.invalidateQueries({ queryKey: ['inbox', 'blocked-senders'] });
+  }
+
+  return (
+    <Card title="Blocked senders">
+      <p className="text-sm text-text-muted">
+        Emails from these senders aren’t kept. Block someone from an email in Possible spam.
+      </p>
+      <FormMessage message={act.message} />
+      {list.data?.length === 0 ? (
+        <p className="text-sm text-text-muted">Nobody is blocked.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border">
+          {list.data?.map((b) => (
+            <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <span className="text-sm">
+                <span className="font-semibold">
+                  {b.whole_domain ? `Everyone at ${b.address.slice(1)}` : b.address}
+                </span>{' '}
+                <span className="text-xs text-text-muted">
+                  · {companyName(b.company_id)} · {b.times_blocked}{' '}
+                  {b.times_blocked === 1 ? 'email' : 'emails'} stopped
+                </span>
+              </span>
+              <Button variant="ghost" onClick={() => void unblock(b)}>
+                Unblock
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 

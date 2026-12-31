@@ -10,6 +10,7 @@ import { api, unwrap, useMe } from '../../lib/api';
 import { countUse, fillPlaceholders, useSavedReplyMenu } from './SavedReplies';
 import { useBranding } from '../../lib/branding-context';
 import { useSubmit } from '../../lib/forms';
+import { confirmAction } from '../../lib/confirm';
 import { getJson, useAssignable } from '../../lib/jobs';
 import {
   deliveryLabel,
@@ -172,6 +173,14 @@ export function ConversationView({ id }: { id: string }) {
         ) : null}
         <LeadButton conversation={c} onAdded={refresh} />
       </div>
+      {c.status === 'spam' ? (
+        <SpamBanner
+          conversation={c}
+          canAct={c.can.reply}
+          onNotSpam={() => void patch({ status: 'open' })}
+          onBlocked={refresh}
+        />
+      ) : null}
       <FormMessage message={action.message} />
       {c.mailbox?.problem ? <FormMessage message={c.mailbox.problem} /> : null}
 
@@ -193,6 +202,90 @@ export function ConversationView({ id }: { id: string }) {
         <TemplateBox conversation={c} onSent={refresh} />
       ) : c.can.reply ? (
         <ReplyBox conversation={c} lastId={lastId} onSent={refresh} />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Possible spam (Sprint 57G, ADR-0164): why it's here, "Not spam" to bring it back, and
+ * blocking the sender (or everyone at their domain) so their next emails aren't kept.
+ */
+function SpamBanner({
+  conversation: c,
+  canAct,
+  onNotSpam,
+  onBlocked,
+}: {
+  conversation: ConversationDetail;
+  canAct: boolean;
+  onNotSpam: () => void;
+  onBlocked: () => void;
+}) {
+  const block = useSubmit();
+  const email = c.contact.email ?? '';
+  const domain = email.includes('@') ? email.slice(email.lastIndexOf('@') + 1) : '';
+
+  async function run(wholeDomain: boolean) {
+    const who = wholeDomain ? `everyone at ${domain}` : email;
+    if (
+      !(await confirmAction(
+        `Block ${who}? Their emails to this inbox won’t be kept. You can unblock them in Inbox settings.`,
+        { confirmLabel: 'Block', danger: true },
+      ))
+    )
+      return;
+    const ok = await block.run(async () =>
+      unwrap(
+        await api.POST(
+          '/inbox/conversations/{conversation}/block-sender' as never,
+          {
+            params: { path: { conversation: c.id } },
+            body: { whole_domain: wholeDomain },
+          } as never,
+        ),
+      ),
+    );
+    if (ok) onBlocked();
+  }
+
+  return (
+    <div role="status" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+      <p className="flex items-center gap-2 font-semibold">
+        <ShieldAlert aria-hidden className="h-4 w-4 shrink-0 text-warning" /> This is in Possible
+        spam
+      </p>
+      <p className="mt-1 text-text-muted">
+        Nobody was alerted about it. If it’s a real customer, choose Not spam and it goes back to
+        the inbox.
+      </p>
+      {canAct ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Button type="button" variant="secondary" onClick={onNotSpam}>
+            Not spam
+          </Button>
+          {email && c.channel !== 'whatsapp' ? (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                loading={block.busy}
+                onClick={() => void run(false)}
+              >
+                Block sender
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                loading={block.busy}
+                onClick={() => void run(true)}
+              >
+                Block everyone at {domain}
+              </Button>
+            </>
+          ) : null}
+          <FormMessage message={block.message} />
+        </div>
       ) : null}
     </div>
   );

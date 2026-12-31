@@ -743,6 +743,10 @@ return [
         'inbound_domain' => env('UWH_INBOUND_DOMAIN', 'in.'.env('UWH_PLATFORM_DOMAIN', 'uwh.localhost')),
         'attachments_disk' => env('UWH_INBOX_ATTACHMENTS_DISK', env('UWH_ATTACHMENTS_DISK', 'local')),
         'max_message_mb' => 25,
+        // Sprint 57G (ADR-0164): one sender's emails to one address in an hour. Past the first
+        // limit they go to Possible spam; past the second they aren't kept at all.
+        'per_sender_hourly' => 20,
+        'per_sender_hourly_drop' => 60,
         // First sync of a newly connected mailbox brings in this many days of mail.
         'initial_sync_days' => 3,
         'sync_every_minutes' => 2,

@@ -41,7 +41,8 @@ final class Conversation extends Model
     use BelongsToTenant;
     use HasUuids;
 
-    public const STATUSES = ['open', 'waiting', 'closed'];
+    /** `spam` is Possible spam (Sprint 57G): kept, but out of the normal lists, with no alerts. */
+    public const STATUSES = ['open', 'waiting', 'closed', 'spam'];
 
     protected bool $companyScoped = true;
 
