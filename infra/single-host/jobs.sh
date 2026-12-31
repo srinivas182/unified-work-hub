@@ -10,7 +10,7 @@ LOG_DIR="/var/log/uwh"
 mkdir -p "$LOG_DIR"
 job="${1:-}"
 if ! [[ "$job" =~ ^[a-z][a-z-]{1,40}$ ]]; then
-  echo "Unknown job. Jobs: status, sample-password, email-worker-key, hq-packages." >&2
+  echo "Unknown job. Jobs: status, sample-password, sample-group-owner, email-worker-key, hq-packages." >&2
   exit 64
 fi
 echo "=== Job '$job' started $(date -u +%FT%TZ)" >> "$LOG_DIR/jobs.log"
@@ -52,6 +52,15 @@ case "$job" in
     unset UWH_SAMPLE_PASSWORD
     ;;
 
+  sample-group-owner)
+    # Adds Muzi Sample (muzi.sample@example.invalid) as group owner of the acceptance workspace,
+    # with the sample accounts' password; again just resets it. Never production (the command refuses).
+    UWH_SAMPLE_PASSWORD="$(read_secret)"
+    export UWH_SAMPLE_PASSWORD
+    docker compose exec -T -e UWH_SAMPLE_PASSWORD cell-web php artisan uwh:acceptance-workspace:group-owner </dev/null
+    unset UWH_SAMPLE_PASSWORD
+    ;;
+
   email-worker-key)
     # Gives the Cloudflare email worker the edge key from cell.env, so the key never leaves this server.
     token="$(read_secret)"
@@ -79,7 +88,7 @@ case "$job" in
     ;;
 
   *)
-    echo "Unknown job '$job'. Jobs: status, sample-password, email-worker-key, hq-packages." >&2
+    echo "Unknown job '$job'. Jobs: status, sample-password, sample-group-owner, email-worker-key, hq-packages." >&2
     exit 64
     ;;
 esac
