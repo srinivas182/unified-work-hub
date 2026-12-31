@@ -8,6 +8,7 @@ import {
   MessageCircle,
   UserCheck,
   Keyboard,
+  PenSquare,
   X,
 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -28,6 +29,7 @@ import { companiesWhere, useCan } from '../../lib/permissions';
 import { useMe } from '../../lib/api';
 import { useLiveChannel } from '../../lib/realtime';
 import { ConversationView } from './ConversationView';
+import { NewEmail } from './NewEmail';
 
 const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
 const views: { key: InboxFilters['view']; label: string }[] = [
@@ -40,6 +42,8 @@ const views: { key: InboxFilters['view']; label: string }[] = [
 export function InboxPage() {
   const { conversationId } = useParams();
   const [filters, setFilters] = useState<InboxFilters>({ view: 'all', status: 'open' });
+  const [composing, setComposing] = useState(false);
+  const canReply = useCan('inbox.conversation.reply');
   const mailboxes = useMailboxes();
   const canManage = useCan('inbox.mailbox.manage');
   const list = useInfiniteQuery({
@@ -177,11 +181,19 @@ export function InboxPage() {
             <Keyboard aria-hidden className="h-4 w-4" /> Shortcuts
           </button>
           {canManage ? (
-            <Link to="/settings/inbox" className="text-sm underline">
+            <Link to="/settings/inbox" className="mr-3 text-sm underline">
               Mailboxes
             </Link>
           ) : null}
+          {canReply ? (
+            <Button type="button" onClick={() => setComposing(true)}>
+              <PenSquare aria-hidden className="h-4 w-4" /> New email
+            </Button>
+          ) : null}
         </div>
+        {composing ? (
+          <NewEmail mailboxes={mailboxes.data?.data ?? []} onClose={() => setComposing(false)} />
+        ) : null}
         <div role="tablist" aria-label="Whose emails" className="flex gap-1">
           {views.map((v) => (
             <button

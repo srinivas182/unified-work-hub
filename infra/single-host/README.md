@@ -108,14 +108,15 @@ Test: in the workspace, Inbox → Settings shows the forwarding address. Send an
 
 Jobs that used to need a login run from **GitHub → Actions → Server job → Run workflow**. They use the deploy key, which can only run `deploy.sh`; `deploy.sh` accepts `job <name>` for the fixed list in [jobs.sh](jobs.sh) and refuses anything else. Secrets travel on standard input, never as arguments, and are never printed.
 
-| Job               | What it does                                                                                     | Needs (test environment secret) |
-| ----------------- | ------------------------------------------------------------------------------------------------ | ------------------------------- |
-| `status`          | Shows the running code, each container's state, and whether both sides answer.                   | nothing                         |
-| `sample-password` | Gives the sample acceptance accounts (`@example.invalid` only, never production) one password.   | `TEST_ACCOUNTS_PASSWORD`        |
-| `sample-group-owner` | Adds Muzi Sample (`muzi.sample@example.invalid`) as group owner of the acceptance workspace with the same password; again just resets it. Never production. | `TEST_ACCOUNTS_PASSWORD` |
-| `email-check` | Read only: where Cloudflare sends emails for `in.<domain>` (routing, catch-all, workers, MX) and how many emails reached the server in 48 hours, with refusals. No email contents. | `CLOUDFLARE_API_TOKEN` |
-| `hq-packages`     | Prints the packages as HQ's Packages page receives them (read-only; no personal data).           | nothing                         |
-| `email-worker`    | Deploys the email worker, gives it the edge key and routes `in.<domain>` mail to it (see above). | `CLOUDFLARE_API_TOKEN`          |
+| Job                  | What it does                                                                                                                                                                       | Needs (test environment secret) |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `status`             | Shows the running code, each container's state, and whether both sides answer.                                                                                                     | nothing                         |
+| `sample-password`    | Gives the sample acceptance accounts (`@example.invalid` only, never production) one password.                                                                                     | `TEST_ACCOUNTS_PASSWORD`        |
+| `sample-group-owner` | Adds Muzi Sample (`muzi.sample@example.invalid`) as group owner of the acceptance workspace with the same password; again just resets it. Never production.                        | `TEST_ACCOUNTS_PASSWORD`        |
+| `email-check`        | Read only: where Cloudflare sends emails for `in.<domain>` (routing, catch-all, workers, MX) and how many emails reached the server in 48 hours, with refusals. No email contents. | `CLOUDFLARE_API_TOKEN`          |
+| `inbox-addresses`    | Gives every workspace and company its readable email address (`gatsheni-holdings@in.<domain>`, ADR-0162); safe to run again.                                                       | none                            |
+| `hq-packages`        | Prints the packages as HQ's Packages page receives them (read-only; no personal data).                                                                                             | nothing                         |
+| `email-worker`       | Deploys the email worker, gives it the edge key and routes `in.<domain>` mail to it (see above).                                                                                   | `CLOUDFLARE_API_TOKEN`          |
 
 ## Updating
 

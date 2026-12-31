@@ -128,7 +128,7 @@ it('only allows approved templates after the 24-hour window', function (): void 
 
     api('POST', "inbox/conversations/{$id}/replies", ['body' => 'Sorry for the delay'])->assertStatus(409)
         ->assertJsonPath('type', fn (string $t) => str_ends_with($t, 'window-closed'));
-    $box = collect(api('GET', 'inbox/mailboxes')->json('data'))->sole();
+    $box = collect(api('GET', 'inbox/mailboxes')->json('data'))->reject(fn (array $m): bool => $m['kind'] === 'forwarding')->sole();
     expect(collect(api('GET', "inbox/mailboxes/{$box['id']}/templates")->json('data'))->pluck('name')->all())->toBe(['job_update', 'hello']);
 
     api('POST', "inbox/conversations/{$id}/template", ['name' => 'hello', 'language' => 'en', 'parameters' => ['x']])->assertUnprocessable();

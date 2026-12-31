@@ -35,12 +35,13 @@ describe('email-only worker (test server)', () => {
     expect(Object.keys(headers).some((h) => h.toLowerCase().includes('signature'))).toBe(true);
   });
 
+  // A plain word like gatsheni-holdings@ is a readable address now (57D): the server decides.
   it('bounces addresses that aren’t ours or have the wrong shape, without calling the server', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     for (const to of [
       'someone@gmail.com',
-      'nodot@in.unifiedworkhub.co.za',
+      'not_valid!@in.unifiedworkhub.co.za',
       'gatsheni.SHORT@in.unifiedworkhub.co.za',
     ]) {
       const { message, rejected } = email(to);

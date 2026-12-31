@@ -5,6 +5,8 @@ declare(strict_types=1);
 require_once __DIR__.'/helpers.php';
 
 use App\Modules\Inbox\Models\Conversation;
+use App\Modules\Inbox\Models\InboxRoute;
+use App\Modules\Inbox\Models\Mailbox;
 use App\Modules\Inbox\Notifications\ConversationAssignedToYou;
 use App\Modules\Inbox\Notifications\NewEmailOnYourConversation;
 use App\Support\Security\RequestSignature;
@@ -40,7 +42,8 @@ it('gives a company a forwarding address that works straight away', function ():
     actAs($this->ws, $this->admin);
     $box = forwardingMailbox();
     expect($box['kind'])->toBe('forwarding')
-        ->and($box['address'])->toMatch('/^'.preg_quote($this->ws->group->slug, '/').'\.[a-z0-9]{12}@in\.uwh\.test$/')
+        // Readable (Sprint 57D): the company already has ekasi-it-solutions@, so the next one is -2.
+        ->and($box['address'])->toBe('ekasi-it-solutions-2@in.uwh.test')
         ->and($box['public_address'])->toBe('info@ekasi.co.za')
         ->and($box)->not->toHaveKey('credentials');
 
@@ -50,7 +53,8 @@ it('gives a company a forwarding address that works straight away', function ():
     api('POST', 'inbox/mailboxes', ['company_id' => $this->ekasi, 'name' => 'Mine'])->assertForbidden();
     actAs($this->ws, $this->ws->owner);
     api('POST', 'inbox/mailboxes', ['company_id' => null, 'name' => 'Gatsheni'])->assertCreated();
-    expect(api('GET', 'inbox/mailboxes?manage=1')->json('data'))->toHaveCount(2);
+    // The two made here, plus the automatic ones for the group and its two companies (57D).
+    expect(api('GET', 'inbox/mailboxes?manage=1')->json('data'))->toHaveCount(5);
 });
 
 it('takes email from the edge, cleans it and keeps attachments', function (): void {
@@ -217,4 +221,53 @@ it('shows the group’s own inbox address to people who work a company’s inbox
     $outsider = $this->ws->addMember('company_admin', 'Julocode');
     actAs($this->ws, $outsider);
     expect(collect(api('GET', 'inbox/mailboxes')->json('data'))->pluck('id'))->toContain($group['id']); // same group: Julocode's emails come in there too
+});
+
+it('gives every workspace and company a readable address, takes a name, and keeps old addresses working (57D)', function (): void {
+    actAs($this->ws, $this->admin);
+    $addresses = collect(api('GET', 'inbox/mailboxes')->json('data'))->pluck('address')->all();
+    expect($addresses)->toContain($this->ws->group->slug.'@in.uwh.test')->toContain('ekasi-it-solutions@in.uwh.test');
+
+    $support = api('POST', 'inbox/mailboxes', ['company_id' => $this->ekasi, 'name' => 'Support', 'label' => 'Support'])->assertCreated()->json('data');
+    expect($support['address'])->toBe('ekasi-it-solutions-support@in.uwh.test');
+    fromEdge('ekasi-it-solutions-support@in.uwh.test', mimeEmail(['subject' => 'Readable works']))->assertStatus(202);
+    fromEdge('ekasi-it-solutions-nobody@in.uwh.test', mimeEmail())->assertNotFound();
+
+    // An older token address moved to a readable one still takes mail.
+    $old = $this->ws->within(function (): string {
+        $mailbox = Mailbox::query()->where('address', 'ekasi-it-solutions@in.uwh.test')->firstOrFail();
+        InboxRoute::create(['key' => 'fwd:abcdefabcdef', 'group_id' => $mailbox->group_id, 'company_id' => $mailbox->company_id, 'mailbox_id' => $mailbox->id]);
+
+        return $this->ws->group->slug.'.abcdefabcdef@in.uwh.test';
+    });
+    fromEdge($old, mimeEmail(['subject' => 'Old address works']))->assertStatus(202);
+    $subjects = collect(api('GET', 'inbox/conversations')->json('data'))->pluck('subject')->all();
+    expect($subjects)->toContain('Readable works')->toContain('Old address works');
+
+    // Running the backfill again changes nothing.
+    $this->artisan('uwh:inbox:readable-addresses')->assertSuccessful();
+    expect(collect(api('GET', 'inbox/mailboxes')->json('data'))->where('kind', 'forwarding')->count())->toBe(count($addresses) + 1);
+});
+
+it('starts a new email from the Inbox, sent like a reply with the company’s Reply-To (57D)', function (): void {
+    actAs($this->ws, $this->admin);
+    $box = collect(api('GET', 'inbox/mailboxes')->json('data'))->firstWhere('address', 'ekasi-it-solutions@in.uwh.test');
+    actAs($this->ws, $this->tech);
+    $id = api('POST', 'inbox/conversations', ['mailbox_id' => $box['id'], 'to' => 'Sizwe@Khumalo.example', 'to_name' => 'Sizwe', 'subject' => 'Your new switch', 'body' => "Hi Sizwe,\nIt arrives on Monday."])
+        ->assertCreated()->json('data.id');
+
+    $sent = app('mail.manager')->mailer('array')->getSymfonyTransport()->messages();
+    expect($sent)->toHaveCount(1);
+    $email = $sent[0]->getOriginalMessage();
+    expect($email->getSubject())->toBe('Your new switch')
+        ->and($email->getTo()[0]->getAddress())->toBe('sizwe@khumalo.example')
+        ->and($email->getReplyTo()[0]->getAddress())->toBe('ekasi-it-solutions@in.uwh.test')
+        ->and($email->getFrom()[0]->getName())->toBe('Ekasi iT Solutions');
+    $c = api('GET', "inbox/conversations/{$id}")->json('data');
+    expect($c['status'])->toBe('waiting')->and($c['messages'])->toHaveCount(1)->and($c['messages'][0]['direction'])->toBe('out');
+
+    // Not from another company's address, and only real email addresses.
+    $julocode = $this->ws->within(fn () => Mailbox::query()->where('address', 'like', 'julocode%')->value('id'));
+    api('POST', 'inbox/conversations', ['mailbox_id' => $julocode, 'to' => 'a@b.example', 'subject' => 'x', 'body' => 'y'])->assertUnprocessable();
+    api('POST', 'inbox/conversations', ['mailbox_id' => $box['id'], 'to' => 'not an email', 'subject' => 'x', 'body' => 'y'])->assertUnprocessable();
 });

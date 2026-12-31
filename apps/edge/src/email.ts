@@ -3,9 +3,9 @@ import { signedHeaders } from './request-signature';
 
 /**
  * Cloudflare Email Routing → this worker → the right cell (ADR-0023).
- * Forwarding addresses look like `{workspace slug}.{token}@in.{PLATFORM_DOMAIN}`:
- * the slug finds the cell (same routes as web addresses), the cell finds the
- * mailbox by the token. Unknown or switched-off addresses are rejected so the
+ * Forwarding addresses look like `{workspace or company}@in.{PLATFORM_DOMAIN}`, with `-2` or
+ * `-{word}` for more (Sprint 57D), or the older `{workspace slug}.{token}@`: the web address
+ * finds the cell (same routes as web addresses), the cell finds the mailbox. Unknown or switched-off addresses are rejected so the
  * sender gets a bounce; cell outages throw, so the sending server retries.
  */
 
@@ -18,6 +18,23 @@ export interface IncomingEmail {
   readonly raw: ReadableStream<Uint8Array>;
   readonly rawSize: number;
   setReject(reason: string): void;
+}
+
+/**
+ * The web addresses to look up for an email address, most specific first (Sprint 57D):
+ * `ekasi-it-solutions-support@` tries ekasi-it-solutions-support, ekasi-it-solutions-…,
+ * so the readable `{workspace or company}-{word}` addresses reach the right cell.
+ */
+export function hostCandidates(address: string, platformDomain: string): string[] {
+  const token = slugFor(address, platformDomain);
+  if (token !== null) return [token];
+  const [local, domain] = address.toLowerCase().split('@');
+  if (local === undefined || domain !== `in.${platformDomain}`) return [];
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(local)) return [];
+  const parts = local.split('-');
+  const out: string[] = [];
+  for (let n = parts.length; n >= 1 && out.length < 4; n--) out.push(parts.slice(0, n).join('-'));
+  return out;
 }
 
 export function slugFor(address: string, platformDomain: string): string | null {
@@ -41,9 +58,11 @@ export async function receiveEmail(
     message.setReject('Message too large: emails can be up to 25 MB.');
     return;
   }
-  const slug = slugFor(message.to, env.PLATFORM_DOMAIN);
-  const route =
-    slug === null ? null : await env.ROUTES.get<Route>(`${slug}.${env.PLATFORM_DOMAIN}`, 'json');
+  let route: Route | null = null;
+  for (const slug of hostCandidates(message.to, env.PLATFORM_DOMAIN)) {
+    route = await env.ROUTES.get<Route>(`${slug}.${env.PLATFORM_DOMAIN}`, 'json');
+    if (route !== null) break;
+  }
   const origin = route === null ? undefined : await cellOrigin(env, route.cell);
   if (route === null || origin === undefined) {
     message.setReject('Unknown address.');

@@ -51,8 +51,39 @@ final readonly class Replies
         return $message;
     }
 
+    /**
+     * A new email from the Inbox (Sprint 57D): a conversation of its own, sent like a reply
+     * (Brevo through the platform address with the company's Reply-To, or the connected mailbox).
+     *
+     * @param  list<string>  $cc
+     */
+    public function compose(string $mailboxId, string $to, ?string $toName, string $subject, string $body, array $cc): Conversation
+    {
+        $mailbox = $this->access->visible(Mailbox::query(), Permissions::REPLY)->whereKey($mailboxId)->first()
+            ?? Mailbox::query()->whereKey($mailboxId)->whereNull('company_id')->first();
+        if ($mailbox === null || $mailbox->isWhatsApp()) {
+            throw new ProblemException(422, 'unknown-mailbox', 'Choose an email address', 'Choose one of your email addresses to send from.');
+        }
+        $this->access->assert(Permissions::REPLY, $mailbox->company_id, 'You can’t send emails from this address.');
+        $conversation = Conversation::create([
+            'company_id' => $mailbox->company_id,
+            'mailbox_id' => $mailbox->id,
+            'subject' => mb_substr($subject, 0, 300),
+            'status' => 'waiting',
+            'assignee_id' => $this->access->userId(),
+            'contact_email' => strtolower($to),
+            'contact_name' => $toName,
+            'channel' => 'email',
+            'message_count' => 0,
+            'last_message_at' => now(),
+        ]);
+        $this->deliver($conversation, $body, $cc, null, true, 'waiting', false, true);
+
+        return $conversation->refresh();
+    }
+
     /** @param list<string> $cc */
-    private function deliver(Conversation $conversation, string $body, array $cc, ?string $seenMessageId, bool $sendAnyway, ?string $status, bool $checkAccess): Message
+    private function deliver(Conversation $conversation, string $body, array $cc, ?string $seenMessageId, bool $sendAnyway, ?string $status, bool $checkAccess, bool $fresh = false): Message
     {
         if ($checkAccess) {
             $this->access->assert(Permissions::REPLY, $conversation->company_id, 'You can’t reply to these emails.');
@@ -76,7 +107,7 @@ final readonly class Replies
         $group = $this->organisations->currentGroup() ?? throw new \LogicException('No workspace.');
         $brand = $conversation->company_id !== null ? ($group->companies[$conversation->company_id] ?? $group->name) : $group->name;
         $references = trim(($latestIn->references ?? '').' '.($latestIn->message_id ?? ''));
-        $subject = preg_match('/^\s*re:/i', $conversation->subject) === 1 ? $conversation->subject : 'Re: '.$conversation->subject;
+        $subject = $fresh || preg_match('/^\s*re:/i', $conversation->subject) === 1 ? $conversation->subject : 'Re: '.$conversation->subject;
         $fromEmail = $mailbox->isConnected() ? $mailbox->address : (string) config('mail.from.address');
 
         $message = DB::transaction(function () use ($conversation, $mailbox, $body, $cc, $status, $latestIn, $references, $subject, $brand, $fromEmail): Message {
