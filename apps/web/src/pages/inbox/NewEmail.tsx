@@ -39,7 +39,7 @@ export function NewEmail({ mailboxes, onClose }: { mailboxes: Mailbox[]; onClose
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-end sm:items-center sm:justify-center">
+    <div className="fixed inset-0 z-40 flex justify-end">
       <button
         type="button"
         aria-label="Close"
@@ -53,7 +53,7 @@ export function NewEmail({ mailboxes, onClose }: { mailboxes: Mailbox[]; onClose
         aria-labelledby="new-email-title"
         noValidate
         onSubmit={(e) => void send(e)}
-        className="relative flex w-full max-w-xl flex-col gap-3 rounded-t-xl bg-surface p-5 shadow-2xl sm:rounded-xl"
+        className="relative flex h-full w-full max-w-md flex-col gap-3 overflow-y-auto bg-surface p-5 shadow-2xl"
       >
         <div className="flex items-center justify-between">
           <h2 id="new-email-title" className="text-lg font-bold">
