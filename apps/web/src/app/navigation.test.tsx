@@ -4,12 +4,16 @@ import userEvent from '@testing-library/user-event';
 import { json, mockApi, renderRoutes } from '../test/render';
 import { BrandingProvider } from '../lib/branding';
 import { AppShell } from './AppShell';
+import { SettingsHome } from '../pages/settings/SettingsHome';
 
-const me = (permissions: {
-  owner: boolean;
-  group: string[];
-  companies: Record<string, string[]>;
-}) => ({
+const me = (
+  permissions: {
+    owner: boolean;
+    group: string[];
+    companies: Record<string, string[]>;
+  },
+  role = 'supervisor',
+) => ({
   data: {
     user: {
       id: 'u',
@@ -20,15 +24,20 @@ const me = (permissions: {
       two_factor_enabled: true,
     },
     workspace: { name: 'Gatsheni Holdings', host: 'g', companies: [] },
-    memberships: [{ company_id: 'c1', role: 'supervisor' }],
+    memberships: [{ company_id: 'c1', role }],
     permissions,
   },
 });
 
-function shell(permissions: Parameters<typeof me>[0], counts = { approvals: 2, requests: 3 }) {
+function shell(
+  permissions: Parameters<typeof me>[0],
+  counts = { approvals: 2, requests: 3 },
+  start = '/',
+  role = 'supervisor',
+) {
   mockApi({
     'GET /workspace': () => json({ data: { name: 'Gatsheni Holdings', slug: 'g', company: null } }),
-    'GET /me': () => json(me(permissions)),
+    'GET /me': () => json(me(permissions, role)),
     'GET /companies': () => json({ data: [], wording_terms: {} }),
     'GET /health': () => json({ status: 'ok', version: 't', checks: {} }),
     'GET /approvals': () => json({ data: [], waiting_count: counts.approvals }),
@@ -56,10 +65,12 @@ function shell(permissions: Parameters<typeof me>[0], counts = { approvals: 2, r
           { path: 'approvals', element: <p>Approvals page</p> },
           { path: 'workflows', element: <p>Workflows page</p> },
           { path: 'settings/roles', element: <p>Roles page</p> },
+          { path: 'settings', element: <SettingsHome /> },
+          { path: 'invoices', element: <p>Invoices page</p> },
         ],
       },
     ],
-    '/',
+    start,
   );
 }
 
@@ -81,10 +92,10 @@ describe('the menu', () => {
     expect(within(menu).queryByRole('link', { name: /Workflows/ })).not.toBeInTheDocument();
     expect(within(menu).queryByRole('link', { name: /Requests to sort/ })).not.toBeInTheDocument();
     expect(await within(menu).findByLabelText('2 waiting')).toBeInTheDocument();
-    // Settings start folded.
-    expect(within(menu).getByRole('button', { name: 'Settings' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
+    // Set-up pages are one Settings link now (Sprint 57B).
+    expect(within(menu).getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'href',
+      '/settings',
     );
   });
 
@@ -92,9 +103,9 @@ describe('the menu', () => {
     const user = userEvent.setup();
     shell({ owner: true, group: [], companies: {} });
     const menu = (await screen.findAllByRole('navigation', { name: 'Main' }))[0]!;
-    await user.click(await within(menu).findByRole('button', { name: 'Pin Workflows to the top' }));
+    await user.click(await within(menu).findByRole('button', { name: 'Pin Approvals to the top' }));
     expect(within(menu).getByText('Pinned')).toBeInTheDocument();
-    expect(JSON.parse(window.localStorage.getItem('uwh.nav.pins') ?? '[]')).toEqual(['/workflows']);
+    expect(JSON.parse(window.localStorage.getItem('uwh.nav.pins') ?? '[]')).toEqual(['/approvals']);
   });
 
   it('switches to icons only', async () => {
@@ -174,9 +185,69 @@ describe('the quick bar', () => {
   });
 
   it('keeps group-wide set-up pages to the owner and group roles (53G)', async () => {
-    shell({ owner: false, group: [], companies: { c1: ['setup.company.run', 'work.job.view'] } });
-    expect(await screen.findByRole('link', { name: 'Pilot results' })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Go live' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Copy set-up' })).toBeNull();
+    shell(
+      { owner: false, group: [], companies: { c1: ['setup.company.run', 'work.job.view'] } },
+      undefined,
+      '/settings',
+    );
+    expect(await screen.findByRole('link', { name: /Pilot results/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Go live/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Copy set-up/ })).toBeNull();
+  });
+});
+
+describe('Sprint 57B: shorter menus and one Settings page', () => {
+  it('gives staff only their day, and owners folded groups that open on their own pages', async () => {
+    shell(
+      {
+        owner: false,
+        group: [],
+        companies: {
+          c1: [
+            'inbox.conversation.view',
+            'clients.client.view',
+            'billing.quote.view',
+            'time.entry.log',
+            'calendar.event.view',
+          ],
+        },
+      },
+      undefined,
+      '/',
+      'staff',
+    );
+    const menu = (await screen.findAllByRole('navigation', { name: 'Main' }))[0]!;
+    expect(await within(menu).findByRole('link', { name: 'Timesheet' })).toBeInTheDocument();
+    expect(within(menu).getByRole('link', { name: 'Calendar' })).toBeInTheDocument();
+    expect(within(menu).queryByRole('link', { name: /Inbox/ })).toBeNull();
+    expect(within(menu).queryByRole('link', { name: 'Clients' })).toBeNull();
+    expect(within(menu).queryByRole('button', { name: 'Day to day' })).toBeNull();
+  });
+
+  it('opens the group of the page you are on', async () => {
+    shell({ owner: true, group: [], companies: {} }, undefined, '/invoices');
+    const menu = (await screen.findAllByRole('navigation', { name: 'Main' }))[0]!;
+    expect(await within(menu).findByRole('button', { name: 'Clients and sales' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(within(menu).getByRole('button', { name: 'Money and stock' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+
+  it('shows every set-up page as a card, with a search', async () => {
+    const user = userEvent.setup();
+    shell({ owner: true, group: [], companies: {} }, undefined, '/settings');
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'How work flows' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Who approves what/ })).toHaveAttribute(
+      'href',
+      '/settings/approvals',
+    );
+    await user.type(screen.getByRole('searchbox', { name: 'Search settings' }), 'vat');
+    expect(screen.getByRole('link', { name: /Quote and invoice details/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Workflows/ })).toBeNull();
   });
 });

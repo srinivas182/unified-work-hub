@@ -13,6 +13,9 @@ import {
   Flame,
   Inbox,
   Percent,
+  Camera,
+  Timer,
+  ChevronDown,
   SlidersHorizontal,
   UserX,
   type LucideIcon,
@@ -23,6 +26,7 @@ import { Card, EmptyState, StatusBadge } from '../../components/ui';
 import { BarList, TrendChart } from '../../components/charts';
 import { api, useMe } from '../../lib/api';
 import { getJson, sayJobs } from '../../lib/jobs';
+import { isSimple } from '../../app/access';
 import { viewLabel, type Dashboard, type DashboardView, type JobLine } from '../../lib/home';
 
 function trendTitle(view: DashboardView): string {
@@ -362,6 +366,8 @@ export function DashboardPage() {
       </div>
     );
   }
+  if (isSimple(me.data) && d.view === 'me')
+    return <StaffHome d={d} firstName={firstName} today={today} />;
   const set = (next: Record<string, string | null>) => {
     const p = new URLSearchParams(params);
     for (const [k, v] of Object.entries(next)) {
@@ -421,7 +427,9 @@ export function DashboardPage() {
       <HubToCheck />
       <FirstSteps companyId={company} />
       <RoleNumbers companyId={company} />
-      <IndustryNumbers companyId={company} />
+      <MoreNumbers>
+        <IndustryNumbers companyId={company} />
+      </MoreNumbers>
 
       {d.view === 'me' ? (
         <>
@@ -619,5 +627,134 @@ function ApprovalsCard({
         <p className="text-sm text-text-muted">Nothing waiting for you.</p>
       )}
     </Card>
+  );
+}
+
+function greet(): string {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+/** The other numbers on Home, folded away until wanted (Sprint 57B); remembered here. */
+function MoreNumbers({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem('uwh.home.more') === 'open';
+    } catch {
+      return false;
+    }
+  });
+  const toggle = () => {
+    setOpen((o) => {
+      try {
+        window.localStorage.setItem('uwh.home.more', o ? 'closed' : 'open');
+      } catch {
+        // Storage can be blocked; the fold still works.
+      }
+      return !o;
+    });
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={toggle}
+        className="flex items-center gap-2 self-start text-sm font-semibold text-text-muted hover:text-text"
+      >
+        <ChevronDown
+          aria-hidden
+          className={`h-4 w-4 transition-transform ${open ? '' : '-rotate-90'}`}
+        />
+        {open ? 'Fewer numbers' : 'More numbers'}
+      </button>
+      {open ? children : null}
+    </div>
+  );
+}
+
+/** A staff member's day (Sprint 57B): today's jobs with one button each, and two quick actions. */
+function StaffHome({ d, firstName, today }: { d: Dashboard; firstName?: string; today: string }) {
+  const jobs = [...(d.overdue ?? []), ...(d.due_today ?? [])];
+  const lateIds = new Set((d.overdue ?? []).map((j) => j.id));
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">
+            {greet()}
+            {firstName ? `, ${firstName}` : ''}
+          </h1>
+          <p className="text-sm text-text-muted">
+            {today} ·{' '}
+            {jobs.length === 0
+              ? 'nothing due today'
+              : `${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'} today`}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/time"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-semibold hover:bg-background"
+          >
+            <Timer aria-hidden className="h-4 w-4" /> Start timer
+          </Link>
+          <Link
+            to="/expenses"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-brand px-4 text-sm font-semibold text-brand-contrast hover:opacity-90"
+          >
+            <Camera aria-hidden className="h-4 w-4" /> Claim an expense
+          </Link>
+        </div>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <Card title="Today’s jobs">
+          {jobs.length === 0 ? (
+            <p className="text-sm text-text-muted">
+              Nothing due today. Your other jobs are under My work.
+            </p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border">
+              {jobs.map((j, i) => (
+                <li key={j.id} className="flex items-center gap-3 py-3">
+                  <span
+                    className={`shrink-0 rounded-full px-2 text-xs font-semibold ${lateIds.has(j.id) ? 'bg-red-100 text-danger' : 'bg-amber-100 text-warning'}`}
+                  >
+                    {lateIds.has(j.id) ? 'Late' : 'Today'}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{j.title}</span>
+                    <span className="block text-xs text-text-muted">
+                      {j.reference} · {due(j.due_at)}
+                    </span>
+                  </span>
+                  <Link
+                    to={`/jobs/${j.id}`}
+                    className={`shrink-0 rounded-md px-3 py-1.5 text-sm font-semibold ${i === 0 ? 'bg-brand text-brand-contrast' : 'border border-border hover:bg-background'}`}
+                  >
+                    {i === 0 ? 'Start' : 'Open'}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <div className="flex flex-col gap-4">
+          <Card title="This week">
+            <dl className="grid grid-cols-2 gap-3">
+              <div>
+                <dd className="text-2xl font-bold tabular-nums">{d.jobs.open}</dd>
+                <dt className="text-xs text-text-muted">open jobs</dt>
+              </div>
+              <div>
+                <dd className="text-2xl font-bold tabular-nums">{d.jobs.done_7d}</dd>
+                <dt className="text-xs text-text-muted">finished</dt>
+              </div>
+            </dl>
+          </Card>
+          <ApprovalsCard items={d.approvals?.items} />
+        </div>
+      </div>
+    </div>
   );
 }
