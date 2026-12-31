@@ -6,8 +6,8 @@ namespace App\Modules\Identity\Providers;
 
 use App\Modules\Identity\Console\CreateAcceptanceWorkspace;
 use App\Modules\Identity\Console\CreateLoadTestWorkspace;
-use App\Modules\Identity\Console\PurgePrivacyExports;
 use App\Modules\Identity\Console\CreateSampleGroupOwner;
+use App\Modules\Identity\Console\PurgePrivacyExports;
 use App\Modules\Identity\Console\SetSampleAccountsPassword;
 use App\Modules\Identity\Contracts\Access;
 use App\Modules\Identity\Contracts\AccessGrants;
