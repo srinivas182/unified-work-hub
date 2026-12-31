@@ -1,4 +1,5 @@
 import { memberCompanies } from '../../lib/permissions';
+import { dragCleanCopy } from '../../lib/dragImage';
 import { useState, type DragEvent } from 'react';
 import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link } from 'react-router';
@@ -441,7 +442,10 @@ function Card({
   return (
     <div
       draggable
-      onDragStart={() => onDrag(v)}
+      onDragStart={(e) => {
+        dragCleanCopy(e);
+        onDrag(v);
+      }}
       className={`flex flex-col gap-0.5 rounded-lg border bg-surface p-2.5 text-sm shadow-sm ${late ? 'border-red-300' : 'border-border'}`}
     >
       <button type="button" onClick={() => onOpen(v)} className="text-left">

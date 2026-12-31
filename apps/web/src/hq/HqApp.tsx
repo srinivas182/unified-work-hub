@@ -50,6 +50,7 @@ import { useHqMe } from './hooks';
 import { getPasskey, passkeysSupported } from '../lib/passkeys';
 import { HqBuddy } from './HqBuddy';
 import { BrandMark } from '../components/brand/BrandMark';
+import { PageErrorBoundary } from '../components/PageErrorBoundary';
 
 /** HQ sign-in and set-up (Sprint 55B): the form beside a reminder of how HQ stays safe. */
 function Centered({ title, children }: { title: string; children: ReactNode }) {
@@ -554,7 +555,9 @@ export function HqShell() {
             </Button>
           </div>
         ) : null}
-        <Outlet />
+        <PageErrorBoundary>
+          <Outlet />
+        </PageErrorBoundary>
       </main>
       {me.data?.data.abilities.includes('customers.view') ? <HqBuddy /> : null}
     </div>

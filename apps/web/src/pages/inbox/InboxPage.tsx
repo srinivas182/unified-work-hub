@@ -117,7 +117,10 @@ export function InboxPage() {
   });
 
   return (
-    <div className="grid h-full content-start gap-4 lg:grid-cols-[24rem_1fr] lg:grid-rows-[auto_minmax(0,1fr)]">
+    <div
+      data-fill=""
+      className="grid min-h-0 flex-1 content-start gap-4 lg:grid-cols-[24rem_1fr] lg:grid-rows-[auto_minmax(0,1fr)]"
+    >
       <div className="lg:col-span-2">
         <ModuleKpis module="inbox" title="Inbox at a glance" compact />
       </div>
@@ -372,7 +375,12 @@ export function InboxPage() {
         ) : null}
       </section>
 
-      <section aria-label="Email" className={conversationId ? '' : 'hidden lg:block'}>
+      <section
+        aria-label="Email"
+        className={
+          conversationId ? '' : 'hidden lg:flex lg:flex-col lg:*:flex-1 lg:*:justify-center'
+        }
+      >
         {conversationId ? (
           <ConversationView id={conversationId} />
         ) : (

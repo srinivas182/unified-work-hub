@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PasswordInput } from '../../components/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDownLeft,
@@ -264,7 +265,7 @@ function LoginForm({
       </label>
       <label className="flex flex-col gap-1">
         <span className="text-xs text-text-muted">Password</span>
-        <input
+        <PasswordInput
           type="password"
           autoComplete="new-password"
           value={password}
