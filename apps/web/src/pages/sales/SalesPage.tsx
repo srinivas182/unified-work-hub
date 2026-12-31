@@ -1,4 +1,5 @@
 import { useState, type DragEvent, type FormEvent } from 'react';
+import { dragCleanCopy } from '../../lib/dragImage';
 import { ModuleKpis } from '../../components/ModuleKpis';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -364,6 +365,7 @@ function DealCard({
     <article
       draggable={canManage}
       onDragStart={(e) => {
+        dragCleanCopy(e);
         e.dataTransfer.setData('text/plain', deal.id);
         e.dataTransfer.effectAllowed = 'move';
       }}

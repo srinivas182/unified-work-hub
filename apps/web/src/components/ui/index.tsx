@@ -5,11 +5,12 @@
 import {
   forwardRef,
   useId,
+  useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
 } from 'react';
-import { Sparkles, type LucideIcon } from 'lucide-react';
+import { Eye, EyeOff, Sparkles, type LucideIcon } from 'lucide-react';
 import { asPriority, avatarColour, initials, priorityStyles } from '../../lib/visual';
 
 type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -100,6 +101,46 @@ export interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string;
 }
 
+/**
+ * An input that, for passwords and other secrets, has a show/hide button inside its right edge
+ * (tester observation, 31 Dec 2026). Any other type is a plain input, so it can stand in for one.
+ * The button is a real button: reachable with Tab, named "Show password" or "Hide password", and
+ * it keeps the caret where it was.
+ */
+export const PasswordInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function PasswordInput({ type, className = '', id, ...props }, ref) {
+    const [shown, setShown] = useState(false);
+    const autoId = useId();
+    if (type !== 'password')
+      return <input ref={ref} id={id} type={type} className={className} {...props} />;
+    const inputId = id ?? autoId;
+    const Icon = shown ? EyeOff : Eye;
+    return (
+      <span className="relative flex w-full">
+        <input
+          ref={ref}
+          id={inputId}
+          type={shown ? 'text' : 'password'}
+          className={`${className} w-full pr-10`}
+          {...props}
+        />
+        <button
+          type="button"
+          aria-label={shown ? 'Hide password' : 'Show password'}
+          aria-pressed={shown}
+          aria-controls={inputId}
+          disabled={props.disabled}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setShown((v) => !v)}
+          className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-md text-text-muted hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-50"
+        >
+          <Icon aria-hidden className="h-4 w-4" />
+        </button>
+      </span>
+    );
+  },
+);
+
 /** Labelled input with hint and error text wired up for screen readers. */
 export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
   { label, hint, error, id, ...props },
@@ -114,7 +155,7 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
       <label htmlFor={inputId} className="text-sm font-semibold">
         {label}
       </label>
-      <input
+      <PasswordInput
         ref={ref}
         id={inputId}
         aria-invalid={error ? true : undefined}
@@ -164,7 +205,7 @@ export function EmptyState({
   icon?: LucideIcon;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border bg-surface px-6 py-10 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-surface px-6 py-10 text-center">
       <EmptyPicture icon={Icon} />
       <h3 className="text-base font-semibold">{title}</h3>
       <p className="max-w-md text-sm text-text-muted">{message}</p>

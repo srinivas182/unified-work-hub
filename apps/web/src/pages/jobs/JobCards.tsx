@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CalendarClock, CheckSquare } from 'lucide-react';
 import { Link } from 'react-router';
 import { Avatar } from '../../components/ui';
+import { dragCleanCopy } from '../../lib/dragImage';
 import { dueWords, type JobSummary } from '../../lib/jobs';
 import { priorityBar } from '../../lib/visual';
 
@@ -69,9 +70,11 @@ export function JobCard({
         e.dataTransfer.setData('text/plain', job.id);
         e.dataTransfer.effectAllowed = 'move';
         // The card itself is what moves, not a link preview (tester observation, 30 Dec 2026).
-        const box = e.currentTarget.getBoundingClientRect();
-        e.dataTransfer.setDragImage?.(e.currentTarget, e.clientX - box.left, e.clientY - box.top);
-        setDragging(true);
+        // The browser pictures a clean, full copy: the card in place is cut off by its column's
+        // edges and fades a moment later, which made the dragged picture look clipped (31 Dec 2026).
+        dragCleanCopy(e);
+        // Fade the card left behind after the browser has taken its picture.
+        window.requestAnimationFrame(() => setDragging(true));
         onDragStart?.();
       }}
       onDragEnd={() => setDragging(false)}

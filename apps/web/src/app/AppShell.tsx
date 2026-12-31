@@ -42,6 +42,7 @@ import { ReadOnlyBar } from '../components/ReadOnlyBar';
 import { waLink } from '../lib/whatsapp';
 import { RunningTimer } from '../pages/time/RunningTimer';
 import { useQuickBarShortcut } from './useQuickBar';
+import { PageErrorBoundary } from '../components/PageErrorBoundary';
 
 function daysUntil(iso: string): number {
   return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
@@ -441,7 +442,7 @@ export function AppShell() {
           </div>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 p-4 pb-24 md:p-10">
+      <main className="min-w-0 flex-1 p-4 pb-24 has-[>[data-fill]]:flex has-[>[data-fill]]:flex-col md:p-10">
         <div className="mb-4 flex items-center gap-2 md:hidden">
           <CompanyMark company={company} />
           <span className="flex-1 truncate font-bold">{company?.name ?? t('app.name')}</span>
@@ -461,7 +462,9 @@ export function AppShell() {
         <TrialBar />
         <RunningTimer />
         <ModuleGate>
-          <Outlet />
+          <PageErrorBoundary>
+            <Outlet />
+          </PageErrorBoundary>
         </ModuleGate>
       </main>
       <TabBar onMore={() => setMore(true)} />

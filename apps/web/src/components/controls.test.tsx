@@ -276,3 +276,88 @@ describe('a field outlined without words of its own (retest of part 1, point 10)
     expect(screen.getByLabelText('Notes').getAttribute('data-problem')).toBe('true');
   });
 });
+
+describe('observations of 31 December 2026', () => {
+  it('every password field can show and hide what was typed (point 5)', async () => {
+    const { Field } = await import('./ui');
+    render(<Field label="Password" name="password" type="password" defaultValue="Secret-123" />);
+    const input = screen.getByLabelText('Password', { selector: 'input' }) as HTMLInputElement;
+    expect(input.type).toBe('password');
+    const show = screen.getByRole('button', { name: 'Show password' });
+    await userEvent.click(show);
+    expect(input.type).toBe('text');
+    expect(screen.getByRole('button', { name: 'Hide password' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(input.type).toBe('password');
+  });
+
+  it('other fields stay plain inputs, with no button', async () => {
+    const { Field } = await import('./ui');
+    render(<Field label="Email" name="email" type="email" />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('a dragged card is pictured from a clean copy, not the clipped card in its column (point 2)', async () => {
+    const { dragCleanCopy } = await import('../lib/dragImage');
+    render(
+      <div data-theme="dark">
+        <article data-testid="card" className="opacity-40">
+          Install 12 access points
+        </article>
+      </div>,
+    );
+    const card = screen.getByTestId('card');
+    const setDragImage = vi.fn();
+    dragCleanCopy({
+      currentTarget: card,
+      clientX: 10,
+      clientY: 10,
+      dataTransfer: { setDragImage },
+    } as unknown as React.DragEvent<HTMLElement>);
+    const [ghost] = setDragImage.mock.calls[0] as [HTMLElement];
+    expect(ghost).not.toBe(card);
+    expect(ghost.textContent).toBe('Install 12 access points');
+    expect(ghost.style.opacity).toBe('1');
+    expect(ghost.parentElement?.getAttribute('data-theme')).toBe('dark');
+  });
+
+  it('the page behind the app takes the theme’s colours, so nothing shows white (point 1)', async () => {
+    const { ThemeProvider } = await import('../theme/ThemeProvider');
+    const { unmount } = render(
+      <ThemeProvider mode="dark">
+        <p>Inbox</p>
+      </ThemeProvider>,
+    );
+    const root = document.documentElement;
+    expect(root.style.getPropertyValue('--uwh-color-background')).not.toBe('');
+    expect(root.style.colorScheme).toBe('dark');
+    unmount();
+    expect(root.style.getPropertyValue('--uwh-color-background')).toBe('');
+  });
+});
+
+describe('a page that fails to draw (31 Dec 2026, point 4)', () => {
+  it('shows a message with Reload and the reason, instead of a blank page', async () => {
+    const { PageErrorBoundary } = await import('./PageErrorBoundary');
+    const { MemoryRouter } = await import('react-router');
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    function Broken(): never {
+      throw new Error('modules is null');
+    }
+    render(
+      <MemoryRouter initialEntries={['/packages']}>
+        <nav>Menu</nav>
+        <PageErrorBoundary>
+          <Broken />
+        </PageErrorBoundary>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: 'This page didn’t load properly' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reload the page' })).toBeTruthy();
+    expect(screen.getByText(/Error: modules is null/)).toBeTruthy();
+    expect(screen.getByText('Menu')).toBeTruthy();
+    spy.mockRestore();
+  });
+});

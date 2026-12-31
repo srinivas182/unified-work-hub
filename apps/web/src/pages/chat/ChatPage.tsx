@@ -49,7 +49,7 @@ export function ChatPage() {
   });
 
   return (
-    <div className="grid h-full gap-4 lg:grid-cols-[18rem_1fr]">
+    <div data-fill="" className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[18rem_1fr]">
       <section
         aria-label="Chats"
         className={`flex flex-col gap-3 ${roomId ? 'hidden lg:flex' : ''}`}

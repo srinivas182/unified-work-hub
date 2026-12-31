@@ -16,7 +16,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { Button } from '../../components/ui';
+import { Button, PasswordInput } from '../../components/ui';
 import { SupplierRequestsBanner, SupplierSystems } from './SupplierSystems';
 import { DriveCopiesCard } from './DriveCopiesCard';
 import { moduleOn } from '../../lib/modules';
@@ -769,7 +769,7 @@ function FieldInput({
           ))}
         </select>
       ) : (
-        <input
+        <PasswordInput
           id={id}
           type={field.kind === 'secret' ? 'password' : 'text'}
           autoComplete={field.kind === 'secret' ? 'new-password' : 'off'}

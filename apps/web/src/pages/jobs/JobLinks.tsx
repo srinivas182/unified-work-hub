@@ -67,7 +67,7 @@ export function JobLinks({ job, onChanged }: { job: JobDetail; onChanged: () => 
                   </span>
                 </span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${l.status_category === 'done' ? 'bg-green-100 text-success' : l.status_category === 'cancelled' ? 'bg-slate-100 text-text-muted' : 'bg-blue-50 text-text'}`}
+                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${l.status_category === 'done' ? 'bg-green-100 text-success' : l.status_category === 'cancelled' ? 'bg-slate-100 text-text-muted' : 'bg-sky-50 text-text'}`}
                 >
                   {l.status}
                 </span>

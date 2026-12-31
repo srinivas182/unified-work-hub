@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { dragCleanCopy } from '../../lib/dragImage';
 import {
   Award,
   Bug,
@@ -211,7 +212,10 @@ function Item({
   return (
     <li
       draggable={canManage}
-      onDragStart={onDragStart}
+      onDragStart={(e) => {
+        dragCleanCopy(e);
+        onDragStart?.();
+      }}
       onDragEnd={onDragEnd}
       className={`flex gap-3 rounded-lg border border-border bg-surface p-3 text-sm shadow-sm ${canManage ? 'cursor-grab active:cursor-grabbing' : ''}`}
     >

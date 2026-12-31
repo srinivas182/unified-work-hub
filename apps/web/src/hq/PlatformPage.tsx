@@ -17,7 +17,7 @@ import {
   Wand2,
   type LucideIcon,
 } from 'lucide-react';
-import { Button } from '../components/ui';
+import { Button, PasswordInput } from '../components/ui';
 import { useSubmit } from '../lib/forms';
 import { FormMessage } from '../pages/auth/AuthLayout';
 import { hq } from './client';
@@ -305,7 +305,7 @@ function GroupCard({ group }: { group: PlatformGroup }) {
                 ) : null}
               </label>
               <div className="flex gap-2">
-                <input
+                <PasswordInput
                   id={`${group.key}-${f.key}`}
                   type={f.kind === 'secret' ? 'password' : 'text'}
                   autoComplete="off"

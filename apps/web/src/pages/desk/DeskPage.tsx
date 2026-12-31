@@ -16,6 +16,7 @@ import {
   type DeskBoard,
   type TicketCard,
 } from '../../lib/desk';
+import { dragCleanCopy } from '../../lib/dragImage';
 import { useSubmit } from '../../lib/forms';
 import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { sendJson } from '../../lib/quotes';
@@ -263,7 +264,10 @@ function Card({
   return (
     <article
       draggable
-      onDragStart={onDrag}
+      onDragStart={(e) => {
+        dragCleanCopy(e);
+        onDrag();
+      }}
       className={`flex cursor-grab flex-col gap-1.5 rounded-lg border bg-surface p-3 shadow-sm ${border}`}
       aria-label={`${t.reference} ${t.title}`}
     >

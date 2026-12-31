@@ -4,5 +4,5 @@
  * Attaching to <body> would sit outside it and show through.
  */
 export function portalRoot(): HTMLElement {
-  return document.querySelector<HTMLElement>('[data-theme]') ?? document.body;
+  return document.querySelector<HTMLElement>('div[data-theme]') ?? document.body;
 }

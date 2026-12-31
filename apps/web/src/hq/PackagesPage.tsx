@@ -80,7 +80,7 @@ export function PackagesPage() {
                 </span>
                 <span className="block text-xs text-text-muted">
                   {money(p.price_per_seat_minor, p.currency)} per paid seat a month · at least{' '}
-                  {p.min_seats} · guests free · {p.modules.length} modules
+                  {p.min_seats} · guests free · {p.modules?.length ?? 0} modules
                   {p.limits?.companies ? ` · up to ${p.limits.companies} companies` : ''}
                   {p.limits?.people ? ` · up to ${p.limits.people} people` : ''} · {p.customers}{' '}
                   customers
