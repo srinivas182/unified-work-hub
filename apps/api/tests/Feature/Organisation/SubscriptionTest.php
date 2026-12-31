@@ -78,3 +78,16 @@ it('adds and removes add-ons through HQ, owners only, with the workspace as the 
     api('POST', 'subscription/addons', ['key' => 'payroll'])->assertForbidden();
     api('POST', 'subscription/addons/remove', ['key' => 'payroll'])->assertForbidden();
 });
+
+it('sends a signed call to HQ once when HQ answers with an error, so the real error shows instead of “Unauthorized”', function (): void {
+    $this->down = true; // HQ answers 500
+    actAs($this->ws, $this->ws->owner);
+    $calls = 0;
+    Http::fake(['control.uwh.test/internal/v1/billing/*' => function () use (&$calls) {
+        $calls++;
+
+        return Http::response(null, 500);
+    }]);
+    api('GET', 'subscription')->assertStatus(502);
+    expect($calls)->toBe(1); // a resend would reuse the single-use signature and be refused as a replay
+});

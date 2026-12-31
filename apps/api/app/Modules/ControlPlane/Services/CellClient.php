@@ -47,7 +47,7 @@ final class CellClient
         $headers = RequestSignature::headers('control-plane', $cell->signing_key, 'PUT', $path, $json);
 
         try {
-            return Http::withHeaders($headers)->acceptJson()->timeout(10)->retry(2, 500, throw: false)
+            return Http::withHeaders($headers)->acceptJson()->timeout(10)->retry(2, 500, fn (\Throwable $e): bool => $e instanceof ConnectionException, throw: false)
                 ->withBody($json, 'application/json')
                 ->put(rtrim($cell->origin_url, '/').$path)->throw();
         } catch (ConnectionException|RequestException $e) {
