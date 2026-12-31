@@ -60,8 +60,7 @@ body {
  * Dark mode for screens that still use fixed light utility colours
  * (ADR-0032): keep them readable until each screen moves to tokens.
  */
-[data-theme='dark'] .bg-slate-50,
-[data-theme='dark'] .bg-blue-50 {
+[data-theme='dark'] .bg-slate-50 {
   background-color: rgb(255 255 255 / 0.06);
 }
 [data-theme='dark'] .bg-slate-100,
@@ -104,17 +103,6 @@ body {
   color: #fcd34d;
 }
 [data-theme='dark']
-  :is(.bg-yellow-50, .bg-yellow-100):not(:where([data-print-page], .keep-light) *, .keep-light) {
-  background-color: rgb(234 179 8 / 0.16);
-}
-[data-theme='dark']
-  :is(.text-yellow-600, .text-yellow-700, .text-yellow-800, .text-yellow-900):not(
-    :where([data-print-page], .keep-light) *,
-    .keep-light
-  ) {
-  color: #fde047;
-}
-[data-theme='dark']
   :is(.bg-emerald-50, .bg-emerald-100):not(:where([data-print-page], .keep-light) *, .keep-light) {
   background-color: rgb(16 185 129 / 0.16);
 }
@@ -135,17 +123,6 @@ body {
     .keep-light
   ) {
   color: #86efac;
-}
-[data-theme='dark']
-  :is(.bg-blue-50, .bg-blue-100):not(:where([data-print-page], .keep-light) *, .keep-light) {
-  background-color: rgb(59 130 246 / 0.16);
-}
-[data-theme='dark']
-  :is(.text-blue-600, .text-blue-700, .text-blue-800, .text-blue-900):not(
-    :where([data-print-page], .keep-light) *,
-    .keep-light
-  ) {
-  color: #93c5fd;
 }
 [data-theme='dark']
   :is(.bg-sky-50, .bg-sky-100):not(:where([data-print-page], .keep-light) *, .keep-light) {
@@ -179,17 +156,6 @@ body {
     .keep-light
   ) {
   color: #c4b5fd;
-}
-[data-theme='dark']
-  :is(.bg-purple-50, .bg-purple-100):not(:where([data-print-page], .keep-light) *, .keep-light) {
-  background-color: rgb(168 85 247 / 0.16);
-}
-[data-theme='dark']
-  :is(.text-purple-600, .text-purple-700, .text-purple-800, .text-purple-900):not(
-    :where([data-print-page], .keep-light) *,
-    .keep-light
-  ) {
-  color: #d8b4fe;
 }
 [data-theme='dark']
   :is(.bg-orange-50, .bg-orange-100):not(:where([data-print-page], .keep-light) *, .keep-light) {

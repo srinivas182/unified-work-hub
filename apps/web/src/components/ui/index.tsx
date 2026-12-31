@@ -121,7 +121,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HT
           ref={ref}
           id={inputId}
           type={shown ? 'text' : 'password'}
-          className={`${className} w-full pr-11`}
+          className={`${className} w-full pr-10`}
           {...props}
         />
         <button
@@ -132,7 +132,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HT
           disabled={props.disabled}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => setShown((v) => !v)}
-          className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-text-muted hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-50"
+          className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-md text-text-muted hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-50"
         >
           <Icon aria-hidden className="h-4 w-4" />
         </button>
@@ -205,7 +205,7 @@ export function EmptyState({
   icon?: LucideIcon;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border bg-surface px-6 py-10 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-surface px-6 py-10 text-center">
       <EmptyPicture icon={Icon} />
       <h3 className="text-base font-semibold">{title}</h3>
       <p className="max-w-md text-sm text-text-muted">{message}</p>

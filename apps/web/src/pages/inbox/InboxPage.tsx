@@ -377,9 +377,7 @@ export function InboxPage() {
 
       <section
         aria-label="Email"
-        className={
-          conversationId ? '' : 'hidden lg:flex lg:flex-col lg:*:flex-1 lg:*:justify-center'
-        }
+        className={conversationId ? '' : 'hidden lg:flex lg:flex-col lg:*:flex-1'}
       >
         {conversationId ? (
           <ConversationView id={conversationId} />
