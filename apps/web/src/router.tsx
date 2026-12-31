@@ -114,6 +114,7 @@ const PublicTrackingPage = lazyPage(
 );
 const DispatchPage = lazyPage(() => import('./pages/delivery/DispatchPage'), 'DispatchPage');
 const KeyDatesPage = lazyPage(() => import('./pages/keydates/KeyDatesPage'), 'KeyDatesPage');
+const SettingsHome = lazyPage(() => import('./pages/settings/SettingsHome'), 'SettingsHome');
 const ModulesPage = lazyPage(() => import('./pages/settings/ModulesPage'), 'ModulesPage');
 const CopySetupPage = lazyPage(() => import('./pages/settings/CopySetupPage'), 'CopySetupPage');
 const ImportCentrePage = lazyPage(
@@ -302,6 +303,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'workflows/:id', element: <WorkflowPage /> },
           { path: 'workflows/:id/chat', element: <WorkflowChat /> },
           { path: 'workflows/:id/builder', element: <BuilderPage /> },
+          { path: 'settings', element: <SettingsHome /> },
           { path: 'settings/morning-summary', element: <MorningSummaryPage /> },
           { path: 'jobs', element: <JobsPage /> },
           { path: 'jobs/:jobId', element: <JobPage /> },

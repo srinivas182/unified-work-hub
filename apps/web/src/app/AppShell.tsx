@@ -21,7 +21,7 @@ import { api, useApiHealth, useMe } from '../lib/api';
 import { CompanyMark } from '../lib/branding';
 import { capitalise, getJson, term } from '../lib/jobs';
 import { can } from '../lib/permissions';
-import { usableSomewhere } from '../lib/modules';
+import { isSimple, usableItem } from './access';
 import { useBranding, useCompanies } from '../lib/branding-context';
 import {
   folds,
@@ -29,6 +29,8 @@ import {
   navGroups,
   pins,
   rail,
+  settingsItem,
+  simplePaths,
   tabPaths,
   type NavGroup,
   type NavItem,
@@ -159,25 +161,25 @@ function useCounts(): Record<string, number> {
 function useVisibleGroups(): NavGroup[] {
   const me = useMe();
   const { wording } = useBranding();
+  const simple = isSimple(me.data);
   return navGroups
     .map((g) => ({
       ...g,
       items: g.items
-        .filter(
-          (i) =>
-            // Group-wide pages (go live, copy set-up) only for the owner and group roles.
-            (!i.groupWide ||
-              Boolean(
-                me.data?.permissions?.owner ||
-                (i.permission && me.data?.permissions?.group.includes(i.permission)),
-              )) &&
-            usableSomewhere(me.data, i.permission, i.module),
-        )
+        .filter((i) => usableItem(me.data, i) && (!simple || simplePaths.includes(i.to)))
         .map((i) =>
           i.to === '/jobs' ? { ...i, label: capitalise(term(wording, 'job.plural')) } : i,
         ),
     }))
-    .filter((g) => g.items.length > 0);
+    .filter((g) => g.items.length > 0)
+    .reduce<NavGroup[]>(
+      // Staff get one plain list: a heading over one or two items only gets in the way.
+      (out, g) =>
+        simple && out.length > 0
+          ? [{ ...out[0]!, items: [...out[0]!.items, ...g.items] }]
+          : [...out, g],
+      [],
+    );
 }
 
 function Count({ n, compact }: { n: number; compact: boolean }) {
@@ -199,6 +201,7 @@ function Item({
   pinned,
   onPin,
   onGo,
+  activeFor,
 }: {
   item: NavItem;
   compact: boolean;
@@ -206,7 +209,11 @@ function Item({
   pinned: boolean;
   onPin?: (to: string) => void;
   onGo?: () => void;
+  /** Also shown as current on pages under this path (Settings and its pages). */
+  activeFor?: string;
 }) {
+  const { pathname } = useLocation();
+  const under = activeFor ? pathname.startsWith(activeFor) : false;
   return (
     <div className="group relative flex items-center">
       <NavLink
@@ -217,7 +224,7 @@ function Item({
         aria-label={compact ? item.label : undefined}
         onClick={onGo}
         className={({ isActive }) =>
-          `relative flex min-h-10 flex-1 items-center gap-3 rounded-md px-3 text-sm ${compact ? 'justify-center px-0' : ''} ${isActive ? 'bg-white/10 font-semibold text-white' : 'hover:bg-white/5'}`
+          `relative flex min-h-10 flex-1 items-center gap-3 rounded-md px-3 text-sm ${compact ? 'justify-center px-0' : ''} ${isActive || under ? 'bg-white/10 font-semibold text-white' : 'hover:bg-white/5'}`
         }
       >
         <item.icon aria-hidden className="h-[18px] w-[18px] shrink-0" />
@@ -246,6 +253,8 @@ function Item({
 /** The grouped menu with icons, pins and counts (Sprint 20A). */
 function MainMenu({ compact, onGo }: { compact: boolean; onGo?: () => void }) {
   const groups = useVisibleGroups();
+  // A staff member's few items all show at once.
+  const simple = isSimple(useMe().data);
   const counts = useCounts();
   const [pinned, setPinned] = useState<string[]>(() => pins.read());
   const [open, setOpen] = useState<Record<string, boolean>>(() => folds.read());
@@ -286,7 +295,14 @@ function MainMenu({ compact, onGo }: { compact: boolean; onGo?: () => void }) {
       {groups.map((g) => {
         // A folded group still opens when you're on one of its pages.
         const isOpen =
-          compact || (open[g.key] ?? !g.folded) || g.items.some((i) => i.to === location.pathname);
+          compact ||
+          simple ||
+          (open[g.key] ?? !g.folded) ||
+          g.items.some(
+            (i) =>
+              i.to !== '/' &&
+              (location.pathname === i.to || location.pathname.startsWith(`${i.to}/`)),
+          );
         return (
           <div key={g.key} className="flex flex-col gap-0.5">
             {compact ? (
@@ -321,6 +337,17 @@ function MainMenu({ compact, onGo }: { compact: boolean; onGo?: () => void }) {
           </div>
         );
       })}
+      <div className="flex flex-col gap-0.5">
+        {compact ? <div className="mx-3 mb-1 border-t border-white/10" aria-hidden /> : null}
+        <Item
+          item={settingsItem}
+          compact={compact}
+          count={0}
+          pinned={false}
+          onGo={onGo}
+          activeFor="/settings"
+        />
+      </div>
     </nav>
   );
 }
