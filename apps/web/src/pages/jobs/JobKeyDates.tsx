@@ -15,11 +15,24 @@ import { confirmAction } from '../../lib/confirm';
  * dates with reminders days ahead. SARS dates and prescription are worked
  * out from the rules, so nobody types them from memory.
  */
-export function JobKeyDates({ job, canChange }: { job: { id: string }; canChange: boolean }) {
+/** Sprint 57E: hidden on the job while empty (`tucked`); `start` opens it straight into its form. */
+export function JobKeyDates({
+  job,
+  canChange,
+  tucked = false,
+  start = false,
+}: {
+  job: { id: string };
+  canChange: boolean;
+  tucked?: boolean;
+  start?: boolean;
+}) {
   const list = useJobKeyDates(job.id);
   const queryClient = useQueryClient();
   const act = useSubmit();
-  const [adding, setAdding] = useState<null | 'own' | 'sars' | 'prescription'>(null);
+  const [adding, setAdding] = useState<null | 'own' | 'sars' | 'prescription'>(
+    start ? 'own' : null,
+  );
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['key-dates', job.id] });
     void queryClient.invalidateQueries({ queryKey: ['key-dates-upcoming'] });
@@ -36,6 +49,7 @@ export function JobKeyDates({ job, canChange }: { job: { id: string }; canChange
   }
   const rows = list.data ?? [];
   if (!canChange && rows.length === 0) return null;
+  if (tucked && rows.length === 0 && !adding) return null;
   return (
     <section
       aria-label="Key dates"

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { at, json, mockApi, renderRoutes } from '../../test/render';
+const at_ = at;
 import { splitMentions, toQuery } from '../../lib/jobs';
 import { JobsPage } from './JobsPage';
 import { JobPage } from './JobPage';
@@ -242,6 +243,66 @@ describe('job page', () => {
       .clone()
       .json();
     expect(body).toEqual({ body: 'Thanks @[Sipho Dube](u2) ', internal: false });
+  });
+
+  it('keeps empty sections as buttons, opens one into its form, and shows history as a timeline (57E)', async () => {
+    const today = new Date();
+    const at = (h: number) =>
+      new Date(today.getFullYear(), today.getMonth(), today.getDate(), h).toISOString();
+    mockApi({
+      'GET /me': () =>
+        json({
+          data: {
+            user: { id: 'u1', name: 'Thandi' },
+            workspace: { companies: [{ id: 'c1', name: 'Ekasi' }] },
+            memberships: [{ company_id: 'c1', role: 'company_owner' }],
+            permissions: { owner: true, group: [], companies: {}, guest_company_ids: [] },
+          },
+        }),
+      'GET /jobs/j1': () =>
+        json({
+          data: {
+            ...detail,
+            activity: [
+              { type: 'priority', actor: 'Kagiso', data: {}, occurred_at: at(17) },
+              ...Array.from({ length: 9 }, (_, i) => ({
+                type: 'task_added',
+                actor: 'Kagiso',
+                data: { title: `Task ${i}` },
+                occurred_at: at(9),
+              })),
+              { type: 'created', actor: 'Thandi', data: {}, occurred_at: '2026-12-19T08:00:00Z' },
+            ],
+          },
+        }),
+      'GET /companies/c1/job-types': () => json({ data: [type] }),
+      'GET /companies/c1/assignable': () => json({ data: [] }),
+      'GET /approvals': () => json({ data: [] }),
+      'GET /documents': () => json({ data: [] }),
+      'GET /calendar/events': () => json({ events: [] }),
+      'GET /key-dates': () => json({ data: [] }),
+      'GET /jobs/j1/key-dates': () => json({ data: [] }),
+      'GET /jobs/j1/links': () => json({ data: [] }),
+    });
+    const user = userEvent.setup();
+    renderRoutes([at_('/jobs/:jobId', <JobPage />)], '/jobs/j1');
+    const add = await screen.findByRole('group', { name: 'Add to this job' });
+    expect(within(add).getByRole('button', { name: /Ask for approval/ })).toBeInTheDocument();
+    expect(screen.queryByText('No approvals on this job.')).toBeNull();
+    await user.click(within(add).getByRole('button', { name: /Ask for approval/ }));
+    expect(await screen.findByRole('heading', { name: 'Approvals' })).toBeInTheDocument();
+    expect(within(add).queryByRole('button', { name: /Ask for approval/ })).toBeNull();
+
+    // Details panel: labels and values side by side.
+    expect(screen.getByRole('heading', { name: 'Details' })).toBeInTheDocument();
+    expect(screen.getByText('Created by')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /History/ }));
+    expect(screen.getByText('Today')).toBeInTheDocument();
+    expect(screen.getAllByText(/added a task/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/created it/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Show 3 older' }));
+    expect(screen.getByText(/created it/)).toBeInTheDocument();
   });
 
   it('shows guests a simpler page without internal notes or team tools', async () => {

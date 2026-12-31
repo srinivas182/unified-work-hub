@@ -14,14 +14,18 @@ export function JobApprovals({
   companyId,
   jobTitle,
   canAsk,
+  tucked = false,
+  start = false,
 }: {
   jobId: string;
   companyId: string;
   jobTitle: string;
   canAsk: boolean;
+  tucked?: boolean;
+  start?: boolean;
 }) {
   const queryClient = useQueryClient();
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState(start && canAsk);
   const form = useSubmit();
   const list = useQuery({
     queryKey: ['approvals', 'job', jobId],
@@ -53,6 +57,7 @@ export function JobApprovals({
     }
   }
 
+  if (tucked && (list.data?.data.length ?? 0) === 0 && !asking) return null;
   return (
     <Card title="Approvals">
       <div className="flex flex-col gap-3 text-sm">
