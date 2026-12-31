@@ -72,7 +72,7 @@ export function LaunchReadinessPage() {
         </div>
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            <Rocket aria-hidden className="h-6 w-6 text-brand" /> Launch readiness
+            <Rocket aria-hidden className="h-6 w-6 text-brand" /> Launch checks
           </h1>
           <p className="text-sm text-text-muted">
             {b.ready

@@ -102,7 +102,7 @@ export function LaunchPage() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            <DoorOpen aria-hidden className="h-6 w-6 text-brand" /> Launch
+            <DoorOpen aria-hidden className="h-6 w-6 text-brand" /> Open the doors
           </h1>
           <p className="text-sm text-text-muted">
             {s.launched_at

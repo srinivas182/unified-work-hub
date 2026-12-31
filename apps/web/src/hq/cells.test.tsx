@@ -99,11 +99,11 @@ describe('CellsPage (Sprint 47A)', () => {
       '41 customers',
     );
 
-    await user.click(screen.getByRole('button', { name: /New cell/ }));
+    await user.click(screen.getByRole('button', { name: /New server/ }));
     await user.type(screen.getByPlaceholderText('Type a customer’s name'), 'Mzansi');
     await user.click(await screen.findByRole('button', { name: /Mzansi Bank/ }));
     await user.click(screen.getByRole('radio', { name: /Medium/ }));
-    await user.click(screen.getByRole('button', { name: 'Build the cell' }));
+    await user.click(screen.getByRole('button', { name: 'Build the server' }));
 
     expect(await screen.findByText(/This page shows each step/)).toBeInTheDocument();
     const post = calls.find((r) => r.method === 'POST');

@@ -39,8 +39,9 @@ export const hqRoutes: RouteObject[] = [
     path: '/',
     element: <HqShell />,
     children: [
-      { index: true, element: <Navigate to="/overview" replace /> },
-      { path: 'overview', element: <OverviewPage /> },
+      { index: true, element: <Navigate to="/dashboard" replace /> },
+      { path: 'dashboard', element: <OverviewPage /> },
+      { path: 'overview', element: <Navigate to="/dashboard" replace /> },
       { path: 'customers', element: <CustomersPage /> },
       { path: 'customers/:groupId', element: <CustomerPage /> },
       { path: 'cells', element: <CellsPage /> },
