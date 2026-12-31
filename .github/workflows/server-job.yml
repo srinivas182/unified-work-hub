@@ -139,6 +139,14 @@ jobs:
             echo "Other rules: $(api "https://api.cloudflare.com/client/v4/zones/$zone/email/routing/rules" | jq -c '[.result[]? | {name, enabled, matchers, actions}]')"
             echo "Workers: $(api "https://api.cloudflare.com/client/v4/accounts/$account/workers/scripts" | jq -c '[.result[]? | {id, modified_on}]')"
             echo "MX for in.$DOMAIN: $(api "https://api.cloudflare.com/client/v4/zones/$zone/dns_records?type=MX" | jq -c '[.result[]? | {name, content}]')"
+            echo "Routing settings: $(api "https://api.cloudflare.com/client/v4/zones/$zone/email/routing" | jq -c '.result | {name, enabled, status, skip_wizard}')"
+            echo "Email Routing DNS problems: $(api "https://api.cloudflare.com/client/v4/zones/$zone/email/routing/dns" | jq -c '.result.errors // .result.record // .errors // .result' | cut -c1-600)"
+            # Each email Cloudflare handled in the last 48 hours: time, result and error only (no addresses).
+            since="$(date -u -d '48 hours ago' +%FT%TZ)"
+            q="{\"query\":\"query{viewer{zones(filter:{zoneTag:\\\"$zone\\\"}){emailRoutingAdaptive(limit:25,filter:{datetime_geq:\\\"$since\\\"},orderBy:[datetime_DESC]){datetime status action errorDetail isSpam spf dkim dmarc}}}}\"}"
+            echo "Emails Cloudflare handled (newest first):"
+            api -X POST -H 'Content-Type: application/json' https://api.cloudflare.com/client/v4/graphql --data "$q" \
+              | jq -r '((.data.viewer.zones[0].emailRoutingAdaptive // [])[] | "- \(.datetime) \(.status) \(.action) \(.errorDetail // "") spf=\(.spf) dkim=\(.dkim) spam=\(.isSpam)"), ((.errors // [])[] | "- error: " + .message)' | head -30
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Emails reaching the server
