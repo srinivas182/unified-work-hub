@@ -19,7 +19,6 @@ use App\Support\Security\PublicHost;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -39,6 +38,7 @@ final readonly class Mailboxes
         private InboxLinks $links,
         private ImapConnector $imap,
         private SmtpServer $smtp,
+        private ReadableAddresses $addresses,
     ) {}
 
     /** @return Collection<int, Mailbox> */
@@ -54,24 +54,30 @@ final readonly class Mailboxes
         return $query->orderBy('name')->get();
     }
 
-    public function createForwarding(?string $companyId, string $name, ?string $publicAddress): Mailbox
+    public function createForwarding(?string $companyId, string $name, ?string $publicAddress, ?string $label = null): Mailbox
     {
         $this->assertManage($companyId);
         $group = $this->organisations->currentGroup() ?? throw new \LogicException('No workspace.');
-        $token = strtolower(Str::random(12));
-        $token = (string) preg_replace('/[^a-z0-9]/', 'x', $token);
+        // Sprint 57D: readable, like ekasi-it-solutions@ or ekasi-it-solutions-support@ (owner's decision).
+        $base = $group->slug;
+        if ($companyId !== null) {
+            $host = (string) $this->organisations->companyHost($companyId);
+            $suffix = '.'.config('uwh.platform_domain');
+            $base = str_ends_with($host, $suffix) ? substr($host, 0, -strlen($suffix)) : ($group->companies[$companyId] ?? $group->slug);
+        }
 
-        return DB::transaction(function () use ($companyId, $name, $publicAddress, $group, $token): Mailbox {
+        return DB::transaction(function () use ($companyId, $name, $publicAddress, $base, $label): Mailbox {
+            $local = $this->addresses->freeLocal($base, $label);
             $mailbox = Mailbox::create([
                 'company_id' => $companyId,
                 'name' => $name,
                 'kind' => Mailbox::KIND_FORWARDING,
-                'address' => "{$group->slug}.{$token}@".config('uwh.inbox.inbound_domain'),
+                'address' => ReadableAddresses::address($local),
                 'public_address' => $publicAddress !== null ? strtolower($publicAddress) : null,
                 'status' => Mailbox::STATUS_ACTIVE,
                 'created_by' => $this->access->userId(),
             ]);
-            InboxRoute::create(['key' => "fwd:{$token}", 'group_id' => $mailbox->group_id, 'company_id' => $companyId, 'mailbox_id' => $mailbox->id]);
+            $this->addresses->attach($mailbox, $local);
             $this->audit->record('inbox.mailbox.created', 'mailbox', $mailbox->id, $companyId, ['after' => ['name' => $name]]);
 
             return $mailbox;

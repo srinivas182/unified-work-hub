@@ -46,8 +46,10 @@ final readonly class MailboxController
             'company_id' => ['present', 'nullable', 'uuid'],
             'name' => ['required', 'string', 'max:80'],
             'public_address' => ['nullable', 'email:rfc', 'max:254'],
+            // Sprint 57D: a word for the address, e.g. "support" → ekasi-it-solutions-support@in.…
+            'label' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9 -]+$/'],
         ]);
-        $mailbox = $mailboxes->createForwarding($data['company_id'], $data['name'], $data['public_address'] ?? null);
+        $mailbox = $mailboxes->createForwarding($data['company_id'], $data['name'], $data['public_address'] ?? null, $data['label'] ?? null);
 
         return response()->json(['data' => $presenter->mailbox($mailbox)], 201);
     }

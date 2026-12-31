@@ -68,6 +68,7 @@ export function InboxSettingsPage() {
           body: {
             company_id: companyId,
             name: field(data, 'name'),
+            label: field(data, 'label') || null,
             public_address: publicAddress || null,
           } as never,
         }),
@@ -252,10 +253,11 @@ export function InboxSettingsPage() {
             onSubmit={(e) => void addForwarding(e)}
             className="flex flex-col gap-3 border-t border-border pt-4"
           >
-            <h3 className="text-sm font-semibold">Or use a forwarding address</h3>
+            <h3 className="text-sm font-semibold">Or add another forwarding address</h3>
             <p className="text-sm text-text-muted">
-              Works with any email provider. We give you an address; set your mailbox to forward to
-              it.
+              Each company already has its own address, like ekasi-it-solutions@in.… Add more for a
+              team, such as support or accounts. Works with any email provider: set your mailbox to
+              forward to it.
             </p>
             <Field
               label="Name"
@@ -263,6 +265,13 @@ export function InboxSettingsPage() {
               required
               defaultValue="Support"
               error={form.fieldErrors.name}
+            />
+            <Field
+              label="Word in the address (optional)"
+              name="label"
+              placeholder="support"
+              hint="Gives an address like ekasi-it-solutions-support@in.… Letters, numbers and spaces."
+              error={form.fieldErrors.label}
             />
             <Field
               label="Address your customers write to (optional)"
