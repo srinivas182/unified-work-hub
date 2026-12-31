@@ -13,6 +13,7 @@ on:
         options:
           - status
           - sample-password
+          - sample-group-owner
           - email-worker
           - hq-packages
 
@@ -64,6 +65,15 @@ jobs:
         run: |
           if [ -z "$PASSWORD" ]; then echo "Add the TEST_ACCOUNTS_PASSWORD secret to the test environment first." >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
           printf '%s\n' "$PASSWORD" | ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "job sample-password" | tee out.txt
+          cat out.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sample group owner
+        if: inputs.job == 'sample-group-owner'
+        env:
+          PASSWORD: ${{ secrets.TEST_ACCOUNTS_PASSWORD }}
+        run: |
+          if [ -z "$PASSWORD" ]; then echo "Add the TEST_ACCOUNTS_PASSWORD secret to the test environment first." >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
+          printf '%s\n' "$PASSWORD" | ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "job sample-group-owner" | tee out.txt
           cat out.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check out the code

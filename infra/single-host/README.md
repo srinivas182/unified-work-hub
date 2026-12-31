@@ -112,6 +112,7 @@ Jobs that used to need a login run from **GitHub → Actions → Server job → 
 | ----------------- | ------------------------------------------------------------------------------------------------ | ------------------------------- |
 | `status`          | Shows the running code, each container's state, and whether both sides answer.                   | nothing                         |
 | `sample-password` | Gives the sample acceptance accounts (`@example.invalid` only, never production) one password.   | `TEST_ACCOUNTS_PASSWORD`        |
+| `sample-group-owner` | Adds Muzi Sample (`muzi.sample@example.invalid`) as group owner of the acceptance workspace with the same password; again just resets it. Never production. | `TEST_ACCOUNTS_PASSWORD` |
 | `hq-packages`     | Prints the packages as HQ's Packages page receives them (read-only; no personal data).           | nothing                         |
 | `email-worker`    | Deploys the email worker, gives it the edge key and routes `in.<domain>` mail to it (see above). | `CLOUDFLARE_API_TOKEN`          |
 
