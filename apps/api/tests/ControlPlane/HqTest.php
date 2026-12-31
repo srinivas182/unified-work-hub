@@ -13,6 +13,7 @@ use App\Modules\Hq\Models\PlatformSetting;
 use App\Modules\Hq\Models\Subscription;
 use App\Modules\Hq\Notifications\DemoRequested;
 use App\Modules\Hq\Notifications\SecurityReportMail;
+use App\Modules\Hq\Services\PlatformKeys;
 use App\Modules\Hq\Services\PlatformSettings;
 use App\Support\Security\RequestSignature;
 use Illuminate\Database\QueryException;
@@ -776,4 +777,13 @@ it('limits how often one address can report', function (): void {
         $this->postJson('http://app.uwh.test/api/v1/security/reports', $report)->assertCreated();
     }
     $this->postJson('http://app.uwh.test/api/v1/security/reports', $report)->assertStatus(429);
+});
+
+it('can save every integration listed in HQ, Stripe included (the save address takes every group)', function (): void {
+    hqSignIn(hqStaff())->assertOk();
+    foreach (array_keys(PlatformKeys::groups()) as $group) {
+        expect(hq('PUT', "platform/{$group}", ['values' => []])->status())->not->toBe(404, "platform/{$group} can't be saved");
+    }
+    hq('PUT', 'platform/stripe', ['values' => ['secret_key' => 'pk_test_wrongkind']])->assertUnprocessable()->assertJsonValidationErrors(['values.secret_key']);
+    hq('PUT', 'platform/stripe', ['values' => ['secret_key' => 'sk_test_'.str_repeat('a', 24)]])->assertOk();
 });
