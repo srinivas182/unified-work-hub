@@ -10,7 +10,7 @@ LOG_DIR="/var/log/uwh"
 mkdir -p "$LOG_DIR"
 job="${1:-}"
 if ! [[ "$job" =~ ^[a-z][a-z-]{1,40}$ ]]; then
-  echo "Unknown job. Jobs: status, sample-password, sample-group-owner, email-worker-key, hq-packages." >&2
+  echo "Unknown job. Jobs: status, sample-password, sample-group-owner, email-worker-key, email-check, hq-packages." >&2
   exit 64
 fi
 echo "=== Job '$job' started $(date -u +%FT%TZ)" >> "$LOG_DIR/jobs.log"
@@ -82,13 +82,22 @@ case "$job" in
     echo "The email worker has the edge key."
     ;;
 
+  email-check)
+    # Read-only: inbound email reaching this server in the last 48 hours (counts and refusals; no email contents).
+    logs="$(docker compose logs --since 48h --no-color cell-web 2>&1 || true)"
+    echo "Delivered to an inbox: $(printf '%s\n' "$logs" | grep -c '"result":"delivered"' || true)"
+    echo "Refused (unknown or paused address): $(printf '%s\n' "$logs" | grep -c '"result":"refused"' || true)"
+    echo "Refused signatures from the email worker: $(printf '%s\n' "$logs" | grep 'internal-request.refused' | grep -c 'inbox/inbound' || true)"
+    printf '%s\n' "$logs" | grep -E 'inbox.inbound|internal-request.refused' | tail -8 | sed -E 's/^[^|]*\| //' | cut -c1-220
+    ;;
+
   hq-packages)
     # Read-only: the packages as HQ's Packages page receives them (names, prices, modules; no personal data).
     docker compose exec -T cp-web php artisan uwh:hq:packages </dev/null
     ;;
 
   *)
-    echo "Unknown job '$job'. Jobs: status, sample-password, sample-group-owner, email-worker-key, hq-packages." >&2
+    echo "Unknown job '$job'. Jobs: status, sample-password, sample-group-owner, email-worker-key, email-check, hq-packages." >&2
     exit 64
     ;;
 esac

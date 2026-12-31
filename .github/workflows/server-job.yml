@@ -16,6 +16,7 @@ on:
           - sample-group-owner
           - email-worker
           - hq-packages
+          - email-check
 
 permissions:
   contents: read
@@ -120,6 +121,29 @@ jobs:
             --data '{"enabled":true,"matchers":[{"type":"all"}],"actions":[{"type":"worker","value":["uwh-email"]}],"name":"Unified Work Hub forwarding addresses"}' \
             | jq -e '.success' >/dev/null
           echo "Emails to anything@in.$DOMAIN now go to the uwh-email worker. Send one from Gmail to test." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Where Cloudflare sends emails for in.<domain>
+        if: inputs.job == 'email-check'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DOMAIN: unifiedworkhub.co.za
+        run: |
+          api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$@"; }
+          zone="$(api "https://api.cloudflare.com/client/v4/zones?name=$DOMAIN" | jq -r '.result[0].id // empty')"
+          account="$(api https://api.cloudflare.com/client/v4/accounts | jq -r '.result[0].id // empty')"
+          {
+            echo "### Cloudflare (read only)"
+            echo "Email Routing: $(api "https://api.cloudflare.com/client/v4/zones/$zone/email/routing" | jq -c '.result | {enabled, status}')"
+            echo "Subdomain records: $(api "https://api.cloudflare.com/client/v4/zones/$zone/email/routing/dns?subdomain=in.$DOMAIN" | jq -c '[.result[]? | {type, name, content}] // .errors')"
+            echo "Catch-all rule: $(api "https://api.cloudflare.com/client/v4/zones/$zone/email/routing/rules/catch_all" | jq -c '.result | {enabled, actions}')"
+            echo "Other rules: $(api "https://api.cloudflare.com/client/v4/zones/$zone/email/routing/rules" | jq -c '[.result[]? | {name, enabled, matchers, actions}]')"
+            echo "Workers: $(api "https://api.cloudflare.com/client/v4/accounts/$account/workers/scripts" | jq -c '[.result[]? | {id, modified_on}]')"
+            echo "MX for in.$DOMAIN: $(api "https://api.cloudflare.com/client/v4/zones/$zone/dns_records?type=MX" | jq -c '[.result[]? | {name, content}]')"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Emails reaching the server
+        if: inputs.job == 'email-check'
+        run: ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "job email-check" </dev/null | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Remove the key
         if: always()
