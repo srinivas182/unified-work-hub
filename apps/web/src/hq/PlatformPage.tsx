@@ -101,8 +101,11 @@ const STATUS: Record<PlatformGroup['status'], { label: string; className: string
 
 type StatusKey = PlatformGroup['status'];
 
-/** What must work before Dushyanth (or anyone) tests sign-up and billing end to end. */
-const NEEDED = ['email', 'paystack'];
+/**
+ * What must work before anyone tests sign-up end to end. Payments aren't on it: on test
+ * (the default) subscriptions work with no keys and no money moves (Sprint 57F).
+ */
+const NEEDED = ['email'];
 
 /**
  * Integrations (Sprint 21A, ADR-0043; one easy list in Sprint 57A): every outside service the
@@ -149,7 +152,10 @@ export function PlatformPage() {
       {missing.length > 0 ? (
         <p className="rounded-lg border border-border bg-amber-50 p-3 text-sm text-amber-900">
           <strong>Needed before testing:</strong> {missing.map((g) => g.name).join(' and ')}.{' '}
-          <span className="opacity-80">AI stays off on purpose until launch.</span>
+          <span className="opacity-80">
+            Payments work on test with no keys; add Paystack or Stripe test keys to try real card
+            pages.
+          </span>
         </p>
       ) : null}
       {groups.data ? (

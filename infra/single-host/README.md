@@ -115,6 +115,7 @@ Jobs that used to need a login run from **GitHub → Actions → Server job → 
 | `sample-group-owner` | Adds Muzi Sample (`muzi.sample@example.invalid`) as group owner of the acceptance workspace with the same password; again just resets it. Never production.                        | `TEST_ACCOUNTS_PASSWORD`        |
 | `email-check`        | Read only: where Cloudflare sends emails for `in.<domain>` (routing, catch-all, workers, MX) and how many emails reached the server in 48 hours, with refusals. No email contents. | `CLOUDFLARE_API_TOKEN`          |
 | `inbox-addresses`    | Gives every workspace and company its readable email address (`gatsheni-holdings@in.<domain>`, ADR-0162); safe to run again.                                                       | none                            |
+| `sample-packages`    | Puts Starter, Growth and Business on sale and sets the 30-day trial (Business, then Starter). Never production; existing packages are left alone.                                  | none                            |
 | `hq-packages`        | Prints the packages as HQ's Packages page receives them (read-only; no personal data).                                                                                             | nothing                         |
 | `email-worker`       | Deploys the email worker, gives it the edge key and routes `in.<domain>` mail to it (see above).                                                                                   | `CLOUDFLARE_API_TOKEN`          |
 

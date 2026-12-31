@@ -552,6 +552,12 @@ final readonly class Billing
 
     private function token(BillingAccount $account, string $method): ?string
     {
+        // A card saved with another provider (HQ switched Paystack ↔ Stripe, or test ↔ live) can't
+        // be charged here: the customer pays once on the new provider's page, which saves it again.
+        if ($account->provider !== null && $account->provider !== $this->payments->name()) {
+            return null;
+        }
+
         return match ($method) {
             'card' => $account->card_token,
             'debit_order' => $account->mandate_status === 'active' ? $account->mandate_token : null,

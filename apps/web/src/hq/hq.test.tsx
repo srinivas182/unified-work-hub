@@ -481,7 +481,7 @@ describe('website builder (Sprint 55C)', () => {
     expect(await screen.findByRole('heading', { name: 'Integrations' })).toBeInTheDocument();
     expect(await screen.findByText('Last test: Key refused')).toBeInTheDocument();
     expect(screen.getByText(/Needed before testing:/).closest('p')).toHaveTextContent(
-      'Email sending and Paystack',
+      'Email sending',
     );
     const list = () => screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
     // The number tiles filter.
