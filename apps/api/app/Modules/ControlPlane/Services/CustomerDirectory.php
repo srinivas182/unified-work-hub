@@ -195,6 +195,7 @@ final readonly class CustomerDirectory implements Customers
             createdAt: $g->created_at,
             stage: (string) ($g->getAttribute('stage') ?? 'live'),
             wentLiveAt: $g->went_live_at,
+            hosts: array_values(array_map('strval', $g->hosts()->pluck('host')->all())),
         );
     }
 }

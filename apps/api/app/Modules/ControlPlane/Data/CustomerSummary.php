@@ -26,5 +26,7 @@ final readonly class CustomerSummary
         public string $stage = 'live',
         /** Sprint 49A: when the owner went live. */
         public ?Carbon $wentLiveAt = null,
+        /** @var list<string> every address the group publishes (its own domain, the platform address…) */
+        public array $hosts = [],
     ) {}
 }

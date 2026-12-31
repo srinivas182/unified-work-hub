@@ -131,20 +131,26 @@ final readonly class CellBillingController
         return response()->json(['data' => $this->billing->removeAddon($group, (string) $data['key'])]);
     }
 
-    private function assertCell(Request $request, string $group): string
+    /** @return list<string> the group's own addresses */
+    private function assertCell(Request $request, string $group): array
     {
         $customer = $this->customers->find($group);
         if ($customer === null || $customer->cell !== (string) $request->attributes->get('uwh.key_id')) {
             throw new ProblemException(409, 'wrong-cell', 'Group lives in another cell', 'Only the cell hosting a group can ask about its billing.');
         }
 
-        return (string) $customer->primaryHost;
+        return array_values(array_filter([(string) $customer->primaryHost, ...$customer->hosts]));
     }
 
-    /** The owner only ever goes back to their own workspace. */
-    private function assertReturn(string $url, string $host): void
+    /**
+     * The owner only ever goes back to their own workspace: one of the addresses the group publishes
+     * (31 Dec fix: a workspace with no address marked main was refused every time).
+     *
+     * @param  list<string>  $hosts
+     */
+    private function assertReturn(string $url, array $hosts): void
     {
-        if (strtolower((string) parse_url($url, PHP_URL_HOST)) !== strtolower($host)) {
+        if (! in_array(strtolower((string) parse_url($url, PHP_URL_HOST)), array_map('strtolower', $hosts), true)) {
             throw new ProblemException(422, 'validation', 'Some details need fixing', 'That return address isn’t this workspace.', ['errors' => ['return_url' => ['That return address isn’t this workspace.']]]);
         }
     }
