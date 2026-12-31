@@ -35,8 +35,10 @@ final readonly class InboundRouter
             throw new ProblemException(404, 'unknown-address', 'Unknown address', 'Nobody receives email at this address.');
         }
         $local = substr($recipient, 0, -strlen($domain));
-        $token = str_contains($local, '.') ? substr($local, strrpos($local, '.') + 1) : '';
-        $route = $token !== '' && preg_match('/^[a-z0-9]{12}$/', $token) === 1 ? InboxRoute::query()->find("fwd:{$token}") : null;
+        // Sprint 57D: readable addresses (gatsheni-holdings@, ekasi-it-solutions-support@) by the whole local part.
+        $readable = preg_match('/^[a-z0-9][a-z0-9-]{0,62}$/', $local) === 1 ? InboxRoute::query()->find(ReadableAddresses::KEY.$local) : null;
+        $token = $readable === null && str_contains($local, '.') ? substr($local, strrpos($local, '.') + 1) : '';
+        $route = $readable ?? ($token !== '' && preg_match('/^[a-z0-9]{12}$/', $token) === 1 ? InboxRoute::query()->find("fwd:{$token}") : null);
         if ($route === null && $token !== '' && preg_match('/^[a-z0-9]{12}$/', $token) === 1) {
             foreach ($this->handlers as $handler) {
                 if ($handler instanceof InboundMailHandler && $handler->handles($token)) {
@@ -53,9 +55,11 @@ final readonly class InboundRouter
         }
 
         $context = $this->contexts->for($route->group_id, $route->company_id);
-        $this->tenancy->run($context, function () use ($route, $recipient, $raw): void {
+        $this->tenancy->run($context, function () use ($route, $recipient, $raw, $readable, $token): void {
             $mailbox = Mailbox::query()->find($route->mailbox_id);
-            if ($mailbox === null || $mailbox->address !== $recipient) {
+            // A mailbox that moved to a readable address still takes mail at its old token address.
+            $matches = $readable !== null || ($mailbox !== null && ($mailbox->address === $recipient || str_ends_with($recipient, '.'.$token.'@'.strtolower((string) config('uwh.inbox.inbound_domain')))));
+            if ($mailbox === null || ! $matches) {
                 throw new ProblemException(404, 'unknown-address', 'Unknown address', 'Nobody receives email at this address.');
             }
             if ($mailbox->status !== Mailbox::STATUS_ACTIVE) {

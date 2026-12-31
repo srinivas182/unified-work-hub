@@ -10,7 +10,7 @@ LOG_DIR="/var/log/uwh"
 mkdir -p "$LOG_DIR"
 job="${1:-}"
 if ! [[ "$job" =~ ^[a-z][a-z-]{1,40}$ ]]; then
-  echo "Unknown job. Jobs: status, sample-password, sample-group-owner, email-worker-key, email-check, hq-packages." >&2
+  echo "Unknown job. Jobs: status, sample-password, sample-group-owner, email-worker-key, email-check, inbox-addresses, hq-packages." >&2
   exit 64
 fi
 echo "=== Job '$job' started $(date -u +%FT%TZ)" >> "$LOG_DIR/jobs.log"
@@ -91,13 +91,18 @@ case "$job" in
     printf '%s\n' "$logs" | grep -E 'inbox.inbound|internal-request.refused' | tail -8 | sed -E 's/^[^|]*\| //' | cut -c1-220
     ;;
 
+  inbox-addresses)
+    # Gives every workspace and company its readable email address (ADR-0162); safe to run again.
+    docker compose exec -T cell-web php artisan uwh:inbox:readable-addresses </dev/null
+    ;;
+
   hq-packages)
     # Read-only: the packages as HQ's Packages page receives them (names, prices, modules; no personal data).
     docker compose exec -T cp-web php artisan uwh:hq:packages </dev/null
     ;;
 
   *)
-    echo "Unknown job '$job'. Jobs: status, sample-password, sample-group-owner, email-worker-key, email-check, hq-packages." >&2
+    echo "Unknown job '$job'. Jobs: status, sample-password, sample-group-owner, email-worker-key, email-check, inbox-addresses, hq-packages." >&2
     exit 64
     ;;
 esac

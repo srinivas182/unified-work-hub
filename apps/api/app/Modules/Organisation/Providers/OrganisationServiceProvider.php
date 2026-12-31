@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Organisation\Providers;
 
+use App\Modules\Organisation\Console\GiveReadableAddresses;
 use App\Modules\Organisation\Contracts\CompanyWording;
 use App\Modules\Organisation\Contracts\CreditTopUps;
 use App\Modules\Organisation\Contracts\Entitlements;
@@ -64,6 +65,9 @@ final class OrganisationServiceProvider extends ServiceProvider
         $this->app->make(Dispatcher::class)->pipeThrough([HoldWhileQuarantined::class]);
 
         Event::listen(GroupCreated::class, QueueDirectorySync::class);
+        if ($this->app->runningInConsole()) {
+            $this->commands([GiveReadableAddresses::class]);
+        }
 
         RateLimiter::for('uploads', fn (Request $r): Limit => Limit::perHour(30)->by('uploads:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));
         RateLimiter::for('domains', fn (Request $r): Limit => Limit::perMinute(10)->by('domains:'.($r->user()?->getAuthIdentifier() ?? $r->ip())));

@@ -2986,7 +2986,8 @@ export interface paths {
          */
         get: operations["v1.inbox.conversations.index"];
         put?: never;
-        post?: never;
+        /** A new email from the Inbox (Sprint 57D) */
+        post: operations["v1.inbox.conversations.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3039,11 +3040,6 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Reply to the customer. Pass `seen_message_id` (the newest message on
-         *     screen): if something newer arrived, you get 409 `new-message` and can
-         *     send again with `send_anyway`
-         */
         post: operations["v1.inbox.conversations.reply"];
         delete?: never;
         options?: never;
@@ -22768,6 +22764,56 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.inbox.conversations.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    mailbox_id: string;
+                    /** Format: email */
+                    to: string;
+                    to_name?: string | null;
+                    subject: string;
+                    body: string;
+                    cc?: string[] | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.inbox.conversations.show": {
         parameters: {
             query?: never;
@@ -32962,6 +33008,8 @@ export interface operations {
                     name: string;
                     /** Format: email */
                     public_address?: string | null;
+                    /** @description Sprint 57D: a word for the address, e.g. "support" → ekasi-it-solutions-support@in.… */
+                    label?: string | null;
                 };
             };
         };

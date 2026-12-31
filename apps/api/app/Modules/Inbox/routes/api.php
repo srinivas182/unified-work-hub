@@ -39,6 +39,7 @@ Route::middleware('tenant')->group(function (): void {
         Route::post('inbox/saved-replies/{reply}/used', [SavedReplyController::class, 'used'])->whereUuid('reply')->middleware('throttle:120,1')->name('inbox.saved-replies.used');
 
         Route::get('inbox/conversations', [ConversationController::class, 'index'])->name('inbox.conversations.index');
+        Route::post('inbox/conversations', [ConversationController::class, 'store'])->middleware('throttle:jobs')->name('inbox.conversations.store');
         Route::get('inbox/conversations/{conversation}', [ConversationController::class, 'show'])->whereUuid('conversation')->name('inbox.conversations.show');
         Route::patch('inbox/conversations/{conversation}', [ConversationController::class, 'update'])->whereUuid('conversation')->name('inbox.conversations.update');
         Route::post('inbox/conversations/{conversation}/messages/{message}/report-phishing', [ConversationController::class, 'reportPhishing'])->whereUuid('conversation')->whereUuid('message')->middleware('throttle:30,1')->name('inbox.messages.report-phishing');

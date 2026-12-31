@@ -76,13 +76,13 @@ it('connects a Google mailbox through the shared relay and brings mail in', func
     $done = $this->withHeader('Origin', $this->origin)->get($target)->assertRedirect()->headers->get('Location');
     expect($done)->toContain('/settings/inbox?connect=done');
 
-    $box = collect(api('GET', 'inbox/mailboxes')->json('data'))->sole();
+    $box = collect(api('GET', 'inbox/mailboxes')->json('data'))->reject(fn (array $m): bool => $m['kind'] === 'forwarding')->sole();
     expect($box)->toMatchArray(['kind' => 'google', 'address' => 'support@ekasi.co.za', 'status' => 'active', 'sends_from' => 'support@ekasi.co.za']);
     $c = api('GET', 'inbox/conversations')->json('data');
     expect($c)->toHaveCount(1)->and($c[0]['subject'])->toBe('Printer offline at reception');
 
     // Tokens are encrypted at rest.
-    $stored = $this->ws->within(fn () => DB::table('inbox_mailboxes')->value('credentials'));
+    $stored = $this->ws->within(fn () => DB::table('inbox_mailboxes')->whereNotNull('credentials')->value('credentials'));
     expect($stored)->not->toContain('ya29.token');
 
     // A used state can't be replayed.
@@ -106,20 +106,20 @@ it('only finishes a connection for the person who started it', function (): void
     actAs($this->ws, $this->ws->owner);
     $location = $this->withHeader('Origin', $this->origin)
         ->get($this->ws->url('inbox/oauth/callback?'.http_build_query(['state' => $q['state'], 'code' => 'c'])))->headers->get('Location');
-    expect($location)->toContain('connect=expired')->and(api('GET', 'inbox/mailboxes')->json('data'))->toBe([]);
+    expect($location)->toContain('connect=expired')->and(collect(api('GET', 'inbox/mailboxes')->json('data'))->reject(fn (array $m): bool => $m['kind'] === 'forwarding')->all())->toBe([]);
 });
 
 it('marks a mailbox for reconnecting when the provider refuses our access', function (): void {
     actAs($this->ws, $this->admin);
     $q = connectGoogle();
     $this->withHeader('Origin', $this->origin)->get($this->ws->url('inbox/oauth/callback?'.http_build_query(['state' => $q['state'], 'code' => 'c'])));
-    $box = collect(api('GET', 'inbox/mailboxes')->json('data'))->sole();
+    $box = collect(api('GET', 'inbox/mailboxes')->json('data'))->reject(fn (array $m): bool => $m['kind'] === 'forwarding')->sole();
 
     $this->ws->within(fn () => Mailbox::query()->whereKey($box['id'])->update(['credentials' => encrypt(json_encode(['access_token' => 'old', 'refresh_token' => 'r', 'expires_at' => 1]), false)]));
     $this->refreshRefused = true;
     SyncMailbox::dispatchSync($this->ws->group->id, $this->ekasi, $box['id']);
 
-    $after = collect(api('GET', 'inbox/mailboxes')->json('data'))->sole();
+    $after = collect(api('GET', 'inbox/mailboxes')->json('data'))->reject(fn (array $m): bool => $m['kind'] === 'forwarding')->sole();
     expect($after['status'])->toBe('needs_reconnect')->and($after['problem'])->toContain('Connect it again');
     $c = api('GET', 'inbox/conversations')->json('data.0.id');
     api('POST', "inbox/conversations/{$c}/replies", ['body' => 'Hi'])->assertStatus(409);
@@ -132,7 +132,7 @@ it('connects Microsoft 365 and reads the inbox delta', function (): void {
     expect($url)->toStartWith('https://login.microsoftonline.com/common/oauth2/v2.0/authorize')->and($q['scope'])->toContain('Mail.Send');
     $this->withHeader('Origin', $this->origin)->get($this->ws->url('inbox/oauth/callback?'.http_build_query(['state' => $q['state'], 'code' => 'c'])));
 
-    expect(collect(api('GET', 'inbox/mailboxes')->json('data'))->sole()['address'])->toBe('help@ekasi.co.za')
+    expect(collect(api('GET', 'inbox/mailboxes')->json('data'))->reject(fn (array $m): bool => $m['kind'] === 'forwarding')->sole()['address'])->toBe('help@ekasi.co.za')
         ->and(api('GET', 'inbox/conversations')->json('data'))->toHaveCount(1);
     $id = api('GET', 'inbox/conversations')->json('data.0.id');
     api('POST', "inbox/conversations/{$id}/replies", ['body' => 'Thanks'])->assertCreated();
@@ -147,6 +147,6 @@ it('says when a provider is not switched on and lets admins disconnect a mailbox
 
     $box = api('POST', 'inbox/mailboxes', ['company_id' => $this->ekasi, 'name' => 'Fwd'])->json('data');
     api('DELETE', "inbox/mailboxes/{$box['id']}")->assertNoContent();
-    expect(collect(api('GET', 'inbox/mailboxes')->json('data'))->sole()['status'])->toBe('disconnected');
+    expect(collect(api('GET', 'inbox/mailboxes')->json('data'))->firstWhere('id', $box['id'])['status'])->toBe('disconnected');
     fromEdge($box['address'], mimeEmail())->assertNotFound();
 });

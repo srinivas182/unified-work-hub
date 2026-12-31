@@ -73,6 +73,23 @@ final readonly class ConversationController
      * screen): if something newer arrived, you get 409 `new-message` and can
      * send again with `send_anyway`.
      */
+    /** A new email from the Inbox (Sprint 57D). */
+    public function store(Request $request, Replies $replies): JsonResponse
+    {
+        $data = $request->validate([
+            'mailbox_id' => ['required', 'uuid'],
+            'to' => ['required', 'email:rfc', 'max:254'],
+            'to_name' => ['nullable', 'string', 'max:120'],
+            'subject' => ['required', 'string', 'max:300'],
+            'body' => ['required', 'string', 'max:50000'],
+            'cc' => ['nullable', 'array', 'max:10'],
+            'cc.*' => ['email:rfc', 'max:254'],
+        ]);
+        $conversation = $replies->compose($data['mailbox_id'], $data['to'], $data['to_name'] ?? null, $data['subject'], $data['body'], array_values($data['cc'] ?? []));
+
+        return response()->json(['data' => ['id' => $conversation->id]], 201);
+    }
+
     public function reply(Request $request, string $conversation, Replies $replies, InboxAccess $access): JsonResponse
     {
         $data = $request->validate([

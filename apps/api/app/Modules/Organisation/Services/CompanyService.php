@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Organisation\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Organisation\Events\CompanyCreated;
 use App\Modules\Organisation\Jobs\SyncGroupToDirectory;
 use App\Modules\Organisation\Models\Company;
 use App\Modules\Organisation\Models\Domain;
@@ -55,6 +56,7 @@ final readonly class CompanyService
                 'verified_at' => now(),
             ]);
             SyncGroupToDirectory::dispatch($groupId)->afterCommit();
+            DB::afterCommit(static fn () => event(new CompanyCreated($groupId, $company->id, $slug, $name)));
             // Group-wide event: the new company isn't in the current context yet.
             $this->audit->record('organisation.company.created', 'company', $company->id, changes: ['after' => ['name' => $name]]);
 

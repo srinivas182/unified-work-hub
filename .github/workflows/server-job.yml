@@ -17,6 +17,7 @@ on:
           - email-worker
           - hq-packages
           - email-check
+          - inbox-addresses
 
 permissions:
   contents: read
@@ -148,6 +149,10 @@ jobs:
             api -X POST -H 'Content-Type: application/json' https://api.cloudflare.com/client/v4/graphql --data "$q" \
               | jq -r '((.data.viewer.zones[0].emailRoutingAdaptive // [])[] | "- \(.datetime) \(.status) \(.action) \(.errorDetail // "") spf=\(.spf) dkim=\(.dkim) spam=\(.isSpam)"), ((.errors // [])[] | "- error: " + .message)' | head -30
           } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Readable email addresses for every company
+        if: inputs.job == 'inbox-addresses'
+        run: ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "job inbox-addresses" </dev/null | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Emails reaching the server
         if: inputs.job == 'email-check'

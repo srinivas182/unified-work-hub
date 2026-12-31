@@ -47,7 +47,7 @@ it('connects any email account, brings in only recent mail first, then each new 
         ->assertCreated()->assertJsonPath('data.kind', 'imap')->assertJsonPath('data.address', 'sales@ekasi.co.za')
         ->assertJsonPath('data.sends_from', 'sales@ekasi.co.za')->json('data');
     expect(api('GET', 'inbox/conversations')->json('data'))->toHaveCount(20)
-        ->and($this->ws->within(fn () => DB::table('inbox_mailboxes')->value('credentials')))->not->toContain('right');
+        ->and($this->ws->within(fn () => DB::table('inbox_mailboxes')->whereNotNull('credentials')->value('credentials')))->not->toContain('right');
 
     $this->imap->messages[31] = mimeEmail(['id' => 'm31@client.co.za', 'subject' => 'Request 31', 'to' => 'sales@ekasi.co.za']);
     SyncMailbox::dispatchSync($this->ws->group->id, $this->ekasi, $box['id']);
@@ -81,7 +81,7 @@ it('says plainly what is wrong before saving anything', function (): void {
     $this->smtp->problem = 'The mail server didn’t accept that username and password.';
     api('POST', 'inbox/mailboxes/imap', ['company_id' => $this->ekasi, 'values' => imapValues()])
         ->assertUnprocessable()->assertJsonPath('detail', 'Email can come in, but replies can’t go out yet. The mail server didn’t accept that username and password.');
-    expect(api('GET', 'inbox/mailboxes')->json('data'))->toBe([]);
+    expect(collect(api('GET', 'inbox/mailboxes')->json('data'))->reject(fn (array $m): bool => $m['kind'] === 'forwarding')->all())->toBe([]);
 });
 
 it('keeps one company’s account out of another company', function (): void {
@@ -95,5 +95,5 @@ it('asks for the password again when the server stops accepting it', function ()
     $box = api('POST', 'inbox/mailboxes/imap', ['company_id' => $this->ekasi, 'values' => imapValues()])->json('data');
     $this->imap->password = 'changed';
     SyncMailbox::dispatchSync($this->ws->group->id, $this->ekasi, $box['id']);
-    expect(collect(api('GET', 'inbox/mailboxes')->json('data'))->sole()['status'])->toBe('needs_reconnect');
+    expect(collect(api('GET', 'inbox/mailboxes')->json('data'))->reject(fn (array $m): bool => $m['kind'] === 'forwarding')->sole()['status'])->toBe('needs_reconnect');
 });

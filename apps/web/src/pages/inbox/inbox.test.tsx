@@ -90,6 +90,39 @@ describe('inbox helpers', () => {
 });
 
 describe('InboxPage', () => {
+  it('starts a new email from one of the company addresses (57D)', async () => {
+    let body: Record<string, unknown> = {};
+    mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /inbox/mailboxes': () =>
+        json({ data: [mailbox], providers: { microsoft: false, google: false } }),
+      'GET /inbox/conversations': () => json({ data: [], next_cursor: null }),
+      'POST /inbox/conversations': async (req: Request) => {
+        body = (await req.json()) as Record<string, unknown>;
+        return json({ data: { id: 'cv9' } }, 201);
+      },
+    });
+    const user = userEvent.setup();
+    renderRoutes(
+      [at('/inbox', <InboxPage />), at('/inbox/:conversationId', <p>Opened</p>)],
+      '/inbox',
+    );
+    await user.click(await screen.findByRole('button', { name: /New email/ }));
+    const dialog = screen.getByRole('dialog', { name: 'New email' });
+    expect(dialog).toHaveTextContent('Support (info@ekasi.co.za)');
+    await user.type(screen.getByLabelText(/^To/), 'sizwe@khumalo.example');
+    await user.type(screen.getByLabelText(/^Subject/), 'Your new switch');
+    await user.type(screen.getByLabelText(/^Message/), 'It arrives on Monday.');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('Opened')).toBeInTheDocument();
+    expect(body).toEqual({
+      mailbox_id: 'm1',
+      to: 'sizwe@khumalo.example',
+      subject: 'Your new switch',
+      body: 'It arrives on Monday.',
+    });
+  });
+
   it('shows faces and the latest words, and takes an email in one click', async () => {
     let row: Record<string, unknown> = {
       ...summary,

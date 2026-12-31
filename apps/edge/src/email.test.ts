@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { receiveEmail, slugFor, type IncomingEmail } from './email';
+import { hostCandidates, receiveEmail, slugFor, type IncomingEmail } from './email';
 import { computeSignature } from './request-signature';
 import type { Env } from './router';
 
@@ -53,6 +53,41 @@ describe('forwarding addresses', () => {
     expect(slugFor('Gatsheni.k7p2x9q4m1ab@in.uwh.example', 'uwh.example')).toBe('gatsheni');
     expect(slugFor('gatsheni.short@in.uwh.example', 'uwh.example')).toBeNull();
     expect(slugFor('gatsheni.k7p2x9q4m1ab@uwh.example', 'uwh.example')).toBeNull();
+  });
+
+  it('finds the workspace from a readable address too (57D)', async () => {
+    expect(hostCandidates('ekasi-it-solutions-support@in.uwh.example', 'uwh.example')).toEqual([
+      'ekasi-it-solutions-support',
+      'ekasi-it-solutions',
+      'ekasi-it',
+      'ekasi',
+    ]);
+    expect(hostCandidates('Gatsheni.k7p2x9q4m1ab@in.uwh.example', 'uwh.example')).toEqual([
+      'gatsheni',
+    ]);
+    expect(hostCandidates('-bad@in.uwh.example', 'uwh.example')).toEqual([]);
+    expect(hostCandidates('gatsheni@uwh.example', 'uwh.example')).toEqual([]);
+    const seen: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: URL) => {
+        seen.push(String(url));
+        return new Response(null, { status: 202 });
+      }),
+    );
+    for (const to of [
+      'gatsheni@in.uwh.example',
+      'gatsheni-2@in.uwh.example',
+      'gatsheni-support@in.uwh.example',
+    ]) {
+      const { message, rejected } = email(to);
+      await receiveEmail(message, env());
+      expect(rejected).toEqual([]);
+    }
+    expect(seen).toHaveLength(3);
+    const { message, rejected } = email('nobody-here@in.uwh.example');
+    await receiveEmail(message, env());
+    expect(rejected).toEqual(['Unknown address.']);
   });
 
   it('posts the raw email, signed, to the workspace cell', async () => {
