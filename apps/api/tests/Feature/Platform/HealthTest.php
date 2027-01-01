@@ -51,6 +51,9 @@ it('reports background work: a stale scheduler is flagged without failing the ma
 
     Cache::put(HealthCheck::HEARTBEAT_KEY, time(), 600);
     $this->getJson('/api/v1/health/background')->assertOk()->assertJsonPath('checks.queue', 'ok')->assertJsonPath('queue_size', 0);
+
+    Cache::put(HealthCheck::HEARTBEAT_KEY, (string) time(), 600); // Redis hands numbers back as text
+    $this->getJson('/api/v1/health/background')->assertOk()->assertJsonPath('checks.scheduler', 'ok');
 });
 
 it('schedules the heartbeat and the audit clean-up', function (): void {

@@ -19,6 +19,7 @@ use App\Support\Security\RequestSignature;
 use Illuminate\Http\Client\Request;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -466,4 +467,11 @@ it('sends the owner back to any of the workspace’s own addresses, even when no
     billingCall('POST', '/checkout', $this->details)->assertOk(); // gatsheni.uwh.test
     billingCall('POST', '/checkout', [...$this->details, 'return_url' => 'https://gatsheni.co.za/settings/plan'])->assertOk();
     billingCall('POST', '/checkout', [...$this->details, 'return_url' => 'https://evil.example/settings/plan'])->assertUnprocessable()->assertJsonPath('errors.return_url.0', 'That return address isn’t this workspace.');
+});
+
+it('confirms a test payment when the cache hands the amount back as text, as Redis does (1 Jan 2027)', function (): void {
+    $url = billingCall('POST', '/checkout', $this->details)->json('data.url');
+    parse_str((string) parse_url((string) $url, PHP_URL_QUERY), $q);
+    Cache::put('test-payment:'.$q['reference'], (string) Cache::get('test-payment:'.$q['reference']), 3600); // "488800", not 488800
+    billingCall('POST', '/confirm', ['reference' => $q['reference']])->assertOk()->assertJsonPath('data.status', 'paid');
 });

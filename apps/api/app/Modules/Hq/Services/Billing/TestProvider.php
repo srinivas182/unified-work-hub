@@ -30,8 +30,10 @@ final readonly class TestProvider implements PaymentProvider
 
     public function verify(string $method, string $reference): PaymentResult
     {
-        $amount = $this->cache->get('test-payment:'.$reference);
-        if (! is_int($amount)) {
+        // Redis gives numbers back as text ("488800"); the array cache in tests keeps them as numbers.
+        $stored = $this->cache->get('test-payment:'.$reference);
+        $amount = is_numeric($stored) ? (int) $stored : null;
+        if ($amount === null) {
             return new PaymentResult(PaymentResult::PENDING, 0);
         }
 

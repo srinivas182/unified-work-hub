@@ -61,9 +61,9 @@ final readonly class HealthCheck
         $size = null;
         $checks = [
             'scheduler' => $this->check(function (): bool {
-                $beat = $this->cache->get(self::HEARTBEAT_KEY);
+                $beat = $this->cache->get(self::HEARTBEAT_KEY); // text from Redis, a number from the array cache
 
-                return is_int($beat) && time() - $beat <= (int) config('uwh.health.scheduler_stale_seconds', 300);
+                return is_numeric($beat) && time() - (int) $beat <= (int) config('uwh.health.scheduler_stale_seconds', 300);
             }),
             'queue' => $this->check(function () use (&$size): bool {
                 $size = $this->queues->connection()->size();
