@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hq\Services\Billing;
 
 use App\Modules\ControlPlane\Contracts\Customers;
+use App\Modules\Hq\Jobs\RefreshEntitlements;
 use App\Modules\Hq\Models\Addon;
 use App\Modules\Hq\Models\BillingAccount;
 use App\Modules\Hq\Models\HqInvoice;
@@ -437,7 +438,7 @@ final readonly class Billing
             return ['done' => true, 'message' => sprintf('%s stays until %s, then it’s off your bill.', $name, $sub->next_charge_on->format('j M'))];
         }
         $row->delete();
-        $this->accounts->refreshEntitlements($groupId);
+        RefreshEntitlements::dispatch($groupId)->afterCommit();
         $this->audit->record('hq.billing.addon_removed', 'customer', $groupId, ['after' => ['addon' => $key]]);
 
         return ['done' => true, 'message' => "{$name} is off."];
@@ -449,7 +450,7 @@ final readonly class Billing
             ['quantity' => $quantity, 'started_on' => $this->today()->toDateString(), 'ends_on' => null]);
         $key = Addon::query()->whereKey($addonId)->value('key');
         $this->audit->record('hq.billing.addon_added', 'customer', $groupId, ['after' => ['addon' => $key, 'quantity' => $quantity]]);
-        DB::afterCommit(fn () => $this->accounts->refreshEntitlements($groupId));
+        RefreshEntitlements::dispatch($groupId)->afterCommit();
     }
 
     /** Add-ons removed before this charge come off now. */
@@ -457,7 +458,7 @@ final readonly class Billing
     {
         $ended = SubscriptionAddon::query()->where('group_id', $groupId)->whereNotNull('ends_on')->where('ends_on', '<=', $on->toDateString())->delete();
         if ($ended > 0) {
-            $this->accounts->refreshEntitlements($groupId);
+            RefreshEntitlements::dispatch($groupId)->afterCommit();
         }
     }
 
