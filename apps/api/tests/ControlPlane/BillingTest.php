@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\ControlPlane\Models\Cell;
 use App\Modules\ControlPlane\Models\DirectoryGroup;
 use App\Modules\ControlPlane\Models\DirectoryHost;
+use App\Modules\Hq\Jobs\RefreshEntitlements;
 use App\Modules\Hq\Models\Addon;
 use App\Modules\Hq\Models\BillingAccount;
 use App\Modules\Hq\Models\HqFeedback;
@@ -22,6 +23,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
@@ -474,4 +476,14 @@ it('confirms a test payment when the cache hands the amount back as text, as Red
     parse_str((string) parse_url((string) $url, PHP_URL_QUERY), $q);
     Cache::put('test-payment:'.$q['reference'], (string) Cache::get('test-payment:'.$q['reference']), 3600); // "488800", not 488800
     billingCall('POST', '/confirm', ['reference' => $q['reference']])->assertOk()->assertJsonPath('data.status', 'paid');
+});
+
+it('switches an add-on’s part of the hub on in the background, so adding answers straight away', function (): void {
+    sampleAddons();
+    Queue::fake();
+    $pushes = fn () => collect($this->cellCalls)->filter(fn ($c) => str_ends_with($c->url(), '/entitlements'))->count();
+    $before = $pushes();
+    billingCall('POST', '/addons', ['key' => 'payroll', 'return_url' => $this->details['return_url']])->assertOk()->assertJsonPath('data.done', true);
+    Queue::assertPushed(RefreshEntitlements::class, fn ($job) => $job->groupId === $this->group);
+    expect($pushes())->toBe($before); // nothing pushed while the owner waits
 });
