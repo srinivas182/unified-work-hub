@@ -115,3 +115,10 @@ it('makes owners, admins, finance and HR use two-step within 7 days; staff are l
     signInFrom('196.25.1.200', UserFactory::PASSWORD, (string) $finance->email)->assertOk()->assertJsonPath('status', 'two_factor_setup_required');
     Carbon::setTestNow();
 });
+
+it('has no two-step deadline or banner on a test server with the fixed code (1 Jan 2027)', function (): void {
+    config(['uwh.identity.test_two_factor_code' => '123456', 'uwh.identity.privileged_two_factor_from' => now()->toDateString()]);
+    $ws = Workspace::create();
+    actAs($ws, $ws->owner);
+    expect(api('GET', 'me')->json('data.two_factor_due_at'))->toBeNull();
+});
