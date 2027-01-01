@@ -49,7 +49,9 @@ final class TwoFactorPolicy
     /** When this person must have two-step set up by, or null when they needn't. */
     public function dueAt(User $user): ?Carbon
     {
-        if ($user->hasTwoFactor()) {
+        // On a test server with the fixed code (UWH_TEST_TWO_FACTOR_CODE) nobody has to set it up,
+        // so there's no deadline and no banner saying otherwise (owner's decision, 1 Jan 2027).
+        if ($user->hasTwoFactor() || TestTwoFactorCode::active()) {
             return null;
         }
         $policy = $this->policy();
