@@ -91,6 +91,7 @@ export function PartnerHome() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const me = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['partner-me'],
     retry: false,
     queryFn: async () => (await partnerApi<{ data: PartnerOverview }>('GET', 'me')).data,

@@ -29,6 +29,7 @@ const when = (iso: string | null) =>
  */
 export function TestEmailsPage() {
   const list = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['test-emails'],
     queryFn: async () => (await getJson<{ data: TestEmail[] }>('test-emails')).data,
     refetchInterval: 10000,

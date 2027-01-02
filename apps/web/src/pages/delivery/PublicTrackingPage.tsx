@@ -31,6 +31,7 @@ const time = (iso: string) =>
 export function PublicTrackingPage() {
   const { token = '' } = useParams();
   const q = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['track', token],
     retry: false,
     refetchInterval: 60_000,

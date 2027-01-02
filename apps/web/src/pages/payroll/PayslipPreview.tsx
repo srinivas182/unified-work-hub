@@ -49,6 +49,7 @@ export function PayslipPreview({
     extras: extra,
   };
   const slip = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['payslip-preview', employee.id, body],
     queryFn: async () =>
       (await sendJson<{ data: Payslip }>('POST', `payroll/employees/${employee.id}/preview`, body))

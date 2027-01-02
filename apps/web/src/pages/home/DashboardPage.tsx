@@ -337,6 +337,7 @@ export function DashboardPage() {
     new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' }),
   );
   const dash = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['dashboard', view, company],
     queryFn: () => getJson<Dashboard>(`dashboard?${q}`),
   });

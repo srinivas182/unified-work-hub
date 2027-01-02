@@ -8,6 +8,7 @@ import { money, sendJson } from '../../lib/quotes';
 import { qty, toMilli, useReorders, type Reorder, type StockItem } from '../../lib/stock';
 import { FormMessage } from '../auth/AuthLayout';
 import { MoveDialog } from './StockDialogs';
+import { LoadError, Loading } from '../../components/PageState';
 
 /**
  * What to reorder (Sprint 40B, ADR-0113): things to buy, grouped by their
@@ -26,12 +27,7 @@ export function ReorderView({
   const q = useReorders(companyId);
   const [fill, setFill] = useState<{ to: string; rows: Reorder[] }>();
   const d = q.data;
-  if (!d)
-    return (
-      <p className="text-sm text-text-muted">
-        {q.error ? 'Reorders didn’t load. Try again.' : 'Loading…'}
-      </p>
-    );
+  if (!d) return q.error ? <LoadError error={q.error} onRetry={() => q.refetch()} /> : <Loading />;
 
   const bySupplier = groupBy(d.buy, (r) => r.supplier ?? '');
   const byPlace = groupBy(d.fill, (r) => r.location_id ?? '');

@@ -12,6 +12,7 @@ import { CustomerBillingCard } from './CustomerBillingCard';
 import { CustomerCellCard } from './CustomerCellCard';
 import { CustomerStageCard } from './CustomerStageCard';
 import { CheckInsCard } from './CheckInsCard';
+import { LoadError, Loading } from '../components/PageState';
 
 const selectClass = 'min-h-11 rounded-md border border-border bg-surface px-3 font-normal';
 const statusLabel: Record<Customer['status'], string> = {
@@ -125,6 +126,7 @@ export function CustomerPage() {
   const subscriptionForm = useSubmit();
 
   const customer = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['hq-customer', groupId],
     queryFn: () => hq<{ data: Customer }>('GET', `customers/${groupId}`),
   });
@@ -137,10 +139,14 @@ export function CustomerPage() {
   const set = (data: Customer) => queryClient.setQueryData(['hq-customer', groupId], { data });
 
   if (!c)
-    return (
-      <p className="text-sm text-text-muted">
-        {customer.error ? 'Customer not found.' : 'Loading…'}
-      </p>
+    return customer.error ? (
+      <LoadError
+        error={customer.error}
+        onRetry={() => customer.refetch()}
+        notFound="Customer not found."
+      />
+    ) : (
+      <Loading />
     );
   const onSale = (packages.data?.data ?? []).filter(
     (p) => p.status === 'published' || p.id === c.subscription?.package_id,

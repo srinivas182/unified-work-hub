@@ -45,6 +45,8 @@ import {
   type QuoteLine,
 } from '../../lib/quotes';
 import { confirmAction } from '../../lib/confirm';
+import { LoadError } from '../../components/PageState';
+import { isMissing } from '../../lib/queryClient';
 
 type Header = Pick<
   Quote,
@@ -68,6 +70,8 @@ export function QuoteEditor() {
   const { quoteId } = useParams();
   const quote = useQuote(quoteId);
   if (quote.isLoading) return <p className="text-sm text-text-muted">Opening the quote…</p>;
+  if (!quote.data && quote.error && !isMissing(quote.error))
+    return <LoadError error={quote.error} onRetry={() => quote.refetch()} />;
   if (!quote.data) {
     return (
       <EmptyState

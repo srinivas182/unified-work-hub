@@ -44,6 +44,8 @@ import { SendDialog } from '../quotes/SendDialog';
 import { EInvoicePanel } from './EInvoicePanel';
 import { PaymentPanel } from './PaymentPanel';
 import { confirmAction } from '../../lib/confirm';
+import { LoadError } from '../../components/PageState';
+import { isMissing } from '../../lib/queryClient';
 
 type Header = Pick<
   Invoice,
@@ -68,6 +70,8 @@ export function InvoiceEditor() {
   const { invoiceId } = useParams();
   const invoice = useInvoice(invoiceId);
   if (invoice.isLoading) return <p className="text-sm text-text-muted">Opening the invoice…</p>;
+  if (!invoice.data && invoice.error && !isMissing(invoice.error))
+    return <LoadError error={invoice.error} onRetry={() => invoice.refetch()} />;
   if (!invoice.data) {
     return (
       <EmptyState
@@ -352,7 +356,7 @@ function Editor({ initial }: { initial: Invoice }) {
               loading={busy}
               disabled={needsAddress}
             >
-              Issue it
+              Yes, make it final
             </Button>
             <Button type="button" variant="ghost" onClick={() => setConfirming(false)}>
               Not yet

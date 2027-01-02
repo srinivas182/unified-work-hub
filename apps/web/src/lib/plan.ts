@@ -112,6 +112,7 @@ export interface PlanQuote {
 
 export function usePlan() {
   return useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['plan'],
     retry: false,
     queryFn: async () => unwrap(await api.GET('/subscription')).data as unknown as PlanSummary,

@@ -57,6 +57,7 @@ export interface ClientPageData {
 
 export function useClientPage(id: string | undefined) {
   return useQuery({
+    throwOnError: false, // the page says "not here" itself
     queryKey: ['client', id],
     queryFn: async () => (await getJson<{ data: ClientPageData }>(`clients/${id}`)).data,
     enabled: Boolean(id),

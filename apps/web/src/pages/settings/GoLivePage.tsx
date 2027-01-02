@@ -45,6 +45,7 @@ export function GoLivePage() {
   const form = useSubmit();
   const [confirming, setConfirming] = useState(false);
   const list = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['go-live'],
     queryFn: () => getJson<{ data: GoLiveList }>('setup/go-live'),
   });
@@ -261,6 +262,7 @@ export function GoLiveBanner() {
     me.data.workspace.stage !== 'live',
   );
   const list = useQuery({
+    throwOnError: false, // a small extra: it stays hidden if this fails
     queryKey: ['go-live'],
     queryFn: () => getJson<{ data: GoLiveList }>('setup/go-live'),
     enabled: show,

@@ -59,6 +59,7 @@ export function InspectionPage() {
   const { id = '' } = useParams();
   const queryClient = useQueryClient();
   const q = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['property', 'inspection', id],
     queryFn: async () =>
       (await getJson<{ data: InspectionReport }>(`property/inspections/${id}`)).data,

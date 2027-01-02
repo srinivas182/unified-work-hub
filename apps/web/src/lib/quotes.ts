@@ -166,6 +166,7 @@ export function useQuotes(companyId: string | undefined, q: string) {
 
 export function useQuote(id: string | undefined) {
   return useQuery({
+    throwOnError: false, // the page says "not here" itself
     queryKey: ['quote', id],
     queryFn: async () => (await getJson<{ data: Quote }>(`billing/quotes/${id}`)).data,
     enabled: Boolean(id),

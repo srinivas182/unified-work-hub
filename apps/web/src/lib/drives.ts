@@ -66,6 +66,7 @@ export interface DriveCopies {
 
 export function useDriveStatus() {
   return useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['drives'],
     queryFn: async () => (await getJson<{ data: DriveStatus }>('drives')).data,
   });
@@ -73,6 +74,7 @@ export function useDriveStatus() {
 
 export function useDriveBrowse(folder: string | null, q: string, enabled: boolean) {
   return useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['drives', 'browse', folder, q],
     enabled,
     retry: false,
@@ -95,6 +97,7 @@ export function useJobDriveFiles(jobId: string) {
 
 export function useDriveCopies(companyId: string | null) {
   return useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['drives', 'copies', companyId],
     enabled: companyId !== null,
     queryFn: async () =>

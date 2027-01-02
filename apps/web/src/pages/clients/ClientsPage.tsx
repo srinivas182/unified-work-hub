@@ -12,6 +12,7 @@ import { emailListProblem, phoneListProblem, splitList } from '../../lib/validat
 import { getJson } from '../../lib/jobs';
 import { sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { Loading } from '../../components/PageState';
 
 const input = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm font-normal';
 
@@ -92,6 +93,7 @@ export function ClientsPage() {
       <FormMessage message={restore.message} />
       {importing ? <ClientImport onDone={() => setImporting(false)} /> : null}
       {editing === 'new' ? <ClientForm onDone={() => setEditing(null)} /> : null}
+      {list.isLoading ? <Loading /> : null}
       {list.data?.data.length === 0 ? (
         <EmptyState
           icon={ContactIcon}

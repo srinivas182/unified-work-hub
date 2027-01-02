@@ -7,6 +7,7 @@ import { RunList } from './RunPicture';
 /** What the workflows did on this job, step by step. */
 export function JobWorkflowRuns({ jobId }: { jobId: string }) {
   const runs = useQuery({
+    throwOnError: false, // a small extra: it stays hidden if this fails
     queryKey: ['job', jobId, 'workflow-runs'],
     queryFn: async () => (await getJson<{ data: RunInfo[] }>(`jobs/${jobId}/workflow-runs`)).data,
   });

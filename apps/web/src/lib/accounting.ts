@@ -548,6 +548,7 @@ export interface FeedView {
 
 export function useBankFeed(bankAccountId: string | undefined) {
   return useQuery({
+    throwOnError: false, // a small extra: it stays hidden if this fails
     queryKey: ['bank-feed', bankAccountId],
     queryFn: async () =>
       (await getJson<{ data: FeedView }>(`accounting/bank-accounts/${bankAccountId}/feed`)).data,
@@ -1018,6 +1019,7 @@ export interface FinanceDashboard {
 
 export function useFinanceDashboard(companyId: string | undefined) {
   return useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['finance-dashboard', companyId],
     queryFn: async () =>
       (await getJson<{ data: FinanceDashboard }>(`accounting/dashboard?company_id=${companyId}`))

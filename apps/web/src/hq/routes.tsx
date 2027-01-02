@@ -1,6 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { lazyPage } from '../app/lazyPage';
 import { HqShell, HqSignInPage, HqTwoFactorPage } from './HqApp';
+import { ShellArea } from '../components/PageErrorBoundary';
 const CustomerPage = lazyPage(() => import('./CustomersPages'), 'CustomerPage');
 const CustomersPage = lazyPage(() => import('./CustomersPages'), 'CustomersPage');
 const PackagesPage = lazyPage(() => import('./PackagesPage'), 'PackagesPage');
@@ -37,7 +38,11 @@ export const hqRoutes: RouteObject[] = [
   { path: '/two-factor', element: <HqTwoFactorPage /> },
   {
     path: '/',
-    element: <HqShell />,
+    element: (
+      <ShellArea>
+        <HqShell />
+      </ShellArea>
+    ),
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: 'dashboard', element: <OverviewPage /> },

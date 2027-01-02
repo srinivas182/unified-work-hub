@@ -127,6 +127,7 @@ export function useInvoices(companyId: string | undefined, q: string) {
 
 export function useInvoice(id: string | undefined) {
   return useQuery({
+    throwOnError: false, // the page says "not here" itself
     queryKey: ['invoice', id],
     queryFn: async () => (await getJson<{ data: Invoice }>(`billing/invoices/${id}`)).data,
     enabled: Boolean(id),

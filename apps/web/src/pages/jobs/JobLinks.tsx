@@ -39,6 +39,7 @@ export function JobLinks({
 }) {
   const [mode, setMode] = useState<'none' | 'order' | 'transfer'>(start ? 'order' : 'none');
   const links = useQuery({
+    throwOnError: false, // a small extra: it stays hidden if this fails
     queryKey: ['job-links', job.id],
     queryFn: async () => (await getJson<{ data: LinkedJob[] }>(`jobs/${job.id}/links`)).data,
   });

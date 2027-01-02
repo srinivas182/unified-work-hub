@@ -170,6 +170,7 @@ export function useToPay(companyId: string | undefined, showPaid: boolean, enabl
   if (companyId) query.set('company_id', companyId);
   if (showPaid) query.set('show', 'paid');
   return useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['purchasing', 'to-pay', companyId ?? null, showPaid],
     queryFn: () => getJson<{ data: ToPay }>(`purchasing/to-pay?${query.toString()}`),
     select: (r) => r.data,
@@ -191,6 +192,7 @@ export function useOwedBySupplier(companyId: string | undefined, enabled: boolea
 
 export function usePaymentBatch(id: string | undefined) {
   return useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['purchasing', 'batch', id],
     queryFn: () => getJson<{ data: BatchDetail }>(`purchasing/payment-batches/${id}`),
     select: (r) => r.data,

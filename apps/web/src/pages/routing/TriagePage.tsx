@@ -9,6 +9,7 @@ import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import { statusLabel, timeLeft, type RoutedRequest } from '../../lib/routing';
 import { FormMessage } from '../auth/AuthLayout';
+import { Loading } from '../../components/PageState';
 
 /** Requests nobody could place: pick the company (or companies), or mark as not work. */
 export function TriagePage() {
@@ -45,6 +46,7 @@ export function TriagePage() {
           </button>
         ))}
       </div>
+      {list.isLoading ? <Loading /> : null}
       {list.data?.data.length === 0 ? (
         <EmptyState
           icon={ShuffleIcon}

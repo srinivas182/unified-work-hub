@@ -16,6 +16,7 @@ import {
 import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
+import { LoadError, Loading } from '../../components/PageState';
 
 const tabs = [
   { key: 'waiting', label: 'Waiting for me' },
@@ -139,6 +140,7 @@ export function ApprovalDetailPage() {
   const form = useSubmit();
   const [rejecting, setRejecting] = useState(false);
   const detail = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['approval', id],
     queryFn: async () => (await getJson<{ data: ApprovalDetail }>(`approvals/${id}`)).data,
   });
@@ -172,8 +174,15 @@ export function ApprovalDetailPage() {
     if (ok) refresh();
   }
 
-  if (detail.error) return <p role="alert">That approval doesn’t exist or you can’t see it.</p>;
-  if (!a) return <p className="text-text-muted">Loading…</p>;
+  if (!a && detail.error)
+    return (
+      <LoadError
+        error={detail.error}
+        onRetry={() => detail.refetch()}
+        notFound="That approval doesn’t exist or you can’t see it."
+      />
+    );
+  if (!a) return <Loading />;
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">

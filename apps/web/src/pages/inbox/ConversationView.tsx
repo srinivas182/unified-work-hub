@@ -25,6 +25,7 @@ import {
 } from '../../lib/inbox';
 import { FormMessage } from '../auth/AuthLayout';
 import { useTyping } from '../../lib/realtime';
+import { LoadError, Loading } from '../../components/PageState';
 
 const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
 
@@ -35,6 +36,7 @@ export function ConversationView({ id }: { id: string }) {
   const action = useSubmit();
   const key = ['conversation', id];
   const query = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: key,
     queryFn: async () =>
       (await getJson<{ data: ConversationDetail }>(`inbox/conversations/${id}`)).data,
@@ -45,10 +47,14 @@ export function ConversationView({ id }: { id: string }) {
   const companies = me.data?.workspace?.companies ?? [];
 
   if (!c)
-    return (
-      <p className="text-sm text-text-muted">
-        {query.error ? 'This email doesn’t exist or you can’t see it.' : 'Loading…'}
-      </p>
+    return query.error ? (
+      <LoadError
+        error={query.error}
+        onRetry={() => query.refetch()}
+        notFound="This email doesn’t exist or you can’t see it."
+      />
+    ) : (
+      <Loading />
     );
 
   async function refresh() {

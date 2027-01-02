@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Card } from '../components/ui';
 import { hq, money } from './client';
+import { LoadError, Loading } from '../components/PageState';
 
 type InvoiceState =
   'paid' | 'part_refunded' | 'refunded' | 'chargeback' | 'confirming' | 'not_paid' | 'cancelled';
@@ -57,11 +58,21 @@ const day = (d: string) =>
 /** How a customer pays HQ: card, retries, refunds and chargebacks (R1, ADR-0167). */
 export function CustomerBillingCard({ groupId }: { groupId: string }) {
   const q = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['hq-billing', groupId],
     queryFn: () => hq<{ data: Billing }>('GET', `customers/${groupId}/billing`),
   });
   const b = q.data?.data;
-  if (!b) return <Card title="Billing">{q.isError ? 'Couldn’t load billing.' : 'Loading…'}</Card>;
+  if (!b)
+    return (
+      <Card title="Billing">
+        {q.isError ? (
+          <LoadError compact error={q.error} onRetry={() => q.refetch()} />
+        ) : (
+          <Loading lines={2} />
+        )}
+      </Card>
+    );
   const expiresSoon =
     b.card_expires_on !== null && b.next_charge_on !== null && b.card_expires_on < b.next_charge_on;
 

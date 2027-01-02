@@ -59,6 +59,7 @@ export function useContracts(companyId: string) {
 
 export function useContract(id: string) {
   return useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['contracts', 'one', id],
     enabled: id !== '',
     queryFn: async () => (await getJson<{ data: ContractDetail }>(`contracts/${id}`)).data,

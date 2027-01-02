@@ -1,6 +1,9 @@
 import { AlertTriangle } from 'lucide-react';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { useLocation } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
+import { useQueryErrorResetBoundary } from '@tanstack/react-query';
+import { isFailedLoad, LoadErrorsHere } from '../lib/queryClient';
+import { LoadError } from './PageState';
 
 interface State {
   error: Error | null;
@@ -12,7 +15,7 @@ interface State {
  * offers Reload and Back, and the technical reason is there to copy for support. Moving to another
  * page clears it.
  */
-class Boundary extends Component<{ children: ReactNode }, State> {
+class Boundary extends Component<{ children: ReactNode; onReset: () => void }, State> {
   override state: State = { error: null };
 
   static getDerivedStateFromError(error: Error): State {
@@ -20,12 +23,29 @@ class Boundary extends Component<{ children: ReactNode }, State> {
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
+    if (isFailedLoad(error)) return; // a failed request, not a bug in the page
     console.error('Page failed to draw', error, info.componentStack);
   }
 
   override render(): ReactNode {
     const { error } = this.state;
     if (!error) return this.props.children;
+    // A request failed on first load (lib/queryClient): say why and offer Try again, which asks
+    // the server again without reloading the whole app.
+    if (isFailedLoad(error))
+      return (
+        <div className="mx-auto mt-6 max-w-xl">
+          <LoadError
+            error={error}
+            title="This page didn’t load"
+            back
+            onRetry={() => {
+              this.props.onReset();
+              this.setState({ error: null });
+            }}
+          />
+        </div>
+      );
     return (
       <div
         role="alert"
@@ -73,5 +93,27 @@ class Boundary extends Component<{ children: ReactNode }, State> {
 /** Wraps a shell's page area; a new address starts fresh. */
 export function PageErrorBoundary({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  return <Boundary key={pathname}>{children}</Boundary>;
+  const { reset } = useQueryErrorResetBoundary();
+  return (
+    <Boundary key={pathname} onReset={reset}>
+      <LoadErrorsHere value>{children}</LoadErrorsHere>
+    </Boundary>
+  );
+}
+
+/**
+ * The frame around pages (menus, bars, badges). A request that fails in here never blanks the
+ * app: only the page area inside PageErrorBoundary shows failed loads.
+ */
+export function ShellArea({ children }: { children: ReactNode }) {
+  return <LoadErrorsHere value={false}>{children}</LoadErrorsHere>;
+}
+
+/** The router's top level: public pages get the same failed-load message and Try again. */
+export function RouteRoot() {
+  return (
+    <PageErrorBoundary>
+      <Outlet />
+    </PageErrorBoundary>
+  );
 }

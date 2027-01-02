@@ -102,6 +102,7 @@ export function useStock(
 
 export function useStockItem(id: string | undefined) {
   return useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['stock', 'item', id],
     queryFn: () => getJson<{ data: StockItemShow }>(`stock/items/${id}`).then((r) => r.data),
     enabled: !!id,
@@ -187,6 +188,7 @@ export interface ReorderList {
 
 export function useReorders(companyId: string | undefined) {
   return useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['stock', 'reorders', companyId],
     queryFn: () =>
       getJson<{ data: ReorderList }>(`stock/reorders?company_id=${companyId}`).then((r) => r.data),
@@ -216,6 +218,7 @@ export interface JobPartsData {
 
 export function useJobParts(jobId: string | undefined, enabled = true) {
   return useQuery({
+    throwOnError: false, // a small extra: it stays hidden if this fails
     queryKey: ['stock', 'job', jobId],
     queryFn: () => getJson<{ data: JobPartsData }>(`stock/jobs/${jobId}/parts`).then((r) => r.data),
     enabled: !!jobId && enabled,

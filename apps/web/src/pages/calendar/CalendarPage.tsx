@@ -18,6 +18,7 @@ import { getJson } from '../../lib/jobs';
 import { companiesWhere } from '../../lib/permissions';
 import { BookForm } from './BookForm';
 import { confirmAction } from '../../lib/confirm';
+import { Loading } from '../../components/PageState';
 
 type View = 'month' | 'week' | 'day';
 
@@ -356,6 +357,7 @@ export function CalendarPage() {
           </ol>
         </div>
       )}
+      {range.isLoading ? <Loading /> : null}
       {range.data && range.data.events.length === 0 && range.data.deadlines.length === 0 ? (
         <EmptyState
           icon={CalendarDaysIcon}
@@ -556,6 +558,7 @@ function PersonPicker({
   onChange: (v: string) => void;
 }) {
   const people = useQuery({
+    throwOnError: false, // a small extra: it stays hidden if this fails
     queryKey: ['assignable', companyId],
     queryFn: async () =>
       (await getJson<{ data: { id: string; name: string }[] }>(`companies/${companyId}/assignable`))

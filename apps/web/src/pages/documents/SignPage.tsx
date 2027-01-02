@@ -19,6 +19,7 @@ interface SignInfo {
 export function SignPage() {
   const { token = '' } = useParams();
   const info = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['sign', token],
     queryFn: async () => (await getJson<{ data: SignInfo }>(`sign/${token}`)).data,
     retry: false,
