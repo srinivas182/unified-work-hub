@@ -253,14 +253,14 @@ it('starts a new email from the Inbox, sent like a reply with the company’s Re
     actAs($this->ws, $this->admin);
     $box = collect(api('GET', 'inbox/mailboxes')->json('data'))->firstWhere('address', 'ekasi-it-solutions@in.uwh.test');
     actAs($this->ws, $this->tech);
-    $id = api('POST', 'inbox/conversations', ['mailbox_id' => $box['id'], 'to' => 'Sizwe@Khumalo.example', 'to_name' => 'Sizwe', 'subject' => 'Your new switch', 'body' => "Hi Sizwe,\nIt arrives on Monday."])
+    $id = api('POST', 'inbox/conversations', ['mailbox_id' => $box['id'], 'to' => 'Sizwe@Khumalo-Logistics.co.za', 'to_name' => 'Sizwe', 'subject' => 'Your new switch', 'body' => "Hi Sizwe,\nIt arrives on Monday."])
         ->assertCreated()->json('data.id');
 
     $sent = app('mail.manager')->mailer('array')->getSymfonyTransport()->messages();
     expect($sent)->toHaveCount(1);
     $email = $sent[0]->getOriginalMessage();
     expect($email->getSubject())->toBe('Your new switch')
-        ->and($email->getTo()[0]->getAddress())->toBe('sizwe@khumalo.example')
+        ->and($email->getTo()[0]->getAddress())->toBe('sizwe@khumalo-logistics.co.za')
         ->and($email->getReplyTo()[0]->getAddress())->toBe('ekasi-it-solutions@in.uwh.test')
         ->and($email->getFrom()[0]->getName())->toBe('Ekasi iT Solutions');
     $c = api('GET', "inbox/conversations/{$id}")->json('data');

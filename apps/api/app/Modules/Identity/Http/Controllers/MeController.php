@@ -16,6 +16,7 @@ use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Organisation\Contracts\WorkspaceStage;
 use App\Support\Modules\ModuleSwitches;
 use App\Support\Security\SendingLimit;
+use App\Support\Security\TestTwoFactorCode;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -85,6 +86,8 @@ final class MeController
             // past_due when this month's payment didn't go through (Sprint 29C).
             'package_status' => $entitlements->status(),
             'two_factor_due_at' => $due?->toIso8601String(),
+            // A test server (fixed two-step code, Test emails page); never true in production.
+            'test_server' => TestTwoFactorCode::active(),
             // Sprint 54B: today's email cap was reached, so the app can say why emails are waiting.
             'sending_paused' => ($g = $tenancy->current()?->groupId) !== null && SendingLimit::pausedToday($g),
         ]]);

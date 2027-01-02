@@ -47,6 +47,8 @@ const socialMessages: Record<string, string> = {
 export function SignUpPage() {
   const [params] = useSearchParams();
   const [sentTo, setSentTo] = useState<string>();
+  /** Test servers only: a made-up address gets no email, so the link shows here (ADR-0166). */
+  const [testLink, setTestLink] = useState<string>();
   const [step, setStep] = useState<1 | 2>(1);
   const [company, setCompany] = useState('');
   const [description, setDescription] = useState('');
@@ -112,7 +114,10 @@ export function SignUpPage() {
         }),
       ),
     );
-    if (ok) setSentTo(email);
+    if (ok) {
+      setTestLink((ok as { test_link?: string }).test_link);
+      setSentTo(email);
+    }
   }
 
   if (sentTo) {
@@ -129,6 +134,14 @@ export function SignUpPage() {
         <p className="text-sm text-text-muted">
           No email? Check your spam folder, or sign up again.
         </p>
+        {testLink ? (
+          <p className="rounded-md bg-warning/10 px-3 py-2 text-sm">
+            Test server: this made-up address can’t get email.{' '}
+            <a className="font-semibold underline" href={testLink}>
+              Open your hub
+            </a>
+          </p>
+        ) : null}
       </AuthLayout>
     );
   }

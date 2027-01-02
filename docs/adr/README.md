@@ -167,6 +167,7 @@
 | 0163 | [A choice of card provider for subscriptions (Paystack or Stripe)](0163-choice-of-card-provider-for-subscriptions.md)                   | Accepted                         |
 | 0164 | [Spam protection for readable inbox addresses](0164-spam-protection-for-readable-inbox-addresses.md)                                    | Accepted                         |
 | 0165 | [Add-ons on top of packages](0165-add-ons-on-top-of-packages.md)                                                                        | Accepted                         |
+| 0166 | [Made-up addresses are never emailed; test servers show those emails instead](0166-made-up-addresses-and-test-emails.md)                | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

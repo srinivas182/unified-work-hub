@@ -11,6 +11,7 @@ export function isSimple(me: Me | undefined): boolean {
 /** Can this person use this item somewhere? (permission, module and group-wide pages) */
 export function usableItem(me: Me | undefined, i: NavItem): boolean {
   return (
+    (!i.testServer || Boolean(me?.test_server)) &&
     // Group-wide pages (go live, copy set-up) only for the owner and group roles.
     (!i.groupWide ||
       Boolean(

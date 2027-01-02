@@ -71,6 +71,8 @@ export interface NavItem {
   keywords?: string;
   /** Needs the permission group-wide (owner or group roles), not in one company (Sprint 53G). */
   groupWide?: boolean;
+  /** Only on a test server (2 Jan 2027). */
+  testServer?: boolean;
 }
 
 export interface NavGroup {
@@ -396,6 +398,15 @@ export const settingsGroups: NavGroup[] = [
         icon: Mail,
         permission: 'inbox.mailbox.manage',
         keywords: 'mailbox whatsapp connect',
+      },
+      {
+        to: '/settings/test-emails',
+        label: 'Test emails',
+        icon: Mail,
+        permission: 'organisation.group.manage',
+        groupWide: true,
+        testServer: true,
+        keywords: 'test invitation reset code sample',
       },
     ],
   },
