@@ -34,6 +34,8 @@ export interface PaySettings {
   city?: string | null;
   postal_code?: string | null;
   needs_approval?: boolean;
+  /** Set from 1 February while next year's SARS tables aren't loaded (and while pay uses last year's). */
+  tax_tables_notice?: string | null;
 }
 
 export interface PayEmployee {

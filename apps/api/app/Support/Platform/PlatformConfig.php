@@ -77,6 +77,8 @@ final readonly class PlatformConfig
         'whatsapp_prices.other_utility' => ['uwh.credits.prices.other.utility'],
         'whatsapp_prices.other_authentication' => ['uwh.credits.prices.other.authentication'],
         'whatsapp_prices.other_service' => ['uwh.credits.prices.other.service'],
+        // SARS tax tables loaded in HQ (JSON per tax year), over the ones in the code.
+        'payroll_tax.tables' => ['uwh.payroll.tax_tables'],
     ];
 
     public function __construct(private Cache $cache, private Config $config, private Encrypter $encrypter) {}

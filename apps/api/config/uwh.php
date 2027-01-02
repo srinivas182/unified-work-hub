@@ -878,6 +878,11 @@ return [
         'grace_days' => 14,
     ],
 
+    // SARS tax tables loaded in HQ (JSON keyed by the year the tax year ends), over the ones in the code.
+    'payroll' => [
+        'tax_tables' => env('UWH_PAYROLL_TAX_TABLES', ''),
+    ],
+
     // WhatsApp credit (Sprint 29D, ADR-0077): rand per delivered message before VAT, set in HQ.
     'credits' => [
         'prices' => [

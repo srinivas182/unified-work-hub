@@ -229,6 +229,19 @@ describe('Payroll', () => {
     expect(seen.some((r) => r.url.endsWith('/bank/approve'))).toBe(true);
   });
 
+  it('warns while SARS’s new tax tables aren’t loaded', async () => {
+    const notice =
+      'These are last year’s tax tables; SARS hasn’t published the new ones yet. Check your payslips once they’re loaded.';
+    mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /payroll/employees': () => json({ data: { employees: [], not_on_payroll: [] } }),
+      'GET /payroll/items': () => json({ data: items }),
+      'GET /payroll/settings': () => json({ data: { ...settings, tax_tables_notice: notice } }),
+    });
+    renderRoutes([at('/payroll', <PayrollPage />)], '/payroll');
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+  });
+
   it('shows the earnings and deductions with their tax rules', async () => {
     mockApi({
       'GET /me': () => json({ data: me }),

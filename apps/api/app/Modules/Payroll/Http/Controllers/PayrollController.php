@@ -11,6 +11,7 @@ use App\Modules\Payroll\Services\PayItems;
 use App\Modules\Payroll\Services\PayPreview;
 use App\Modules\Payroll\Services\PayrollAccess;
 use App\Modules\Payroll\Services\PayrollSetup;
+use App\Modules\Payroll\Services\Tax\TaxYear;
 use App\Support\Security\RecentAuth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,8 @@ final readonly class PayrollController
         $company = $this->company($request);
         $s = $this->setup->settings($company);
 
-        return response()->json(['data' => $s->only(['pay_day', 'paye_reference', 'uif_reference', 'sdl_reference', 'sdl', ...self::SARS_FIELDS])]);
+        return response()->json(['data' => $s->only(['pay_day', 'paye_reference', 'uif_reference', 'sdl_reference', 'sdl', ...self::SARS_FIELDS])
+            + ['tax_tables_notice' => TaxYear::notice()]]);
     }
 
     public function updateSettings(Request $request): JsonResponse

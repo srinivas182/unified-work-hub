@@ -123,6 +123,9 @@ final class PayCalculator
         if ($net < 0) {
             $notes[] = 'Deductions are more than the pay. Lower a deduction before paying.';
         }
+        if ($year->provisional) {
+            $notes[] = TaxYear::PROVISIONAL_NOTICE;
+        }
 
         return [
             'tax_year' => $year->year, 'periods' => $periods, 'earnings' => $earnings, 'deductions' => $deductions, 'employer' => $employer,
