@@ -9,6 +9,7 @@ import { ReportView } from './ReportView';
 import { todayIso } from '../../lib/delivery';
 import { FormMessage } from '../auth/AuthLayout';
 import { Dialog } from '../stock/StockDialogs';
+import { confirmAction } from '../../lib/confirm';
 
 /* Book or change a visit (Sprint 42A): who, when, how long, where, and who to ask for. */
 
@@ -74,6 +75,8 @@ export function VisitDialog({
   }
   async function remove() {
     if (!visit) return;
+    if (!(await confirmAction('Delete this visit? It comes off the board and the calendar.')))
+      return;
     const r = await submit.run(() => sendJson('DELETE', `visits/${visit.id}`).then(() => true));
     if (r) {
       void queryClient.invalidateQueries({ queryKey: ['field'] });

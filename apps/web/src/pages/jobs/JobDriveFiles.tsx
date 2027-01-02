@@ -5,6 +5,7 @@ import { Button } from '../../components/ui';
 import { DrivePicker } from '../../components/drive/DrivePicker';
 import { fileKind, fileSize, useJobDriveFiles } from '../../lib/drives';
 import { sendJson } from '../../lib/quotes';
+import { confirmAction } from '../../lib/confirm';
 
 /** Files from OneDrive or Google Drive on a job: links that open in Drive (Sprint 45C). */
 export function JobDriveFiles({ jobId, canManage }: { jobId: string; canManage: boolean }) {
@@ -58,7 +59,13 @@ export function JobDriveFiles({ jobId, canManage }: { jobId: string; canManage: 
                   type="button"
                   aria-label={`Remove ${f.name}`}
                   className="rounded p-1 text-text-muted hover:bg-surface-muted"
-                  onClick={() => void sendJson('DELETE', `drive-files/${f.id}`).then(refresh)}
+                  onClick={() =>
+                    void confirmAction(
+                      `Remove ${f.name} from this job? The file stays in your drive.`,
+                    ).then(async (ok) => {
+                      if (ok) await sendJson('DELETE', `drive-files/${f.id}`).then(refresh);
+                    })
+                  }
                 >
                   <X aria-hidden className="h-4 w-4" />
                 </button>

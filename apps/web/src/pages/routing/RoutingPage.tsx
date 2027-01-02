@@ -18,6 +18,7 @@ import {
   type Strategy,
 } from '../../lib/routing';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 const input = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm font-normal';
 
@@ -322,6 +323,9 @@ function RuleForm({
   async function remove() {
     if (
       d.id &&
+      (await confirmAction(
+        `Delete the routing rule “${d.name}”? New requests won’t be sent by it any more.`,
+      )) &&
       (await form.run(async () =>
         unwrap(
           await api.DELETE('/routing/rules/{rule}', { params: { path: { rule: d.id ?? '' } } }),

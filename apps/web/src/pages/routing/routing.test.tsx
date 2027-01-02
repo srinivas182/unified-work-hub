@@ -182,3 +182,46 @@ describe('RoutingPage', () => {
     expect(body.channels).toEqual(['whatsapp']);
   });
 });
+
+describe('removing a routing rule', () => {
+  function open() {
+    return mockApi({
+      'GET /companies': () => json(companies),
+      'GET /routing/rules': () =>
+        json({
+          data: [
+            {
+              id: 'w1',
+              name: 'Apps and websites',
+              position: 1,
+              active: true,
+              channels: [],
+              mailbox_ids: [],
+              words: ['app'],
+              targets: [{ company_id: 'c2', assign: { strategy: 'workload', role: 'staff' } }],
+              pick: 'all',
+            },
+          ],
+          settings: { auto_route: true, known_clients_first: true, triage_minutes: 60 },
+          roles: ['staff'],
+        }),
+      'GET /companies/c1/skills': () => json({ data: [] }),
+      'GET /companies/c2/skills': () => json({ data: [] }),
+      'DELETE /routing/rules/w1': () => new Response(null, { status: 204 }),
+    });
+  }
+
+  it('asks first, naming the rule, and deletes only after a yes', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    const seen = open();
+    renderRoutes([at('/settings/routing', <RoutingPage />)], '/settings/routing');
+    await userEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove rule' }));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('“Apps and websites”'));
+    expect(seen.some((r) => r.method === 'DELETE')).toBe(false);
+    confirm.mockReturnValue(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove rule' }));
+    await waitFor(() => expect(seen.some((r) => r.method === 'DELETE')).toBe(true));
+  });
+});

@@ -20,6 +20,7 @@ import { useCompanies } from '../../lib/branding-context';
 import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 const newStep = (name: string, role: string): RuleStep => ({
   name,
@@ -183,6 +184,12 @@ function RuleEditor({
 
   async function remove() {
     if (!rule) return;
+    if (
+      !(await confirmAction(
+        `Delete the approval rule “${rule.name}”? Requests already waiting keep their approvers; new ones won’t use this rule.`,
+      ))
+    )
+      return;
     const ok = await form.run(async () => {
       const r = await api.DELETE('/approval-rules/{rule}', { params: { path: { rule: rule.id } } });
       if (!r.response.ok) unwrap(r);

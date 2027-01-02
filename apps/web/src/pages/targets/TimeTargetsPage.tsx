@@ -11,6 +11,7 @@ import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import { weekdays, type TargetRule, type WorkingHours } from '../../lib/targets';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 const priorities = {
   '': 'Any priority',
@@ -319,6 +320,12 @@ function RuleEditor({
 
   async function remove() {
     if (!rule) return;
+    if (
+      !(await confirmAction(
+        `Delete the time target “${rule.name}”? Jobs that already have its targets keep them; new jobs won’t get them.`,
+      ))
+    )
+      return;
     const ok = await form.run(async () => {
       const r = await api.DELETE('/time-targets/rules/{rule}', {
         params: { path: { rule: rule.id } },

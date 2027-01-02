@@ -7,6 +7,7 @@ import { companiesWhere, memberCompanies } from '../../../lib/permissions';
 import { roleBody, roleChoices, useRoles } from '../../../lib/roles';
 import { FormMessage } from '../../auth/AuthLayout';
 import { companyNameOf, selectClass } from './shared';
+import { confirmAction } from '../../../lib/confirm';
 
 interface InviteLink {
   id: string;
@@ -72,6 +73,12 @@ export function InviteLinksCard() {
   }
 
   async function turnOff(id: string) {
+    if (
+      !(await confirmAction(
+        'Turn off this invite link? Anyone who has it can’t join with it any more.',
+      ))
+    )
+      return;
     await api.DELETE('/invite-links/{link}', { params: { path: { link: id } } });
     await queryClient.invalidateQueries({ queryKey: ['invite-links'] });
   }

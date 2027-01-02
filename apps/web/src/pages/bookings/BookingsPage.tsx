@@ -28,6 +28,7 @@ import {
 } from '../../lib/bookings';
 import { FormMessage } from '../auth/AuthLayout';
 import { Dialog } from '../stock/StockDialogs';
+import { confirmAction } from '../../lib/confirm';
 
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-ZA', {
@@ -71,6 +72,7 @@ export function BookingsPage() {
   const enabled = setup.data?.page.enabled ?? false;
 
   async function cancel(b: BookingRow) {
+    if (!(await confirmAction(`Cancel ${b.name}’s booking?`))) return;
     await sendJson('DELETE', `bookings/${b.id}`);
     void queryClient.invalidateQueries({ queryKey: ['bookings'] });
   }

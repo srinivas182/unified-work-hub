@@ -17,6 +17,7 @@ import {
   type CardFieldType,
 } from '../../lib/field';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 /**
  * Job cards (Sprint 42B, ADR-0119): the questions a technician answers on
@@ -170,6 +171,7 @@ function CardEditor({
   }
   async function remove() {
     if (!c.id) return;
+    if (!(await confirmAction(`Delete the job card “${c.name}”?`))) return;
     const r = await submit.run(() =>
       sendJson('DELETE', `field/cards/${c.id}?company_id=${companyId}`).then(() => true),
     );

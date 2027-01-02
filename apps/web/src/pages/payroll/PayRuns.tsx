@@ -41,6 +41,7 @@ import {
 import { money, sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 import { PayslipBreakdown } from './PayslipBreakdown';
+import { confirmAction } from '../../lib/confirm';
 
 const field = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
 
@@ -497,7 +498,13 @@ function RunDetail({ runId, onBack }: { runId: string; onBack: () => void }) {
       {draft ? (
         <button
           type="button"
-          onClick={() => void act(`payroll/runs/${runId}`, 'DELETE').then((ok) => ok && onBack())}
+          onClick={() =>
+            void confirmAction(
+              'Remove this draft pay run? Nobody has been paid from it; you can start it again.',
+            ).then(
+              (sure) => sure && act(`payroll/runs/${runId}`, 'DELETE').then((ok) => ok && onBack()),
+            )
+          }
           className="flex items-center gap-1.5 self-start text-sm text-red-700 hover:underline"
         >
           <Trash2 aria-hidden className="h-4 w-4" /> Remove this draft

@@ -4,6 +4,7 @@ import { useBankRules } from '../../lib/accounting';
 import { useSubmit } from '../../lib/forms';
 import { sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 const directionLabel = { in: 'money in', out: 'money out', any: 'money in or out' } as const;
 
@@ -21,6 +22,11 @@ export function BankRules({
   const rules = useBankRules(companyId);
   const form = useSubmit();
   async function change(id: string, body: Record<string, unknown> | null) {
+    if (
+      body === null &&
+      !(await confirmAction('Delete this bank rule? Lines it already sorted stay as they are.'))
+    )
+      return;
     const ok = await form.run(() =>
       body === null
         ? sendJson('DELETE', `accounting/bank-rules/${id}`)

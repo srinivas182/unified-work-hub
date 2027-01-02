@@ -14,6 +14,7 @@ import {
 import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 /** Settings → Leave (Sprint 26A): the working week, leave types (BCEA built in), company days off, public holidays. */
 export function LeaveSettingsPage() {
@@ -356,7 +357,11 @@ function ClosedDays({ s }: { s: LeaveSettings }) {
             <button
               type="button"
               aria-label={`Remove ${c.name}`}
-              onClick={() => void act.save('DELETE', `leave/closed-days/${c.id}`)}
+              onClick={() =>
+                void confirmAction(`Remove the day off “${c.name}”?`).then(
+                  (ok) => ok && act.save('DELETE', `leave/closed-days/${c.id}`),
+                )
+              }
               className="text-text-muted"
             >
               <Trash2 aria-hidden className="h-4 w-4" />

@@ -6,6 +6,7 @@ import { ago, useBankFeed, type BankAccountView } from '../../lib/accounting';
 import { useSubmit } from '../../lib/forms';
 import { sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 /** The bank feed for one account (Sprint 33C): connect, fetch now, reconnect or disconnect. */
 export function FeedBar({ account, canManage }: { account: BankAccountView; canManage: boolean }) {
@@ -41,6 +42,12 @@ export function FeedBar({ account, canManage }: { account: BankAccountView; canM
     void queryClient.invalidateQueries({ queryKey: ['bank-accounts', account.company_id] });
   }
   async function disconnect() {
+    if (
+      !(await confirmAction(
+        'Disconnect the bank feed? Lines already brought in stay; new ones stop coming in.',
+      ))
+    )
+      return;
     if (
       (await form.run(() => sendJson('DELETE', `accounting/bank-accounts/${account.id}/feed`))) !==
       undefined

@@ -4,6 +4,7 @@ import { Button, Card } from '../../components/ui';
 import { ConnectDrive } from '../../components/drive/DrivePicker';
 import { useDriveStatus } from '../../lib/drives';
 import { sendJson } from '../../lib/quotes';
+import { confirmAction } from '../../lib/confirm';
 
 /** Preferences: your own OneDrive or Google Drive (Sprint 45C). */
 export function YourDriveCard() {
@@ -23,9 +24,13 @@ export function YourDriveCard() {
           <Button
             variant="secondary"
             onClick={() =>
-              void sendJson('DELETE', 'drives/connection').then(() =>
-                qc.invalidateQueries({ queryKey: ['drives'] }),
-              )
+              void confirmAction(
+                `Disconnect ${c.label}? Files you attached stay linked, but you can’t attach new ones until you connect again.`,
+              ).then(async (ok) => {
+                if (!ok) return;
+                await sendJson('DELETE', 'drives/connection');
+                await qc.invalidateQueries({ queryKey: ['drives'] });
+              })
             }
           >
             Disconnect
