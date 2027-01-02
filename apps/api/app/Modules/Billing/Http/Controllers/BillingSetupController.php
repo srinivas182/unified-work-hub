@@ -55,6 +55,8 @@ final readonly class BillingSetupController
             'invoice_terms' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'bank_details' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'reminders_on' => ['sometimes', 'boolean'],
+            'part_payments_on' => ['sometimes', 'boolean'],
+            'part_payment_min_minor' => ['sometimes', 'integer', 'min:100', 'max:100000000'],
             'reminder_days' => ['sometimes', 'array', 'max:6'],
             'reminder_days.*' => ['integer', 'distinct', 'min:-30', 'max:120'],
         ], [

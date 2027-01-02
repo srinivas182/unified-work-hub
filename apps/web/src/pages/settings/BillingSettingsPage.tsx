@@ -75,6 +75,8 @@ function SettingsForm({ s }: { s: CompanyBilling }) {
   const [registered, setRegistered] = useState<boolean>(s.vat_registered === true);
   const [approval, setApproval] = useState<boolean>(s.quote_approval_from_minor !== null);
   const [remindersOn, setRemindersOn] = useState<boolean>(s.reminders_on);
+  const [partOn, setPartOn] = useState<boolean>(s.part_payments_on ?? false);
+  const [partMin, setPartMin] = useState<string>(String((s.part_payment_min_minor ?? 5000) / 100));
   const [days, setDays] = useState<number[]>(s.reminder_days);
   const [done, setDone] = useState(false);
   const locked = !s.can_change;
@@ -104,6 +106,8 @@ function SettingsForm({ s }: { s: CompanyBilling }) {
         invoice_terms: text('invoice_terms'),
         bank_details: text('bank_details'),
         reminders_on: remindersOn,
+        part_payments_on: partOn,
+        part_payment_min_minor: Math.max(1, Math.round(Number(partMin || '50') * 100)),
         reminder_days: days,
         quote_approval_from_minor: approval
           ? (toMinor(String(d.get('approval_from') ?? '')) ?? 0)
@@ -383,6 +387,34 @@ function SettingsForm({ s }: { s: CompanyBilling }) {
           </div>
         ) : null}
         {err('reminder_days')}
+      </fieldset>
+
+      <fieldset
+        disabled={locked}
+        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+      >
+        <legend className="px-1 font-semibold">Paying online</legend>
+        <label className="inline-flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={partOn}
+            onChange={(e) => setPartOn(e.target.checked)}
+            className="h-4 w-4"
+          />
+          <span>Let clients pay part of an invoice online</span>
+        </label>
+        {partOn ? (
+          <label className="flex flex-col gap-1 text-sm" style={{ maxWidth: '15rem' }}>
+            <span>Smallest part payment (R)</span>
+            <input
+              inputMode="decimal"
+              value={partMin}
+              onChange={(e) => setPartMin(e.target.value)}
+              className="min-h-10 rounded-md border border-border px-3"
+            />
+          </label>
+        ) : null}
+        {err('part_payment_min_minor')}
       </fieldset>
 
       <FormMessage message={form.message} />

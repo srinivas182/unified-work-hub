@@ -19,10 +19,11 @@ use Illuminate\Support\Carbon;
  * @property string $provider
  * @property string $reference
  * @property int $amount_minor
- * @property string $status pending | paid | failed
+ * @property string $status pending | paid | failed | mismatch | expired
  * @property string|null $provider_reference
  * @property string|null $payer_email
  * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  */
 final class PaymentAttempt extends Model
 {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hq\Services\Billing;
 
 use App\Modules\ControlPlane\Contracts\Customers;
+use App\Modules\Hq\Jobs\RecheckCharge;
 use App\Modules\Hq\Jobs\RefreshEntitlements;
 use App\Modules\Hq\Models\Addon;
 use App\Modules\Hq\Models\BillingAccount;
@@ -41,6 +42,9 @@ use Illuminate\Support\Str;
 final readonly class Billing
 {
     public const TZ = 'Africa/Johannesburg';
+
+    /** When the bank's answer got lost on an immediate charge: never send the owner to pay again. */
+    public const CONFIRMING = 'We’re confirming the payment with your bank. This takes a few minutes; you’ll get an email, and there’s no need to pay again.';
 
     public function __construct(
         private Payments $payments,
@@ -95,10 +99,11 @@ final readonly class Billing
             'details' => $account !== null ? ['email' => $account->email, 'billing_name' => $account->billing_name, 'vat_number' => $account->vat_number, 'address' => $account->address] : null,
             'owing' => $owing !== null ? ['invoice' => $owing->id, 'number' => $owing->number, 'total' => $owing->total_minor, 'since' => $sub?->past_due_since?->toDateString(),
                 'attempts' => $owing->attempts, 'next_attempt_on' => $owing->next_attempt_on?->toDateString(), 'failure' => $owing->failure] : null,
-            'invoices' => array_values(HqInvoice::query()->where('group_id', $groupId)->whereIn('status', ['paid', 'open'])->where(fn ($q) => $q->where('status', 'paid')->orWhere('attempts', '>', 0))
+            'invoices' => array_values(HqInvoice::query()->where('group_id', $groupId)->whereIn('status', ['paid', 'open', 'refunded'])->where(fn ($q) => $q->whereIn('status', ['paid', 'refunded'])->orWhere('attempts', '>', 0))
                 ->orderByDesc('created_at')->limit(24)->get()
                 ->map(fn (HqInvoice $i): array => ['id' => $i->id, 'number' => $i->number, 'date' => $i->created_at->setTimezone(self::TZ)->toDateString(),
-                    'period' => $i->period_start->toDateString().' – '.$i->period_end->toDateString(), 'total' => $i->total_minor, 'status' => $i->status])->all()),
+                    'period' => $i->period_start->toDateString().' – '.$i->period_end->toDateString(), 'total' => $i->total_minor, 'status' => $i->status,
+                    'state' => self::state($i), 'refunded' => $i->refunded_minor])->all()),
             'offers' => array_values(Package::query()->where('status', Package::STATUS_PUBLISHED)->orderBy('price_per_seat_minor')->get()
                 ->unique('key')->map(fn (Package $p): array => ['key' => $p->key, 'name' => $p->name, 'description' => $p->description, 'price_per_seat' => $p->price_per_seat_minor,
                     'min_seats' => $p->min_seats, 'modules' => $p->modules])->values()->all()),
@@ -163,11 +168,12 @@ final readonly class Billing
 
         $token = $this->token($account, $in['method']);
         if ($token !== null) {
-            $result = $provider->charge($in['method'], $token, $invoice->id, $invoice->total_minor, $account->email);
+            $result = $this->chargeNow($invoice, $provider, $in['method'], $token, $account);
             if ($result->status === PaymentResult::PAID) {
-                $this->settle($invoice, $result);
-
                 return ['done' => true, 'message' => "Done: you’re on {$package->name}. The invoice is on its way to {$account->email}."];
+            }
+            if ($result->status === PaymentResult::PENDING) {
+                return ['done' => true, 'message' => self::CONFIRMING];
             }
         }
 
@@ -207,11 +213,112 @@ final readonly class Billing
     /** A signed notification from the provider confirmed a payment. */
     public function confirmFromProvider(string $reference): void
     {
-        $id = preg_replace('/-a\d+$/', '', $reference) ?? $reference;
-        $invoice = HqInvoice::query()->find($id);
-        if ($invoice !== null && $invoice->status === 'open') {
-            $this->confirm($invoice->group_id, $invoice->id);
+        $invoice = $this->invoiceFor($reference, null);
+        if ($invoice === null || $invoice->status !== 'open') {
+            return;
         }
+        if ($invoice->pending_ref !== null && $invoice->pending_ref === $reference) {
+            $this->recheck($invoice->id, $reference, 99); // a lost charge answer, now confirmed
+
+            return;
+        }
+        $this->confirm($invoice->group_id, $invoice->id);
+    }
+
+    /** A signed event from the provider: paid, refunded or disputed (R1). */
+    public function fromProvider(ProviderEvent $event): void
+    {
+        if ($event->kind === ProviderEvent::PAID && $event->reference !== null) {
+            $this->confirmFromProvider($event->reference);
+
+            return;
+        }
+        if (! in_array($event->kind, [ProviderEvent::REFUNDED, ProviderEvent::DISPUTED], true)) {
+            return;
+        }
+        $invoice = $this->invoiceFor($event->reference, $event->providerRef);
+        if ($invoice === null || ! in_array($invoice->status, ['paid', 'refunded'], true)) {
+            return;
+        }
+        if ($event->kind === ProviderEvent::REFUNDED) {
+            // The event carries the total given back so far, so a repeat changes nothing.
+            $refunded = min($invoice->total_minor, max($invoice->refunded_minor, $event->amountMinor));
+            if ($refunded === $invoice->refunded_minor) {
+                return;
+            }
+            $invoice->forceFill(['refunded_minor' => $refunded, 'status' => $refunded >= $invoice->total_minor ? 'refunded' : 'paid'])->save();
+            $this->audit->record('hq.billing.refunded', 'customer', $invoice->group_id, ['after' => ['invoice' => $invoice->number, 'refunded' => $refunded]]);
+
+            return;
+        }
+        if ($invoice->disputed_at === null) {
+            // A chargeback: nothing is switched off by itself; HQ sees it on the customer and decides.
+            $invoice->forceFill(['disputed_at' => now()])->save();
+            $this->audit->record('hq.billing.disputed', 'customer', $invoice->group_id, ['after' => ['invoice' => $invoice->number, 'amount' => $event->amountMinor]]);
+        }
+    }
+
+    /**
+     * A charge whose answer got lost (R1): ask the provider what happened to
+     * that attempt. Paid settles it; refused counts as a failed try; still
+     * unknown is asked again later, and after a day counts as failed.
+     */
+    public function recheck(string $invoiceId, string $reference, int $try): void
+    {
+        $invoice = HqInvoice::query()->find($invoiceId);
+        if ($invoice === null || $invoice->status !== 'open' || $invoice->pending_ref !== $reference) {
+            return;
+        }
+        $method = (string) $invoice->method;
+        $result = $this->payments->for($method)?->verify($method, $reference) ?? new PaymentResult(PaymentResult::PENDING, 0);
+        if ($result->status === PaymentResult::PAID && $result->amountMinor >= $invoice->total_minor) {
+            $this->settle($invoice, $result);
+
+            return;
+        }
+        $last = count(RecheckCharge::DELAYS_MINUTES);
+        if ($result->status === PaymentResult::PENDING && $try !== $last) {
+            if ($try < $last) {
+                RecheckCharge::dispatch($invoice->id, $reference, $try + 1)->delay(now()->addMinutes(RecheckCharge::DELAYS_MINUTES[$try]));
+            }
+
+            return; // a webhook nudge (try above the last) never counts as a failure
+        }
+        // Only one check may record the failure.
+        if (HqInvoice::query()->whereKey($invoice->id)->where('pending_ref', $reference)->update(['pending_ref' => null]) !== 1) {
+            return;
+        }
+        $invoice->refresh();
+        $result = $result->status === PaymentResult::FAILED ? $result
+            : new PaymentResult(PaymentResult::FAILED, 0, failure: 'We couldn’t confirm the payment with the bank, so nothing was taken.');
+        if ($invoice->kind !== 'renewal') {
+            // A change, add-on or credit bought just now simply didn't happen: nothing is owed.
+            $invoice->forceFill(['status' => 'void', 'failure' => $result->failure])->save();
+            $this->audit->record('hq.billing.failed', 'customer', $invoice->group_id, ['after' => ['invoice' => $invoice->number, 'kind' => $invoice->kind]]);
+            $account = BillingAccount::query()->find($invoice->group_id);
+            if ($account !== null) {
+                Notification::route('mail', $account->email)->notify(new BillingNotice('failed', $this->billingUrl($invoice->group_id), (string) $invoice->number, $invoice->total_minor, null, false, $result->failure));
+            }
+
+            return;
+        }
+        $this->failed($invoice, $result);
+    }
+
+    /** The invoice a provider reference points to: ours ("id" or "id-aN"), or the provider's own payment id. */
+    private function invoiceFor(?string $reference, ?string $providerRef): ?HqInvoice
+    {
+        if ($reference !== null) {
+            $id = preg_replace('/-a\d+$/', '', $reference) ?? $reference;
+            if (Str::isUuid($id)) {
+                $invoice = HqInvoice::query()->find($id);
+                if ($invoice !== null) {
+                    return $invoice;
+                }
+            }
+        }
+
+        return $providerRef !== null ? HqInvoice::query()->where('provider_ref', $providerRef)->first() : null;
     }
 
     /**
@@ -259,11 +366,12 @@ final readonly class Billing
         $invoice->forceFill(['method' => $method, 'credit' => $split])->save();
         $token = $this->token($account, $method);
         if ($token !== null) {
-            $result = $provider->charge($method, $token, $invoice->id, $invoice->total_minor, $account->email);
+            $result = $this->chargeNow($invoice, $provider, $method, $token, $account);
             if ($result->status === PaymentResult::PAID) {
-                $this->settle($invoice, $result);
-
                 return ['done' => true, 'message' => 'Added '.Prices::money($total).' of WhatsApp credit. The invoice is on its way to '.$account->email.'.'];
+            }
+            if ($result->status === PaymentResult::PENDING) {
+                return ['done' => true, 'message' => self::CONFIRMING];
             }
             if ($automatic) {
                 $invoice->forceFill(['status' => 'void', 'failure' => $result->failure])->save();
@@ -340,7 +448,7 @@ final readonly class Billing
             $this->charge($invoice);
             $counts['charged']++;
         }
-        foreach (HqInvoice::query()->where('status', 'open')->where('attempts', '>', 0)->whereNotNull('next_attempt_on')->where('next_attempt_on', '<=', $today->toDateString())->get() as $invoice) {
+        foreach (HqInvoice::query()->where('status', 'open')->where('attempts', '>', 0)->whereNull('pending_ref')->whereNotNull('next_attempt_on')->where('next_attempt_on', '<=', $today->toDateString())->get() as $invoice) {
             $this->charge($invoice);
             $counts['retried']++;
         }
@@ -353,6 +461,7 @@ final readonly class Billing
             $this->endPaid($sub, 'unpaid');
             $counts['ended']++;
         }
+        $this->warnExpiringCards($today);
 
         return $counts;
     }
@@ -409,11 +518,12 @@ final readonly class Billing
         $invoice->forceFill(['method' => $method])->save();
         $token = $this->token($account, $method);
         if ($token !== null) {
-            $result = $provider->charge($method, $token, $invoice->id, $invoice->total_minor, $account->email);
+            $result = $this->chargeNow($invoice, $provider, $method, $token, $account);
             if ($result->status === PaymentResult::PAID) {
-                $this->settle($invoice, $result);
-
                 return ['done' => true, 'message' => "{$addon->name} is on. The invoice is on its way to {$account->email}."];
+            }
+            if ($result->status === PaymentResult::PENDING) {
+                return ['done' => true, 'message' => self::CONFIRMING];
             }
         }
 
@@ -484,7 +594,42 @@ final readonly class Billing
 
             return;
         }
+        if ($result->status === PaymentResult::PENDING) {
+            // The answer got lost: the money may have gone. Never charge again until the provider says.
+            $reference = $invoice->id.'-a'.($invoice->attempts + 1);
+            $invoice->forceFill(['method' => $method, 'pending_ref' => $reference])->save();
+            RecheckCharge::dispatch($invoice->id, $reference, 1)->delay(now()->addMinutes(RecheckCharge::DELAYS_MINUTES[0]));
 
+            return;
+        }
+        $invoice->forceFill(['method' => $method])->save();
+        $this->failed($invoice, $result);
+    }
+
+    /**
+     * Charges the saved card now, as attempt 1 of a new invoice. Paid settles
+     * it; a lost answer is checked again later (and must not send the owner to
+     * the payment page, which could charge twice).
+     */
+    private function chargeNow(HqInvoice $invoice, PaymentProvider $provider, string $method, string $token, BillingAccount $account): PaymentResult
+    {
+        $reference = $invoice->id.'-a1';
+        $result = $provider->charge($method, $token, $reference, $invoice->total_minor, $account->email);
+        if ($result->status === PaymentResult::PAID) {
+            $this->settle($invoice, $result);
+        } elseif ($result->status === PaymentResult::PENDING) {
+            $invoice->forceFill(['pending_ref' => $reference])->save();
+            RecheckCharge::dispatch($invoice->id, $reference, 1)->delay(now()->addMinutes(RecheckCharge::DELAYS_MINUTES[0]));
+        }
+
+        return $result;
+    }
+
+    /** A try that didn't go through: plan the next one and tell the owner how to fix it. */
+    private function failed(HqInvoice $invoice, PaymentResult $result): void
+    {
+        $account = BillingAccount::query()->find($invoice->group_id);
+        $method = (string) ($invoice->method ?? $account->method ?? 'none');
         $attempts = $invoice->attempts + 1;
         $retryDays = (array) config('uwh.subscriptions.retry_days', [1, 3, 5]);
         $next = isset($retryDays[$attempts - 1]) ? $invoice->created_at->setTimezone(self::TZ)->startOfDay()->addDays((int) $retryDays[$attempts - 1]) : null;
@@ -498,7 +643,7 @@ final readonly class Billing
         $this->audit->record('hq.billing.failed', 'customer', $invoice->group_id, ['after' => ['invoice' => $invoice->number, 'attempt' => $attempts]]);
         if ($account !== null) {
             $offerDebitOrder = $method === 'card' && $attempts >= 2 && $this->payments->for('debit_order') !== null;
-            Notification::route('mail', $account->email)->notify(new BillingNotice('failed', $this->billingUrl($invoice->group_id), $invoice->number, $invoice->total_minor, $next?->toDateString(), $offerDebitOrder, $result->failure));
+            Notification::route('mail', $account->email)->notify(new BillingNotice($result->needsApproval ? 'approve' : 'failed', $this->billingUrl($invoice->group_id), $invoice->number, $invoice->total_minor, $next?->toDateString(), $offerDebitOrder, $result->failure));
         }
     }
 
@@ -510,13 +655,14 @@ final readonly class Billing
             if ($locked->status === 'paid') {
                 return false;
             }
-            $locked->forceFill(['status' => 'paid', 'paid_at' => now(), 'provider_ref' => $result->providerRef, 'next_attempt_on' => null, 'failure' => null])->save();
+            $locked->forceFill(['status' => 'paid', 'paid_at' => now(), 'provider_ref' => $result->providerRef, 'next_attempt_on' => null, 'failure' => null, 'pending_ref' => null])->save();
             $account = BillingAccount::query()->findOrFail($locked->group_id);
             $method = (string) $locked->method;
             if ($result->token !== null) {
                 $account->forceFill($method === 'debit_order'
                     ? ['method' => 'debit_order', 'mandate_token' => $result->token, 'mandate_status' => 'active', 'mandate_label' => $result->label, 'provider' => $this->payments->name()]
-                    : ['method' => 'card', 'card_token' => $result->token, 'card_label' => $result->label, 'provider' => $this->payments->name()])->save();
+                    : ['method' => 'card', 'card_token' => $result->token, 'card_label' => $result->label, 'provider' => $this->payments->name(),
+                        'card_expires_on' => self::expiryDate($result->expires)])->save();
             }
             $change = $locked->change;
             if (isset($change['addon_id'])) { // Sprint 57H: an add-on paid for the days left
@@ -556,7 +702,8 @@ final readonly class Billing
         }
         BillingAccount::query()->findOrFail($groupId)->forceFill($method === 'debit_order'
             ? ['method' => 'debit_order', 'mandate_token' => $result->token, 'mandate_status' => 'active', 'mandate_label' => $result->label, 'provider' => $this->payments->name()]
-            : ['method' => 'card', 'card_token' => $result->token, 'card_label' => $result->label, 'provider' => $this->payments->name()])->save();
+            : ['method' => 'card', 'card_token' => $result->token, 'card_label' => $result->label, 'provider' => $this->payments->name(),
+                'card_expires_on' => self::expiryDate($result->expires)])->save();
         if ($method === 'card' && $result->amountMinor > 0) {
             $provider?->refund($reference);
         }
@@ -703,6 +850,73 @@ final readonly class Billing
     }
 
     /** The customer's own Settings → Billing page. */
+    /** One word for an invoice, the same in HQ and in the workspace. */
+    public static function state(HqInvoice $i): string
+    {
+        return match (true) {
+            $i->disputed_at !== null => 'chargeback',
+            $i->status === 'refunded' => 'refunded',
+            $i->status === 'paid' && $i->refunded_minor > 0 => 'part_refunded',
+            $i->status === 'paid' => 'paid',
+            $i->status === 'open' && $i->pending_ref !== null => 'confirming',
+            $i->status === 'open' => 'not_paid',
+            default => 'cancelled',
+        };
+    }
+
+    /**
+     * A customer's billing for HQ staff (R1): how they pay, what's owed and
+     * being retried, and every invoice with refunds and chargebacks.
+     *
+     * @return array<string, mixed>
+     */
+    public function forHq(string $groupId): array
+    {
+        $sub = Subscription::query()->with('package')->where('group_id', $groupId)->first();
+        $account = BillingAccount::query()->find($groupId);
+        $owing = HqInvoice::query()->where('group_id', $groupId)->where('status', 'open')->where(fn ($q) => $q->where('attempts', '>', 0)->orWhereNotNull('pending_ref'))->latest()->first();
+
+        return [
+            'status' => $sub?->status, 'package' => $sub?->package?->name, 'seats' => $sub?->seats, 'next_charge_on' => $sub?->next_charge_on?->toDateString(),
+            'cancel_at_period_end' => (bool) $sub?->cancel_at_period_end, 'past_due_since' => $sub?->past_due_since?->toDateString(),
+            'method' => $account->method ?? 'none', 'card' => $account?->card_label, 'card_expires_on' => $account?->card_expires_on?->toDateString(),
+            'debit_order' => $account?->mandate_label, 'provider' => $account?->provider, 'email' => $account?->email,
+            'owing' => $owing !== null ? ['number' => $owing->number, 'total' => $owing->total_minor, 'attempts' => $owing->attempts, 'next_attempt_on' => $owing->next_attempt_on?->toDateString(),
+                'failure' => $owing->failure, 'confirming' => $owing->pending_ref !== null] : null,
+            'invoices' => array_values(HqInvoice::query()->where('group_id', $groupId)->where(fn ($q) => $q->where('status', '<>', 'open')->orWhere('attempts', '>', 0)->orWhereNotNull('pending_ref'))
+                ->whereNotNull('number')->orderByDesc('created_at')->limit(24)->get()
+                ->map(fn (HqInvoice $i): array => ['id' => $i->id, 'number' => $i->number, 'date' => $i->created_at->setTimezone(self::TZ)->toDateString(), 'kind' => $i->kind,
+                    'total' => $i->total_minor, 'refunded' => $i->refunded_minor, 'state' => self::state($i), 'method' => $i->method, 'failure' => $i->failure])->all()),
+        ];
+    }
+
+    /** "2028-11" → 30 Nov 2028, the last day the card works. */
+    private static function expiryDate(?string $expires): ?string
+    {
+        return $expires !== null && preg_match('/^\d{4}-\d{2}$/', $expires) === 1 ? Carbon::parse($expires.'-01')->endOfMonth()->toDateString() : null;
+    }
+
+    /**
+     * Owners whose saved card stops working before the next charge get one
+     * email a few weeks ahead (R1), with a link to put in the new card.
+     */
+    private function warnExpiringCards(Carbon $today): void
+    {
+        $soon = $today->copy()->addDays(30)->toDateString();
+        $accounts = BillingAccount::query()->where('method', 'card')->whereNotNull('card_expires_on')->where('card_expires_on', '<=', $soon)
+            ->where('card_expires_on', '>=', $today->copy()->subDays(1)->toDateString())
+            ->where(fn ($q) => $q->whereNull('card_expiry_warned_for')->orWhereColumn('card_expiry_warned_for', '<>', 'card_expires_on'))->get();
+        foreach ($accounts as $account) {
+            $sub = Subscription::query()->where('group_id', $account->group_id)->first();
+            if ($sub === null || $sub->next_charge_on === null || $sub->cancel_at_period_end || $sub->next_charge_on->toDateString() <= (string) $account->card_expires_on?->toDateString()) {
+                continue;
+            }
+            $account->forceFill(['card_expiry_warned_for' => $account->card_expires_on?->toDateString()])->save();
+            Notification::route('mail', $account->email)->notify(new BillingNotice('card-expiring', $this->billingUrl($account->group_id), detail: (string) $account->card_label,
+                nextTry: $sub->next_charge_on->toDateString()));
+        }
+    }
+
     private function billingUrl(string $groupId): string
     {
         $host = $this->customers->find($groupId)->primaryHost ?? ('app.'.config('uwh.platform_domain'));

@@ -39,11 +39,21 @@ final readonly class TestProvider implements PaymentProvider
 
         return $method === 'debit_order'
             ? new PaymentResult(PaymentResult::PAID, $amount, 'test-'.$reference, 'test-mandate-'.$reference, 'Test bank •••• 1234')
-            : new PaymentResult(PaymentResult::PAID, $amount, 'test-'.$reference, 'test-card-'.$reference, 'Test card •••• 4242, expires 12/30');
+            : new PaymentResult(PaymentResult::PAID, $amount, 'test-'.$reference, 'test-card-'.$reference, 'Test card •••• 4242, expires 12/30', expires: '2030-12');
     }
 
     public function charge(string $method, string $token, string $reference, int $amountMinor, string $email): PaymentResult
     {
+        if (str_contains($token, 'timeout')) {
+            // The bank took the money but the answer got lost: checked again later.
+            $this->cache->put('test-payment:'.$reference, $amountMinor, 86400);
+
+            return new PaymentResult(PaymentResult::PENDING, 0);
+        }
+        if (str_contains($token, 'approve')) {
+            return new PaymentResult(PaymentResult::FAILED, 0, failure: 'Your bank wants you to approve this payment (test).', needsApproval: true);
+        }
+
         return str_contains($token, 'decline')
             ? new PaymentResult(PaymentResult::FAILED, 0, failure: 'Declined by the bank (test).')
             : new PaymentResult(PaymentResult::PAID, $amountMinor, 'test-'.$reference);
@@ -51,7 +61,7 @@ final readonly class TestProvider implements PaymentProvider
 
     public function refund(string $reference): void {}
 
-    public function notification(string $rawBody, array $headers): ?string
+    public function notification(string $rawBody, array $headers): ?ProviderEvent
     {
         return null;
     }

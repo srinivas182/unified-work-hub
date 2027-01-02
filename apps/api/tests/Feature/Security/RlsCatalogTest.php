@@ -20,7 +20,7 @@ const NO_RLS = [
     'refresh_tokens' => 'hashed tokens', 'sign_in_handoffs' => 'hashed tokens', 'calendar_sync_routes' => 'provider push to connection', 'home_summary_routes' => 'when to send',
     'credits_groups' => 'which groups use credit',
     // Schedulers: an id, a group and a time, nothing else.
-    'approval_checks' => 'scheduler', 'billing_reminders_due' => 'scheduler', 'client_document_expiry' => 'scheduler', 'delivery_fleet_due' => 'scheduler',
+    'approval_checks' => 'scheduler', 'billing_reminders_due' => 'scheduler', 'billing_payment_checks' => 'scheduler', 'client_document_expiry' => 'scheduler', 'delivery_fleet_due' => 'scheduler',
     'devices_due' => 'scheduler', 'assets_due' => 'scheduler', 'bookings_due' => 'scheduler', 'contracts_due' => 'scheduler', 'compliance_due' => 'scheduler', 'property_lease_due' => 'scheduler', 'routing_checks' => 'scheduler', 'sales_reminders_due' => 'scheduler',
     'setup_demo_due' => 'scheduler', 'setup_nudge_due' => 'scheduler', 'target_checks' => 'scheduler', 'wf_wakeups' => 'scheduler',
     'work_key_date_due' => 'scheduler', 'work_recurring_due' => 'scheduler', 'acc_bank_feed_runs' => 'scheduler', 'billing_statement_due' => 'scheduler', 'acc_sync_runs' => 'scheduler',

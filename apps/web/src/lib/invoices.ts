@@ -30,6 +30,13 @@ export interface Invoice {
   credited_minor: number;
   balance_minor: number;
   paid_minor: number;
+  overpaid_minor?: number;
+  to_check?: {
+    provider: string;
+    asked_minor: number;
+    reference: string | null;
+    at: string | null;
+  }[];
   payments: {
     id: string;
     amount_minor: number;
@@ -237,6 +244,8 @@ export interface PublicInvoice {
   totals: { subtotal_minor: number; vat_minor: number; total_minor: number };
   owed_minor: number;
   paid_minor: number;
+  overpaid_minor?: number;
+  part_payments?: { min_minor: number } | null;
   pay_with: string[];
   bank_details: string | null;
   reference: string;

@@ -8,6 +8,7 @@ import { field, useSubmit } from '../lib/forms';
 import { FormMessage } from '../pages/auth/AuthLayout';
 import { hq, money, type Customer, type Package } from './client';
 import { useHqCan } from './hooks';
+import { CustomerBillingCard } from './CustomerBillingCard';
 import { CustomerCellCard } from './CustomerCellCard';
 import { CustomerStageCard } from './CustomerStageCard';
 import { CheckInsCard } from './CheckInsCard';
@@ -210,6 +211,8 @@ export function CustomerPage() {
       <CustomerStageCard groupId={c.id} stage={c.stage ?? 'live'} />
       <CheckInsCard groupId={c.id} />
       <CustomerCellCard groupId={c.id} cell={c.cell} />
+
+      <CustomerBillingCard groupId={c.id} />
 
       <Card title="Package and seats">
         {c.subscription ? (

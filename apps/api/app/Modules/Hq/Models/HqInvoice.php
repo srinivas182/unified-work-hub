@@ -31,6 +31,9 @@ use Illuminate\Support\Str;
  * @property Carbon|null $next_attempt_on
  * @property string|null $failure
  * @property string|null $provider_ref
+ * @property string|null $pending_ref
+ * @property int $refunded_minor
+ * @property Carbon|null $disputed_at
  * @property Carbon|null $paid_at
  * @property Carbon $created_at
  */
@@ -40,12 +43,12 @@ final class HqInvoice extends Model
 
     protected $table = 'hq_invoices';
 
-    protected $fillable = ['number', 'group_id', 'kind', 'period_start', 'period_end', 'lines', 'change', 'credit', 'subtotal_minor', 'vat_minor', 'total_minor', 'currency', 'status', 'method', 'attempts', 'next_attempt_on', 'failure', 'provider_ref', 'paid_at'];
+    protected $fillable = ['number', 'group_id', 'kind', 'period_start', 'period_end', 'lines', 'change', 'credit', 'subtotal_minor', 'vat_minor', 'total_minor', 'currency', 'status', 'method', 'attempts', 'next_attempt_on', 'failure', 'provider_ref', 'paid_at', 'pending_ref', 'refunded_minor', 'disputed_at'];
 
     protected function casts(): array
     {
         return ['period_start' => 'date', 'period_end' => 'date', 'lines' => 'array', 'change' => 'array', 'credit' => 'array', 'subtotal_minor' => 'integer', 'vat_minor' => 'integer',
-            'total_minor' => 'integer', 'attempts' => 'integer', 'next_attempt_on' => 'date', 'paid_at' => 'datetime'];
+            'total_minor' => 'integer', 'attempts' => 'integer', 'next_attempt_on' => 'date', 'paid_at' => 'datetime', 'refunded_minor' => 'integer', 'disputed_at' => 'datetime'];
     }
 
     public function newUniqueId(): string

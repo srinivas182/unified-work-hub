@@ -12,6 +12,7 @@ use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAttempt;
 use App\Modules\Billing\Models\ReminderDue;
 use App\Modules\Billing\Notifications\InvoicePaid;
+use App\Modules\Billing\Notifications\PaymentNeedsCheck;
 use App\Modules\Billing\Permissions;
 use App\Modules\Identity\Contracts\People;
 use App\Modules\Integrations\Contracts\PaymentResult;
@@ -48,6 +49,21 @@ final readonly class Payments
         $paid = (int) Payment::query()->where('invoice_id', $invoice->id)->sum('amount_minor');
 
         return max(0, $invoice->total_minor - $credited - $paid);
+    }
+
+    /**
+     * How much more than owed has been paid (two payments for one invoice, say):
+     * the company refunds it or keeps it as credit (R1).
+     */
+    public static function overpaid(Invoice $invoice): int
+    {
+        if ($invoice->kind !== Invoice::INVOICE || $invoice->status !== Invoice::ISSUED) {
+            return 0;
+        }
+        $credited = (int) Invoice::query()->where('credited_invoice_id', $invoice->id)->where('status', Invoice::ISSUED)->sum('total_minor');
+        $paid = (int) Payment::query()->where('invoice_id', $invoice->id)->sum('amount_minor');
+
+        return max(0, $paid - ($invoice->total_minor - $credited));
     }
 
     /**
@@ -123,11 +139,24 @@ final readonly class Payments
 
                 return;
             }
-            if ($result->status !== PaymentResult::PAID || $result->amountMinor !== $attempt->amount_minor) {
+            if ($result->status !== PaymentResult::PAID) {
+                return;
+            }
+            $invoice = Invoice::query()->findOrFail($attempt->invoice_id);
+            if ($result->amountMinor !== $attempt->amount_minor) {
+                // Never recorded by itself, never silently dropped: finance checks it with the provider (R1).
+                if ($attempt->status !== 'mismatch') {
+                    $attempt->forceFill(['status' => 'mismatch'])->save(); // keep the reference the provider is asked with
+                    $this->audit->record('billing.payment.mismatch', 'invoice', $invoice->id, $invoice->company_id, ['after' => ['asked' => $attempt->amount_minor, 'provider' => $result->amountMinor]]);
+                    if ($invoice->created_by !== null) {
+                        $this->people->notify([$invoice->created_by], (new PaymentNeedsCheck((string) $invoice->number, self::rand($attempt->amount_minor), self::rand($result->amountMinor),
+                            $attempt->provider, (string) $result->providerReference, $this->invoiceUrl($invoice)))->withBrand($this->organisations->mailBrand($invoice->company_id)));
+                    }
+                }
+
                 return;
             }
             $attempt->forceFill(['status' => 'paid', 'provider_reference' => $result->providerReference])->save();
-            $invoice = Invoice::query()->findOrFail($attempt->invoice_id);
             $this->store($invoice, $attempt->amount_minor, $attempt->provider, Quotes::today()->toDateString(), $result->providerReference, null, $attempt->id, null);
         });
     }
@@ -150,14 +179,21 @@ final readonly class Payments
         $group = (string) $this->tenancy->current()?->groupId;
         DB::afterCommit(fn () => PaymentReceived::dispatch($group, $invoice->company_id, $invoice->id, $payment->id, $amount, $method, $receivedOn, $left === 0));
         if ($attemptId !== null && $invoice->created_by !== null) {
-            $host = $this->organisations->companyHost($invoice->company_id) ?? $this->organisations->currentGroup()->primaryHost ?? '';
-            $port = config('uwh.web.port');
-            $url = (string) config('uwh.web.scheme', 'https').'://'.$host.(is_numeric($port) ? ':'.$port : '').'/invoices/'.$invoice->id;
-            $this->people->notify([$invoice->created_by], (new InvoicePaid((string) $invoice->number, self::rand($amount), $left === 0, $url))
+            $url = $this->invoiceUrl($invoice);
+            $over = self::overpaid($invoice);
+            $this->people->notify([$invoice->created_by], (new InvoicePaid((string) $invoice->number, self::rand($amount), $left === 0, $url, $over > 0 ? self::rand($over) : null))
                 ->withBrand($this->organisations->mailBrand($invoice->company_id)));
         }
 
         return $payment;
+    }
+
+    private function invoiceUrl(Invoice $invoice): string
+    {
+        $host = $this->organisations->companyHost($invoice->company_id) ?? $this->organisations->currentGroup()->primaryHost ?? '';
+        $port = config('uwh.web.port');
+
+        return (string) config('uwh.web.scheme', 'https').'://'.$host.(is_numeric($port) ? ':'.$port : '').'/invoices/'.$invoice->id;
     }
 
     /** @return array<string, mixed> */

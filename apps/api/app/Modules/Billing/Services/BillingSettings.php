@@ -18,7 +18,7 @@ use App\Support\Money\Vat;
 final readonly class BillingSettings
 {
     public const FIELDS = ['legal_name', 'registration_number', 'vat_registered', 'vat_number', 'address', 'email', 'phone',
-        'quote_prefix', 'quote_valid_days', 'quote_terms', 'prices_include_vat', 'quote_approval_from_minor', 'invoice_prefix', 'credit_prefix', 'invoice_due_days', 'invoice_terms', 'bank_details', 'reminders_on', 'reminder_days'];
+        'quote_prefix', 'quote_valid_days', 'quote_terms', 'prices_include_vat', 'quote_approval_from_minor', 'invoice_prefix', 'credit_prefix', 'invoice_due_days', 'invoice_terms', 'bank_details', 'reminders_on', 'reminder_days', 'part_payments_on', 'part_payment_min_minor'];
 
     public function __construct(private BillingAccess $access, private Organisations $organisations, private AuditTrail $audit) {}
 
@@ -28,7 +28,7 @@ final readonly class BillingSettings
 
         return $settings instanceof Settings ? $settings : new Settings(['company_id' => $companyId, 'quote_prefix' => 'Q-', 'quote_valid_days' => 30, 'prices_include_vat' => false,
             'invoice_prefix' => 'INV-', 'credit_prefix' => 'CN-', 'invoice_due_days' => 30,
-            'reminders_on' => true, 'reminder_days' => [-3, 0, 7, 14]]);
+            'reminders_on' => true, 'reminder_days' => [-3, 0, 7, 14], 'part_payments_on' => false, 'part_payment_min_minor' => 5000]);
     }
 
     /** @return array<string, mixed> */
@@ -89,6 +89,8 @@ final readonly class BillingSettings
             'bank_details' => $s->bank_details,
             'reminders_on' => $s->reminders_on ?? true,
             'reminder_days' => $s->reminder_days ?? [-3, 0, 7, 14],
+            'part_payments_on' => (bool) ($s->part_payments_on ?? false),
+            'part_payment_min_minor' => (int) ($s->part_payment_min_minor ?? 5000),
             'can_change' => $this->access->can(Permissions::SETTINGS, $companyId),
         ];
     }

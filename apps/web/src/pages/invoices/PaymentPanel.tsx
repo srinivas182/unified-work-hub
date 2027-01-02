@@ -99,6 +99,24 @@ export function PaymentPanel({
             </span>
           ) : null}
         </h2>
+        {(invoice.overpaid_minor ?? 0) > 0 ? (
+          <p role="status" className="w-full rounded-md border border-warning/40 bg-warning/10 p-2">
+            The client has paid {money(invoice.overpaid_minor ?? 0)} more than owed. Refund it
+            through the payment provider and make a credit note, or keep it as credit for their next
+            invoice.
+          </p>
+        ) : null}
+        {(invoice.to_check ?? []).map((c) => (
+          <p
+            key={`${c.provider}-${c.at}`}
+            role="status"
+            className="w-full rounded-md border border-warning/40 bg-warning/10 p-2"
+          >
+            Check a {c.provider} payment{c.reference ? ` (${c.reference})` : ''}: we asked for{' '}
+            {money(c.asked_minor)} but {c.provider} reported a different amount, so nothing was
+            recorded. Look it up in your {c.provider} account and record what really arrived.
+          </p>
+        ))}
         {invoice.can_manage && owed > 0 ? (
           <>
             <Button type="button" variant="secondary" onClick={() => setRecording((r) => !r)}>

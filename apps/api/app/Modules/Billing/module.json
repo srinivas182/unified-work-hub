@@ -81,6 +81,7 @@
     "billing.invoice.sent": "Sent an invoice to the client",
     "billing.payment.recorded": "Recorded a payment",
     "billing.payment.removed": "Removed a payment recorded by mistake",
+    "billing.payment.mismatch": "A payment provider reported a different amount; marked for checking",
     "billing.invoice.reminded": "Sent a payment reminder",
     "billing.quote.answered": "Answered a client’s question on a quote",
     "billing.statement.sent": "Sent a client statement",

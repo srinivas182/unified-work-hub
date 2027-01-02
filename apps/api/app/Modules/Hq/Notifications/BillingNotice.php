@@ -19,7 +19,7 @@ final class BillingNotice extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    /** @param  'paid'|'failed'|'ended'|'ended-unpaid'|'cancelled'  $kind */
+    /** @param  'paid'|'failed'|'approve'|'card-expiring'|'ended'|'ended-unpaid'|'cancelled'  $kind */
     public function __construct(
         public string $kind,
         public string $billingUrl,
@@ -42,6 +42,8 @@ final class BillingNotice extends Notification implements ShouldQueue
         return match ($this->kind) {
             'paid' => "Invoice {$this->number}: paid, thank you",
             'failed' => 'We couldn’t take this month’s payment',
+            'approve' => 'Your bank wants you to approve this month’s payment',
+            'card-expiring' => 'Your card expires before your next payment',
             'ended-unpaid' => 'Your package has changed: your work is safe',
             'cancelled' => 'Your package has ended',
             default => 'Your paid package has ended: your work is safe',
@@ -54,6 +56,17 @@ final class BillingNotice extends Notification implements ShouldQueue
         if ($this->kind === 'paid') {
             return $mail->line('We received '.Prices::money($this->totalMinor).'. Your invoice is attached.')
                 ->attachData((string) $this->pdf, "{$this->number}.pdf", ['mime' => 'application/pdf']);
+        }
+        if ($this->kind === 'approve') {
+            return $mail->line('Your bank asked for your approval before paying invoice '.$this->number.' for '.Prices::money($this->totalMinor).', so nothing was taken yet.')
+                ->line('Press the button, pay on the secure page and approve it in your banking app. It takes a minute.')
+                ->line($this->nextTry !== null ? 'If you don’t, we’ll try the card again on '.date('j F', (int) strtotime($this->nextTry)).'. Nothing changes in your hub meanwhile.' : 'Nothing changes in your hub meanwhile.')
+                ->action('Approve the payment', $this->billingUrl.'?pay=card');
+        }
+        if ($this->kind === 'card-expiring') {
+            return $mail->line('The card we charge for your package ('.($this->detail ?? 'your card').') stops working before your next payment on '.date('j F', (int) strtotime((string) $this->nextTry)).'.')
+                ->line('Put in your new card now and nothing changes. We check it with R1 and give the R1 straight back.')
+                ->action('Update your card', $this->billingUrl.'?pay=card');
         }
         if ($this->kind === 'failed') {
             $mail->line('Invoice '.$this->number.' for '.Prices::money($this->totalMinor).' didn’t go through'.($this->detail !== null ? ': '.rtrim($this->detail, '.').'.' : '.'))

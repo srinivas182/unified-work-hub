@@ -7,6 +7,7 @@ use App\Modules\Hq\Http\Controllers\AddonController;
 use App\Modules\Hq\Http\Controllers\CancelledDataController;
 use App\Modules\Hq\Http\Controllers\CellsController;
 use App\Modules\Hq\Http\Controllers\ChangelogController;
+use App\Modules\Hq\Http\Controllers\CustomerBillingController;
 use App\Modules\Hq\Http\Controllers\CustomerController;
 use App\Modules\Hq\Http\Controllers\FeedbackInboxController;
 use App\Modules\Hq\Http\Controllers\HqAuthController;
@@ -116,6 +117,7 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('partners/{partner}', [PartnersController::class, 'show'])->whereUuid('partner')->name('partners.show');
         Route::patch('partners/{partner}', [PartnersController::class, 'update'])->whereUuid('partner')->name('partners.update');
         Route::post('partners/{partner}/payouts', [PartnersController::class, 'payout'])->whereUuid('partner')->middleware('throttle:30,1')->name('partners.payouts');
+        Route::get('customers/{group}/billing', [CustomerBillingController::class, 'show'])->whereUuid('group')->name('customers.billing');
         Route::get('customers/{group}/rewards', [RewardsController::class, 'show'])->whereUuid('group')->name('customers.rewards');
         Route::post('customers/{group}/rewards', [RewardsController::class, 'goodwill'])->whereUuid('group')->middleware('throttle:30,1')->name('customers.rewards.goodwill');
         Route::put('customers/{group}/features/{feature}', [CustomerController::class, 'feature'])->whereUuid('group')->name('customers.feature');
