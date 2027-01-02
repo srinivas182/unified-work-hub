@@ -137,8 +137,18 @@ export function readable(text: string): string {
   );
 }
 
-export function conditionText(c: Condition): string {
-  const field = fieldText[c.field] ?? c.field.replace(/^job\.custom\./, '').replaceAll('_', ' ');
+/** A trigger's own words for a field ("how many days"), else the first trigger that has it. */
+function eventFieldText(field: string, event?: string): string | undefined {
+  const own = TRIGGERS.find((t) => t.value === event)?.fields.find((x) => x.value === field);
+  const any = own ?? TRIGGERS.flatMap((t) => t.fields).find((x) => x.value === field);
+  return any?.label.replace(/\s*\(R\)$/, '');
+}
+
+export function conditionText(c: Condition, event?: string): string {
+  const field =
+    fieldText[c.field] ??
+    (c.field.startsWith('event.') ? eventFieldText(c.field, event) : undefined) ??
+    c.field.replace(/^(job\.custom|event)\./, '').replaceAll('_', ' ');
   const money = /amount/.test(c.field) && typeof c.value === 'number';
   const value = money
     ? `R${(c.value as number).toLocaleString('en-ZA').replace(/\u00a0/g, ' ')}`
@@ -180,12 +190,14 @@ function describeRaw(step: Step, companies: Record<string, string>): string {
     case 'trigger': {
       const when = `When ${eventText[step.event ?? ''] ?? 'something happens'}`;
       const conds = step.conditions ?? [];
-      return conds.length ? `${when} and ${conds.map(conditionText).join(' and ')}` : when;
+      return conds.length
+        ? `${when} and ${conds.map((c) => conditionText(c, step.event)).join(' and ')}`
+        : when;
     }
     case 'task':
       return `Give ${whoText(step.assign)} a task: “${step.title ?? ''}”${step.due_in_minutes ? `, due in ${minutesText(step.due_in_minutes)}` : ''}${step.wait ? ', and wait until it’s done' : ''}`;
     case 'condition':
-      return `Check: ${(step.conditions ?? []).map(conditionText).join(step.match === 'any' ? ' or ' : ' and ')}`;
+      return `Check: ${(step.conditions ?? []).map((c) => conditionText(c)).join(step.match === 'any' ? ' or ' : ' and ')}`;
     case 'approval':
       return `Ask for approval of the ${step.subject_type ?? 'request'} (“${step.title ?? ''}”) using the approval rules`;
     case 'message':
