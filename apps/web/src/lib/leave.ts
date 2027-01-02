@@ -174,6 +174,8 @@ export interface LeaveRequest {
   decided_at: string | null;
   created_at: string;
   can_cancel: boolean;
+  /** Approved leave that hasn't ended: shorter at once, longer asks again for the extra days. */
+  can_change_last_day?: boolean;
   clashes?: {
     people: { name: string; from: string; to: string }[];
     limit: number | null;

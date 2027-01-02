@@ -32,6 +32,8 @@ final class LeaveNews extends Notification implements PushMessage, ShouldQueue
             'declined' => "Your leave wasn’t approved: {$this->what}",
             'cancelled' => ($this->who ?? 'Someone')." cancelled their leave: {$this->what}",
             'covering' => "You’re covering for {$this->who}: {$this->what}",
+            'short' => "Approved, but more than {$this->who} has left: {$this->what}",
+            'changed' => ($this->who ?? 'Someone')." changed the last day of their leave: {$this->what}",
             default => "Leave: {$this->what}",
         };
     }
@@ -46,6 +48,7 @@ final class LeaveNews extends Notification implements PushMessage, ShouldQueue
             'approved' => 'It’s on your calendar.',
             'declined' => 'Talk to your manager, or choose other dates.',
             'covering' => 'Their tasks due while they’re away are yours now, and you’ll hear about their jobs.',
+            'short' => 'Other leave was approved first, so their balance goes below nil. Agree how to sort out the difference (unpaid days, or from next year’s leave).',
             default => 'Nothing more to do.',
         });
 

@@ -49,7 +49,8 @@
     "leave.request.approved": "Leave approved",
     "leave.request.declined": "Leave not approved",
     "leave.request.cancelled": "Cancelled leave",
-    "leave.request.note_added": "Added a note to leave"
+    "leave.request.note_added": "Added a note to leave",
+    "leave.request.last_day_changed": "Changed the last day of leave"
   },
   "publishes": [],
   "consumes": [

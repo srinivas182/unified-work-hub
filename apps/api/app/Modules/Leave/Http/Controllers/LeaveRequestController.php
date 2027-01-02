@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Leave\Http\Controllers;
 
+use App\Modules\Leave\Http\Requests\ChangeLastDayRequest;
 use App\Modules\Leave\Services\LeaveRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,6 +42,12 @@ final readonly class LeaveRequestController
     public function cancel(string $leave): JsonResponse
     {
         return response()->json(['data' => $this->requests->cancel($leave)]);
+    }
+
+    /** Changes the last day of approved leave: shorter at once, longer asks for the extra days. */
+    public function changeLastDay(ChangeLastDayRequest $request, string $leave): JsonResponse
+    {
+        return response()->json(['data' => $this->requests->changeLastDay($leave, (string) $request->validated('to'), (bool) $request->validated('end_half', false))]);
     }
 
     public function addNote(Request $request, string $leave): JsonResponse

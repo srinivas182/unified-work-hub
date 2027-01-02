@@ -470,6 +470,25 @@ function RequestRow({ r }: { r: LeaveRequest }) {
   const queryClient = useQueryClient();
   const act = useSubmit();
   const s = statusWords[r.status];
+  const [lastDay, setLastDay] = useState<string | null>(null);
+  const [changed, setChanged] = useState<string | null>(null);
+  async function changeLastDay() {
+    if (!lastDay) return;
+    const res = await act.run(() =>
+      sendJson<{ data: LeaveRequest }>('POST', `leave/requests/${r.id}/last-day`, { to: lastDay }),
+    );
+    if (res) {
+      setChanged(
+        res.data.id === r.id
+          ? 'Changed. The days you didn’t use are back in your balance.'
+          : 'The extra days are waiting for approval.',
+      );
+      setLastDay(null);
+      void queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
+      void queryClient.invalidateQueries({ queryKey: ['leave-me'] });
+      void queryClient.invalidateQueries({ queryKey: ['leave-month'] });
+    }
+  }
   async function cancel() {
     if (!(await confirmAction('Cancel this leave?'))) return;
     if (await act.run(() => sendJson('POST', `leave/requests/${r.id}/cancel`))) {
@@ -510,6 +529,15 @@ function RequestRow({ r }: { r: LeaveRequest }) {
           />
         </label>
       ) : null}
+      {r.can_change_last_day && lastDay === null ? (
+        <button
+          type="button"
+          onClick={() => setLastDay(r.to)}
+          className="text-xs font-semibold text-text-muted underline"
+        >
+          Change the last day
+        </button>
+      ) : null}
       {r.can_cancel ? (
         <button
           type="button"
@@ -519,6 +547,34 @@ function RequestRow({ r }: { r: LeaveRequest }) {
           Cancel
         </button>
       ) : null}
+      {lastDay !== null ? (
+        <span className="flex w-full flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-xs font-semibold">
+            New last day
+            <input
+              type="date"
+              value={lastDay}
+              min={r.from}
+              onChange={(e) => setLastDay(e.target.value)}
+              className="min-h-9 rounded-md border border-border bg-surface px-2 text-sm font-normal"
+            />
+          </label>
+          <Button type="button" loading={act.busy} onClick={() => void changeLastDay()}>
+            Save
+          </Button>
+          <button
+            type="button"
+            onClick={() => setLastDay(null)}
+            className="text-xs font-semibold text-text-muted underline"
+          >
+            Keep it
+          </button>
+          <span className="w-full text-xs text-text-muted">
+            Coming back early gives the unused days back. Staying longer asks for the extra days.
+          </span>
+        </span>
+      ) : null}
+      {changed ? <span className="w-full text-xs text-emerald-700">{changed}</span> : null}
       <FormMessage message={act.message} />
     </li>
   );
