@@ -90,6 +90,55 @@ final class Runner
         });
     }
 
+    /**
+     * Something happened in another module (R4): an invoice was issued, leave was asked for,
+     * a deal was won. Workflows whose trigger and conditions match get a small job of their
+     * own, named after what happened, so their tasks, approvals and messages work as usual.
+     * Nothing is created when no workflow matches.
+     *
+     * @param  array<string, mixed>  $event  what happened, as event.* facts (amounts in rand)
+     */
+    public function triggerFromModule(string $eventName, string $groupId, string $companyId, array $event, string $title, string $sourceId): void
+    {
+        if (self::$depth >= 3) {
+            return;
+        }
+        self::$depth++;
+        try {
+            $this->asGroup($groupId, function () use ($eventName, $companyId, $event, $title, $sourceId): void {
+                $matching = [];
+                $workflows = Workflow::query()->where('status', 'on')->whereNotNull('active_version_id')
+                    ->where(fn ($q) => $q->where('company_id', $companyId)->orWhereNull('company_id'))->get();
+                foreach ($workflows as $workflow) {
+                    $version = Version::query()->find($workflow->active_version_id);
+                    if ($version === null) {
+                        continue;
+                    }
+                    $def = Definition::from($version->definition);
+                    $trigger = $def->trigger();
+                    if ($trigger['event'] !== $eventName || ! Conditions::match((array) ($trigger['conditions'] ?? []), $this->engine->facts('', $event, []))) {
+                        continue;
+                    }
+                    $matching[] = [$workflow, $version, $def];
+                }
+                if ($matching === []) {
+                    return;
+                }
+                // One small job for what happened, shared by every workflow it starts.
+                $job = $this->jobs->createForWorkflow($companyId, mb_substr($title, 0, 200), null, null, null, 'workflows', $sourceId, mb_substr($title, 0, 120));
+                foreach ($matching as [$workflow, $version, $def]) {
+                    $run = Run::create([
+                        'company_id' => $companyId, 'workflow_id' => $workflow->id, 'version_id' => $version->id, 'job_id' => $job->id,
+                        'status' => 'running', 'current_step' => $def->start, 'context' => $event, 'started_by' => $this->tenancy->current()?->userId,
+                    ]);
+                    $this->go($run, $workflow, $version, $def, $def->start, null);
+                }
+            });
+        } finally {
+            self::$depth--;
+        }
+    }
+
     /** The thing a run waited for has happened: approval answered, task done, timer fired. */
     public function resume(string $groupId, string $kind, ?string $ref, string $outcome, ?string $runId = null): void
     {

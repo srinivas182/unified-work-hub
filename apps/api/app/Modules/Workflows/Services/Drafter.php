@@ -7,6 +7,7 @@ namespace App\Modules\Workflows\Services;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Work\Contracts\Jobs;
 use App\Modules\Workflows\Engine\Definition;
+use App\Modules\Workflows\Engine\Triggers;
 use App\Support\Ai\LanguageModel;
 use App\Support\Http\ProblemException;
 
@@ -70,6 +71,8 @@ final readonly class Drafter
         $companyList = implode(', ', array_map(fn (string $id, string $name): string => "{$id} = {$name}", array_keys($companies), $companies));
         $roles = implode(', ', self::ROLES);
         $events = implode(', ', Definition::EVENTS);
+        $moreEvents = implode("\n", array_map(fn (string $k, array $t): string => "  {$k}: {$t['label']}".($t['fields'] !== [] ? ' (fields: '.implode(', ', array_map(fn (string $f, string $l): string => "{$f} = {$l}", array_keys($t['fields']), $t['fields'])).')' : ''),
+            array_keys(Triggers::ALL), Triggers::ALL));
         $ops = implode(', ', Definition::OPS);
 
         return <<<TXT
@@ -78,7 +81,7 @@ You turn a business owner's description into a workflow for Unified Work Hub, a 
 Reply with ONE JSON object and nothing else: {"name": "<short name>", "steps": [ ... ]}.
 
 Steps run from exactly one trigger, forward only (never link back to an earlier step). Each step has a short "id" (letters, numbers, - or _) and a "type":
-- trigger: {"event": one of [{$events}], "conditions": [...], "next": id}
+- trigger: {"event": one of the events below, "conditions": [...], "next": id}
 - task: {"title": "...", "assign": WHO, "due_in_minutes": number (working minutes, optional), "wait": true|false, "next": id|null}
 - condition: {"label": "...", "match": "all"|"any", "conditions": [...], "then": id|null, "else": id|null}
 - approval: {"subject_type": quote|purchase|expense|discount|leave|contract|other, "title": "...", "amount_field": "job.custom.<money field>" (optional), "approved": id|null, "rejected": id|null}. Who approves comes from the company's approval rules, so never name approvers.
@@ -88,6 +91,9 @@ Steps run from exactly one trigger, forward only (never link back to an earlier 
 
 WHO is {"kind": "job_owner"} or {"kind": "role", "role": one of [{$roles}]}.
 A condition is {"field": ..., "op": one of [{$ops}], "value": ...}. Fields: job.priority (low, normal, high, urgent), job.status, job.source ("inbox" when it came by email or WhatsApp), job.title, event.to (the new status or priority for change triggers), and this company's custom fields: {$fields}.
+Events that can start a workflow, with the fields their conditions can use (amounts are in rand; for an approval on an amount use "amount_field": "event.amount_cents"):
+{$moreEvents}
+For events that aren't about a job (invoices, payments, leave, expenses, deals, clients...), "job_owner" is whoever the workflow's small job is given to, so name a role instead.
 This company's statuses: {$statuses}.
 Companies in the group (for handover): {$companyList}.
 Text may use {{job.reference}} and {{job.title}}. Write messages in plain, friendly South African English. Hours are working hours: "2 hours" is 120. Only include what was asked; don't invent extra steps.

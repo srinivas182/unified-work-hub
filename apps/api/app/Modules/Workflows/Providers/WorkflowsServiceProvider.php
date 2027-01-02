@@ -13,6 +13,7 @@ use App\Modules\Work\Events\JobTaskDone;
 use App\Modules\Workflows\Console\WakeWorkflows;
 use App\Modules\Workflows\Contracts\WorkflowStarters;
 use App\Modules\Workflows\Insights\WorkflowInsight;
+use App\Modules\Workflows\Listeners\ModuleTriggers;
 use App\Modules\Workflows\Listeners\WorkflowEvents;
 use App\Modules\Workflows\Services\StartersForModules;
 use App\Modules\Workflows\Setup\WorkflowSetupSection;
@@ -39,6 +40,10 @@ final class WorkflowsServiceProvider extends ServiceProvider
         Event::listen(JobClosed::class, [WorkflowEvents::class, 'closed']);
         Event::listen(JobTaskDone::class, [WorkflowEvents::class, 'taskDone']);
         Event::listen(ApprovalDecided::class, [WorkflowEvents::class, 'approval']);
+        // R4: invoices, payments, leave, expenses, deals, clients and more start workflows.
+        foreach (ModuleTriggers::events() as $event => $method) {
+            Event::listen($event, [ModuleTriggers::class, $method]);
+        }
 
         if ($this->app->runningInConsole()) {
             $this->commands([WakeWorkflows::class]);

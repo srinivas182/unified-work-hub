@@ -13,6 +13,7 @@ use App\Modules\Identity\Contracts\People;
 use App\Modules\Inbox\Contracts\ClientMessages;
 use App\Modules\Inbox\Contracts\WhatsAppActions;
 use App\Modules\Inbox\Events\MessageReceived;
+use App\Modules\Leave\Events\LeaveRequested;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveSetting;
 use App\Modules\Leave\Models\LeaveType;
@@ -129,6 +130,8 @@ final readonly class LeaveRequests
         });
         $this->audit->record($recordNow ? 'leave.request.recorded' : 'leave.request.asked', 'leave_request', $r->id, $s->companyId,
             ['after' => ['type' => $t->name, 'from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $count['days']]]);
+        $group = (string) $this->tenancy->current()?->groupId;
+        DB::afterCommit(fn () => LeaveRequested::dispatch($group, $s->companyId, $r->id, (float) $count['days'], $t->name, $s->name, $recordNow));
 
         if ($recordNow) {
             $this->approved($r, $s, $t);

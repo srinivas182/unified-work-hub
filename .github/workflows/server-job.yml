@@ -160,6 +160,10 @@ jobs:
         if: inputs.job == 'sample-packages'
         run: ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "job sample-packages" </dev/null | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: Send every workspace its package again (modules, limits, AI credits)
+        if: inputs.job == 'refresh-entitlements'
+        run: ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "job refresh-entitlements" </dev/null | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Emails reaching the server
         if: inputs.job == 'email-check'
         run: ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "job email-check" </dev/null | tee -a "$GITHUB_STEP_SUMMARY"
