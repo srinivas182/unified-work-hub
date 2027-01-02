@@ -9,6 +9,7 @@ use App\Modules\Accounting\Services\AccountingAccess;
 use App\Modules\Accounting\Services\Accounts;
 use App\Modules\Accounting\Services\GroupBooks;
 use App\Modules\Accounting\Services\Ledger;
+use App\Support\Dates\SaDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ final readonly class LedgerController
         $data = $request->validate(['company_id' => ['required', 'uuid'], 'as_at' => ['sometimes', 'nullable', 'date']]);
         $company = (string) $data['company_id'];
         $this->access->assert(Permissions::VIEW, $company, 'You can’t see this company’s books.');
-        $tb = $this->ledger->trialBalance($company, (string) ($data['as_at'] ?? CarbonImmutable::today()->toDateString()));
+        $tb = $this->ledger->trialBalance($company, (string) ($data['as_at'] ?? SaDate::todayImmutable()->toDateString()));
 
         return response()->json(['data' => [
             'as_at' => $tb['as_at'], 'year_from' => $tb['year_from'],
@@ -45,7 +46,7 @@ final readonly class LedgerController
     {
         $data = $request->validate(['as_at' => ['sometimes', 'nullable', 'date']]);
 
-        return response()->json(['data' => $group->summary((string) ($data['as_at'] ?? CarbonImmutable::today()->toDateString()))]);
+        return response()->json(['data' => $group->summary((string) ($data['as_at'] ?? SaDate::todayImmutable()->toDateString()))]);
     }
 
     /** @response array{data: array<string, mixed>} */
@@ -54,7 +55,7 @@ final readonly class LedgerController
         $model = $this->accounts->find($account);
         $this->access->assert(Permissions::VIEW, $model->company_id, 'You can’t see this company’s books.');
         $data = $request->validate(['from' => ['sometimes', 'nullable', 'date'], 'to' => ['sometimes', 'nullable', 'date', 'after_or_equal:from']]);
-        $to = (string) ($data['to'] ?? CarbonImmutable::today()->toDateString());
+        $to = (string) ($data['to'] ?? SaDate::todayImmutable()->toDateString());
         $from = (string) ($data['from'] ?? CarbonImmutable::parse($to)->startOfMonth()->subMonths(2)->toDateString());
         $r = $this->ledger->accountLines($model, $from, $to);
 

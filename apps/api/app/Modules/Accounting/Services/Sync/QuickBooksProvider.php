@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounting\Services\Sync;
 
+use App\Support\Dates\SaDate;
 use App\Support\Http\ProblemException;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
@@ -200,7 +201,7 @@ final class QuickBooksProvider implements AccountingProvider
                 foreach ((array) (is_array($l) ? ($l['LinkedTxn'] ?? []) : []) as $t) {
                     if (is_array($t) && ($t['TxnType'] ?? '') === 'Invoice' && isset($p['Id'], $t['TxnId'])) {
                         $out[] = ['id' => $p['Id'].':'.$t['TxnId'], 'invoice_id' => (string) $t['TxnId'], 'amount_minor' => XeroProvider::minor($l['Amount'] ?? 0),
-                            'date' => XeroProvider::date($p['TxnDate'] ?? null) ?? CarbonImmutable::today()->toDateString(),
+                            'date' => XeroProvider::date($p['TxnDate'] ?? null) ?? SaDate::todayImmutable()->toDateString(),
                             'reference' => is_string($p['PaymentRefNum'] ?? null) ? $p['PaymentRefNum'] : null, 'deleted' => false];
                     }
                 }
@@ -237,7 +238,7 @@ final class QuickBooksProvider implements AccountingProvider
 
         return [
             'id' => (string) $i['Id'], 'number' => (string) ($i['DocNumber'] ?? ''), 'status' => $voided ? 'void' : (XeroProvider::minor($i['Balance'] ?? 0) === 0 ? 'paid' : 'open'),
-            'date' => XeroProvider::date($i['TxnDate'] ?? null) ?? CarbonImmutable::today()->toDateString(), 'due_date' => XeroProvider::date($i['DueDate'] ?? null),
+            'date' => XeroProvider::date($i['TxnDate'] ?? null) ?? SaDate::todayImmutable()->toDateString(), 'due_date' => XeroProvider::date($i['DueDate'] ?? null),
             'contact_name' => (string) ($i['CustomerRef']['name'] ?? 'Customer'),
             'contact_email' => is_string($i['BillEmail']['Address'] ?? null) ? $i['BillEmail']['Address'] : null,
             'reference' => null, 'total_minor' => $total, 'lines' => $lines,

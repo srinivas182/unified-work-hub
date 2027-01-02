@@ -8,6 +8,7 @@ use App\Modules\Accounting\Permissions;
 use App\Modules\Accounting\Services\AccountingAccess;
 use App\Modules\Accounting\Services\Books;
 use App\Modules\Accounting\Services\FinancialStatements;
+use App\Support\Dates\SaDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ final readonly class ReportController
         $company = (string) $data['company_id'];
         $this->access->assert(Permissions::VIEW, $company, 'You can’t see this company’s books.');
         $book = $this->books->get($company);
-        $to = (string) ($data['to'] ?? CarbonImmutable::today()->toDateString());
+        $to = (string) ($data['to'] ?? SaDate::todayImmutable()->toDateString());
         [$yearFrom] = Books::yearOf($book, CarbonImmutable::parse($to));
         $from = (string) ($data['from'] ?? max($yearFrom->toDateString(), $book->starts_on->toDateString()));
         $result = match ($report) {

@@ -10,6 +10,7 @@ import { useCompanies } from '../../lib/branding-context';
 import { field, useSubmit } from '../../lib/forms';
 import { emailListProblem, phoneListProblem, splitList } from '../../lib/validate';
 import { getJson } from '../../lib/jobs';
+import { sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 
 const input = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm font-normal';
@@ -45,9 +46,7 @@ export function ClientsPage() {
   });
 
   async function bringBack(c: Client) {
-    const ok = await restore.run(async () =>
-      unwrap(await api.POST('/clients/{client}/restore', { params: { path: { client: c.id } } })),
-    );
+    const ok = await restore.run(() => sendJson('POST', `clients/${c.id}/restore`));
     if (ok !== undefined) void queryClient.invalidateQueries({ queryKey: ['clients'] });
   }
   const names = Object.fromEntries((companies.data?.data ?? []).map((c) => [c.id, c.name]));

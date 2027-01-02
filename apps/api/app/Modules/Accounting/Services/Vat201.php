@@ -11,6 +11,7 @@ use App\Modules\Accounting\Models\Line;
 use App\Modules\Accounting\Models\VatReturn;
 use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Billing\Contracts\SalesDocuments;
+use App\Support\Dates\SaDate;
 use App\Support\Http\ProblemException;
 use App\Support\Money\Vat;
 use Carbon\CarbonImmutable;
@@ -83,7 +84,7 @@ final readonly class Vat201
         }
         $submitted = VatReturn::query()->where('company_id', $book->company_id)->get()->keyBy(fn (VatReturn $r): string => $r->period_to->toDateString());
         $out = [];
-        [$from, $to] = self::period($book->vat_category, CarbonImmutable::today()->toDateString());
+        [$from, $to] = self::period($book->vat_category, SaDate::todayImmutable()->toDateString());
         $start = $book->starts_on->toDateString();
         while ($to >= $start) {
             $r = $submitted[$to] ?? null;
@@ -189,7 +190,7 @@ final readonly class Vat201
         if ($book->vat_category === null || self::period($book->vat_category, $to) !== [$from, $to]) {
             throw new ProblemException(422, 'not-a-period', 'Pick a VAT period', 'Choose one of your VAT periods.');
         }
-        if (CarbonImmutable::parse($to)->gte(CarbonImmutable::today())) {
+        if (CarbonImmutable::parse($to)->gte(SaDate::todayImmutable())) {
             throw new ProblemException(422, 'period-not-over', 'The period isn’t over yet', 'You can submit after '.CarbonImmutable::parse($to)->format('j F Y').'.');
         }
         if (VatReturn::query()->where('company_id', $book->company_id)->where('period_to', $to)->exists()) {

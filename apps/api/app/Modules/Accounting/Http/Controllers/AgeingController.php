@@ -8,7 +8,7 @@ use App\Modules\Accounting\Permissions;
 use App\Modules\Accounting\Services\AccountingAccess;
 use App\Modules\Accounting\Services\Ageing;
 use App\Modules\Accounting\Services\Books;
-use Carbon\CarbonImmutable;
+use App\Support\Dates\SaDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -27,7 +27,7 @@ final readonly class AgeingController
         $company = (string) $data['company_id'];
         $this->access->assert(Permissions::VIEW, $company, 'You can’t see this company’s books.');
         $this->books->get($company);
-        $report = $this->ageing->report($company, $side, (string) ($data['as_at'] ?? CarbonImmutable::today()->toDateString()), (string) ($data['basis'] ?? 'due'));
+        $report = $this->ageing->report($company, $side, (string) ($data['as_at'] ?? SaDate::todayImmutable()->toDateString()), (string) ($data['basis'] ?? 'due'));
         if (($data['format'] ?? 'json') === 'csv') {
             return $this->csv($report);
         }
@@ -42,7 +42,7 @@ final readonly class AgeingController
         $company = (string) $data['company_id'];
         $this->access->assert(Permissions::VIEW, $company, 'You can’t see this company’s books.');
         $book = $this->books->get($company);
-        $to = (string) ($data['to'] ?? CarbonImmutable::today()->toDateString());
+        $to = (string) ($data['to'] ?? SaDate::todayImmutable()->toDateString());
         $from = (string) ($data['from'] ?? $book->starts_on->toDateString());
 
         return response()->json(['data' => $this->ageing->account($company, $side, $contact, $from, $to)]);

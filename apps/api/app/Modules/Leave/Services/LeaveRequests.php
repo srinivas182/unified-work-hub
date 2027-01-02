@@ -91,7 +91,7 @@ final readonly class LeaveRequests
         if ($to->lt($from)) {
             throw $this->invalid('to', 'The last day can’t be before the first.');
         }
-        if ($from->lt(Carbon::today()->subDays(30)) && ! $manage) {
+        if ($from->lt(SaDate::today()->subDays(30)) && ! $manage) {
             throw $this->invalid('from', 'For leave more than a month ago, ask HR to record it.');
         }
         $count = $this->calendar->count($s->companyId, $this->calendar->workDays($s->companyId, $s->id), $t->counts, $from, $to, (bool) ($d['start_half'] ?? false), (bool) ($d['end_half'] ?? false));
@@ -160,7 +160,7 @@ final readonly class LeaveRequests
         if (! in_array($r->status, [LeaveRequest::PENDING, LeaveRequest::APPROVED], true)) {
             throw new ProblemException(409, 'conflict', 'Already '.$r->status, 'This leave is already '.$r->status.'.');
         }
-        if ($r->status === LeaveRequest::APPROVED && $r->starts_on->lt(Carbon::today()) && ! $this->canManage($s->companyId)) {
+        if ($r->status === LeaveRequest::APPROVED && $r->starts_on->lt(SaDate::today()) && ! $this->canManage($s->companyId)) {
             throw new ProblemException(409, 'conflict', 'Already started', 'This leave has started. Ask HR to change it.');
         }
         $wasApproved = $r->status === LeaveRequest::APPROVED;
@@ -300,7 +300,7 @@ final readonly class LeaveRequests
         $people = $this->visiblePeople($companyId);
         $ids = array_map(fn (StaffRef $s): string => $s->id, $scope === 'mine' ? array_values(array_filter($people, fn (StaffRef $s): bool => $s->userId === $me)) : array_values(array_filter($people, fn (StaffRef $s): bool => $s->userId !== $me)));
         $rows = $ids === [] ? [] : LeaveRequest::query()->whereIn('staff_record_id', $ids)
-            ->where(fn ($w) => $w->where('status', LeaveRequest::PENDING)->orWhere('ends_on', '>=', Carbon::today()->subDays(60)->toDateString()))
+            ->where(fn ($w) => $w->where('status', LeaveRequest::PENDING)->orWhere('ends_on', '>=', SaDate::today()->subDays(60)->toDateString()))
             ->orderByRaw("status = 'pending' desc")->orderBy('starts_on')->limit(300)->get()->all();
 
         // Load people, types and names once for the whole list (Sprint 26D).

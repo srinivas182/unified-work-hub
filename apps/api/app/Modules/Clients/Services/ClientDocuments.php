@@ -15,6 +15,7 @@ use App\Modules\Identity\Contracts\Access;
 use App\Modules\Identity\Contracts\People;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Work\Contracts\Jobs;
+use App\Support\Dates\SaDate;
 use App\Support\Http\ProblemException;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
@@ -106,7 +107,7 @@ final readonly class ClientDocuments
         }
         $months = ClientDocument::KINDS[$d->kind][1] ?? null;
         $d->forceFill(['status' => ClientDocument::ACCEPTED, 'decided_at' => Carbon::now(), 'decided_by' => $this->me(), 'reason' => null,
-            'expires_on' => $months !== null ? Carbon::today()->addMonthsNoOverflow($months)->toDateString() : null])->save();
+            'expires_on' => $months !== null ? SaDate::today()->addMonthsNoOverflow($months)->toDateString() : null])->save();
         if ($d->expires_on !== null) {
             ClientDocumentExpiry::query()->updateOrCreate(['document_id' => $d->id], ['group_id' => $d->group_id, 'expires_on' => $d->expires_on->toDateString()]);
         }
@@ -202,7 +203,7 @@ final readonly class ClientDocuments
     public function expire(array $ids): int
     {
         $n = 0;
-        foreach (ClientDocument::query()->whereIn('id', $ids)->where('status', ClientDocument::ACCEPTED)->where('expires_on', '<=', Carbon::today()->toDateString())->get() as $d) {
+        foreach (ClientDocument::query()->whereIn('id', $ids)->where('status', ClientDocument::ACCEPTED)->where('expires_on', '<=', SaDate::today()->toDateString())->get() as $d) {
             $d->forceFill(['status' => ClientDocument::EXPIRED])->save();
             ClientDocument::query()->create(['client_id' => $d->client_id, 'company_id' => $d->company_id, 'kind' => $d->kind, 'label' => $d->label,
                 'status' => ClientDocument::REQUESTED, 'requested_by' => $d->requested_by]);
