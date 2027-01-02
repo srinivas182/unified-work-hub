@@ -287,6 +287,10 @@ export interface PayRun extends PayRunSummary {
   lines: PayRunLine[];
   issues: PayRunIssue[];
   needs_approval?: boolean;
+  /** Batch C (ADR-0171): whether "Undo this pay run" is offered, or why not. */
+  undo?: { allowed: boolean; reason: string | null } | null;
+  payslips_sent_at?: string | null;
+  bank_file_at?: string | null;
 }
 
 /** "80 h from timesheets, 5 h overtime · Annual leave 2 days" for a payslip row (Sprint 38C). */

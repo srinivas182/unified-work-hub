@@ -173,3 +173,94 @@ describe('JobTimeTarget', () => {
     expect(screen.getByText(/Time target 4 h \(working time\)/)).toBeInTheDocument();
   });
 });
+
+describe('while I’m away (Batch C)', () => {
+  it('opens ready filled in from the leave email and hands my approvals to the cover', async () => {
+    let body: Record<string, unknown> | undefined;
+    mockApi({
+      'GET /approvals': () => json({ data: [], waiting_count: 0 }),
+      'GET /approvals/cover': () =>
+        json({
+          data: {
+            covers: body
+              ? [
+                  {
+                    id: 'cv1',
+                    user_id: 'u1',
+                    cover_user_id: 'u3',
+                    name: 'Thabo',
+                    starts_on: '2030-03-01',
+                    ends_on: '2030-03-05',
+                    note: null,
+                    active: false,
+                  },
+                ]
+              : [],
+            covering: [],
+            is_approver: true,
+            colleagues: [
+              { id: 'u2', name: 'Sipho' },
+              { id: 'u3', name: 'Thabo' },
+            ],
+          },
+        }),
+      'POST /approvals/cover': async (r) => {
+        body = (await r.json()) as Record<string, unknown>;
+        return json(
+          {
+            data: {
+              id: 'cv1',
+              cover_user_id: 'u3',
+              starts_on: '2030-03-01',
+              ends_on: '2030-03-05',
+              note: null,
+              handed_over: 0,
+            },
+          },
+          201,
+        );
+      },
+    });
+    const user = userEvent.setup();
+    renderRoutes(
+      [at('/approvals', <ApprovalsPage />)],
+      '/approvals?cover=1&from=2030-03-01&to=2030-03-05&to_user=u3',
+    );
+    const who = (await screen.findByRole('combobox', {
+      name: 'Send my approvals to',
+    })) as HTMLSelectElement;
+    expect(who.value).toBe('u3');
+    expect((screen.getByLabelText('Until (and including)') as HTMLInputElement).value).toBe(
+      '2030-03-05',
+    );
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(body).toEqual({ cover_user_id: 'u3', starts_on: '2030-03-01', ends_on: '2030-03-05' }),
+    );
+    expect(
+      await screen.findByText(/Thabo decides for you from 0?1 Mar 2030 to 0?5 Mar 2030/),
+    ).toBeTruthy();
+  });
+
+  it('asks who to choose before saving', async () => {
+    mockApi({
+      'GET /approvals': () => json({ data: [], waiting_count: 0 }),
+      'GET /approvals/cover': () =>
+        json({
+          data: {
+            covers: [],
+            covering: [],
+            is_approver: true,
+            colleagues: [{ id: 'u3', name: 'Thabo' }],
+          },
+        }),
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/approvals', <ApprovalsPage />)], '/approvals');
+    await user.click(await screen.findByRole('button', { name: 'Choose who decides for me' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(
+      (await screen.findAllByText('Choose who decides while you’re away.')).length,
+    ).toBeGreaterThan(0);
+  });
+});

@@ -143,7 +143,8 @@ final readonly class RecurringInvoices
             }
             $r->status = RecurringInvoice::PAUSED;
             $this->schedule($r);
-        }, 'billing.repeat.paused');
+            $this->audit->record('billing.repeat.paused', 'recurring_invoice', $r->id, $r->company_id, ['after' => ['status' => $r->status]]);
+        });
     }
 
     /**
@@ -161,7 +162,8 @@ final readonly class RecurringInvoices
             $r->problem = null;
             $r->next_index = max($r->next_index, self::firstIndexFrom($r, SaDate::todayImmutable()));
             $this->schedule($r);
-        }, 'billing.repeat.resumed');
+            $this->audit->record('billing.repeat.resumed', 'recurring_invoice', $r->id, $r->company_id, ['after' => ['status' => $r->status, 'next_on' => $r->next_on?->toDateString()]]);
+        });
     }
 
     /**
@@ -175,7 +177,8 @@ final readonly class RecurringInvoices
             self::assertOpen($r);
             $r->status = RecurringInvoice::STOPPED;
             $this->schedule($r);
-        }, 'billing.repeat.stopped');
+            $this->audit->record('billing.repeat.stopped', 'recurring_invoice', $r->id, $r->company_id, ['after' => ['status' => $r->status]]);
+        });
     }
 
     public function find(string $id): RecurringInvoice
@@ -279,18 +282,19 @@ final readonly class RecurringInvoices
     }
 
     /**
+     * Runs a change on the locked row; $work records its own audit event.
+     *
      * @param  callable(RecurringInvoice): void  $work
      * @return array<string, mixed>
      */
-    private function change(string $id, callable $work, string $event): array
+    private function change(string $id, callable $work): array
     {
         $repeat = $this->find($id);
         $this->access->assert(Permissions::MANAGE, $repeat->company_id, 'You can’t change this company’s invoices.');
-        $repeat = DB::transaction(function () use ($repeat, $work, $event): RecurringInvoice {
+        $repeat = DB::transaction(function () use ($repeat, $work): RecurringInvoice {
             $repeat = RecurringInvoice::query()->whereKey($repeat->id)->lockForUpdate()->firstOrFail();
             $work($repeat);
             $repeat->fill(['updated_by' => $this->access->userId(), 'lock_version' => $repeat->lock_version + 1])->save();
-            $this->audit->record($event, 'recurring_invoice', $repeat->id, $repeat->company_id, ['after' => ['status' => $repeat->status]]);
 
             return $repeat;
         });

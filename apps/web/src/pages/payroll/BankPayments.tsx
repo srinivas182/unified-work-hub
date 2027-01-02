@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Download, Landmark, TriangleAlert } from 'lucide-react';
 import { longDate } from '../../lib/accounting';
 import { downloadFrom } from '../../lib/download';
@@ -13,6 +14,7 @@ export function BankPayments({ run }: { run: PayRun }) {
   const file = useBankFile(run.id, run.status === 'finalised');
   const f = file.data;
   const [failed, setFailed] = useState(false);
+  const queryClient = useQueryClient();
   return (
     <section
       aria-label="Pay the bank and SARS"
@@ -38,14 +40,15 @@ export function BankPayments({ run }: { run: PayRun }) {
             {f.count > 0 ? (
               <button
                 type="button"
-                onClick={async () =>
-                  setFailed(
-                    !(await downloadFrom(
-                      `payroll/runs/${run.id}/bank-file.csv`,
-                      `Bank payments ${run.label}.csv`,
-                    )),
-                  )
-                }
+                onClick={async () => {
+                  const ok = await downloadFrom(
+                    `payroll/runs/${run.id}/bank-file.csv`,
+                    `Bank payments ${run.label}.csv`,
+                  );
+                  setFailed(!ok);
+                  // Once downloaded the run can't be undone (ADR-0171): show that.
+                  if (ok) void queryClient.invalidateQueries({ queryKey: ['pay-run', run.id] });
+                }}
                 className="flex min-h-10 items-center gap-1.5 self-start rounded-md bg-brand px-3 text-sm font-semibold text-white"
               >
                 <Download aria-hidden className="h-4 w-4" /> Bank payments file

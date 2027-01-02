@@ -62,7 +62,8 @@ final readonly class ApprovalPresenter
     public function detail(ApprovalRequest $r, string $me): array
     {
         $decisions = $r->decisions->sortBy([['step', 'asc'], ['created_at', 'asc']]);
-        $names = $this->people->names([...array_values(array_map(fn (Decision $d): string => $d->approver_id, $decisions->all())), $r->requested_by]);
+        $names = $this->people->names([...array_values(array_map(fn (Decision $d): string => $d->approver_id, $decisions->all())),
+            ...array_values(array_filter(array_map(fn (Decision $d): ?string => $d->covering_for, $decisions->all()))), $r->requested_by]);
         $job = $r->job_id !== null ? $this->jobs->find($r->job_id) : null;
         $steps = [];
         foreach ($r->steps as $i => $step) {
@@ -82,6 +83,8 @@ final readonly class ApprovalPresenter
                     'channel' => $d->channel,
                     'comment' => $d->comment,
                     'escalated_to' => $d->escalated_to,
+                    // ADR-0171: deciding for someone who's away.
+                    'covering_for' => $d->covering_for !== null ? ($names[$d->covering_for] ?? 'a colleague') : null,
                     'decided_at' => $d->decided_at?->toIso8601String(),
                 ])->values()->all(),
             ];

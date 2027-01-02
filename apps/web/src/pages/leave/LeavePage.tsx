@@ -41,6 +41,8 @@ import {
 import { sendForm, sendJson } from '../../lib/quotes';
 import { useAssignable } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
+import { useMyCover } from '../../lib/approvals';
+import { longDate } from '../quotes/paperUtils';
 import { confirmAction } from '../../lib/confirm';
 
 /** Leave (Sprint 26A): what I have left, how many days some dates would take, and my team's balances. */
@@ -457,12 +459,45 @@ function MyRequests({ companyId }: { companyId: string }) {
       className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4 shadow-sm"
     >
       <h2 className="font-semibold">My leave</h2>
+      <CoverHint rows={rows} />
       <ul className="flex flex-col divide-y divide-border">
         {rows.map((r) => (
           <RequestRow key={r.id} r={r} />
         ))}
       </ul>
     </section>
+  );
+}
+
+/**
+ * For people who approve for others (ADR-0171): upcoming approved or waiting leave with no one
+ * set to decide their approvals gets a one-tap link to set it, with the dates filled in.
+ */
+function CoverHint({ rows }: { rows: LeaveRequest[] }) {
+  const cover = useMyCover();
+  const [today] = useState(() =>
+    new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Johannesburg' }),
+  );
+  if (!cover.data?.is_approver) return null;
+  const next = rows
+    .filter((r) => (r.status === 'approved' || r.status === 'pending') && r.to >= today)
+    .sort((a, b) => a.from.localeCompare(b.from))
+    .find((r) => !cover.data.covers.some((c) => c.starts_on <= r.from && c.ends_on >= r.to));
+  if (!next) return null;
+  const query = new URLSearchParams({
+    cover: '1',
+    from: next.from < today ? today : next.from,
+    to: next.to,
+    ...(next.cover ? { to_user: next.cover.id } : {}),
+  });
+  return (
+    <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-950">
+      You approve requests for others. Choose who decides for you while you’re away (
+      {longDate(next.from)} to {longDate(next.to)}), so nothing waits.{' '}
+      <Link to={`/approvals?${query.toString()}`} className="font-semibold underline">
+        Choose who decides for me
+      </Link>
+    </p>
   );
 }
 

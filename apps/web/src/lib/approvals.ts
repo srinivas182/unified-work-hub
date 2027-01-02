@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query';
+import { getJson } from './jobs';
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
 export type SubjectType =
   | 'quote'
@@ -39,6 +41,8 @@ export interface ApprovalPerson {
   channel: 'app' | 'email' | 'whatsapp' | null;
   comment: string | null;
   escalated_to: boolean;
+  /** The away approver this person decides for (ADR-0171). */
+  covering_for?: string | null;
   decided_at: string | null;
 }
 
@@ -165,4 +169,30 @@ export function sourceLink(
   if (source.module === 'expenses')
     return { to: `/expenses/${source.id}`, label: 'Open the claim and its slip' };
   return null;
+}
+
+/** "While I'm away, send my approvals to…" (Batch C, ADR-0171). */
+export interface CoverRow {
+  id: string;
+  user_id: string;
+  cover_user_id: string;
+  name: string | null;
+  starts_on: string;
+  ends_on: string;
+  note: string | null;
+  active: boolean;
+}
+
+export interface MyCover {
+  covers: CoverRow[];
+  covering: CoverRow[];
+  is_approver: boolean;
+  colleagues: { id: string; name: string }[];
+}
+
+export function useMyCover() {
+  return useQuery({
+    queryKey: ['approval-cover'],
+    queryFn: async () => (await getJson<{ data: MyCover }>('approvals/cover')).data,
+  });
 }

@@ -25,6 +25,10 @@ export interface Invoice {
   notes: string | null;
   terms: string | null;
   credit_reason: string | null;
+  /** Batch C (ADR-0171): a deposit on a quote, one made by a repeat, and the repeat set up from this one. */
+  is_deposit?: boolean;
+  recurring_id?: string | null;
+  repeat?: { id: string; frequency: string; status: string; next_on: string | null } | null;
   credited_invoice: { id: string; number: string | null; total_minor: number } | null;
   credit_notes: { id: string; number: string | null; status: string; total_minor: number }[];
   credited_minor: number;
@@ -54,6 +58,8 @@ export interface Invoice {
     net_minor: number;
     vat_minor: number;
     total_minor: number;
+    /** On a "Less deposit paid" line: the deposit invoice it takes off. */
+    deposit_invoice_id?: string | null;
   })[];
   totals: Totals;
   lock_version: number;
@@ -77,6 +83,8 @@ export interface InvoiceRow {
   credited_minor: number;
   paid_minor?: number;
   overdue: boolean;
+  is_deposit?: boolean;
+  recurring_id?: string | null;
 }
 
 export interface VatSummary {

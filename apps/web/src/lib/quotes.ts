@@ -110,6 +110,16 @@ export interface Quote {
   decline_reason: string | null;
   signed: boolean;
   invoice_id?: string | null;
+  /** Deposits asked for on the quote, and what's left to invoice (ADR-0171). */
+  deposits?: {
+    id: string;
+    number: string | null;
+    status: 'draft' | 'issued';
+    total_minor: number;
+    credited_minor: number;
+    paid_minor: number;
+  }[];
+  left_to_invoice_minor?: number;
   events: QuoteEvent[];
   /** Questions and answers with the client (Sprint 23C). */
   messages?: { from: 'staff' | 'client'; author: string; body: string; at: string }[];

@@ -16,6 +16,7 @@ import {
   TriangleAlert,
   UserCheck,
   Users,
+  Undo2,
 } from 'lucide-react';
 import { longDate } from '../../lib/accounting';
 import { downloadFrom } from '../../lib/download';
@@ -40,6 +41,7 @@ import {
 } from '../../lib/payroll';
 import { money, sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { FieldError } from '../../components/ui';
 import { PayslipBreakdown } from './PayslipBreakdown';
 import { confirmAction } from '../../lib/confirm';
 
@@ -429,15 +431,16 @@ function RunDetail({ runId, onBack }: { runId: string; onBack: () => void }) {
           <ul className="mt-2 flex flex-col gap-1 text-sm">
             <li className="flex items-center gap-1.5">
               <Lock aria-hidden className="h-4 w-4 text-text-muted" /> {r.lines.length} payslips
-              lock. Put any mistake right on the next run.
+              lock. Spot a mistake? You can undo it until payslips go out or you download the bank
+              file.
             </li>
             <li className="flex items-center gap-1.5">
               <BookCheck aria-hidden className="h-4 w-4 text-text-muted" /> The books get one entry
               for {money(r.cost_minor)}.
             </li>
             <li className="flex items-center gap-1.5">
-              <Users aria-hidden className="h-4 w-4 text-text-muted" /> People with a sign-in hear
-              their payslip is ready, on the web and phone. The message has no amounts.
+              <Users aria-hidden className="h-4 w-4 text-text-muted" /> In 10 minutes, people with a
+              sign-in hear their payslip is ready, on the web and phone. The message has no amounts.
             </li>
           </ul>
           <div className="mt-3 flex gap-2">
@@ -469,6 +472,7 @@ function RunDetail({ runId, onBack }: { runId: string; onBack: () => void }) {
             <CircleCheck aria-hidden className="h-4 w-4" /> Final. Posted to the books, and payslips
             are under My payslips for everyone with a sign-in.
           </p>
+          <UndoRun run={r} onDone={(next) => queryClient.setQueryData(['pay-run', runId], next)} />
           <BankPayments run={r} />
         </>
       ) : null}
@@ -770,5 +774,101 @@ function LineInputs({ line, run }: { line: PayRunLine; run: PayRun }) {
       </button>
       <FormMessage message={form.message ?? Object.values(form.fieldErrors)[0]} />
     </form>
+  );
+}
+
+/**
+ * "Undo this pay run" (Batch C, ADR-0171): while nobody can have acted on it. Otherwise
+ * it says why, and how to put it right instead.
+ */
+function UndoRun({ run, onDone }: { run: PayRun; onDone: (r: PayRun) => void }) {
+  const queryClient = useQueryClient();
+  const form = useSubmit();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  if (!run.undo) return null;
+  if (!run.undo.allowed) {
+    return run.undo.reason ? (
+      <p className="text-sm text-text-muted">
+        <strong className="font-medium text-text">Can’t be undone:</strong> {run.undo.reason}
+      </p>
+    ) : null;
+  }
+
+  async function undo() {
+    if (
+      !form.check({
+        reason:
+          reason.trim().length < 5
+            ? 'Say why you’re undoing it, for example “Sipho’s overtime was wrong”.'
+            : '',
+      })
+    )
+      return;
+    const res = await form.run(() =>
+      sendJson<{ data: PayRun }>('POST', `payroll/runs/${run.id}/undo`, { reason: reason.trim() }),
+    );
+    if (res) {
+      void queryClient.invalidateQueries({ queryKey: ['pay-runs', run.company_id] });
+      onDone(res.data);
+      setOpen(false);
+    }
+  }
+
+  return open ? (
+    <section
+      role="dialog"
+      aria-label="Undo this pay run"
+      className="rounded-lg border-2 border-amber-400 bg-surface p-4 text-sm"
+    >
+      <h3 className="text-base font-semibold">Undo {run.label}?</h3>
+      <p className="mt-1">
+        It goes back to a draft so you can fix it and finalise it again, with the same number. The
+        books entry is reversed, and nobody has been told about their payslip yet.
+      </p>
+      <label className="mt-3 flex flex-col gap-1">
+        <span className="font-medium">Why are you undoing it?</span>
+        <textarea
+          name="reason"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          rows={2}
+          maxLength={500}
+          className="rounded-md border border-border bg-surface p-2"
+        />
+        <FieldError message={form.fieldErrors.reason} />
+      </label>
+      <FormMessage message={form.message} />
+      <div className="mt-3 flex gap-2">
+        <button
+          type="button"
+          disabled={form.busy}
+          onClick={() => void undo()}
+          className="min-h-10 rounded-md bg-brand px-4 text-sm font-semibold text-white disabled:opacity-60"
+        >
+          {form.busy ? 'Undoing…' : 'Yes, undo it'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="min-h-10 rounded-md border border-border px-3 text-sm"
+        >
+          Keep it final
+        </button>
+      </div>
+    </section>
+  ) : (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex min-h-10 items-center gap-1.5 rounded-md border border-border px-3 hover:bg-background"
+      >
+        <Undo2 aria-hidden className="h-4 w-4" /> Undo this pay run
+      </button>
+      <span className="text-text-muted">
+        Possible until payslips go out or the bank file is downloaded.
+      </span>
+    </div>
   );
 }

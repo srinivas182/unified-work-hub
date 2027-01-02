@@ -3374,6 +3374,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/approvals/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My cover (from today on), whom I'm covering for, and colleagues to choose from */
+        get: operations["v1.approvals.cover.index"];
+        put?: never;
+        /** Sets cover between two dates. What's already waiting for me goes to them too when it starts today */
+        post: operations["v1.approvals.cover.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/cover/{cover}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Ends my cover early, or removes one that hasn't started */
+        delete: operations["v1.approvals.cover.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/credits": {
         parameters: {
             query?: never;
@@ -5527,6 +5562,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing/quotes/{quote}/deposit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * "Ask for a deposit" on an accepted quote: a draft deposit invoice for a percentage of the quote or an amount (VAT included).
+         *     The final invoice takes issued deposits off
+         */
+        post: operations["v1.billing.quotes.deposit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/billing/invoices": {
         parameters: {
             query?: never;
@@ -7363,6 +7418,26 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["v1.payroll.runs.finalise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll/runs/{run}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo a finalised pay run: it's a draft again and its books entry is reversed. Refused, with the reason,
+         *     once payslips were emailed, the bank file was downloaded, the EMP201 was submitted, or a later run exists
+         */
+        post: operations["v1.payroll.runs.undo"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9381,6 +9456,107 @@ export interface paths {
         get: operations["v1.realtime"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/repeats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A company's repeating invoices: running first, with the next date and what was made lately */
+        get: operations["v1.billing.repeats.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/invoices/{invoice}/repeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Repeat this invoice": copies its client, lines and terms and makes a new one on each date */
+        post: operations["v1.billing.invoices.repeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/repeats/{repeat}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.billing.repeats.show"];
+        /** Changes how often, the dates, or whether each invoice is finished or kept as a draft */
+        put: operations["v1.billing.repeats.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/repeats/{repeat}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.billing.repeats.pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/repeats/{repeat}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Carries on from the next date from today (dates missed while paused are skipped) */
+        post: operations["v1.billing.repeats.resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/repeats/{repeat}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stops for good; invoices already made stay */
+        post: operations["v1.billing.repeats.stop"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13030,6 +13206,14 @@ export interface components {
              */
             email?: string | null;
         };
+        /**
+         * AskDepositRequest
+         * @description "Ask for a deposit" on an accepted quote: a percentage of the quote, or an amount with VAT included (ADR-0171).
+         */
+        AskDepositRequest: {
+            percent?: number | null;
+            amount_minor?: number | null;
+        };
         /** AuditSettingsInput */
         AuditSettingsInput: {
             retention_days: number;
@@ -13299,6 +13483,26 @@ export interface components {
             /** Format: uuid */
             role_id?: string | null;
         };
+        /**
+         * RepeatInvoiceRequest
+         * @description "Repeat this invoice": how often, from when, until when, and what to do with each one (ADR-0171).
+         */
+        RepeatInvoiceRequest: {
+            /** @enum {string} */
+            frequency: "weekly" | "monthly" | "quarterly" | "yearly";
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            ends_on?: string | null;
+            max_count?: number | null;
+            day_of_month?: number | null;
+            /** @enum {string} */
+            mode: "issue" | "draft";
+            send_email?: boolean;
+            /** Format: email */
+            email_to?: string | null;
+            lock_version?: number;
+        };
         /** ResetPasswordInput */
         ResetPasswordInput: {
             token: string;
@@ -13490,6 +13694,19 @@ export interface components {
                 optional?: boolean;
             }[];
         };
+        /**
+         * SetCoverRequest
+         * @description "While I'm away, send my approvals to…": who, and from which day to which day (ADR-0171).
+         */
+        SetCoverRequest: {
+            /** Format: uuid */
+            cover_user_id: string;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            ends_on: string;
+            note?: string | null;
+        };
         /** SignInInput */
         SignInInput: {
             identifier: string;
@@ -13540,6 +13757,13 @@ export interface components {
             challenge_token?: string;
             device_name?: string;
             device_id?: string;
+        };
+        /**
+         * UndoPayRunRequest
+         * @description "Undo this pay run": why, for the audit trail (ADR-0171).
+         */
+        UndoPayRunRequest: {
+            reason: string;
         };
         /**
          * UnitRequest
@@ -24335,6 +24559,110 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.approvals.cover.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            covers: {
+                                id: string;
+                                cover_user_id: string;
+                                name: string | null;
+                                starts_on: string;
+                                ends_on: string;
+                                note: string | null;
+                                active: boolean;
+                            }[];
+                            covering: {
+                                id: string;
+                                user_id: string;
+                                name: string | null;
+                                starts_on: string;
+                                ends_on: string;
+                                note: string | null;
+                                active: boolean;
+                            }[];
+                            is_approver: boolean;
+                            colleagues: {
+                                id: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.approvals.cover.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCoverRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.approvals.cover.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cover: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "v1.credits.show": {
         parameters: {
             query?: never;
@@ -30545,6 +30873,45 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "v1.billing.quotes.deposit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AskDepositRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.billing.invoices.index": {
         parameters: {
             query: {
@@ -35388,6 +35755,9 @@ export interface operations {
                             net_minor: number;
                             cost_minor: number;
                             finalised_at: string | null;
+                            payslips_sent_at: string | null;
+                            bank_file_at: string | null;
+                            undo_count: number;
                             people: number;
                             approval: string | null;
                             lines: unknown[];
@@ -35428,6 +35798,11 @@ export interface operations {
                                 message: "No tax number yet: SARS needs it on their IRP5.";
                             })[];
                             needs_approval: boolean;
+                            /** @description Batch C: whether "Undo this pay run" is offered, or why not. */
+                            undo: {
+                                allowed: boolean;
+                                reason: null | string | "It isn’t final yet, so there’s nothing to undo.";
+                            } | null;
                         };
                     };
                 };
@@ -35484,6 +35859,9 @@ export interface operations {
                             net_minor: number;
                             cost_minor: number;
                             finalised_at: string | null;
+                            payslips_sent_at: string | null;
+                            bank_file_at: string | null;
+                            undo_count: number;
                             people: number;
                             approval: string | null;
                             lines: unknown[];
@@ -35524,6 +35902,11 @@ export interface operations {
                                 message: "No tax number yet: SARS needs it on their IRP5.";
                             })[];
                             needs_approval: boolean;
+                            /** @description Batch C: whether "Undo this pay run" is offered, or why not. */
+                            undo: {
+                                allowed: boolean;
+                                reason: null | string | "It isn’t final yet, so there’s nothing to undo.";
+                            } | null;
                         };
                     };
                 };
@@ -35588,6 +35971,9 @@ export interface operations {
                             net_minor: number;
                             cost_minor: number;
                             finalised_at: string | null;
+                            payslips_sent_at: string | null;
+                            bank_file_at: string | null;
+                            undo_count: number;
                             people: number;
                             approval: string | null;
                             lines: unknown[];
@@ -35628,6 +36014,11 @@ export interface operations {
                                 message: "No tax number yet: SARS needs it on their IRP5.";
                             })[];
                             needs_approval: boolean;
+                            /** @description Batch C: whether "Undo this pay run" is offered, or why not. */
+                            undo: {
+                                allowed: boolean;
+                                reason: null | string | "It isn’t final yet, so there’s nothing to undo.";
+                            } | null;
                         };
                     };
                 };
@@ -35671,6 +36062,9 @@ export interface operations {
                             net_minor: number;
                             cost_minor: number;
                             finalised_at: string | null;
+                            payslips_sent_at: string | null;
+                            bank_file_at: string | null;
+                            undo_count: number;
                             people: number;
                             approval: string | null;
                             lines: unknown[];
@@ -35711,11 +36105,47 @@ export interface operations {
                                 message: "No tax number yet: SARS needs it on their IRP5.";
                             })[];
                             needs_approval: boolean;
+                            /** @description Batch C: whether "Undo this pay run" is offered, or why not. */
+                            undo: {
+                                allowed: boolean;
+                                reason: null | string | "It isn’t final yet, so there’s nothing to undo.";
+                            } | null;
                         };
                     };
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.payroll.runs.undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UndoPayRunRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.payroll.runs.approval": {
@@ -35754,6 +36184,9 @@ export interface operations {
                             net_minor: number;
                             cost_minor: number;
                             finalised_at: string | null;
+                            payslips_sent_at: string | null;
+                            bank_file_at: string | null;
+                            undo_count: number;
                             people: number;
                             approval: string | null;
                             lines: unknown[];
@@ -35794,6 +36227,11 @@ export interface operations {
                                 message: "No tax number yet: SARS needs it on their IRP5.";
                             })[];
                             needs_approval: boolean;
+                            /** @description Batch C: whether "Undo this pay run" is offered, or why not. */
+                            undo: {
+                                allowed: boolean;
+                                reason: null | string | "It isn’t final yet, so there’s nothing to undo.";
+                            } | null;
                         };
                     };
                 };
@@ -35837,6 +36275,9 @@ export interface operations {
                             net_minor: number;
                             cost_minor: number;
                             finalised_at: string | null;
+                            payslips_sent_at: string | null;
+                            bank_file_at: string | null;
+                            undo_count: number;
                             people: number;
                             approval: string | null;
                             lines: unknown[];
@@ -35877,6 +36318,11 @@ export interface operations {
                                 message: "No tax number yet: SARS needs it on their IRP5.";
                             })[];
                             needs_approval: boolean;
+                            /** @description Batch C: whether "Undo this pay run" is offered, or why not. */
+                            undo: {
+                                allowed: boolean;
+                                reason: null | string | "It isn’t final yet, so there’s nothing to undo.";
+                            } | null;
                         };
                     };
                 };
@@ -35964,6 +36410,9 @@ export interface operations {
                             net_minor: number;
                             cost_minor: number;
                             finalised_at: string | null;
+                            payslips_sent_at: string | null;
+                            bank_file_at: string | null;
+                            undo_count: number;
                             people: number;
                             approval: string | null;
                             lines: unknown[];
@@ -36004,6 +36453,11 @@ export interface operations {
                                 message: "No tax number yet: SARS needs it on their IRP5.";
                             })[];
                             needs_approval: boolean;
+                            /** @description Batch C: whether "Undo this pay run" is offered, or why not. */
+                            undo: {
+                                allowed: boolean;
+                                reason: null | string | "It isn’t final yet, so there’s nothing to undo.";
+                            } | null;
                         };
                     };
                 };
@@ -41466,6 +41920,233 @@ export interface operations {
                         host: string;
                         port: number;
                         scheme: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.billing.repeats.index": {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            repeats: {
+                                id: string;
+                                bill_to_name: string | null;
+                                title: string | null;
+                                total_minor: number;
+                                frequency: string;
+                                day_of_month: number | null;
+                                starts_on: string;
+                                ends_on: string | null;
+                                max_count: number | null;
+                                mode: string;
+                                send_email: boolean;
+                                email_to: string | null;
+                                status: string;
+                                next_on: string | null;
+                                made_count: number;
+                                problem: string | null;
+                                recent: {
+                                    period_on: string;
+                                    invoice_id: string | null;
+                                    number: string | null;
+                                    outcome: string;
+                                    note: string | null;
+                                }[];
+                                lock_version: number;
+                            }[];
+                            can_manage: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.billing.invoices.repeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepeatInvoiceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.billing.repeats.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repeat: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.billing.repeats.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repeat: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepeatInvoiceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.billing.repeats.pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repeat: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.billing.repeats.resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repeat: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.billing.repeats.stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repeat: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
                     };
                 };
             };
