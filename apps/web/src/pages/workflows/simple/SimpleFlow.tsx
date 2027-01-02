@@ -178,6 +178,7 @@ function Conditions({
   disabled,
   joiner,
   lead = false,
+  event,
 }: {
   list: Condition[];
   onChange: (c: Condition[]) => void;
@@ -185,6 +186,8 @@ function Conditions({
   joiner: string;
   /** Starts with "and" (after "When a job is created"). */
   lead?: boolean;
+  /** The trigger, so conditions use its own words ("how many days"). */
+  event?: string;
 }) {
   const [adding, setAdding] = useState(false);
   const [field, setField] = useState(conditionFields[0]!.value);
@@ -198,11 +201,11 @@ function Conditions({
           className="mx-0.5 inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-sm text-violet-900"
         >
           {i > 0 ? `${joiner} ` : lead ? 'and ' : ''}
-          {conditionText(c)}
+          {conditionText(c, event)}
           {disabled ? null : (
             <button
               type="button"
-              aria-label={`Remove “${conditionText(c)}”`}
+              aria-label={`Remove “${conditionText(c, event)}”`}
               onClick={() => onChange(list.filter((_, k) => k !== i))}
             >
               <X aria-hidden className="h-3 w-3" />
@@ -307,6 +310,7 @@ function Sentence({
             disabled={disabled}
             joiner="and"
             lead
+            event={step.event}
           />
         </>
       );
