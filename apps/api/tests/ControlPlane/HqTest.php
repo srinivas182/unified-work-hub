@@ -356,6 +356,10 @@ it('lets HQ set platform keys in the console, never shows secrets again, and sen
         ->and($microsoft['redirects'])->not->toBeEmpty()
         ->and(collect($microsoft['fields'])->firstWhere('key', 'tenant')['default'])->toBe('common');
 
+    // The payment webhooks HQ shows are on HQ's own public address (hq.<domain>), the one the edge serves (R1).
+    $shown = collect(hq('GET', 'platform')->json('data'))->pluck('redirects')->flatten()->filter(fn ($r) => str_contains((string) $r, '/hq/webhooks/'))->values();
+    expect($shown)->toHaveCount(2)->and($shown->every(fn ($r) => str_starts_with((string) $r, 'https://hq.')))->toBeTrue();
+
     hq('PUT', 'platform/microsoft', ['values' => ['client_id' => 'not-a-guid']])->assertUnprocessable()->assertJsonValidationErrors(['values.client_id']);
     $saved = hq('PUT', 'platform/microsoft', ['values' => ['client_id' => '11111111-2222-3333-4444-555555555555', 'client_secret' => 'very-secret-value', 'tenant' => '']])
         ->assertOk()->assertJsonPath('cells.reached', 1);
