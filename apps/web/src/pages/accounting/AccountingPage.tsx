@@ -55,6 +55,8 @@ export function AccountingPage() {
   const [posted, setPosted] = useState<number | null>(null);
   const books = view.data?.books;
   const canPost = company ? can(me.data, 'accounting.journals.post', company) : false;
+  // The everyday jobs first (module review: a layman saw 10 tabs including "Journals" and "Trial
+  // balance"). The rarely used ones sit together under "For your accountant".
   const tabs: { key: Tab; label: string }[] = [
     { key: 'overview', label: 'Overview' },
     { key: 'bank', label: 'Bank' },
@@ -62,18 +64,17 @@ export function AccountingPage() {
     { key: 'creditors', label: 'Suppliers' },
     { key: 'vat', label: 'VAT' },
     { key: 'reports', label: 'Reports' },
+    ...(companies.length > 1 ? [{ key: 'group' as Tab, label: 'Group' }] : []),
+    { key: 'journals', label: 'For your accountant' },
+  ];
+  const setup: { key: Tab; label: string }[] = [
     { key: 'journals', label: 'Journals' },
     { key: 'trial', label: 'Trial balance' },
-    { key: 'accounts', label: 'Set-up' },
-    ...(companies.length > 1 ? [{ key: 'group' as Tab, label: 'Group' }] : []),
-  ];
-  // Set-up groups the things you change rarely: the chart, where things land, opening balances, months, sync.
-  const setup: { key: Tab; label: string }[] = [
     { key: 'accounts', label: 'Chart of accounts' },
     { key: 'land', label: 'Where it lands' },
     { key: 'opening', label: 'Opening balances' },
-    { key: 'months', label: 'Months' },
-    { key: 'sync', label: 'Sync' },
+    { key: 'months', label: 'Close a month' },
+    { key: 'sync', label: 'Xero or Sage' },
     { key: 'payroll', label: 'Payroll journals' },
   ];
   const inSetup = setup.some((x) => x.key === tab);
@@ -131,9 +132,9 @@ export function AccountingPage() {
                 key={t.key}
                 role="tab"
                 type="button"
-                aria-selected={t.key === 'accounts' ? inSetup : tab === t.key}
-                onClick={() => setTab(t.key === 'accounts' && inSetup ? tab : t.key)}
-                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm ${(t.key === 'accounts' ? inSetup : tab === t.key) ? 'bg-brand font-semibold text-white' : 'hover:bg-background'}`}
+                aria-selected={t.key === 'journals' ? inSetup : tab === t.key}
+                onClick={() => setTab(t.key === 'journals' && inSetup ? tab : t.key)}
+                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm ${(t.key === 'journals' ? inSetup : tab === t.key) ? 'bg-brand font-semibold text-white' : 'hover:bg-background'}`}
               >
                 {t.label}
               </button>
@@ -142,7 +143,7 @@ export function AccountingPage() {
           {inSetup ? (
             <div
               role="tablist"
-              aria-label="Set-up"
+              aria-label="For your accountant"
               className="-mt-2 flex flex-wrap gap-4 border-b border-border text-sm"
             >
               {setup.map((x) => (

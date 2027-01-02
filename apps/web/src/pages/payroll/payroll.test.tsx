@@ -361,9 +361,9 @@ describe('Payroll', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Update payslip' }));
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({ overtime_hours: 4, extras: [] });
-    await userEvent.click(screen.getByRole('button', { name: 'Finalise' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Lock the payslips' }));
     expect(screen.getByText(/The message has no amounts/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /Yes, finalise and pay/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Yes, lock them and pay/ }));
     expect(await screen.findByText(/Posted to the books/)).toBeInTheDocument();
     expect(seen.some((r) => r.url.endsWith('/payroll/runs/r1/finalise'))).toBe(true);
   });
@@ -470,7 +470,7 @@ describe('Pay run approvals and timesheets', () => {
     expect(
       await screen.findByText('80 h from timesheets, 5 h overtime · Annual leave 2 days'),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Finalise' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lock the payslips' })).not.toBeInTheDocument();
     expect(screen.getByText('Approve')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Ask for approval' }));
     expect(await screen.findByText('Waiting for approval')).toBeInTheDocument();

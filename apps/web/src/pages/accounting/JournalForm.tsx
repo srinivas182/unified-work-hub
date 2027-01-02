@@ -168,7 +168,7 @@ export function JournalForm({
         <FormMessage message={form.message} />
         <div className="flex gap-2">
           <Button onClick={() => void post()} loading={form.busy} disabled={!ready}>
-            Post journal
+            Save to the books
           </Button>
           <Button variant="ghost" onClick={() => onDone(null)}>
             Cancel

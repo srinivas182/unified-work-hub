@@ -97,7 +97,7 @@ describe('Accounting', () => {
     await userEvent.click(await screen.findByText('Construction and trades'));
     expect(screen.getByRole('combobox', { name: /financial year end/ })).toHaveValue('2');
     await userEvent.click(screen.getByRole('button', { name: 'Set up the books' }));
-    expect(await screen.findByRole('tab', { name: 'Set-up' })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'For your accountant' })).toBeInTheDocument();
     const post = calls.find((r) => r.method === 'POST');
     expect(await post?.clone().json()).toMatchObject({
       company_id: 'c1',
@@ -125,7 +125,7 @@ describe('Accounting', () => {
         }),
     });
     renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
-    await userEvent.click(await screen.findByRole('tab', { name: 'Set-up' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'For your accountant' }));
     await userEvent.click(await screen.findByRole('tab', { name: 'Chart of accounts' }));
     expect(await screen.findByText('What you own')).toBeInTheDocument();
     const bank = (await screen.findAllByText('Bank'))
@@ -148,8 +148,8 @@ describe('Accounting', () => {
         json({ data: { books: books.books, years: books.years } }),
     });
     renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
-    await userEvent.click(await screen.findByRole('tab', { name: 'Set-up' }));
-    await userEvent.click(await screen.findByRole('tab', { name: 'Months' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'For your accountant' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Close a month' }));
     expect(screen.getByText(/closed up to/)).toHaveTextContent('30 April 2025');
     await userEvent.click(screen.getByRole('button', { name: /Close May 2025/ }));
     await waitFor(() =>
@@ -206,6 +206,7 @@ describe('Accounting', () => {
         }),
     });
     renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
+    await userEvent.click(await screen.findByRole('tab', { name: 'For your accountant' }));
     await userEvent.click(await screen.findByRole('tab', { name: 'Journals' }));
     await userEvent.click(await screen.findByRole('button', { name: 'New journal' }));
     await userEvent.type(
@@ -223,11 +224,11 @@ describe('Accounting', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Debit on line 1' }), '500');
     await userEvent.type(screen.getByRole('textbox', { name: 'Credit on line 2' }), '450');
     expect(screen.getByRole('status')).toHaveTextContent('Out by R 50.00: debits are more');
-    expect(screen.getByRole('button', { name: 'Post journal' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save to the books' })).toBeDisabled();
     await userEvent.clear(screen.getByRole('textbox', { name: 'Credit on line 2' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Credit on line 2' }), '500');
     expect(screen.getByRole('status')).toHaveTextContent('Balanced');
-    await userEvent.click(screen.getByRole('button', { name: 'Post journal' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save to the books' }));
     const post = calls.find((r) => r.method === 'POST');
     await waitFor(() => expect(post).toBeDefined());
     expect(await post?.clone().json()).toMatchObject({
@@ -274,6 +275,7 @@ describe('Accounting', () => {
         }),
     });
     renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
+    await userEvent.click(await screen.findByRole('tab', { name: 'For your accountant' }));
     await userEvent.click(await screen.findByRole('tab', { name: 'Trial balance' }));
     expect(await screen.findByText(/Balances: R 1 200.00 each side/)).toBeInTheDocument();
     expect(screen.getByText('What you own')).toBeInTheDocument();
@@ -313,7 +315,8 @@ describe('Accounting', () => {
       'href',
       '/invoices/inv1',
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    // The first Try again is the posting note's (the overview below isn't answered in this test).
+    await userEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0]!);
     await waitFor(() =>
       expect(screen.queryByText('1 thing couldn’t post to the books')).toBeNull(),
     );
@@ -361,7 +364,7 @@ describe('Accounting', () => {
         }),
     });
     renderRoutes([at('/accounting', <AccountingPage />)], '/accounting');
-    await userEvent.click(await screen.findByRole('tab', { name: 'Set-up' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'For your accountant' }));
     await userEvent.click(await screen.findByRole('tab', { name: 'Where it lands' }));
     const rectron = await screen.findByRole('combobox', { name: 'Where Rectron lands' });
     expect(
