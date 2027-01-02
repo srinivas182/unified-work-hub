@@ -101,6 +101,7 @@ it('refuses requests that went round the edge in production, but lets internal c
 
 it('makes owners, admins, finance and HR use two-step within 7 days; staff are left to the group’s choice', function (): void {
     config(['uwh.identity.privileged_two_factor_from' => '2027-01-01']);
+    Carbon::setTestNow('2026-12-20 09:00'); // people who joined before the rule started (not “today”, whenever the test runs)
     $finance = $this->ws->addMember('finance', 'Gatsheni Holdings');
     $staff = $this->ws->addMember('staff', 'Gatsheni Holdings');
     $policy = app(TwoFactorPolicy::class);

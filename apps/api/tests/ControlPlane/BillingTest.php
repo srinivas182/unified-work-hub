@@ -487,3 +487,15 @@ it('switches an add-on’s part of the hub on in the background, so adding answe
     Queue::assertPushed(RefreshEntitlements::class, fn ($job) => $job->groupId === $this->group);
     expect($pushes())->toBe($before); // nothing pushed while the owner waits
 });
+
+it('shows a customer as Active in HQ once they pay, but leaves a paused one alone (2 Jan 2027)', function (): void {
+    DirectoryGroup::query()->whereKey($this->group)->update(['status' => 'trial']);
+    subscribeByCard($this->details);
+    expect(DirectoryGroup::query()->findOrFail($this->group)->status)->toBe('active');
+    $push = collect($this->cellCalls)->last(fn ($c) => str_ends_with($c->url(), '/status'));
+    expect($push['status'])->toBe('active');
+
+    DirectoryGroup::query()->whereKey($this->group)->update(['status' => 'paused']);
+    $this->artisan('hq:sync-customer-status')->assertSuccessful();
+    expect(DirectoryGroup::query()->findOrFail($this->group)->status)->toBe('paused');
+});

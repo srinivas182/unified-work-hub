@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Modules\Identity\Jobs\ReportUsage;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Tests\Support\Workspace;
 
 /*
@@ -90,4 +92,10 @@ it('sends a signed call to HQ once when HQ answers with an error, so the real er
     }]);
     api('GET', 'subscription')->assertStatus(502);
     expect($calls)->toBe(1); // a resend would reuse the single-use signature and be refused as a replay
+});
+
+it('sends every workspace’s seat count to HQ on a schedule, not only when people join or leave (2 Jan 2027)', function (): void {
+    Queue::fake();
+    $this->artisan('identity:report-usage')->assertSuccessful();
+    Queue::assertPushed(ReportUsage::class, fn ($job) => $job->groupId === $this->ws->group->id);
 });

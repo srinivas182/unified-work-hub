@@ -133,4 +133,10 @@ final readonly class OrganisationService implements Organisations
 
         return $names;
     }
+
+    public function groupIdsOnThisServer(): array
+    {
+        // The routing table is readable without a workspace, like the address lookup that uses it.
+        return array_values(array_map('strval', Domain::query()->where('status', Domain::STATUS_ACTIVE)->distinct()->pluck('group_id')->all()));
+    }
 }

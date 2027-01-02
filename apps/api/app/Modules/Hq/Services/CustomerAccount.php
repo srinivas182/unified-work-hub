@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hq\Services;
 
 use App\Modules\ControlPlane\Contracts\Customers;
+use App\Modules\Hq\Jobs\SyncCustomerStatus;
 use App\Modules\Hq\Models\FeatureOverride;
 use App\Modules\Hq\Models\HqStaff;
 use App\Modules\Hq\Models\Package;
@@ -51,6 +52,7 @@ final readonly class CustomerAccount
         });
         $this->syncFeatures($groupId);
         $this->syncEntitlements($groupId, $package, $subscription);
+        SyncCustomerStatus::dispatch($groupId)->afterCommit(); // Trial → Active in HQ's list once they pay
 
         return $subscription;
     }
