@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing\Http\Controllers;
 
+use App\Modules\Billing\Http\Requests\AskDepositRequest;
 use App\Modules\Billing\Http\Requests\SaveInvoiceRequest;
 use App\Modules\Billing\Services\EInvoices;
 use App\Modules\Billing\Services\EInvoicing;
@@ -69,6 +70,17 @@ final readonly class InvoiceController
     public function fromQuote(string $quote): JsonResponse
     {
         return response()->json(['data' => $this->invoices->fromQuote($quote)], 201);
+    }
+
+    /**
+     * "Ask for a deposit" on an accepted quote: a draft deposit invoice for a percentage of the quote or an amount (VAT included).
+     * The final invoice takes issued deposits off.
+     *
+     * @response 201 array{data: array<string, mixed>}
+     */
+    public function deposit(AskDepositRequest $request, string $quote): JsonResponse
+    {
+        return response()->json(['data' => $this->invoices->deposit($quote, $request->percentBp(), $request->amountMinor())], 201);
     }
 
     /** @response array{data: array<string, mixed>} */

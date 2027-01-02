@@ -270,3 +270,149 @@ describe('the invoices list', () => {
     );
   });
 });
+
+describe('repeating and deposit invoices (Batch C)', () => {
+  const repeat = (over: Record<string, unknown> = {}) => ({
+    id: 'r1',
+    company_id: 'c1',
+    source_invoice_id: 'i1',
+    source_number: 'EKA-INV0001',
+    client_name: 'Orlando Clinic',
+    bill_to_name: 'Orlando Clinic',
+    title: 'Monthly support',
+    total_minor: 287500,
+    frequency: 'monthly',
+    day_of_month: 31,
+    starts_on: '2030-01-31',
+    ends_on: null,
+    max_count: null,
+    mode: 'issue',
+    send_email: true,
+    email_to: 'accounts@orlandoclinic.co.za',
+    due_days: 14,
+    status: 'active',
+    next_on: '2030-02-28',
+    made_count: 1,
+    problem: null,
+    recent: [
+      {
+        period_on: '2030-01-31',
+        invoice_id: 'i9',
+        number: 'EKA-INV0009',
+        outcome: 'issued',
+        note: null,
+      },
+    ],
+    lock_version: 1,
+    can_manage: true,
+    ...over,
+  });
+
+  it('repeats an invoice on the 31st, saying plainly what will happen in shorter months', async () => {
+    let sent: Record<string, unknown> | undefined;
+    mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /billing/invoices/i1': () =>
+        json({
+          data: invoice({
+            status: 'issued',
+            number: 'EKA-INV0001',
+            bill_to: { ...invoice().bill_to, email: 'accounts@orlandoclinic.co.za' },
+          }),
+        }),
+      'POST /billing/invoices/i1/repeat': async (r) => {
+        sent = (await r.json()) as Record<string, unknown>;
+        return json({ data: repeat() }, 201);
+      },
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/invoices/:invoiceId', <InvoiceEditor />)], '/invoices/i1');
+    await user.click(await screen.findByRole('button', { name: 'Repeat' }));
+    const dialog = screen.getByRole('dialog', { name: 'Repeat this invoice' });
+    const first = within(dialog).getByLabelText('First invoice on');
+    await user.clear(first);
+    await user.type(first, '2030-01-31');
+    expect(
+      within(dialog).getByText(/On the 31st of every month \(the last day in shorter months\)/),
+    ).toBeTruthy();
+    expect(within(dialog).getByText(/emailed to accounts@orlandoclinic.co.za/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Start repeating' }));
+    await waitFor(() => expect(sent).toBeDefined());
+    expect(sent).toMatchObject({
+      frequency: 'monthly',
+      starts_on: '2030-01-31',
+      day_of_month: 31,
+      mode: 'issue',
+      send_email: true,
+      email_to: 'accounts@orlandoclinic.co.za',
+      ends_on: null,
+    });
+    expect(await screen.findByRole('link', { name: /Repeats · next 28 Feb 2030/ })).toBeTruthy();
+  });
+
+  it('lists repeating invoices with the next date, and pauses one', async () => {
+    let paused = false;
+    mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /billing/invoices': () => json({ data: { invoices: [], can_manage: true } }),
+      'GET /billing/repeats': () =>
+        json({
+          data: {
+            repeats: [repeat(paused ? { status: 'paused', next_on: null } : {})],
+            can_manage: true,
+          },
+        }),
+      'POST /billing/repeats/r1/pause': () => {
+        paused = true;
+        return json({ data: repeat({ status: 'paused', next_on: null }) });
+      },
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/invoices', <InvoicesPage />)], '/invoices?view=repeat');
+    expect(await screen.findByText('28 Feb 2030')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'EKA-INV0009' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Pause' }));
+    expect(await screen.findByText(/nothing is made until you resume it/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeTruthy();
+  });
+
+  it('shows the deposit taken off the final invoice, and never sends it back as a line', async () => {
+    let body: { lines: unknown[] } | undefined;
+    const less = {
+      id: 'l2',
+      kind: 'item',
+      description: 'Less deposit paid (EKA-INV0004)',
+      item_id: null,
+      quantity_milli: 1000,
+      unit: null,
+      unit_price_minor: -287500,
+      discount_bp: 0,
+      vat_code: 'standard',
+      vat_rate_bp: 1500,
+      net_minor: -250000,
+      vat_minor: -37500,
+      total_minor: -287500,
+      deposit_invoice_id: 'd1',
+    };
+    mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /billing/invoices/i1': () =>
+        json({ data: invoice({ lines: [...invoice().lines, less] }) }),
+      'PUT /billing/invoices/i1': async (r) => {
+        body = (await r.json()) as { lines: unknown[] };
+        return json({ data: invoice({ lines: [...invoice().lines, less], lock_version: 3 }) });
+      },
+    });
+    const user = userEvent.setup();
+    renderRoutes([at('/invoices/:invoiceId', <InvoiceEditor />)], '/invoices/i1');
+    const taken = await screen.findByRole('list', { name: 'Deposits taken off' });
+    expect(
+      within(taken).getByRole('link', { name: 'Less deposit paid (EKA-INV0004)' }),
+    ).toBeTruthy();
+    const paper = screen.getByRole('article', { name: 'Invoice draft' });
+    expect(within(paper).getAllByText('R 2 875.00').length).toBeGreaterThan(0); // R 5 750 less R 2 875
+    await user.type(within(paper).getByRole('textbox', { name: 'Address' }), 'x');
+    await waitFor(() => expect(body).toBeDefined(), { timeout: 3000 });
+    expect(body!.lines).toHaveLength(1);
+  });
+});

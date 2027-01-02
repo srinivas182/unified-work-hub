@@ -87,7 +87,12 @@
     "billing.statement.sent": "Sent a client statement",
     "billing.statements.sent": "Sent statements to clients who owe",
     "billing.statements.scheduled": "Changed when statements go out",
-    "billing.invoice.imported": "Brought in an invoice from another accounting system"
+    "billing.invoice.imported": "Brought in an invoice from another accounting system",
+    "billing.repeat.created": "Set up a repeating invoice",
+    "billing.repeat.changed": "Changed a repeating invoice",
+    "billing.repeat.paused": "Paused a repeating invoice",
+    "billing.repeat.resumed": "Resumed a repeating invoice",
+    "billing.repeat.stopped": "Stopped a repeating invoice"
   },
   "actions": [
     {
@@ -191,6 +196,36 @@
       "label": "Download an invoice as an e-invoice",
       "route": "api.v1.billing.invoices.e-invoice.xml",
       "permission": "billing.quote.view"
+    },
+    {
+      "key": "billing.repeat-invoice",
+      "label": "Repeat this invoice every week, month, three months or year",
+      "route": "api.v1.billing.invoices.repeat",
+      "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.show-repeats",
+      "label": "Show repeating invoices and when the next one goes out",
+      "route": "api.v1.billing.repeats.index",
+      "permission": "billing.quote.view"
+    },
+    {
+      "key": "billing.pause-repeat",
+      "label": "Pause a repeating invoice",
+      "route": "api.v1.billing.repeats.pause",
+      "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.resume-repeat",
+      "label": "Resume a paused repeating invoice",
+      "route": "api.v1.billing.repeats.resume",
+      "permission": "billing.quote.manage"
+    },
+    {
+      "key": "billing.ask-deposit",
+      "label": "Ask for a deposit on an accepted quote (a percentage or an amount)",
+      "route": "api.v1.billing.quotes.deposit",
+      "permission": "billing.quote.manage"
     }
   ],
   "publishes": [

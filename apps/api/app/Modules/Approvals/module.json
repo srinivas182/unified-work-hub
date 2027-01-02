@@ -74,7 +74,10 @@
   "audit_events": {
     "approvals.rule.saved": "Changed who approves what",
     "approvals.rule.deleted": "Removed an approval rule",
-    "approvals.request.decided": "Approved or rejected a request"
+    "approvals.request.decided": "Approved or rejected a request",
+    "approvals.request.covered": "Sent a request to the cover of someone who's away",
+    "approvals.cover.set": "Chose who decides approvals while away",
+    "approvals.cover.ended": "Ended approval cover"
   },
   "publishes": [
     "App\\Modules\\Approvals\\Events\\ApprovalDecided"
@@ -114,6 +117,16 @@
       "label": "Show who approves what, and from which amount",
       "route": "api.v1.approvals.rules.index",
       "permission": "approvals.rule.manage"
+    },
+    {
+      "key": "approvals.set-cover",
+      "label": "While I'm away, send my approvals to someone (from a day to a day)",
+      "route": "api.v1.approvals.cover.store"
+    },
+    {
+      "key": "approvals.my-cover",
+      "label": "Show who covers my approvals, and whom I'm covering for",
+      "route": "api.v1.approvals.cover.index"
     }
   ]
 }

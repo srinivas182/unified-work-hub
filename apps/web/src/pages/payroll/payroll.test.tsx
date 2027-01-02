@@ -478,4 +478,102 @@ describe('Pay run approvals and timesheets', () => {
     expect(seen.some((r) => r.url.endsWith('/payroll/runs/r1/approval'))).toBe(true);
     window.history.replaceState(null, '', '/');
   });
+
+  it('undoes a finalised run with a reason, and says why when it can’t (Batch C)', async () => {
+    const run = {
+      id: 'r1',
+      company_id: 'c1',
+      frequency: 'monthly',
+      label: 'January 2027',
+      period_start: '2027-01-01',
+      period_end: '2027-01-31',
+      pay_date: '2027-01-29',
+      status: 'finalised',
+      number: 3,
+      gross_minor: 525000,
+      paye_minor: 0,
+      uif_minor: 10500,
+      sdl_minor: 0,
+      deductions_minor: 0,
+      employer_minor: 0,
+      net_minor: 500000,
+      cost_minor: 530250,
+      finalised_at: '2027-01-20T09:00:00Z',
+      people: 1,
+      approval: null,
+      lines: [],
+      issues: [],
+      undo: { allowed: true, reason: null },
+    };
+    let reason: string | undefined;
+    mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /payroll/runs/r1': () => json({ data: run }),
+      'GET /payroll/runs/r1/bank-file': () =>
+        json({ data: { count: 1, total_minor: 500000, missing: [], reference: 'EKASI SALARY' } }),
+      'GET /payroll/items': () => json({ data: items }),
+      'GET /payroll/employees': () => json({ data: { employees: [sipho], not_on_payroll: [] } }),
+      'POST /payroll/runs/r1/undo': async (r) => {
+        reason = ((await r.json()) as { reason: string }).reason;
+        return json({ data: { ...run, status: 'draft', undo: null } });
+      },
+    });
+    window.history.replaceState(null, '', '/payroll?run=r1');
+    renderRoutes([at('/payroll', <PayrollPage />)], '/payroll?run=r1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo this pay run' }));
+    const dialog = screen.getByRole('dialog', { name: 'Undo this pay run' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Yes, undo it' }));
+    expect(
+      (await within(dialog).findAllByText(/Say why you’re undoing it/)).length,
+    ).toBeGreaterThan(0);
+    await userEvent.type(within(dialog).getByRole('textbox'), 'Sipho’s overtime was wrong');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Yes, undo it' }));
+    await waitFor(() => expect(reason).toBe('Sipho’s overtime was wrong'));
+    expect(await screen.findByRole('button', { name: 'Finalise' })).toBeInTheDocument();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('says plainly why a run can’t be undone', async () => {
+    const run = {
+      id: 'r1',
+      company_id: 'c1',
+      frequency: 'monthly',
+      label: 'January 2027',
+      period_start: '2027-01-01',
+      period_end: '2027-01-31',
+      pay_date: '2027-01-29',
+      status: 'finalised',
+      number: 3,
+      gross_minor: 1,
+      paye_minor: 0,
+      uif_minor: 0,
+      sdl_minor: 0,
+      deductions_minor: 0,
+      employer_minor: 0,
+      net_minor: 1,
+      cost_minor: 1,
+      finalised_at: null,
+      people: 0,
+      approval: null,
+      lines: [],
+      issues: [],
+      undo: {
+        allowed: false,
+        reason: 'Payslips were already emailed to staff on 20 January at 09:10.',
+      },
+    };
+    mockApi({
+      'GET /me': () => json({ data: me }),
+      'GET /payroll/runs/r1': () => json({ data: run }),
+      'GET /payroll/runs/r1/bank-file': () =>
+        json({ data: { count: 0, total_minor: 0, missing: [], reference: 'X' } }),
+      'GET /payroll/items': () => json({ data: items }),
+      'GET /payroll/employees': () => json({ data: { employees: [], not_on_payroll: [] } }),
+    });
+    window.history.replaceState(null, '', '/payroll?run=r1');
+    renderRoutes([at('/payroll', <PayrollPage />)], '/payroll?run=r1');
+    expect(await screen.findByText(/Payslips were already emailed/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Undo this pay run' })).not.toBeInTheDocument();
+    window.history.replaceState(null, '', '/');
+  });
 });

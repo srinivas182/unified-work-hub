@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
 import { getJson } from '../../lib/jobs';
+import { DepositPanel } from './DepositPanel';
 import { SendDialog } from './SendDialog';
 import { OrderThread } from '../purchases/OrderThread';
 import {
@@ -318,6 +319,8 @@ function Editor({ initial }: { initial: Quote }) {
       ) : null}
 
       {meta.status !== 'draft' ? <StatusBanner quote={meta} /> : null}
+
+      <DepositPanel quote={meta} canManage={initial.can_manage} />
 
       {sending ? (
         <SendDialog

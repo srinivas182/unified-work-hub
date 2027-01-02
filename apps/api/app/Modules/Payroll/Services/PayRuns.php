@@ -11,15 +11,19 @@ use App\Modules\Identity\Contracts\People;
 use App\Modules\Leave\Contracts\LeaveForPay;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Payroll\Events\PayRunFinalised;
+use App\Modules\Payroll\Events\PayRunUndone;
+use App\Modules\Payroll\Jobs\TellPayslipsReady;
 use App\Modules\Payroll\Models\Employee;
 use App\Modules\Payroll\Models\PayRun;
 use App\Modules\Payroll\Models\PayRunLine;
 use App\Modules\Payroll\Models\PaySettings;
+use App\Modules\Payroll\Models\PaySubmission;
 use App\Modules\Payroll\Notifications\PayslipReady;
 use App\Modules\Payroll\Permissions;
 use App\Modules\Payroll\Services\Tax\PayCalculator;
 use App\Modules\Staff\Contracts\StaffDirectory;
 use App\Modules\Time\Contracts\ApprovedTime;
+use App\Support\Dates\SaDate;
 use App\Support\Http\ProblemException;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
@@ -27,6 +31,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Pay runs (Sprint 37C, ADR-0104): everyone paid on a frequency for one
@@ -148,7 +153,9 @@ final readonly class PayRuns
         return [...self::summary($run), 'lines' => array_values($lines->map(static fn (PayRunLine $l): array => ['id' => $l->id, 'employee_id' => $l->employee_id,
             'employee_number' => $l->employee_number, 'name' => $l->name, 'inputs' => $l->inputs, 'payslip' => $l->payslip, 'gross_minor' => $l->gross_minor, 'net_minor' => $l->net_minor,
             'previous_net_minor' => $previous[$l->employee_id] ?? null])->all()),
-            'issues' => $issues, 'needs_approval' => (bool) $this->setup->settings($run->company_id)->needs_approval];
+            'issues' => $issues, 'needs_approval' => (bool) $this->setup->settings($run->company_id)->needs_approval,
+            // Batch C: whether "Undo this pay run" is offered, or why not.
+            'undo' => $run->status === 'finalised' ? ['allowed' => ($why = $this->undoProblem($run)) === null, 'reason' => $why] : null];
     }
 
     /**
@@ -221,18 +228,103 @@ final readonly class PayRuns
             if ($lines->contains(fn (PayRunLine $l): bool => $l->net_minor < 0)) {
                 throw new ProblemException(422, 'negative-pay', 'Someone’s pay is below nil', 'Lower a deduction for the people marked before finalising.');
             }
-            $number = (int) PayRun::query()->where('company_id', $run->company_id)->max('number') + 1;
-            $run->update(['status' => 'finalised', 'number' => $number, 'finalised_by' => $this->access->userId(), 'finalised_at' => Carbon::now()]);
+            // A run that was undone keeps its number, so numbers never have gaps (ADR-0171).
+            $number = $run->number ?? (int) PayRun::query()->where('company_id', $run->company_id)->max('number') + 1;
+            // The books entry's source: the run itself the first time, a fresh id after an undo (the old entry stays, reversed).
+            $ref = $run->undo_count === 0 ? $run->id : (string) Str::uuid7();
+            $run->update(['status' => 'finalised', 'number' => $number, 'finalised_by' => $this->access->userId(), 'finalised_at' => Carbon::now(), 'posting_ref' => $ref]);
             $this->audit->record('payroll.run.finalised', 'pay_run', $run->id, $run->company_id, ['after' => ['label' => $run->label, 'number' => $number, 'people' => $lines->count()]]);
             $uifEe = (int) $lines->sum(fn (PayRunLine $l): int => (int) $l->payslip['uif_employee_minor']);
             $uifEr = (int) $lines->sum(fn (PayRunLine $l): int => (int) $l->payslip['uif_employer_minor']);
             $group = (string) $this->tenancy->current()?->groupId;
-            DB::afterCommit(fn () => $this->tellPeople($run, array_values($lines->map(fn (PayRunLine $l): string => $l->employee_id)->all())));
+            // Payslip emails wait a few minutes, so a mistake can still be undone (ADR-0171).
+            DB::afterCommit(fn () => TellPayslipsReady::dispatch($group, $run->id, $ref)->delay(now()->addMinutes((int) config('uwh.payroll.payslip_delay_minutes', 10))));
             DB::afterCommit(fn () => PayRunFinalised::dispatch($group, $run->company_id, $run->id, $run->label, $run->pay_date->toDateString(), $run->gross_minor, $run->paye_minor,
-                $uifEe, $uifEr, $run->sdl_minor, $run->deductions_minor, $run->employer_minor, $run->net_minor));
+                $uifEe, $uifEr, $run->sdl_minor, $run->deductions_minor, $run->employer_minor, $run->net_minor, $ref));
         });
 
         return $run->refresh();
+    }
+
+    /**
+     * Undo a finalised pay run (ADR-0171): it's a draft again, its books entry is reversed,
+     * and it needs approving again if the company approves pay runs. Only while nobody can
+     * have acted on it: no payslip emails sent, no bank file downloaded, no EMP201 submitted
+     * for its month, and no later run of the same kind.
+     */
+    public function undo(PayRun $run, string $reason): PayRun
+    {
+        $this->access->assert(Permissions::MANAGE, $run->company_id, 'Only people who manage payroll can undo pay runs.');
+        $reason = trim(strip_tags($reason));
+        if (mb_strlen($reason) < 5) {
+            throw new ProblemException(422, 'validation', 'Say why', 'Say why you’re undoing it, for example “Sipho’s overtime was wrong”.');
+        }
+        DB::transaction(function () use (&$run, $reason): void {
+            PaySettings::query()->where('company_id', $run->company_id)->lockForUpdate()->first(); // one at a time per company, as finalising
+            // A double tap: whoever waited sees it's a draft already and stops here.
+            $run = PayRun::query()->whereKey($run->id)->lockForUpdate()->firstOrFail();
+            $problem = $this->undoProblem($run);
+            if ($problem !== null) {
+                throw new ProblemException(409, 'cannot-undo', 'It can’t be undone', $problem);
+            }
+            $ref = $run->posting_ref ?? $run->id;
+            $run->update(['status' => 'draft', 'finalised_by' => null, 'finalised_at' => null, 'posting_ref' => null, 'undo_count' => $run->undo_count + 1,
+                'approval_status' => null, 'approval_request_id' => null, 'approval_decided_at' => null]);
+            $this->audit->record('payroll.run.undone', 'pay_run', $run->id, $run->company_id, ['after' => ['label' => $run->label, 'number' => $run->number, 'reason' => $reason]]);
+            $group = (string) $this->tenancy->current()?->groupId;
+            DB::afterCommit(fn () => PayRunUndone::dispatch($group, $run->company_id, $run->id, $run->label, $ref, $reason));
+        });
+
+        return $run->refresh();
+    }
+
+    /** Why a run can't be undone now, in plain words, or null when it can. */
+    public function undoProblem(PayRun $run): ?string
+    {
+        $instead = ' Put it right on the next pay run instead, with a once-off earning or deduction.';
+        if ($run->status !== 'finalised') {
+            return 'It isn’t final yet, so there’s nothing to undo.';
+        }
+        if ($run->payslips_sent_at !== null) {
+            return 'Payslips were already emailed to staff on '.$run->payslips_sent_at->setTimezone(SaDate::TIMEZONE)->format('j F 	 H:i').'.'.$instead;
+        }
+        if ($run->bank_file_at !== null) {
+            return 'The bank payments file was downloaded on '.$run->bank_file_at->setTimezone(SaDate::TIMEZONE)->format('j F 	 H:i').', so people may already be paid.'.$instead;
+        }
+        if (PaySubmission::query()->where('company_id', $run->company_id)->where('kind', 'emp201')->where('period', $run->pay_date->format('Y-m'))->exists()) {
+            return 'The EMP201 for '.$run->pay_date->format('F Y').' was already submitted to SARS.'.$instead;
+        }
+        $later = PayRun::query()->where('company_id', $run->company_id)->where('frequency', $run->frequency)->whereKeyNot($run->id)
+            ->whereDate('period_end', '>', $run->period_end->toDateString())->orderBy('period_end')->first();
+        if ($later instanceof PayRun) {
+            return 'There’s a later pay run ('.$later->label.'). Only the latest one can be undone.';
+        }
+
+        return null;
+    }
+
+    /**
+     * "Your payslip is ready", once, for the current finalising of a run (TellPayslipsReady).
+     * Nothing happens if the run was undone since.
+     */
+    public function tellPayslipsReady(string $runId, string $postingRef): void
+    {
+        $tell = DB::transaction(function () use ($runId, $postingRef): ?array {
+            $run = PayRun::query()->whereKey($runId)->lockForUpdate()->first();
+            if (! $run instanceof PayRun || $run->status !== 'finalised' || ($run->posting_ref ?? $run->id) !== $postingRef || $run->payslips_sent_at !== null) {
+                return null;
+            }
+            $users = $this->payslipUsers(array_values(PayRunLine::query()->where('run_id', $run->id)->pluck('employee_id')->map(fn ($id): string => (string) $id)->all()));
+            if ($users === []) {
+                return null;
+            }
+            $run->update(['payslips_sent_at' => Carbon::now()]);
+
+            return [$run, $users];
+        });
+        if ($tell !== null) {
+            $this->tellPeople($tell[0], $tell[1]);
+        }
     }
 
     public function find(string $id): PayRun
@@ -253,6 +345,7 @@ final readonly class PayRuns
             'gross_minor' => $r->gross_minor, 'paye_minor' => $r->paye_minor, 'uif_minor' => $r->uif_minor, 'sdl_minor' => $r->sdl_minor, 'deductions_minor' => $r->deductions_minor,
             'employer_minor' => $r->employer_minor, 'net_minor' => $r->net_minor, 'cost_minor' => $r->gross_minor + $r->employer_minor + $r->sdl_minor + intdiv($r->uif_minor, 2),
             'finalised_at' => $r->finalised_at?->toIso8601String(),
+            'payslips_sent_at' => $r->payslips_sent_at?->toIso8601String(), 'bank_file_at' => $r->bank_file_at?->toIso8601String(), 'undo_count' => $r->undo_count,
             'people' => $r->lines_count ?? PayRunLine::query()->where('run_id', $r->id)->count(), 'approval' => $r->approval_status];
     }
 
@@ -285,14 +378,22 @@ final readonly class PayRuns
         return $last === null ? [] : PayRunLine::query()->where('run_id', $last->id)->pluck('net_minor', 'employee_id')->map(fn ($v): int => (int) $v)->all();
     }
 
-    /** @param  list<string>  $employeeIds */
-    private function tellPeople(PayRun $run, array $employeeIds): void
+    /**
+     * The sign-ins of the people in a run.
+     *
+     * @param  list<string>  $employeeIds
+     * @return list<string>
+     */
+    private function payslipUsers(array $employeeIds): array
     {
         $records = Employee::query()->whereIn('id', $employeeIds)->pluck('staff_record_id')->all();
-        $users = array_values(array_filter(array_map(fn (string $id): ?string => $this->staff->find($id)?->userId, $records)));
-        if ($users === []) {
-            return;
-        }
+
+        return array_values(array_filter(array_map(fn (string $id): ?string => $this->staff->find($id)?->userId, $records)));
+    }
+
+    /** @param  list<string>  $users */
+    private function tellPeople(PayRun $run, array $users): void
+    {
         $host = $this->organisations->companyHost($run->company_id) ?? $this->organisations->currentGroup()->primaryHost ?? '';
         $port = config('uwh.web.port');
         $url = (string) config('uwh.web.scheme', 'https').'://'.$host.(is_numeric($port) ? ':'.$port : '').'/my-payslips';

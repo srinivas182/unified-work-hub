@@ -16,6 +16,7 @@ import {
 import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
+import { AwayCover } from './AwayCover';
 
 const tabs = [
   { key: 'waiting', label: 'Waiting for me' },
@@ -93,6 +94,7 @@ export function ApprovalsPage() {
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <h1 className="text-2xl font-bold">Approvals</h1>
       <ModuleKpis module="approvals" />
+      <AwayCover />
       <div role="tablist" aria-label="Which approvals" className="flex gap-2">
         {tabs.map((t) => (
           <button
@@ -254,6 +256,7 @@ export function ApprovalDetailPage() {
                   {s.people.map((p) => (
                     <li key={p.id + String(p.escalated_to)}>
                       {p.name}
+                      {p.covering_for ? ` (for ${p.covering_for}, who’s away)` : ''}
                       {p.escalated_to ? ' (brought in: it waited too long)' : ''}:{' '}
                       {p.status === 'waiting'
                         ? 'not answered yet'

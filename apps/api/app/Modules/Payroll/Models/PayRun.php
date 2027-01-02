@@ -38,6 +38,10 @@ use Illuminate\Support\Str;
  * @property string|null $approval_request_id
  * @property string|null $approval_status
  * @property Carbon|null $approval_decided_at
+ * @property Carbon|null $payslips_sent_at when the "payslip ready" emails went out (undo is refused after)
+ * @property Carbon|null $bank_file_at when the bank payments file was first downloaded (undo is refused after)
+ * @property string|null $posting_ref the books entry's source id for the current finalising
+ * @property int $undo_count
  */
 final class PayRun extends Model
 {
@@ -47,12 +51,14 @@ final class PayRun extends Model
     protected $table = 'pay_runs';
 
     protected $fillable = ['company_id', 'frequency', 'period_start', 'period_end', 'pay_date', 'label', 'status', 'number', 'gross_minor', 'paye_minor', 'uif_minor', 'sdl_minor',
-        'deductions_minor', 'employer_minor', 'net_minor', 'created_by', 'finalised_by', 'finalised_at', 'approval_request_id', 'approval_status', 'approval_decided_at'];
+        'deductions_minor', 'employer_minor', 'net_minor', 'created_by', 'finalised_by', 'finalised_at', 'approval_request_id', 'approval_status', 'approval_decided_at',
+        'payslips_sent_at', 'bank_file_at', 'posting_ref', 'undo_count'];
 
     protected function casts(): array
     {
         return ['period_start' => 'date', 'period_end' => 'date', 'pay_date' => 'date', 'number' => 'integer', 'gross_minor' => 'integer', 'paye_minor' => 'integer',
-            'uif_minor' => 'integer', 'sdl_minor' => 'integer', 'deductions_minor' => 'integer', 'employer_minor' => 'integer', 'net_minor' => 'integer', 'finalised_at' => 'datetime', 'approval_decided_at' => 'datetime'];
+            'uif_minor' => 'integer', 'sdl_minor' => 'integer', 'deductions_minor' => 'integer', 'employer_minor' => 'integer', 'net_minor' => 'integer', 'finalised_at' => 'datetime', 'approval_decided_at' => 'datetime',
+            'payslips_sent_at' => 'datetime', 'bank_file_at' => 'datetime', 'undo_count' => 'integer'];
     }
 
     /** @return HasMany<PayRunLine, $this> */

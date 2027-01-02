@@ -25,5 +25,7 @@ final class PayRunFinalised
         public int $deductionsMinor,
         public int $employerMinor,
         public int $netMinor,
+        // Batch C (ADR-0171): the books entry's source id; the run's id unless the run was undone and finalised again.
+        public ?string $postingRef = null,
     ) {}
 }

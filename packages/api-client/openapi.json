@@ -28369,6 +28369,237 @@
                 }
             }
         },
+        "/approvals/cover": {
+            "get": {
+                "operationId": "v1.approvals.cover.index",
+                "summary": "My cover (from today on), whom I'm covering for, and colleagues to choose from",
+                "tags": [
+                    "Cover"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "covers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "cover_user_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "starts_on": {
+                                                                "type": "string"
+                                                            },
+                                                            "ends_on": {
+                                                                "type": "string"
+                                                            },
+                                                            "note": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "active": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "cover_user_id",
+                                                            "name",
+                                                            "starts_on",
+                                                            "ends_on",
+                                                            "note",
+                                                            "active"
+                                                        ]
+                                                    }
+                                                },
+                                                "covering": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "user_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "starts_on": {
+                                                                "type": "string"
+                                                            },
+                                                            "ends_on": {
+                                                                "type": "string"
+                                                            },
+                                                            "note": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "active": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "user_id",
+                                                            "name",
+                                                            "starts_on",
+                                                            "ends_on",
+                                                            "note",
+                                                            "active"
+                                                        ]
+                                                    }
+                                                },
+                                                "is_approver": {
+                                                    "type": "boolean"
+                                                },
+                                                "colleagues": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "name"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "covers",
+                                                "covering",
+                                                "is_approver",
+                                                "colleagues"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.approvals.cover.store",
+                "summary": "Sets cover between two dates. What's already waiting for me goes to them too when it starts today",
+                "tags": [
+                    "Cover"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SetCoverRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "integer",
+                                    "const": 201
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/approvals/cover/{cover}": {
+            "delete": {
+                "operationId": "v1.approvals.cover.destroy",
+                "summary": "Ends my cover early, or removes one that hasn't started",
+                "tags": [
+                    "Cover"
+                ],
+                "parameters": [
+                    {
+                        "name": "cover",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/credits": {
             "get": {
                 "operationId": "v1.credits.show",
@@ -43933,6 +44164,72 @@
                 }
             }
         },
+        "/billing/quotes/{quote}/deposit": {
+            "post": {
+                "operationId": "v1.billing.quotes.deposit",
+                "summary": "\"Ask for a deposit\" on an accepted quote: a draft deposit invoice for a percentage of the quote or an amount (VAT included).\nThe final invoice takes issued deposits off",
+                "tags": [
+                    "Invoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "quote",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AskDepositRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "integer",
+                                    "const": 201
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/billing/invoices": {
             "get": {
                 "operationId": "v1.billing.invoices.index",
@@ -56125,6 +56422,21 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "payslips_sent_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_file_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "undo_count": {
+                                                    "type": "integer"
+                                                },
                                                 "people": {
                                                     "anyOf": [
                                                         {
@@ -56301,6 +56613,38 @@
                                                 },
                                                 "needs_approval": {
                                                     "type": "boolean"
+                                                },
+                                                "undo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Batch C: whether \"Undo this pay run\" is offered, or why not.",
+                                                    "properties": {
+                                                        "allowed": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "reason": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "null"
+                                                                },
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "It isn\u2019t final yet, so there\u2019s nothing to undo."
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "allowed",
+                                                        "reason"
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -56322,11 +56666,15 @@
                                                 "net_minor",
                                                 "cost_minor",
                                                 "finalised_at",
+                                                "payslips_sent_at",
+                                                "bank_file_at",
+                                                "undo_count",
                                                 "people",
                                                 "approval",
                                                 "lines",
                                                 "issues",
-                                                "needs_approval"
+                                                "needs_approval",
+                                                "undo"
                                             ]
                                         }
                                     },
@@ -56452,6 +56800,21 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "payslips_sent_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_file_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "undo_count": {
+                                                    "type": "integer"
+                                                },
                                                 "people": {
                                                     "anyOf": [
                                                         {
@@ -56628,6 +56991,38 @@
                                                 },
                                                 "needs_approval": {
                                                     "type": "boolean"
+                                                },
+                                                "undo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Batch C: whether \"Undo this pay run\" is offered, or why not.",
+                                                    "properties": {
+                                                        "allowed": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "reason": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "null"
+                                                                },
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "It isn\u2019t final yet, so there\u2019s nothing to undo."
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "allowed",
+                                                        "reason"
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -56649,11 +57044,15 @@
                                                 "net_minor",
                                                 "cost_minor",
                                                 "finalised_at",
+                                                "payslips_sent_at",
+                                                "bank_file_at",
+                                                "undo_count",
                                                 "people",
                                                 "approval",
                                                 "lines",
                                                 "issues",
-                                                "needs_approval"
+                                                "needs_approval",
+                                                "undo"
                                             ]
                                         }
                                     },
@@ -56781,6 +57180,21 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "payslips_sent_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_file_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "undo_count": {
+                                                    "type": "integer"
+                                                },
                                                 "people": {
                                                     "anyOf": [
                                                         {
@@ -56957,6 +57371,38 @@
                                                 },
                                                 "needs_approval": {
                                                     "type": "boolean"
+                                                },
+                                                "undo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Batch C: whether \"Undo this pay run\" is offered, or why not.",
+                                                    "properties": {
+                                                        "allowed": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "reason": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "null"
+                                                                },
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "It isn\u2019t final yet, so there\u2019s nothing to undo."
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "allowed",
+                                                        "reason"
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -56978,11 +57424,15 @@
                                                 "net_minor",
                                                 "cost_minor",
                                                 "finalised_at",
+                                                "payslips_sent_at",
+                                                "bank_file_at",
+                                                "undo_count",
                                                 "people",
                                                 "approval",
                                                 "lines",
                                                 "issues",
-                                                "needs_approval"
+                                                "needs_approval",
+                                                "undo"
                                             ]
                                         }
                                     },
@@ -57086,6 +57536,21 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "payslips_sent_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_file_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "undo_count": {
+                                                    "type": "integer"
+                                                },
                                                 "people": {
                                                     "anyOf": [
                                                         {
@@ -57262,6 +57727,38 @@
                                                 },
                                                 "needs_approval": {
                                                     "type": "boolean"
+                                                },
+                                                "undo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Batch C: whether \"Undo this pay run\" is offered, or why not.",
+                                                    "properties": {
+                                                        "allowed": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "reason": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "null"
+                                                                },
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "It isn\u2019t final yet, so there\u2019s nothing to undo."
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "allowed",
+                                                        "reason"
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -57283,11 +57780,15 @@
                                                 "net_minor",
                                                 "cost_minor",
                                                 "finalised_at",
+                                                "payslips_sent_at",
+                                                "bank_file_at",
+                                                "undo_count",
                                                 "people",
                                                 "approval",
                                                 "lines",
                                                 "issues",
-                                                "needs_approval"
+                                                "needs_approval",
+                                                "undo"
                                             ]
                                         }
                                     },
@@ -57300,6 +57801,62 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/payroll/runs/{run}/undo": {
+            "post": {
+                "operationId": "v1.payroll.runs.undo",
+                "summary": "Undo a finalised pay run: it's a draft again and its books entry is reversed. Refused, with the reason,\nonce payslips were emailed, the bank file was downloaded, the EMP201 was submitted, or a later run exists",
+                "tags": [
+                    "PayRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "run",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UndoPayRunRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -57391,6 +57948,21 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "payslips_sent_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_file_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "undo_count": {
+                                                    "type": "integer"
+                                                },
                                                 "people": {
                                                     "anyOf": [
                                                         {
@@ -57567,6 +58139,38 @@
                                                 },
                                                 "needs_approval": {
                                                     "type": "boolean"
+                                                },
+                                                "undo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Batch C: whether \"Undo this pay run\" is offered, or why not.",
+                                                    "properties": {
+                                                        "allowed": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "reason": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "null"
+                                                                },
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "It isn\u2019t final yet, so there\u2019s nothing to undo."
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "allowed",
+                                                        "reason"
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -57588,11 +58192,15 @@
                                                 "net_minor",
                                                 "cost_minor",
                                                 "finalised_at",
+                                                "payslips_sent_at",
+                                                "bank_file_at",
+                                                "undo_count",
                                                 "people",
                                                 "approval",
                                                 "lines",
                                                 "issues",
-                                                "needs_approval"
+                                                "needs_approval",
+                                                "undo"
                                             ]
                                         }
                                     },
@@ -57694,6 +58302,21 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "payslips_sent_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_file_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "undo_count": {
+                                                    "type": "integer"
+                                                },
                                                 "people": {
                                                     "anyOf": [
                                                         {
@@ -57870,6 +58493,38 @@
                                                 },
                                                 "needs_approval": {
                                                     "type": "boolean"
+                                                },
+                                                "undo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Batch C: whether \"Undo this pay run\" is offered, or why not.",
+                                                    "properties": {
+                                                        "allowed": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "reason": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "null"
+                                                                },
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "It isn\u2019t final yet, so there\u2019s nothing to undo."
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "allowed",
+                                                        "reason"
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -57891,11 +58546,15 @@
                                                 "net_minor",
                                                 "cost_minor",
                                                 "finalised_at",
+                                                "payslips_sent_at",
+                                                "bank_file_at",
+                                                "undo_count",
                                                 "people",
                                                 "approval",
                                                 "lines",
                                                 "issues",
-                                                "needs_approval"
+                                                "needs_approval",
+                                                "undo"
                                             ]
                                         }
                                     },
@@ -58059,6 +58718,21 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "payslips_sent_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bank_file_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "undo_count": {
+                                                    "type": "integer"
+                                                },
                                                 "people": {
                                                     "anyOf": [
                                                         {
@@ -58235,6 +58909,38 @@
                                                 },
                                                 "needs_approval": {
                                                     "type": "boolean"
+                                                },
+                                                "undo": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "Batch C: whether \"Undo this pay run\" is offered, or why not.",
+                                                    "properties": {
+                                                        "allowed": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "reason": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "null"
+                                                                },
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "It isn\u2019t final yet, so there\u2019s nothing to undo."
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "allowed",
+                                                        "reason"
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -58256,11 +58962,15 @@
                                                 "net_minor",
                                                 "cost_minor",
                                                 "finalised_at",
+                                                "payslips_sent_at",
+                                                "bank_file_at",
+                                                "undo_count",
                                                 "people",
                                                 "approval",
                                                 "lines",
                                                 "issues",
-                                                "needs_approval"
+                                                "needs_approval",
+                                                "undo"
                                             ]
                                         }
                                     },
@@ -71440,6 +72150,494 @@
                                         "host",
                                         "port",
                                         "scheme"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/billing/repeats": {
+            "get": {
+                "operationId": "v1.billing.repeats.index",
+                "summary": "A company's repeating invoices: running first, with the next date and what was made lately",
+                "tags": [
+                    "RecurringInvoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "company_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "repeats": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "bill_to_name": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "title": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "total_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "frequency": {
+                                                                "type": "string"
+                                                            },
+                                                            "day_of_month": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "starts_on": {
+                                                                "type": "string"
+                                                            },
+                                                            "ends_on": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "max_count": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "mode": {
+                                                                "type": "string"
+                                                            },
+                                                            "send_email": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "email_to": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "status": {
+                                                                "type": "string"
+                                                            },
+                                                            "next_on": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "made_count": {
+                                                                "type": "integer"
+                                                            },
+                                                            "problem": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "recent": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "period_on": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "invoice_id": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        },
+                                                                        "number": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        },
+                                                                        "outcome": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "note": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "period_on",
+                                                                        "invoice_id",
+                                                                        "number",
+                                                                        "outcome",
+                                                                        "note"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "lock_version": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "bill_to_name",
+                                                            "title",
+                                                            "total_minor",
+                                                            "frequency",
+                                                            "day_of_month",
+                                                            "starts_on",
+                                                            "ends_on",
+                                                            "max_count",
+                                                            "mode",
+                                                            "send_email",
+                                                            "email_to",
+                                                            "status",
+                                                            "next_on",
+                                                            "made_count",
+                                                            "problem",
+                                                            "recent",
+                                                            "lock_version"
+                                                        ]
+                                                    }
+                                                },
+                                                "can_manage": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "repeats",
+                                                "can_manage"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/billing/invoices/{invoice}/repeat": {
+            "post": {
+                "operationId": "v1.billing.invoices.repeat",
+                "summary": "\"Repeat this invoice\": copies its client, lines and terms and makes a new one on each date",
+                "tags": [
+                    "RecurringInvoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RepeatInvoiceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "integer",
+                                    "const": 201
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/billing/repeats/{repeat}": {
+            "get": {
+                "operationId": "v1.billing.repeats.show",
+                "tags": [
+                    "RecurringInvoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "repeat",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.billing.repeats.update",
+                "summary": "Changes how often, the dates, or whether each invoice is finished or kept as a draft",
+                "tags": [
+                    "RecurringInvoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "repeat",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RepeatInvoiceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/billing/repeats/{repeat}/pause": {
+            "post": {
+                "operationId": "v1.billing.repeats.pause",
+                "tags": [
+                    "RecurringInvoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "repeat",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/billing/repeats/{repeat}/resume": {
+            "post": {
+                "operationId": "v1.billing.repeats.resume",
+                "summary": "Carries on from the next date from today (dates missed while paused are skipped)",
+                "tags": [
+                    "RecurringInvoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "repeat",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/billing/repeats/{repeat}/stop": {
+            "post": {
+                "operationId": "v1.billing.repeats.stop",
+                "summary": "Stops for good; invoices already made stay",
+                "tags": [
+                    "RecurringInvoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "repeat",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
                                     ]
                                 }
                             }
@@ -97048,6 +98246,29 @@
                 ],
                 "title": "AcceptInvitationInput"
             },
+            "AskDepositRequest": {
+                "type": "object",
+                "description": "\"Ask for a deposit\" on an accepted quote: a percentage of the quote, or an amount with VAT included (ADR-0171).",
+                "properties": {
+                    "percent": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "minimum": 0.01,
+                        "maximum": 100
+                    },
+                    "amount_minor": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 10000000000
+                    }
+                },
+                "title": "AskDepositRequest"
+            },
             "AuditSettingsInput": {
                 "type": "object",
                 "properties": {
@@ -97883,6 +99104,76 @@
                 ],
                 "title": "PersonRoleInput"
             },
+            "RepeatInvoiceRequest": {
+                "type": "object",
+                "description": "\"Repeat this invoice\": how often, from when, until when, and what to do with each one (ADR-0171).",
+                "properties": {
+                    "frequency": {
+                        "type": "string",
+                        "enum": [
+                            "weekly",
+                            "monthly",
+                            "quarterly",
+                            "yearly"
+                        ]
+                    },
+                    "starts_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "ends_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "max_count": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 600
+                    },
+                    "day_of_month": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 31
+                    },
+                    "mode": {
+                        "type": "string",
+                        "enum": [
+                            "issue",
+                            "draft"
+                        ]
+                    },
+                    "send_email": {
+                        "type": "boolean"
+                    },
+                    "email_to": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "email",
+                        "maxLength": 200
+                    },
+                    "lock_version": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "frequency",
+                    "starts_on",
+                    "mode"
+                ],
+                "title": "RepeatInvoiceRequest"
+            },
             "ResetPasswordInput": {
                 "type": "object",
                 "properties": {
@@ -98678,6 +99969,37 @@
                 },
                 "title": "SaveQuoteRequest"
             },
+            "SetCoverRequest": {
+                "type": "object",
+                "description": "\"While I'm away, send my approvals to\u2026\": who, and from which day to which day (ADR-0171).",
+                "properties": {
+                    "cover_user_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "starts_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "ends_on": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 300
+                    }
+                },
+                "required": [
+                    "cover_user_id",
+                    "starts_on",
+                    "ends_on"
+                ],
+                "title": "SetCoverRequest"
+            },
             "SignInInput": {
                 "type": "object",
                 "properties": {
@@ -98864,6 +100186,21 @@
                     "code"
                 ],
                 "title": "TwoFactorCodeInput"
+            },
+            "UndoPayRunRequest": {
+                "type": "object",
+                "description": "\"Undo this pay run\": why, for the audit trail (ADR-0171).",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 500
+                    }
+                },
+                "required": [
+                    "reason"
+                ],
+                "title": "UndoPayRunRequest"
             },
             "UnitRequest": {
                 "type": "object",

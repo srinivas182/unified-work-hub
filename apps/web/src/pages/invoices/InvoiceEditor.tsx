@@ -11,6 +11,7 @@ import {
   Stamp,
   Trash2,
   TriangleAlert,
+  Repeat as RepeatIcon,
 } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
 import {
@@ -43,6 +44,7 @@ import { longDate, paperInput } from '../quotes/paperUtils';
 import { SendDialog } from '../quotes/SendDialog';
 import { EInvoicePanel } from './EInvoicePanel';
 import { PaymentPanel } from './PaymentPanel';
+import { RepeatDialog } from './RepeatDialog';
 import { confirmAction } from '../../lib/confirm';
 
 type Header = Pick<
@@ -100,9 +102,12 @@ function Editor({ initial }: { initial: Invoice }) {
     terms: initial.terms,
     credit_reason: initial.credit_reason,
   });
-  const [lines, setLines] = useState<QuoteLine[]>(() =>
-    initial.lines.length > 0 ? initial.lines.map((l) => ({ ...l, key: newKey() })) : [blankLine()],
-  );
+  // "Less deposit paid" lines (ADR-0171) are worked out by the server and shown read-only below the lines.
+  const [lines, setLines] = useState<QuoteLine[]>(() => {
+    const own = initial.lines.filter((l) => !l.deposit_invoice_id);
+    return own.length > 0 ? own.map((l) => ({ ...l, key: newKey() })) : [blankLine()];
+  });
+  const [repeating, setRepeating] = useState(false);
   const [state, setState] = useState<SaveState>('saved');
   const [changed, setChanged] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -119,10 +124,17 @@ function Editor({ initial }: { initial: Invoice }) {
   const credit = doc.kind === 'credit_note';
   const editable = doc.can_manage && doc.status === 'draft';
   const registered = doc.company.vat_registered === true;
-  const totals = useMemo(
-    () => totalsFor(lines, registered, header.prices_include_vat, doc.company.vat_rate_bp),
-    [lines, registered, header.prices_include_vat, doc.company.vat_rate_bp],
-  );
+  const deposits = doc.lines.filter((l) => l.deposit_invoice_id);
+  const totals = useMemo(() => {
+    const own = totalsFor(lines, registered, header.prices_include_vat, doc.company.vat_rate_bp);
+    const less = doc.lines.filter((l) => l.deposit_invoice_id);
+    return {
+      ...own,
+      subtotal_minor: own.subtotal_minor + less.reduce((a, l) => a + l.net_minor, 0),
+      vat_minor: own.vat_minor + less.reduce((a, l) => a + l.vat_minor, 0),
+      total_minor: own.total_minor + less.reduce((a, l) => a + l.total_minor, 0),
+    };
+  }, [lines, registered, header.prices_include_vat, doc.company.vat_rate_bp, doc.lines]);
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const label = invoiceLabel({
     kind: doc.kind,
@@ -285,6 +297,25 @@ function Editor({ initial }: { initial: Invoice }) {
             <FileMinus2 aria-hidden className="h-4 w-4" /> Credit note
           </Button>
         ) : null}
+        {doc.can_manage && !credit && !doc.is_deposit && !doc.repeat && !doc.recurring_id ? (
+          <Button type="button" variant="secondary" onClick={() => setRepeating(true)}>
+            <RepeatIcon aria-hidden className="h-4 w-4" /> Repeat
+          </Button>
+        ) : null}
+        {doc.repeat ? (
+          <Link
+            to="/invoices?view=repeat"
+            className="inline-flex min-h-10 items-center gap-1 rounded-md border border-border bg-surface px-3 text-sm hover:border-brand"
+          >
+            <RepeatIcon aria-hidden className="h-4 w-4" />
+            {doc.recurring_id ? 'Made by a repeat' : 'Repeats'}
+            {doc.repeat.next_on
+              ? ` · next ${longDate(doc.repeat.next_on)}`
+              : doc.repeat.status === 'paused'
+                ? ' · paused'
+                : ''}
+          </Link>
+        ) : null}
         <Button type="button" variant="secondary" onClick={() => window.print()}>
           <Printer aria-hidden className="h-4 w-4" /> Print or save as PDF
         </Button>
@@ -410,6 +441,22 @@ function Editor({ initial }: { initial: Invoice }) {
           onSent={(i: Invoice) => {
             setDoc(i);
             queryClient.setQueryData(['invoice', doc.id], i);
+          }}
+        />
+      ) : null}
+
+      {repeating ? (
+        <RepeatDialog
+          invoiceId={doc.id}
+          totalMinor={totals.total_minor}
+          clientEmail={doc.bill_to.email ?? null}
+          onClose={() => setRepeating(false)}
+          onDone={(r) => {
+            setRepeating(false);
+            setDoc({
+              ...doc,
+              repeat: { id: r.id, frequency: r.frequency, status: r.status, next_on: r.next_on },
+            });
           }}
         />
       ) : null}
@@ -639,6 +686,22 @@ function Editor({ initial }: { initial: Invoice }) {
             touch();
           }}
         />
+
+        {deposits.length > 0 ? (
+          <ul
+            aria-label="Deposits taken off"
+            className="mt-2 flex flex-col gap-1 border-t border-slate-200 pt-2 text-sm"
+          >
+            {deposits.map((l) => (
+              <li key={l.id} className="flex items-center justify-between gap-3">
+                <Link to={`/invoices/${l.deposit_invoice_id}`} className="underline">
+                  {l.description}
+                </Link>
+                <span className="tabular-nums">{money(l.total_minor)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
         <section className="mt-6 flex flex-col items-end gap-1 text-sm">
           <TotalRow

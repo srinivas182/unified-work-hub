@@ -18,6 +18,7 @@ import { money, sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 import { longDate } from '../quotes/paperUtils';
 import { EInvoicingView } from './EInvoicingView';
+import { RepeatsView } from './RepeatsView';
 import { WhoOwesUs } from './WhoOwesUs';
 
 /** Invoices and credit notes, and the VAT summary for any period (Sprint 22C). */
@@ -30,7 +31,16 @@ export function InvoicesPage() {
   const company = companyId ?? companies[0]?.id;
   const [params, setParams] = useSearchParams();
   const v0 = params.get('view');
-  const view = v0 === 'vat' ? 'vat' : v0 === 'owed' ? 'owed' : v0 === 'e' ? 'e' : 'list';
+  const view =
+    v0 === 'vat'
+      ? 'vat'
+      : v0 === 'owed'
+        ? 'owed'
+        : v0 === 'e'
+          ? 'e'
+          : v0 === 'repeat'
+            ? 'repeat'
+            : 'list';
 
   if (me.data && companies.length === 0) {
     return (
@@ -72,7 +82,7 @@ export function InvoicesPage() {
             aria-label="Show"
             className="flex rounded-lg border border-border bg-surface p-0.5"
           >
-            {(['list', 'owed', 'vat', 'e'] as const).map((v) => (
+            {(['list', 'repeat', 'owed', 'vat', 'e'] as const).map((v) => (
               <button
                 key={v}
                 type="button"
@@ -83,11 +93,13 @@ export function InvoicesPage() {
               >
                 {v === 'list'
                   ? 'Invoices'
-                  : v === 'owed'
-                    ? 'Who owes us'
-                    : v === 'vat'
-                      ? 'VAT summary'
-                      : 'E-invoicing'}
+                  : v === 'repeat'
+                    ? 'Repeating'
+                    : v === 'owed'
+                      ? 'Who owes us'
+                      : v === 'vat'
+                        ? 'VAT summary'
+                        : 'E-invoicing'}
               </button>
             ))}
           </div>
@@ -97,6 +109,8 @@ export function InvoicesPage() {
       {company ? (
         view === 'e' ? (
           <EInvoicingView companyId={company} />
+        ) : view === 'repeat' ? (
+          <RepeatsView companyId={company} />
         ) : view === 'vat' ? (
           <VatView companyId={company} />
         ) : view === 'owed' ? (
@@ -177,6 +191,7 @@ function ListView({ companyId }: { companyId: string }) {
                       {r.bill_to_name ?? 'No client yet'}
                     </span>
                     <span className="block truncate text-sm text-text-muted">
+                      {r.is_deposit ? 'Deposit · ' : r.recurring_id ? 'Repeat · ' : ''}
                       {r.title ?? (r.kind === 'credit_note' ? 'Credit note' : 'Untitled')}
                       {r.status === 'issued' && r.kind === 'invoice' && r.due_on
                         ? ` · due ${longDate(r.due_on)}`

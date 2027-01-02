@@ -13,7 +13,33 @@ use App\Modules\Identity\Contracts\People;
  */
 final readonly class Approvers
 {
-    public function __construct(private People $people) {}
+    public function __construct(private People $people, private Covers $covers) {}
+
+    /**
+     * The approvers, with anyone away today replaced by their cover (ADR-0171): approver id =>
+     * the away person they stand in for (null when they're asked for themselves).
+     *
+     * @param  list<array<string, string>>  $spec
+     * @return array<string, string|null>
+     */
+    public function resolveWithCover(array $spec, string $companyId, ?string $except = null): array
+    {
+        $out = [];
+        foreach ($this->resolve($spec, $companyId, $except) as $id) {
+            $cover = $id === $except ? null : $this->covers->coverOf($id, $companyId, $except);
+            if ($cover === null) {
+                $out[$id] = null;
+
+                continue;
+            }
+            // Someone asked in their own right keeps that; otherwise they stand in for the first away person.
+            if (! array_key_exists($cover, $out)) {
+                $out[$cover] = $id;
+            }
+        }
+
+        return $out;
+    }
 
     /**
      * @param  list<array<string, string>>  $spec

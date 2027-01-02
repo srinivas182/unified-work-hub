@@ -252,6 +252,15 @@
             }
         },
         {
+            "key": "approvals.my-cover",
+            "module": "approvals",
+            "label": "Show who covers my approvals, and whom I'm covering for",
+            "permission": null,
+            "method": "GET",
+            "path": "/approvals/cover",
+            "params": {}
+        },
+        {
             "key": "approvals.rules",
             "module": "approvals",
             "label": "Show who approves what, and from which amount",
@@ -259,6 +268,40 @@
             "method": "GET",
             "path": "/approval-rules",
             "params": {}
+        },
+        {
+            "key": "approvals.set-cover",
+            "module": "approvals",
+            "label": "While I'm away, send my approvals to someone (from a day to a day)",
+            "permission": null,
+            "method": "POST",
+            "path": "/approvals/cover",
+            "params": {
+                "cover_user_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "starts_on": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date"
+                },
+                "ends_on": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date"
+                },
+                "note": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 300
+                }
+            }
         },
         {
             "key": "approvals.waiting",
@@ -804,6 +847,33 @@
             }
         },
         {
+            "key": "billing.ask-deposit",
+            "module": "billing",
+            "label": "Ask for a deposit on an accepted quote (a percentage or an amount)",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/quotes/{quote}/deposit",
+            "params": {
+                "quote": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "percent": {
+                    "in": "body",
+                    "required": false,
+                    "type": "number",
+                    "max": 100
+                },
+                "amount_minor": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 10000000000
+                }
+            }
+        },
+        {
             "key": "billing.change-quote",
             "module": "billing",
             "label": "Change a draft quote's client, lines or terms",
@@ -976,6 +1046,21 @@
             }
         },
         {
+            "key": "billing.pause-repeat",
+            "module": "billing",
+            "label": "Pause a repeating invoice",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/repeats/{repeat}/pause",
+            "params": {
+                "repeat": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
             "key": "billing.record-payment",
             "module": "billing",
             "label": "Record money received against an invoice",
@@ -1034,6 +1119,97 @@
             "path": "/billing/invoices/{invoice}/remind",
             "params": {
                 "invoice": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "billing.repeat-invoice",
+            "module": "billing",
+            "label": "Repeat this invoice every week, month, three months or year",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/invoices/{invoice}/repeat",
+            "params": {
+                "invoice": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "frequency": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "enum": [
+                        "weekly",
+                        "monthly",
+                        "quarterly",
+                        "yearly"
+                    ]
+                },
+                "starts_on": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date"
+                },
+                "ends_on": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                },
+                "max_count": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 600
+                },
+                "day_of_month": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer",
+                    "max": 31
+                },
+                "mode": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "enum": [
+                        "issue",
+                        "draft"
+                    ]
+                },
+                "send_email": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                },
+                "email_to": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "email",
+                    "max": 200
+                },
+                "lock_version": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer"
+                }
+            }
+        },
+        {
+            "key": "billing.resume-repeat",
+            "module": "billing",
+            "label": "Resume a paused repeating invoice",
+            "permission": "billing.quote.manage",
+            "method": "POST",
+            "path": "/billing/repeats/{repeat}/resume",
+            "params": {
+                "repeat": {
                     "in": "path",
                     "required": true,
                     "type": "string"
@@ -1203,6 +1379,22 @@
                     "required": false,
                     "type": "string",
                     "max": 100
+                }
+            }
+        },
+        {
+            "key": "billing.show-repeats",
+            "module": "billing",
+            "label": "Show repeating invoices and when the next one goes out",
+            "permission": "billing.quote.view",
+            "method": "GET",
+            "path": "/billing/repeats",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
                 }
             }
         },

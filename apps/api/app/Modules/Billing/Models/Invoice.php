@@ -41,6 +41,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $issued_by
  * @property string|null $created_by
  * @property string|null $updated_by
+ * @property string|null $recurring_id the repeat schedule that made it
+ * @property bool $is_deposit a deposit asked for on an accepted quote
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -63,11 +65,11 @@ final class Invoice extends Model
 
     protected $fillable = ['company_id', 'kind', 'number', 'status', 'credited_invoice_id', 'credit_reason', 'client_id', 'deal_id', 'quote_id', 'bill_to', 'title',
         'issued_on', 'due_on', 'prices_include_vat', 'vat_registered', 'currency', 'notes', 'terms', 'subtotal_minor', 'vat_minor', 'total_minor', 'lock_version',
-        'issued_at', 'issued_by', 'created_by', 'updated_by'];
+        'issued_at', 'issued_by', 'created_by', 'updated_by', 'recurring_id', 'is_deposit'];
 
     protected function casts(): array
     {
         return ['bill_to' => 'array', 'issued_on' => 'date', 'due_on' => 'date', 'prices_include_vat' => 'boolean', 'vat_registered' => 'boolean',
-            'subtotal_minor' => 'integer', 'vat_minor' => 'integer', 'total_minor' => 'integer', 'lock_version' => 'integer', 'issued_at' => 'datetime'];
+            'subtotal_minor' => 'integer', 'vat_minor' => 'integer', 'total_minor' => 'integer', 'lock_version' => 'integer', 'issued_at' => 'datetime', 'is_deposit' => 'boolean'];
     }
 }
