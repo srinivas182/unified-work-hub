@@ -42,6 +42,7 @@ import { sendForm, sendJson } from '../../lib/quotes';
 import { useAssignable } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
 import { confirmAction } from '../../lib/confirm';
+import { clearDraft, useDraftState } from '../../lib/formDraft';
 
 /** Leave (Sprint 26A): what I have left, how many days some dates would take, and my team's balances. */
 export function LeavePage() {
@@ -192,11 +193,14 @@ export function Planner({
   companyId?: string;
 }) {
   const usable = types.filter((t) => t.active);
-  const [typeId, setTypeId] = useState(usable[0]?.id ?? '');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [startHalf, setStartHalf] = useState(false);
-  const [endHalf, setEndHalf] = useState(false);
+  // Kept as a draft in this tab, so a reload doesn't lose the dates (lib/formDraft).
+  const draft = recordId ? `leave-for:${recordId}` : 'leave-request';
+  const [keptType, setTypeId] = useDraftState(draft, companyId, 'type', usable[0]?.id ?? '');
+  const typeId = usable.some((t) => t.id === keptType) ? keptType : (usable[0]?.id ?? '');
+  const [from, setFrom] = useDraftState(draft, companyId, 'from', '');
+  const [to, setTo] = useDraftState(draft, companyId, 'to', '');
+  const [startHalf, setStartHalf] = useDraftState(draft, companyId, 'start_half', false);
+  const [endHalf, setEndHalf] = useDraftState(draft, companyId, 'end_half', false);
   const [result, setResult] = useState<LeaveCount | null>(null);
   const act = useSubmit();
   const end = to || from;
@@ -309,6 +313,7 @@ export function Planner({
       <FormMessage message={act.message} />
       {valid && result && result.days > 0 && companyId && !recordId ? (
         <Ask
+          draft={draft}
           companyId={companyId}
           type={usable.find((t) => t.id === typeId)}
           body={{ type_id: typeId, from, to: end, start_half: startHalf, end_half: endHalf }}
@@ -318,6 +323,7 @@ export function Planner({
             setTo('');
             setStartHalf(false);
             setEndHalf(false);
+            clearDraft(draft, companyId);
           }}
         />
       ) : null}
@@ -327,12 +333,14 @@ export function Planner({
 
 /** Ask for the leave just worked out: who covers, why (optional), a note for sick leave. */
 function Ask({
+  draft,
   companyId,
   type,
   body,
   enough,
   onDone,
 }: {
+  draft: string;
   companyId: string;
   type?: LeaveType;
   body: Record<string, unknown>;
@@ -342,9 +350,9 @@ function Ask({
   const queryClient = useQueryClient();
   const act = useSubmit();
   const people = useAssignable(companyId);
-  const [cover, setCover] = useState('');
+  const [cover, setCover] = useDraftState(draft, companyId, 'cover', '');
   const [handOver, setHandOver] = useState(true);
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useDraftState(draft, companyId, 'reason', '');
   const [note, setNote] = useState<File | null>(null);
   const [sent, setSent] = useState<string | null>(null);
   async function ask() {

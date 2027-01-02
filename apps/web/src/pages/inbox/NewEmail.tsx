@@ -7,12 +7,14 @@ import { field, useSubmit } from '../../lib/forms';
 import type { Mailbox } from '../../lib/inbox';
 import { sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { useKeepTyping } from '../../lib/useKeepTyping';
 
 /**
  * A new email from the Inbox (Sprint 57D). It goes out like a reply: through the platform's
  * sender with the company's name, answers come back to the chosen address.
  */
 export function NewEmail({ mailboxes, onClose }: { mailboxes: Mailbox[]; onClose: () => void }) {
+  const keep = useKeepTyping(onClose); // a stray tap outside doesn't lose typing
   const form = useSubmit();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -44,11 +46,12 @@ export function NewEmail({ mailboxes, onClose }: { mailboxes: Mailbox[]; onClose
         type="button"
         aria-label="Close"
         tabIndex={-1}
-        onClick={onClose}
+        onClick={keep.closeUnlessTyped}
         className="absolute inset-0 bg-slate-900/30"
       />
       <form
         role="dialog"
+        {...keep.watch}
         aria-modal="true"
         aria-labelledby="new-email-title"
         noValidate

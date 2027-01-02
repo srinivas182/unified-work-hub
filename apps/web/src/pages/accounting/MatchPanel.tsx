@@ -18,6 +18,7 @@ import { money, sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 import { AccountPicker } from './AccountPicker';
 import { LeaveOut } from './LeaveOut';
+import { useKeepTyping } from '../../lib/useKeepTyping';
 
 /**
  * Match one bank line (Sprint 33B): what it could be, best first; or put it
@@ -34,6 +35,7 @@ export function MatchPanel({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const keep = useKeepTyping(onClose); // a stray tap outside doesn't lose typing
   const form = useSubmit();
   const accounts = useAccounts(account.company_id);
   const suggestions = useQuery({
@@ -62,8 +64,9 @@ export function MatchPanel({
 
   return (
     <>
-      <div aria-hidden className="fixed inset-0 z-20 bg-black/20" onClick={onClose} />
+      <div aria-hidden className="fixed inset-0 z-20 bg-black/20" onClick={keep.closeUnlessTyped} />
       <aside
+        {...keep.watch}
         aria-label="Match this line"
         className="fixed inset-y-0 right-0 z-30 flex w-full max-w-xl flex-col gap-4 overflow-y-auto border-l border-border bg-surface p-5 shadow-xl"
       >

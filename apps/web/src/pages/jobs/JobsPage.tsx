@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { readCustomFields } from '../../lib/customFields';
-import { useMemo, useState, type DragEvent, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -43,6 +43,8 @@ import {
 import { can, companiesWhere, memberCompanies } from '../../lib/permissions';
 import { FormMessage } from '../auth/AuthLayout';
 import { confirmAction } from '../../lib/confirm';
+import { useFormDraft } from '../../lib/formDraft';
+import { DraftNote } from '../../components/DraftNote';
 
 const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
 type Layout = 'list' | 'board' | 'timeline';
@@ -769,6 +771,9 @@ function NewJob({ onDone }: { onDone: () => void }) {
     types.data?.find((t) => t.is_default) ??
     types.data?.[0];
   const people = useAssignable(can(me.data, 'work.job.assign', companyId) ? companyId : undefined);
+  // What was typed survives a reload or closing the form by mistake (lib/formDraft).
+  const formRef = useRef<HTMLFormElement>(null);
+  const draft = useFormDraft(formRef, clientId ? `new-job:${clientId}` : 'new-job', companyId);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -795,6 +800,7 @@ function NewJob({ onDone }: { onDone: () => void }) {
       ),
     );
     if (!result) return;
+    draft.clear();
     await queryClient.invalidateQueries({ queryKey: ['jobs'] });
     navigate(`/jobs/${(result as unknown as { data: { id: string } }).data.id}`);
     onDone();
@@ -802,9 +808,10 @@ function NewJob({ onDone }: { onDone: () => void }) {
 
   return (
     <Card title="New job">
-      <form className="grid gap-3 sm:grid-cols-2" onSubmit={onSubmit} noValidate>
+      <form ref={formRef} className="grid gap-3 sm:grid-cols-2" onSubmit={onSubmit} noValidate>
         <div className="sm:col-span-2">
           <FormMessage message={form.message} />
+          <DraftNote restored={draft.restored} onClear={draft.clear} form={formRef} />
         </div>
         <div className="sm:col-span-2">
           <Field name="title" label="What needs doing?" required error={form.fieldErrors.title} />
@@ -876,7 +883,14 @@ function NewJob({ onDone }: { onDone: () => void }) {
           <Button type="submit" loading={form.busy}>
             Create
           </Button>
-          <Button type="button" variant="ghost" onClick={onDone}>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              draft.clear();
+              onDone();
+            }}
+          >
             Cancel
           </Button>
         </span>

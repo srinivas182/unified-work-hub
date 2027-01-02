@@ -5,6 +5,7 @@ import { Button } from '../../components/ui';
 import { useSubmit } from '../../lib/forms';
 import { money, sendJson, type Quote } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { useKeepTyping } from '../../lib/useKeepTyping';
 
 type Channel = 'email' | 'whatsapp' | 'link';
 
@@ -25,6 +26,7 @@ export function SendDialog({
   onSent: (doc: never) => void;
   kind?: 'quote' | 'invoice';
 }) {
+  const keep = useKeepTyping(onClose); // a stray tap outside doesn't lose typing
   const noun = kind === 'invoice' ? 'invoice' : 'quote';
   const [channel, setChannel] = useState<Channel>(
     quote.bill_to.email ? 'email' : quote.bill_to.phone ? 'whatsapp' : 'email',
@@ -71,10 +73,11 @@ export function SendDialog({
   return (
     <div
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-4 print:hidden"
-      onClick={onClose}
+      onClick={keep.closeUnlessTyped}
     >
       <section
         role="dialog"
+        {...keep.watch}
         aria-modal="true"
         aria-label={`Send ${noun} ${quote.number}`}
         className="flex w-full max-w-lg flex-col gap-4 rounded-lg bg-background p-5 shadow-xl"

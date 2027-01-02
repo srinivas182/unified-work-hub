@@ -8,7 +8,7 @@ import { clock, dayOf, saIso, statusWords, useVisitCard, type Visit } from '../.
 import { ReportView } from './ReportView';
 import { todayIso } from '../../lib/delivery';
 import { FormMessage } from '../auth/AuthLayout';
-import { Dialog } from '../stock/StockDialogs';
+import { Dialog } from '../../components/ui/Dialog';
 import { confirmAction } from '../../lib/confirm';
 
 /* Book or change a visit (Sprint 42A): who, when, how long, where, and who to ask for. */

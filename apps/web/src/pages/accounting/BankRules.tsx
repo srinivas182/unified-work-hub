@@ -5,6 +5,7 @@ import { useSubmit } from '../../lib/forms';
 import { sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 import { confirmAction } from '../../lib/confirm';
+import { useKeepTyping } from '../../lib/useKeepTyping';
 
 const directionLabel = { in: 'money in', out: 'money out', any: 'money in or out' } as const;
 
@@ -18,6 +19,7 @@ export function BankRules({
   canManage: boolean;
   onClose: () => void;
 }) {
+  const keep = useKeepTyping(onClose); // a stray tap outside doesn't lose typing
   const queryClient = useQueryClient();
   const rules = useBankRules(companyId);
   const form = useSubmit();
@@ -37,8 +39,9 @@ export function BankRules({
   }
   return (
     <>
-      <div aria-hidden className="fixed inset-0 z-20 bg-black/20" onClick={onClose} />
+      <div aria-hidden className="fixed inset-0 z-20 bg-black/20" onClick={keep.closeUnlessTyped} />
       <aside
+        {...keep.watch}
         aria-label="Bank rules"
         className="fixed inset-y-0 right-0 z-30 flex w-full max-w-lg flex-col gap-4 overflow-y-auto border-l border-border bg-surface p-5 shadow-xl"
       >

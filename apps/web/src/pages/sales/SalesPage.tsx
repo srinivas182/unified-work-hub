@@ -29,6 +29,7 @@ import {
 import { FormMessage } from '../auth/AuthLayout';
 import { SalesNumbers } from './SalesNumbers';
 import { StartQuote } from '../quotes/StartQuote';
+import { useKeepTyping } from '../../lib/useKeepTyping';
 
 /**
  * The sales board (Sprint 21C, ADR-0045): drag deals between stages, see the
@@ -537,6 +538,7 @@ function DealDrawer({
   onChanged: () => Promise<unknown>;
   onMove: (deal: Deal, stageId: string) => Promise<void>;
 }) {
+  const keep = useKeepTyping(onClose); // a stray tap outside doesn't lose typing
   const form = useSubmit();
   const won = board.stages.find((s) => s.kind === 'won');
   const lost = board.stages.find((s) => s.kind === 'lost');
@@ -564,9 +566,13 @@ function DealDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-40 flex justify-end bg-black/30"
+      onClick={keep.closeUnlessTyped}
+    >
       <aside
         role="dialog"
+        {...keep.watch}
         aria-modal="true"
         aria-label={deal.title}
         className="flex h-full w-full max-w-md flex-col gap-4 overflow-y-auto bg-background p-4 shadow-xl"
@@ -675,6 +681,7 @@ function StageEditor({
   onClose: () => void;
   onSaved: () => Promise<unknown>;
 }) {
+  const keep = useKeepTyping(onClose); // a stray tap outside doesn't lose typing
   const [stages, setStages] = useState(
     board.stages
       .filter((s) => s.kind === 'open')
@@ -706,10 +713,11 @@ function StageEditor({
   return (
     <div
       className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/30 p-4"
-      onClick={onClose}
+      onClick={keep.closeUnlessTyped}
     >
       <div
         role="dialog"
+        {...keep.watch}
         aria-modal="true"
         aria-label="Stages and follow-ups"
         className="w-full max-w-3xl rounded-lg bg-background p-5 shadow-xl"

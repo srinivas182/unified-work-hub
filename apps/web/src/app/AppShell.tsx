@@ -19,6 +19,7 @@ import { Avatar } from '../components/ui';
 import { t } from '@uwh/i18n';
 import { api, useApiHealth, useMe } from '../lib/api';
 import { useAiCredits } from '../lib/aiCredits';
+import { clearAllDrafts } from '../lib/formDraft';
 import { CompanyMark } from '../lib/branding';
 import { capitalise, getJson, term } from '../lib/jobs';
 import { can } from '../lib/permissions';
@@ -81,6 +82,7 @@ function Account({ compact }: { compact: boolean }) {
   async function signOut() {
     await api.POST('/auth/sign-out');
     queryClient.clear();
+    clearAllDrafts();
     navigate('/sign-in', { replace: true });
   }
 

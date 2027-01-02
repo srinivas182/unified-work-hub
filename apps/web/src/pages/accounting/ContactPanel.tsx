@@ -14,6 +14,7 @@ import {
 import { getJson } from '../../lib/jobs';
 import { StatementActions } from './StatementActions';
 import { money } from '../../lib/quotes';
+import { useKeepTyping } from '../../lib/useKeepTyping';
 
 /** One customer or supplier (Sprint 34A): what's open, and their account from the books. */
 export function ContactPanel({
@@ -31,6 +32,7 @@ export function ContactPanel({
   canManage?: boolean;
   onClose: () => void;
 }) {
+  const keep = useKeepTyping(onClose); // a stray tap outside doesn't lose typing
   // The last three months by default.
   const [from, setFrom] = useState(() => {
     const d = new Date(`${asAt}T00:00:00Z`);
@@ -51,8 +53,9 @@ export function ContactPanel({
 
   return (
     <>
-      <div aria-hidden className="fixed inset-0 z-20 bg-black/20" onClick={onClose} />
+      <div aria-hidden className="fixed inset-0 z-20 bg-black/20" onClick={keep.closeUnlessTyped} />
       <aside
+        {...keep.watch}
         aria-label={row.name}
         className="fixed inset-y-0 right-0 z-30 flex w-full max-w-2xl flex-col gap-4 overflow-y-auto border-l border-border bg-surface p-5 shadow-xl"
       >

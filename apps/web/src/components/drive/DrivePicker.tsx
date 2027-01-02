@@ -9,7 +9,7 @@ import {
   type DriveItem,
   connectDrive,
 } from '../../lib/drives';
-import { Dialog } from '../../pages/stock/StockDialogs';
+import { Dialog } from '../ui/Dialog';
 
 /** The Drive buttons when nothing is connected (or it needs connecting again). */
 export function ConnectDrive({ intro }: { intro: string }) {

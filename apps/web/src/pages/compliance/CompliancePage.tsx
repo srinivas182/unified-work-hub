@@ -27,7 +27,7 @@ import {
   type RunDetail,
 } from '../../lib/compliance';
 import { FormMessage } from '../auth/AuthLayout';
-import { Dialog } from '../stock/StockDialogs';
+import { Dialog } from '../../components/ui/Dialog';
 import { CheckDialog } from './CheckDialog';
 import { PopiaTab } from './PopiaTab';
 

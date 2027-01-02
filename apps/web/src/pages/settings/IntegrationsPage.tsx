@@ -33,6 +33,7 @@ import {
 } from '../../lib/integrations';
 import { FormMessage } from '../auth/AuthLayout';
 import { confirmAction } from '../../lib/confirm';
+import { useKeepTyping } from '../../lib/useKeepTyping';
 
 const input = 'min-h-11 w-full rounded-md border bg-surface px-3 text-sm';
 
@@ -335,6 +336,8 @@ function ConnectDrawer({
   canManage: boolean;
   onClose: () => void;
 }) {
+  const keep = useKeepTyping(onClose); // a stray tap outside doesn't lose typing
+  const { closeUnlessTyped } = keep;
   const queryClient = useQueryClient();
   const form = useSubmit();
   const actions = useSubmit();
@@ -349,10 +352,12 @@ function ConnectDrawer({
 
   useEffect(() => {
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    // Escape is a stray key too; the "discard?" question handles its own Escape first.
+    const onKey = (e: KeyboardEvent) =>
+      e.key === 'Escape' && !e.defaultPrevented && closeUnlessTyped();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [closeUnlessTyped]);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['integrations'] });
   const fields = entry.fields ?? [];
@@ -495,9 +500,13 @@ function ConnectDrawer({
   const fieldError = (key: string) => form.fieldErrors[`values.${key}`] ?? form.fieldErrors[key];
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-40 flex justify-end bg-black/30"
+      onClick={keep.closeUnlessTyped}
+    >
       <aside
         role="dialog"
+        {...keep.watch}
         aria-modal="true"
         aria-label={`Connect ${entry.name}`}
         className="flex h-full w-full max-w-lg flex-col overflow-y-auto bg-background shadow-xl"
