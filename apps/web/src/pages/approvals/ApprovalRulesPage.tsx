@@ -21,6 +21,7 @@ import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
 import { confirmAction } from '../../lib/confirm';
+import { Loading } from '../../components/PageState';
 
 const newStep = (name: string, role: string): RuleStep => ({
   name,
@@ -75,6 +76,7 @@ export function ApprovalRulesPage() {
           onDone={done}
         />
       ) : null}
+      {rules.isLoading ? <Loading /> : null}
       {rules.data?.data.length === 0 && editing === null ? (
         <EmptyState
           icon={ShieldCheckIcon}

@@ -197,6 +197,7 @@ export function useUnits(q: string) {
 
 export function useUnit(id: string) {
   return useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['property', 'unit', id],
     queryFn: async () => (await getJson<{ data: UnitDetail }>(`property/units/${id}`)).data,
   });
@@ -204,6 +205,7 @@ export function useUnit(id: string) {
 
 export function useRepair(jobId: string) {
   return useQuery({
+    throwOnError: false, // a small extra: it stays hidden if this fails
     queryKey: ['property', 'repair', jobId],
     queryFn: async () =>
       (

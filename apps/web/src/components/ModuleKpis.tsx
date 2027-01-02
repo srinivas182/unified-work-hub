@@ -163,6 +163,7 @@ export function ModuleKpis({
     }
   });
   const q = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['insights', module, companyId ?? 'all'],
     queryFn: load
       ? load

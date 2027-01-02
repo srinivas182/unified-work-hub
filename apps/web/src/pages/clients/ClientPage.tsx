@@ -38,6 +38,8 @@ import { useSubmit } from '../../lib/forms';
 import { FormMessage } from '../auth/AuthLayout';
 import { StartQuote } from '../quotes/StartQuote';
 import { confirmAction } from '../../lib/confirm';
+import { LoadError } from '../../components/PageState';
+import { isMissing } from '../../lib/queryClient';
 
 const kinds: Record<TimelineKind, { icon: LucideIcon; label: string; tone: string }> = {
   email: { icon: Mail, label: 'Email', tone: 'bg-sky-100 text-sky-700' },
@@ -74,6 +76,8 @@ export function ClientPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['client', clientId] });
 
   if (page.isLoading) return <p className="text-sm text-text-muted">Loading…</p>;
+  if (!page.data && page.error && !isMissing(page.error))
+    return <LoadError error={page.error} onRetry={() => page.refetch()} />;
   if (!page.data) {
     return (
       <EmptyState title="Client not found" message="They may not be shared with your company." />

@@ -8,6 +8,7 @@ import { api, isSharedHost, unwrap } from '../lib/api';
  */
 export function ReadOnlyBar() {
   const workspace = useQuery({
+    throwOnError: false, // a small extra: it stays hidden if this fails
     queryKey: ['workspace'],
     queryFn: async () =>
       (unwrap(await api.GET('/workspace')) as unknown as { data: { read_only?: boolean } }).data,

@@ -368,6 +368,7 @@ export function SideBySideCheck({
   const [month, setMonth] = useState(months[0]!);
   const [switching, setSwitching] = useState(false);
   const check = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['accounting-side-by-side', companyId, month],
     queryFn: async () =>
       (

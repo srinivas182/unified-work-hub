@@ -23,6 +23,7 @@ export function ManageBookingPage() {
   const queryClient = useQueryClient();
   const submit = useSubmit();
   const q = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['booking', token],
     retry: false,
     queryFn: async () => (await getJson<{ data: ClientBooking }>(`booking-links/${token}`)).data,

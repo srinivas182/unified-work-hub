@@ -8,6 +8,7 @@ import { useSubmit } from '../../lib/forms';
 import { sendJson } from '../../lib/quotes';
 import { claimWhat, shortDate, statusWords, useClaim, type ClaimDetail } from '../../lib/expenses';
 import { FormMessage } from '../auth/AuthLayout';
+import { LoadError, Loading } from '../../components/PageState';
 
 /** One claim (Sprint 43C): where it stands, the slip, and what can be done next. */
 export function ClaimPage() {
@@ -21,10 +22,14 @@ export function ClaimPage() {
   );
   const c = q.data;
   if (!c)
-    return (
-      <p className="text-sm text-text-muted">
-        {q.error ? 'That claim isn’t there, or you can’t see it.' : 'Loading…'}
-      </p>
+    return q.error ? (
+      <LoadError
+        error={q.error}
+        onRetry={() => q.refetch()}
+        notFound="That claim isn’t there, or you can’t see it."
+      />
+    ) : (
+      <Loading />
     );
   const word = statusWords[c.status];
   const line =

@@ -26,6 +26,7 @@ import {
 } from '../../lib/contracts';
 import { FormMessage } from '../auth/AuthLayout';
 import { ContractDialog } from './ContractDialog';
+import { LoadError, Loading } from '../../components/PageState';
 
 const banner = {
   ok: 'border-emerald-300 bg-emerald-50',
@@ -57,10 +58,14 @@ export function ContractPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const c = q.data;
   if (!c)
-    return (
-      <p className="text-sm text-text-muted">
-        {q.error ? 'That contract isn’t there, or you can’t see it.' : 'Loading…'}
-      </p>
+    return q.error ? (
+      <LoadError
+        error={q.error}
+        onRetry={() => q.refetch()}
+        notFound="That contract isn’t there, or you can’t see it."
+      />
+    ) : (
+      <Loading />
     );
   const line = stateLine(c);
   const live = c.status !== 'ended';

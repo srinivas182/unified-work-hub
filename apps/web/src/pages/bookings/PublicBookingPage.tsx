@@ -27,6 +27,7 @@ import { Shell } from './BookingShell';
 export function PublicBookingPage() {
   const { companyId = '' } = useParams();
   const page = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['book', companyId],
     retry: false,
     queryFn: async () => (await getJson<{ data: PublicPage }>(`book/${companyId}`)).data,

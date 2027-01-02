@@ -16,6 +16,7 @@ import { getJson } from '../../lib/jobs';
 import { money, sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 import { JournalForm } from './JournalForm';
+import { useKeepTyping } from '../../lib/useKeepTyping';
 
 const filters: { key: EntryKind | ''; label: string }[] = [
   { key: '', label: 'All' },
@@ -159,6 +160,7 @@ function JournalPanel({
   onClose: () => void;
   onOpen: (id: string) => void;
 }) {
+  const keep = useKeepTyping(onClose); // a stray tap outside doesn't lose typing
   const queryClient = useQueryClient();
   const form = useSubmit();
   const [reason, setReason] = useState('');
@@ -181,8 +183,9 @@ function JournalPanel({
   }
   return (
     <>
-      <div aria-hidden className="fixed inset-0 z-20 bg-black/20" onClick={onClose} />
+      <div aria-hidden className="fixed inset-0 z-20 bg-black/20" onClick={keep.closeUnlessTyped} />
       <aside
+        {...keep.watch}
         aria-label="Journal"
         className="fixed inset-y-0 right-0 z-30 flex w-full max-w-lg flex-col gap-3 overflow-y-auto border-l border-border bg-surface p-5 shadow-xl"
       >

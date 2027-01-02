@@ -30,6 +30,7 @@ import {
 } from '../../lib/feedback';
 import { useDebounced } from '../../lib/useDebounced';
 import { rand } from '../../lib/plan';
+import { Loading } from '../../components/PageState';
 
 const columns: { status: FeedbackItem['status']; tone: string; icon: LucideIcon }[] = [
   { status: 'new', tone: 'bg-sky-500', icon: Sparkles },
@@ -116,6 +117,7 @@ export function IdeasPage() {
           <FeedbackForm kind={kind} onDone={reload} />
         </div>
       ) : null}
+      {list.isLoading ? <Loading /> : null}
       {list.data && items.length === 0 ? (
         <EmptyState
           icon={LightbulbIcon}

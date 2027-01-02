@@ -63,6 +63,7 @@ export function useBoard(companyId: string, date: string) {
 
 export function useJobStops(jobId: string) {
   return useQuery({
+    throwOnError: false, // a small extra: it stays hidden if this fails
     queryKey: ['delivery', 'job', jobId],
     queryFn: async () =>
       (

@@ -17,7 +17,8 @@ import {
   type StockItem,
 } from '../../lib/stock';
 import { FormMessage } from '../auth/AuthLayout';
-import { Dialog, ItemFinder, PlaceSelect } from './StockDialogs';
+import { ItemFinder, PlaceSelect } from './StockDialogs';
+import { Dialog } from '../../components/ui/Dialog';
 
 /**
  * Parts used on a job (Sprint 40C, ADR-0114): what was used and what it cost,

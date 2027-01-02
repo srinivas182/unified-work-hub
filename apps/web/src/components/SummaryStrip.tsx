@@ -22,6 +22,7 @@ const toneWord: Record<InsightKpi['tone'], string> = {
 
 export function SummaryStrip({ subject, id }: { subject: string; id: string | undefined }) {
   const q = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['summary', subject, id],
     enabled: Boolean(id),
     queryFn: () =>

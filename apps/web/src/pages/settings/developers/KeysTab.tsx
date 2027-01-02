@@ -12,7 +12,7 @@ import {
   type DevelopersData,
 } from '../../../lib/developers';
 import { sendJson } from '../../../lib/quotes';
-import { Dialog } from '../../stock/StockDialogs';
+import { Dialog } from '../../../components/ui/Dialog';
 import { CodeBlock, ShownOnce } from './ShownOnce';
 
 const statusTone = {

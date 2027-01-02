@@ -332,6 +332,7 @@ export function usePayRuns(companyId: string) {
 
 export function usePayRun(id: string | null) {
   return useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['pay-run', id],
     queryFn: async () => (await getJson<{ data: PayRun }>(`payroll/runs/${id}`)).data,
     enabled: Boolean(id),

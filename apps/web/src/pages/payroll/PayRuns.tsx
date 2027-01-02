@@ -42,6 +42,7 @@ import { money, sendJson } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
 import { PayslipBreakdown } from './PayslipBreakdown';
 import { confirmAction } from '../../lib/confirm';
+import { LoadError, Loading } from '../../components/PageState';
 
 const field = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
 
@@ -265,10 +266,14 @@ function RunDetail({ runId, onBack }: { runId: string; onBack: () => void }) {
   }, [runId]);
 
   if (!r) {
-    return (
-      <p className="text-sm text-text-muted">
-        {run.error ? 'That pay run isn’t here.' : 'Loading…'}
-      </p>
+    return run.error ? (
+      <LoadError
+        error={run.error}
+        onRetry={() => run.refetch()}
+        notFound="That pay run isn’t here."
+      />
+    ) : (
+      <Loading />
     );
   }
   const draft = r.status === 'draft';
@@ -344,7 +349,7 @@ function RunDetail({ runId, onBack }: { runId: string; onBack: () => void }) {
                 title={blocking ? 'Sort out the items marked first' : undefined}
                 className="flex min-h-10 items-center gap-1.5 rounded-md bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50"
               >
-                <Lock aria-hidden className="h-4 w-4" /> Finalise
+                <Lock aria-hidden className="h-4 w-4" /> Lock the payslips
               </button>
             ) : null}
           </div>
@@ -422,10 +427,10 @@ function RunDetail({ runId, onBack }: { runId: string; onBack: () => void }) {
       {confirming ? (
         <section
           role="dialog"
-          aria-label="Finalise this pay run"
+          aria-label="Lock the payslips of this pay run"
           className="rounded-lg border-2 border-brand bg-surface p-4"
         >
-          <h3 className="text-base font-semibold">Finalise {r.label}?</h3>
+          <h3 className="text-base font-semibold">Lock the payslips for {r.label}?</h3>
           <ul className="mt-2 flex flex-col gap-1 text-sm">
             <li className="flex items-center gap-1.5">
               <Lock aria-hidden className="h-4 w-4 text-text-muted" /> {r.lines.length} payslips
@@ -449,7 +454,7 @@ function RunDetail({ runId, onBack }: { runId: string; onBack: () => void }) {
               }}
               className="min-h-10 rounded-md bg-brand px-4 text-sm font-semibold text-white disabled:opacity-60"
             >
-              {form.busy ? 'Finalising…' : `Yes, finalise and pay ${money(r.net_minor)}`}
+              {form.busy ? 'Locking…' : `Yes, lock them and pay ${money(r.net_minor)}`}
             </button>
             <button
               type="button"
@@ -523,8 +528,8 @@ function Steps({
 }) {
   const steps =
     approval === null
-      ? ['Check each payslip', 'Finalise', 'Pay the bank and SARS']
-      : ['Check each payslip', 'Approve', 'Finalise', 'Pay the bank and SARS'];
+      ? ['Check each payslip', 'Lock the payslips', 'Pay the bank and SARS']
+      : ['Check each payslip', 'Approve', 'Lock the payslips', 'Pay the bank and SARS'];
   const at = !draft
     ? steps.length - 1
     : approval === 'waiting'

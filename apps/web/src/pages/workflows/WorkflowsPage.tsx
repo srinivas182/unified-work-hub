@@ -21,6 +21,7 @@ import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
 import type { WorkflowDetail, WorkflowSummary } from '../../lib/workflows';
 import { FormMessage } from '../auth/AuthLayout';
+import { Loading } from '../../components/PageState';
 
 const statusText = { draft: 'Draft', on: 'On', off: 'Off' } as const;
 const statusTone = {
@@ -125,6 +126,7 @@ export function WorkflowsPage() {
         </form>
       </section>
 
+      {list.isLoading ? <Loading /> : null}
       {list.data?.data.length === 0 ? (
         <EmptyState
           icon={WorkflowIcon}

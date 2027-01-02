@@ -28,6 +28,7 @@ export function QuickApprovePage() {
   const [done, setDone] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState(false);
   const info = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['approve', token],
     queryFn: async () => (await getJson<{ data: QuickInfo }>(`approve/${token}`)).data,
     retry: false,

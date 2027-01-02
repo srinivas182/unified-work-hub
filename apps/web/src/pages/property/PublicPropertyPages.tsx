@@ -14,6 +14,7 @@ const big = 'min-h-14 w-full rounded-xl text-lg font-bold text-white disabled:op
 
 function usePage<T>(key: string, path: string) {
   return useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: [key, path],
     retry: false,
     queryFn: async () => (await getJson<{ data: T }>(path)).data,

@@ -14,7 +14,7 @@ import {
 } from '../../lib/assets';
 import { toMinor } from '../../lib/stock';
 import { FormMessage } from '../auth/AuthLayout';
-import { Dialog } from '../stock/StockDialogs';
+import { Dialog } from '../../components/ui/Dialog';
 
 /* The assets forms (Sprint 41A): add or change an asset, a maintenance plan, a reading, a fault, maintenance done. */
 

@@ -1,7 +1,8 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Minus, Plus, ScanLine, Trash2, X } from 'lucide-react';
+import { Minus, Plus, ScanLine, Trash2 } from 'lucide-react';
 import { Button, Field } from '../../components/ui';
+import { Dialog } from '../../components/ui/Dialog';
 import { useSubmit } from '../../lib/forms';
 import { money, sendJson } from '../../lib/quotes';
 import {
@@ -18,51 +19,6 @@ import { FormMessage } from '../auth/AuthLayout';
 import { SupplierPicker } from '../purchases/SupplierPicker';
 
 /* The stock forms (Sprint 40A): add an item or a place, receive, move and count. */
-
-export function Dialog({
-  title,
-  subtitle,
-  onClose,
-  children,
-  wide,
-}: {
-  title: string;
-  subtitle?: string;
-  onClose: () => void;
-  children: ReactNode;
-  wide?: boolean;
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
-      onClick={onClose}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className={`flex max-h-[92vh] w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} flex-col gap-4 overflow-y-auto rounded-t-2xl bg-background p-5 shadow-xl sm:rounded-lg`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <header className="flex items-start gap-2">
-          <div className="flex-1">
-            <h2 className="text-lg font-semibold">{title}</h2>
-            {subtitle ? <p className="text-sm text-text-muted">{subtitle}</p> : null}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="rounded p-1 hover:bg-surface"
-          >
-            <X aria-hidden className="h-5 w-5" />
-          </button>
-        </header>
-        {children}
-      </section>
-    </div>
-  );
-}
 
 function useRefresh() {
   const queryClient = useQueryClient();

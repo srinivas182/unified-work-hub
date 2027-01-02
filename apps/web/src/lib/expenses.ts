@@ -87,6 +87,7 @@ export function useClaims(companyId: string, scope: 'mine' | 'all') {
 
 export function useClaim(id: string) {
   return useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['expenses', 'one', id],
     enabled: id !== '',
     queryFn: async () => (await getJson<{ data: ClaimDetail }>(`expenses/${id}`)).data,

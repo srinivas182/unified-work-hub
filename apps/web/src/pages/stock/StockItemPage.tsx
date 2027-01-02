@@ -15,8 +15,10 @@ import {
 } from '../../lib/stock';
 import { FormMessage } from '../auth/AuthLayout';
 import { SupplierPicker } from '../purchases/SupplierPicker';
-import { Dialog, MoveDialog, ReceiveDialog } from './StockDialogs';
+import { MoveDialog, ReceiveDialog } from './StockDialogs';
+import { Dialog } from '../../components/ui/Dialog';
 import { placeIcon } from './placeIcon';
+import { LoadError, Loading } from '../../components/PageState';
 
 /** One stock item (Sprint 40A): where it is, each place's reorder level, and every movement. */
 export function StockItemPage() {
@@ -27,10 +29,14 @@ export function StockItemPage() {
   const [correct, setCorrect] = useState<StockPlaceLevel>();
   const item = q.data;
   if (!item)
-    return (
-      <p className="text-sm text-text-muted">
-        {q.error ? 'That item isn’t there, or you can’t see it.' : 'Loading…'}
-      </p>
+    return q.error ? (
+      <LoadError
+        error={q.error}
+        onRetry={() => q.refetch()}
+        notFound="That item isn’t there, or you can’t see it."
+      />
+    ) : (
+      <Loading />
     );
 
   return (

@@ -66,6 +66,7 @@ export function hoursWords(minutes: number): string {
 
 export function useClientIt(clientId: string) {
   return useQuery({
+    throwOnError: false, // a small extra: it stays hidden if this fails
     queryKey: ['client-it', clientId],
     retry: false,
     queryFn: async () =>

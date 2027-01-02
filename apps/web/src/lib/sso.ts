@@ -28,6 +28,7 @@ export interface SsoPage {
 
 export function useSso(enabled: boolean) {
   return useQuery({
+    throwOnError: false, // a small extra: it stays hidden if this fails
     queryKey: ['group-sso'],
     enabled,
     queryFn: async () => (await getJson<{ data: SsoPage }>('group/sso')).data,

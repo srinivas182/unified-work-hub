@@ -21,6 +21,7 @@ import { FormMessage } from '../auth/AuthLayout';
 import { AssetForm, DoneForm, LogForm, PlanForm, ReadingForm, TripForm } from './AssetDialogs';
 import { LogbookDownload, PapersCard, TripsSection } from './VehicleSections';
 import { assetIcon } from './assetIcons';
+import { LoadError, Loading } from '../../components/PageState';
 
 const tone = {
   overdue: 'border-red-200 bg-red-50',
@@ -43,10 +44,14 @@ export function AssetPage() {
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const a = q.data;
   if (!a)
-    return (
-      <p className="text-sm text-text-muted">
-        {q.error ? 'That asset isn’t there, or you can’t see it.' : 'Loading…'}
-      </p>
+    return q.error ? (
+      <LoadError
+        error={q.error}
+        onRetry={() => q.refetch()}
+        notFound="That asset isn’t there, or you can’t see it."
+      />
+    ) : (
+      <Loading />
     );
   const Icon = assetIcon[a.kind];
   const isVehicle = a.kind === 'vehicle' && a.meter_unit === 'km';

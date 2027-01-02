@@ -61,6 +61,7 @@ import {
 } from 'lucide-react';
 import { JobChecklist } from './JobChecklist';
 import { JobDocuments } from '../documents/JobDocuments';
+import { LoadError, Loading } from '../../components/PageState';
 
 const selectClass = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm';
 
@@ -117,6 +118,7 @@ export function JobPage() {
   const action = useSubmit();
   const key = ['job', jobId];
   const job = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: key,
     queryFn: async () =>
       (
@@ -143,10 +145,14 @@ export function JobPage() {
   const [sharing, setSharing] = useState(false);
 
   if (!j)
-    return (
-      <p className="text-sm text-text-muted">
-        {job.error ? 'This job doesn’t exist or you can’t see it.' : 'Loading…'}
-      </p>
+    return job.error ? (
+      <LoadError
+        error={job.error}
+        onRetry={() => job.refetch()}
+        notFound="This job doesn’t exist or you can’t see it."
+      />
+    ) : (
+      <Loading />
     );
   const statuses = types.data?.find((t) => t.id === j.job_type_id)?.statuses ?? [
     { key: j.status, name: j.status_name, category: j.status_category },

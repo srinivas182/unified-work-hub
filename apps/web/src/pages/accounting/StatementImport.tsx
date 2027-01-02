@@ -14,6 +14,7 @@ import {
 import { useSubmit } from '../../lib/forms';
 import { money, sendForm } from '../../lib/quotes';
 import { FormMessage } from '../auth/AuthLayout';
+import { useKeepTyping } from '../../lib/useKeepTyping';
 
 const pickable: ColumnField[] = [
   'date',
@@ -50,6 +51,7 @@ export function StatementImport({
   onClose: () => void;
   onDone: (r: { id: string; added: number; duplicates: number; auto: number }) => void;
 }) {
+  const keep = useKeepTyping(onClose); // a stray tap outside doesn't lose typing
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<StatementPreview | null>(null);
@@ -92,8 +94,9 @@ export function StatementImport({
 
   return (
     <>
-      <div aria-hidden className="fixed inset-0 z-20 bg-black/20" onClick={onClose} />
+      <div aria-hidden className="fixed inset-0 z-20 bg-black/20" onClick={keep.closeUnlessTyped} />
       <aside
+        {...keep.watch}
         aria-label="Bring in a statement"
         className="fixed inset-y-0 right-0 z-30 flex w-full max-w-2xl flex-col gap-4 overflow-y-auto border-l border-border bg-surface p-5 shadow-xl"
       >

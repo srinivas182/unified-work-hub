@@ -25,6 +25,7 @@ export function PortalConnect({ token }: { token: string }) {
   const queryClient = useQueryClient();
   const key = ['supplier-portal-connections', token];
   const data = useQuery({
+    throwOnError: false, // a small extra: it stays hidden if this fails
     queryKey: key,
     queryFn: async () =>
       (await getJson<{ data: PortalConnections }>(`supplier-links/${token}/connections`)).data,

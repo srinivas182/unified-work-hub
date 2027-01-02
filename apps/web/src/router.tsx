@@ -1,6 +1,7 @@
 import { createBrowserRouter, matchRoutes, Navigate, type RouteObject } from 'react-router';
 import { AppShell } from './app/AppShell';
 import { RequireAuth } from './app/RequireAuth';
+import { RouteRoot, ShellArea } from './components/PageErrorBoundary';
 import { lazyPage } from './app/lazyPage';
 import { isSharedHost } from './lib/api';
 import { isHqHost } from './hq/client';
@@ -295,7 +296,11 @@ export const workspaceRoutes: RouteObject[] = [
   { path: '/s/:token/orders/:orderId', element: <SupplierPortalOrderPage /> },
   { path: '/approve/:token', element: <QuickApprovePage /> },
   {
-    element: <RequireAuth />,
+    element: (
+      <ShellArea>
+        <RequireAuth />
+      </ShellArea>
+    ),
     children: [
       { path: '/two-factor/setup', element: <TwoFactorSetupPage /> },
       {
@@ -422,7 +427,7 @@ export const routes = isHqHost()
       ? sharedRoutes
       : workspaceRoutes;
 
-export const router = createBrowserRouter(routes);
+export const router = createBrowserRouter([{ element: <RouteRoot />, children: routes }]);
 
 /**
  * Starts loading the code of the page in the address bar at once, alongside

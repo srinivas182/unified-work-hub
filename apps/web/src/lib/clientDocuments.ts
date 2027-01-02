@@ -53,6 +53,7 @@ export const docStatus: Record<ClientDoc['status'], { label: string; tone: strin
 /** null when the person can't handle client documents (the panel hides). */
 export function useClientDocs(clientId: string) {
   return useQuery({
+    throwOnError: false, // a small extra: it stays hidden if this fails
     queryKey: ['client-docs', clientId],
     retry: false,
     queryFn: async () => {

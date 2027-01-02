@@ -15,7 +15,7 @@ import {
 } from '../../lib/expenses';
 import { FormMessage } from '../auth/AuthLayout';
 import { JobSelect } from '../purchases/parts';
-import { Dialog } from '../stock/StockDialogs';
+import { Dialog } from '../../components/ui/Dialog';
 
 const select = 'min-h-11 rounded-md border border-border bg-surface px-3 text-sm';
 const money = (minor: number | null | undefined) =>

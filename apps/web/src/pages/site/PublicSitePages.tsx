@@ -26,6 +26,7 @@ export function PublicVariationPage() {
   const { token = '' } = useParams();
   const queryClient = useQueryClient();
   const page = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['variation', token],
     retry: false,
     queryFn: async () => (await getJson<{ data: VariationPage }>(`variation-links/${token}`)).data,
@@ -165,6 +166,7 @@ export function PublicSnagsPage() {
   const { token = '' } = useParams();
   const queryClient = useQueryClient();
   const page = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['snag-list', token],
     retry: false,
     queryFn: async () => (await getJson<{ data: SnagPage }>(`snag-links/${token}`)).data,

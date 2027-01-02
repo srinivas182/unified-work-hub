@@ -15,6 +15,7 @@ import { sendForm } from '../../lib/quotes';
 export function ClientDocsPage() {
   const { token = '' } = useParams();
   const page = useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['client-docs-page', token],
     retry: false,
     queryFn: async () => (await getJson<{ data: Page }>(`client-docs/${token}`)).data,

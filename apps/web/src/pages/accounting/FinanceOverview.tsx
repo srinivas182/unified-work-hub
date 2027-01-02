@@ -10,6 +10,7 @@ import {
 import { PairBars, SeriesBars } from '../../components/charts';
 import { longDate, shortRands, useFinanceDashboard } from '../../lib/accounting';
 import { money } from '../../lib/quotes';
+import { LoadError, Loading } from '../../components/PageState';
 
 /**
  * The finance dashboard (Sprint 39A, ADR-0109): the questions owners ask
@@ -25,12 +26,7 @@ export function FinanceOverview({
 }) {
   const q = useFinanceDashboard(companyId);
   const d = q.data;
-  if (!d)
-    return (
-      <p className="text-sm text-text-muted">
-        {q.error ? 'The dashboard didn’t load. Try again.' : 'Loading…'}
-      </p>
-    );
+  if (!d) return q.error ? <LoadError error={q.error} onRetry={() => q.refetch()} /> : <Loading />;
   const thisMonth = d.months[d.months.length - 1];
   const lastMonth = d.months[d.months.length - 2];
 

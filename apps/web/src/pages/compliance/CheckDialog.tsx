@@ -13,7 +13,7 @@ import {
   type RunDetail,
 } from '../../lib/compliance';
 import { FormMessage } from '../auth/AuthLayout';
-import { Dialog } from '../stock/StockDialogs';
+import { Dialog } from '../../components/ui/Dialog';
 
 type Answer = { answer?: string; note?: string; photo?: string };
 

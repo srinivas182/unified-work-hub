@@ -19,6 +19,7 @@ import {
 } from '../../lib/routing';
 import { FormMessage } from '../auth/AuthLayout';
 import { confirmAction } from '../../lib/confirm';
+import { Loading } from '../../components/PageState';
 
 const input = 'min-h-10 rounded-md border border-border bg-surface px-2 text-sm font-normal';
 
@@ -73,6 +74,7 @@ export function RoutingPage() {
         }
       >
         <div className="flex flex-col gap-2">
+          {data.isLoading ? <Loading /> : null}
           {data.data?.data.length === 0 && !editing ? (
             <EmptyState
               icon={RouteIcon}

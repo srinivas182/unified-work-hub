@@ -20,7 +20,7 @@ import {
   type ClaimRow,
 } from '../../lib/expenses';
 import { FormMessage } from '../auth/AuthLayout';
-import { Dialog } from '../stock/StockDialogs';
+import { Dialog } from '../../components/ui/Dialog';
 import { ClaimDialog } from './ClaimDialog';
 
 type Tab = 'mine' | 'team' | 'settings';

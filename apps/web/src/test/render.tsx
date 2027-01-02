@@ -3,6 +3,9 @@ import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
 import { vi } from 'vitest';
+import { createQueryClient } from '../lib/queryClient';
+import { RouteRoot } from '../components/PageErrorBoundary';
+import { ConfirmHost } from '../components/ConfirmHost';
 
 export type Handler = (request: Request) => Response | Promise<Response>;
 
@@ -52,4 +55,22 @@ export function renderRoutes(routes: RouteObject[], path: string) {
 
 export function at(path: string, element: ReactElement): RouteObject {
   return { path, element };
+}
+
+/**
+ * Like renderRoutes, but with the app's own query client (failed first loads go to the page
+ * boundary with Try again) and the app's "are you sure?" dialog mounted, as in main.tsx.
+ */
+export function renderApp(routes: RouteObject[], path: string) {
+  const router = createMemoryRouter([{ element: <RouteRoot />, children: routes }], {
+    initialEntries: [path],
+  });
+  const client = createQueryClient({ retry: false });
+  const view = render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+      <ConfirmHost />
+    </QueryClientProvider>,
+  );
+  return { ...view, router, client };
 }

@@ -27,7 +27,7 @@ import {
   type Slots,
 } from '../../lib/bookings';
 import { FormMessage } from '../auth/AuthLayout';
-import { Dialog } from '../stock/StockDialogs';
+import { Dialog } from '../../components/ui/Dialog';
 import { confirmAction } from '../../lib/confirm';
 
 const time = (iso: string) =>

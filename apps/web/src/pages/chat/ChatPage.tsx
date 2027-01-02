@@ -30,6 +30,7 @@ import { getJson, splitMentions } from '../../lib/jobs';
 import { useLiveChannel } from '../../lib/realtime';
 import { FormMessage } from '../auth/AuthLayout';
 import { confirmAction } from '../../lib/confirm';
+import { Loading } from '../../components/PageState';
 
 /** Team chat: your chats on the left, the open chat on the right. */
 export function ChatPage() {
@@ -69,6 +70,7 @@ export function ChatPage() {
             }}
           />
         ) : null}
+        {rooms.isLoading ? <Loading /> : null}
         {rooms.data?.length === 0 ? (
           <EmptyState
             icon={MessageCircleIcon}

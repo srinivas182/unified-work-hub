@@ -12,6 +12,7 @@ import { getJson } from '../../lib/jobs';
 import { weekdays, type TargetRule, type WorkingHours } from '../../lib/targets';
 import { FormMessage } from '../auth/AuthLayout';
 import { confirmAction } from '../../lib/confirm';
+import { Loading } from '../../components/PageState';
 
 const priorities = {
   '': 'Any priority',
@@ -61,6 +62,7 @@ export function TimeTargetsPage() {
             }}
           />
         ) : null}
+        {rules.isLoading ? <Loading /> : null}
         {rules.data?.data.length === 0 && editing === null ? (
           <EmptyState
             icon={TimerIcon}

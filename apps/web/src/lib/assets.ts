@@ -138,6 +138,7 @@ export function useAssets(
 
 export function useAsset(id: string | undefined) {
   return useQuery({
+    throwOnError: false, // shows its own message when this fails
     queryKey: ['assets', 'one', id],
     queryFn: () => getJson<{ data: AssetShow }>(`assets/${id}`).then((r) => r.data),
     enabled: !!id,
