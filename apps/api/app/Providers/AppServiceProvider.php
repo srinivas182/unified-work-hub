@@ -17,6 +17,7 @@ use App\Support\Platform\PlatformConfig;
 use App\Support\Security\AbuseReportLink;
 use App\Support\Security\ConfigSigningKeys;
 use App\Support\Security\NewWorkspaceSendingTrust;
+use App\Support\Security\ReservedAddressGuard;
 use App\Support\Security\SendingLimit;
 use App\Support\Security\SendingTrust;
 use App\Support\Security\SigningKeys;
@@ -67,6 +68,7 @@ final class AppServiceProvider extends ServiceProvider
         FeatureFlags::define();
         // Sprint 54B (ADR-0152).
         // A "Report it" link on email sent from our own address, then the daily cap per workspace.
+        Event::listen(MessageSending::class, [ReservedAddressGuard::class, 'handle']); // first, so made-up addresses don't count
         Event::listen(MessageSending::class, [AbuseReportLink::class, 'handle']);
         Event::listen(MessageSending::class, [SendingLimit::class, 'handle']);
 

@@ -416,7 +416,9 @@ it('sends through Brevo’s API when HQ has its key, with plain words when Brevo
             return array_shift($replies);
         });
     });
-    hqSignIn($staff = hqStaff())->assertOk();
+    $staff = hqStaff();
+    $staff->forceFill(['email' => 'srini@mayuraconsultancy.com'])->save(); // a real-looking address: made-up ones are never sent to
+    hqSignIn($staff)->assertOk();
     hq('PUT', 'platform/email', ['values' => ['api_key' => 'smtp-key-not-api']])->assertUnprocessable()->assertJsonValidationErrors(['values.api_key']);
     hq('PUT', 'platform/email', ['values' => ['api_key' => 'xkeysib-'.str_repeat('a1', 20), 'from_address' => 'hello@uwh.example', 'from_name' => 'Unified Work Hub']])->assertOk();
 

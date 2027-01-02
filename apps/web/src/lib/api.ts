@@ -122,6 +122,8 @@ export interface Me {
   package_status?: 'trial' | 'active' | 'past_due' | 'cancelled' | null;
   /** When two-step sign-in must be set up by, if the group requires it. */
   two_factor_due_at?: string | null;
+  /** A test server (fixed two-step code 123456, Settings → Test emails). */
+  test_server?: boolean;
   /** Sprint 54B: today's email cap was reached. */
   sending_paused?: boolean;
 }

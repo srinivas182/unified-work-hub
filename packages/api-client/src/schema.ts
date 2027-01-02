@@ -11567,6 +11567,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/test-emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.test-emails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/time/week": {
         parameters: {
             query?: never;
@@ -33688,6 +33704,8 @@ export interface operations {
                             /** @description past_due when this month's payment didn't go through (Sprint 29C). */
                             package_status: string | null;
                             two_factor_due_at: string | null;
+                            /** @description A test server (fixed two-step code, Test emails page); never true in production. */
+                            test_server: boolean;
                             /** @description Sprint 54B: today's email cap was reached, so the app can say why emails are waiting. */
                             sending_paused: boolean;
                         };
@@ -47816,6 +47834,37 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.test-emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            to: string[];
+                            subject: string;
+                            body: string;
+                            links: string[];
+                            codes: string[];
+                            sent_at: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
         };
     };
     "v1.time.week": {

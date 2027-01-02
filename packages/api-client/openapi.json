@@ -53066,6 +53066,10 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "test_server": {
+                                                    "type": "boolean",
+                                                    "description": "A test server (fixed two-step code, Test emails page); never true in production."
+                                                },
                                                 "sending_paused": {
                                                     "type": "boolean",
                                                     "description": "Sprint 54B: today's email cap was reached, so the app can say why emails are waiting."
@@ -53083,6 +53087,7 @@
                                                 "trial",
                                                 "package_status",
                                                 "two_factor_due_at",
+                                                "test_server",
                                                 "sending_paused"
                                             ]
                                         }
@@ -87669,6 +87674,87 @@
                 "responses": {
                     "204": {
                         "description": "No content"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/test-emails": {
+            "get": {
+                "operationId": "v1.test-emails",
+                "tags": [
+                    "TestMail"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "to": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "subject": {
+                                                        "type": "string"
+                                                    },
+                                                    "body": {
+                                                        "type": "string"
+                                                    },
+                                                    "links": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "codes": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "sent_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "to",
+                                                    "subject",
+                                                    "body",
+                                                    "links",
+                                                    "codes",
+                                                    "sent_at"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
