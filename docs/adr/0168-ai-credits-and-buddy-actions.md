@@ -15,6 +15,7 @@ AI credits:
 - The cell keeps one row per workspace: this month's credits used (starting again on the 1st) and bought credits left (they don't expire). With none left, requests are refused with 402 and a plain message saying how to get more; everything else keeps working. Own hosting (no package sent) has no allowance.
 - Owners buy packs (config `uwh.ai.packs`: 500, 2 000, 5 000) from Settings → Your package → AI credits. HQ invoices them like WhatsApp credit (kind `ai-credit`), charges the saved card with the R1 protections (ADR-0167), and `PushAiCredits` adds them in the workspace in the background; each invoice adds once.
 - Everyone sees credits left in the My Buddy panel; staff are told to ask their owner.
+- Every use is noted (company, department from the staff record, person, and what it was for, taken from the route; never the words asked). **Settings → AI credits** shows the group every company, then its departments, people and what each used credits for; a company owner or admin sees their company, a department lead (the manager of people in it) their department, and everyone their own. The menu shows credits left at the bottom.
 - `hq:refresh-entitlements` (server job `refresh-entitlements`) resends every workspace's package after a change to what packages carry.
 
 My Buddy:

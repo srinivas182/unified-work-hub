@@ -18,6 +18,7 @@ import { Guide } from '../components/guide/Guide';
 import { Avatar } from '../components/ui';
 import { t } from '@uwh/i18n';
 import { api, useApiHealth, useMe } from '../lib/api';
+import { useAiCredits } from '../lib/aiCredits';
 import { CompanyMark } from '../lib/branding';
 import { capitalise, getJson, term } from '../lib/jobs';
 import { can } from '../lib/permissions';
@@ -119,6 +120,22 @@ function Account({ compact }: { compact: boolean }) {
         <LogOut aria-hidden className="h-4 w-4" />
       </button>
     </div>
+  );
+}
+
+/** R2: the AI credits left, at the bottom of the menu; opens who used them and for what. */
+function AiCreditsLine() {
+  const credits = useAiCredits();
+  const left = credits.data?.left;
+  if (left === null || left === undefined) return null;
+  return (
+    <NavLink
+      to="/settings/ai-credits"
+      className={`text-xs hover:underline ${left === 0 ? 'text-amber-300' : 'text-slate-300'}`}
+    >
+      <span aria-hidden>✨ </span>
+      {left === 0 ? 'No AI credits left' : `${left.toLocaleString('en-ZA')} AI credits left`}
+    </NavLink>
   );
 }
 
@@ -451,6 +468,7 @@ export function AppShell() {
         <div className="mt-auto flex flex-col gap-3 border-t border-white/10 pt-3">
           <Item item={ideasItem} compact={compact} count={0} pinned={false} />
           <Account compact={compact} />
+          {compact ? null : <AiCreditsLine />}
           <div className={`flex items-center ${compact ? 'flex-col gap-2' : 'justify-between'}`}>
             {compact ? null : <ApiStatus />}
             <button

@@ -24,4 +24,11 @@ interface StaffDirectory
 
     /** The current staff record whose work cell number is this one (Sprint 26B: "leave" on WhatsApp). */
     public function forPhone(string $phone, ?string $companyId = null): ?StaffRef;
+
+    /**
+     * The departments a person leads: those of the people whose manager they are (R2: AI credit use by department).
+     *
+     * @return list<array{company_id: string, department: string}>
+     */
+    public function departmentsLedBy(string $userId): array;
 }

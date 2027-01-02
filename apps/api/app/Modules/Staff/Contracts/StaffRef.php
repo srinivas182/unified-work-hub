@@ -17,5 +17,6 @@ final readonly class StaffRef
         public string $employmentType,
         public string $startDate,
         public ?string $endDate,
+        public ?string $department = null,
     ) {}
 }
