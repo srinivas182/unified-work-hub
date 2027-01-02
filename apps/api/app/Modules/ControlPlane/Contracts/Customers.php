@@ -57,7 +57,7 @@ interface Customers
      * Sends the customer's package to their cell (Sprint 29A): its modules and limits, its
      * status, and the packages on sale (so the cell can say "this is in Growth").
      *
-     * @param  array{package: array{key: string, name: string}, modules: list<string>, limits: array{companies: int|null, people: int|null}, status: string, trial_ends_on: string|null, trial_days: int, offers: list<array{key: string, name: string, modules: list<string>}>}  $entitlements
+     * @param  array{package: array{key: string, name: string}, modules: list<string>, limits: array{companies: int|null, people: int|null, ai_credits?: int}, status: string, trial_ends_on: string|null, trial_days: int, offers: list<array{key: string, name: string, modules: list<string>}>}  $entitlements
      */
     public function pushEntitlements(string $groupId, array $entitlements): void;
 
@@ -67,6 +67,9 @@ interface Customers
      * @param  array<string, int>  $split  wallet (company id or "group") => cents
      */
     public function pushCredit(string $groupId, string $reference, array $split): void;
+
+    /** Adds bought AI credits in the customer's cell (R2, ADR-0168); the same reference twice adds once. */
+    public function pushAiCredits(string $groupId, string $reference, int $credits): void;
 
     /** Sends HQ's answer to an idea or issue back to the customer's cell. */
     /** @param  int|null  $rewardMinor  a reward the workspace earned for it, in cents before VAT (Sprint 30D) */

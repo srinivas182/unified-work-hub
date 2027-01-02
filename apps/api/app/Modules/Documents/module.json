@@ -92,5 +92,19 @@
   "uses": [
     "Jobs",
     "Clients"
+  ],
+  "actions": [
+    {
+      "key": "documents.list",
+      "label": "Show documents and what’s waiting for a signature",
+      "route": "api.v1.documents.index",
+      "permission": "documents.document.view"
+    },
+    {
+      "key": "documents.send",
+      "label": "Send a document to be signed online",
+      "route": "api.v1.documents.send",
+      "permission": "documents.document.manage"
+    }
   ]
 }

@@ -87,8 +87,9 @@ export function PackagesPage() {
                       ? ' · one company'
                       : ` · up to ${p.limits.companies} companies`
                     : ''}
-                  {p.limits?.people ? ` · up to ${p.limits.people} people` : ''} · {p.customers}{' '}
-                  {p.customers === 1 ? 'customer' : 'customers'}
+                  {p.limits?.people ? ` · up to ${p.limits.people} people` : ''}
+                  {` · ${p.limits?.ai_credits_per_person ?? 50} AI credits a person a month`} ·{' '}
+                  {p.customers} {p.customers === 1 ? 'customer' : 'customers'}
                 </span>
               </span>
               {canManage ? (
@@ -182,6 +183,8 @@ function PackageEditor({ editing, onDone }: { editing: Package | 'new'; onDone: 
       limits: {
         companies: Number(field(data, 'limit_companies')) || null,
         people: Number(field(data, 'limit_people')) || null,
+        ai_credits_per_person:
+          field(data, 'ai_credits') === '' ? null : Math.max(0, Number(field(data, 'ai_credits'))),
       },
       trial_days: Number(field(data, 'trial_days') || 14),
     };
@@ -273,6 +276,18 @@ function PackageEditor({ editing, onDone }: { editing: Package | 'new'; onDone: 
           min={1}
           label="Most people (empty: no limit; guests are free)"
           defaultValue={existing?.limits?.people ? String(existing.limits.people) : ''}
+        />
+        <Field
+          name="ai_credits"
+          type="number"
+          min={0}
+          label="AI credits a person a month (empty: 50)"
+          hint="One credit is one question to My Buddy or one drafted workflow. Customers buy more when they run out."
+          defaultValue={
+            existing?.limits?.ai_credits_per_person != null
+              ? String(existing.limits.ai_credits_per_person)
+              : ''
+          }
         />
         <Field
           name="trial_days"

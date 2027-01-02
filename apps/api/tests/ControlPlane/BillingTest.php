@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\ControlPlane\Models\Cell;
 use App\Modules\ControlPlane\Models\DirectoryGroup;
 use App\Modules\ControlPlane\Models\DirectoryHost;
+use App\Modules\Hq\Jobs\PushAiCredits;
 use App\Modules\Hq\Jobs\RecheckCharge;
 use App\Modules\Hq\Jobs\RefreshEntitlements;
 use App\Modules\Hq\Models\Addon;
@@ -641,4 +642,25 @@ it('lets a package change that the bank never confirms simply not happen, withou
     app(Billing::class)->recheck($change->id, $change->id.'-a1', count(RecheckCharge::DELAYS_MINUTES));
     expect($change->refresh()->status)->toBe('void')->and(Subscription::query()->sole()->status)->toBe('active')
         ->and(Subscription::query()->sole()->package_id)->toBe($this->starter->id);
+});
+
+/* R2 (ADR-0168): AI credits. */
+
+it('sends the package’s AI credits a month (credits a person × people) with the package', function (): void {
+    $this->starter->forceFill(['limits' => ['companies' => 1, 'people' => null, 'ai_credits_per_person' => 30]])->save();
+    subscribeByCard($this->details); // Starter, 5 people
+    $pushed = collect($this->cellCalls)->last(fn ($c) => str_ends_with($c->url(), '/entitlements'));
+    expect($pushed['limits']['ai_credits'])->toBe(150);
+});
+
+it('sells AI credit packs to the saved card and adds them in the workspace once paid', function (): void {
+    subscribeByCard($this->details);
+    Queue::fake([PushAiCredits::class]);
+    billingCall('POST', '/ai-credits', ['credits' => 123, 'return_url' => 'https://gatsheni.uwh.test/settings/plan'])->assertUnprocessable();
+    billingCall('POST', '/ai-credits', ['credits' => 500, 'return_url' => 'https://evil.example/x'])->assertStatus(422);
+    $r = billingCall('POST', '/ai-credits', ['credits' => 500, 'return_url' => 'https://gatsheni.uwh.test/settings/plan'])->assertOk()->json('data');
+    expect($r['done'])->toBeTrue()->and($r['message'])->toContain('500 AI credits');
+    $invoice = HqInvoice::query()->where('kind', 'ai-credit')->sole();
+    expect($invoice->status)->toBe('paid')->and($invoice->subtotal_minor)->toBe(9900)->and($invoice->credit)->toBe(['ai' => 500]);
+    Queue::assertPushed(PushAiCredits::class, fn ($j) => $j->credits === 500 && $j->reference === $invoice->id && $j->groupId === $this->group);
 });

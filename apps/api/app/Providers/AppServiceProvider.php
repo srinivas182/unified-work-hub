@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Support\Ai\AiAllowance;
 use App\Support\Ai\AnthropicModel;
 use App\Support\Ai\DocumentReader;
 use App\Support\Ai\LanguageModel;
@@ -47,7 +48,8 @@ final class AppServiceProvider extends ServiceProvider
         // ControlPlane module rebinds this to per-cell keys on the control plane.
         $this->app->singletonIf(SigningKeys::class, ConfigSigningKeys::class);
         // Sprint 54B: every AI request counts towards a daily cap.
-        $this->app->bind(LanguageModel::class, fn ($app): LanguageModel => new MeteredLanguageModel($app->make(AnthropicModel::class), $app->make(TenantContextManager::class)));
+        $this->app->bind(LanguageModel::class, fn ($app): LanguageModel => new MeteredLanguageModel($app->make(AnthropicModel::class), $app->make(TenantContextManager::class),
+            $app->bound(AiAllowance::class) ? $app->make(AiAllowance::class) : null));
         $this->app->bind(DocumentReader::class, AnthropicModel::class);
         $this->app->bind(Transcriber::class, WhisperTranscriber::class);
         $this->app->bind(MalwareScanner::class, ClamAvScanner::class);

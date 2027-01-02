@@ -11,13 +11,14 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * A daily cap on AI requests (Sprint 54B, ADR-0152), so a bot or an abused
- * free workspace can't run up our AI bill. Each workspace has its own count;
+ * free workspace can't run up our AI bill; then the workspace's AI credits
+ * (R2, ADR-0168). Each workspace has its own count;
  * work outside a workspace (the public website's assistant, HQ) shares one.
  * The count starts again each day (SAST).
  */
 final readonly class MeteredLanguageModel implements LanguageModel
 {
-    public function __construct(private LanguageModel $inner, private TenantContextManager $tenancy) {}
+    public function __construct(private LanguageModel $inner, private TenantContextManager $tenancy, private ?AiAllowance $allowance = null) {}
 
     public function available(): bool
     {
@@ -43,5 +44,9 @@ final readonly class MeteredLanguageModel implements LanguageModel
                 'The assistant has done a lot today and is resting until tomorrow. Everything else works as normal.');
         }
         Cache::put($key, $used + 1, now('Africa/Johannesburg')->endOfDay()->addHour());
+        // R2 (ADR-0168): the workspace's AI credits for the month, then any it bought.
+        if ($group !== null) {
+            $this->allowance?->spend($group);
+        }
     }
 }

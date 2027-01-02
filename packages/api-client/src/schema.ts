@@ -261,6 +261,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai-credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.ai-credits.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai-credits/buy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buy a pack: charged to the saved card, or returns where to pay */
+        post: operations["v1.ai-credits.buy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/approvals": {
         parameters: {
             query?: never;
@@ -12765,6 +12798,31 @@ export interface components {
             role_id?: string | null;
             people: string[];
         };
+        /**
+         * ChangeEventRequest
+         * @description Moving or changing a calendar event: every field is optional.
+         */
+        ChangeEventRequest: {
+            /** @enum {string} */
+            kind?: "meeting" | "site_visit";
+            title?: string | null;
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string | null;
+            all_day?: boolean;
+            location?: string | null;
+            /** Format: uuid */
+            company_id?: string | null;
+            /** Format: uuid */
+            job_id?: string | null;
+            attendees?: string[];
+            guests?: {
+                /** Format: email */
+                email: string;
+                name?: string | null;
+            }[];
+        };
         /** CompanyInput */
         CompanyInput: {
             name: string;
@@ -12798,6 +12856,33 @@ export interface components {
          */
         DeclineDataRequestInput: {
             reason: string;
+        };
+        /**
+         * EventRequest
+         * @description Booking or changing a calendar event. Kept in a form request so the API
+         *     description (and My Buddy, which books appointments from it) knows every
+         *     field: when it starts and ends, who is invited, where, and for which job.
+         */
+        EventRequest: {
+            /** @enum {string|null} */
+            kind?: "meeting" | "site_visit" | null;
+            title?: string | null;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at?: string | null;
+            all_day?: boolean;
+            location?: string | null;
+            /** Format: uuid */
+            company_id?: string | null;
+            /** Format: uuid */
+            job_id?: string | null;
+            attendees?: string[];
+            guests?: {
+                /** Format: email */
+                email: string;
+                name?: string | null;
+            }[];
         };
         /** ForgotPasswordInput */
         ForgotPasswordInput: {
@@ -12895,6 +12980,21 @@ export interface components {
             logo: string;
         };
         /**
+         * PartLinesRequest
+         * @description Parts used on (or returned from) a job: which items, how many, and from where.
+         */
+        PartLinesRequest: {
+            /** Format: uuid */
+            location_id?: string | null;
+            /** Format: uuid */
+            client_ref?: string | null;
+            lines: {
+                /** Format: uuid */
+                item_id: string;
+                quantity_milli: number;
+            }[];
+        };
+        /**
          * PasswordConfirmationInput
          * @description Sensitive changes ask for the current password again.
          */
@@ -12925,6 +13025,31 @@ export interface components {
             /** Format: uuid */
             company_id?: string | null;
             permissions: string[];
+        };
+        /**
+         * SaveClientRequest
+         * @description Adding or changing a client (in a form request so the API description and My Buddy see every field).
+         */
+        SaveClientRequest: {
+            name: string;
+            emails?: string[] | null;
+            phones?: string[] | null;
+            /** Format: uuid */
+            home_company_id?: string | null;
+            company_ids?: string[] | null;
+            shared?: boolean;
+        };
+        /**
+         * SaveContactRequest
+         * @description Adding or changing a person at a client.
+         */
+        SaveContactRequest: {
+            name: string;
+            role?: string | null;
+            /** Format: email */
+            email?: string | null;
+            phone?: string | null;
+            is_primary?: boolean;
         };
         /**
          * SaveInvoiceRequest
@@ -13956,6 +14081,87 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.ai-credits.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            included: number | null;
+                            used: number;
+                            bought: number;
+                            left: number | null;
+                            resets_on: string;
+                            packs: {
+                                credits: number;
+                                price_minor: number;
+                                total_minor: number;
+                            }[];
+                            can_buy: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.ai-credits.buy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {integer} */
+                    credits: "500" | "2000" | "5000";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            url?: string;
+                            done?: boolean;
+                            message: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.approvals.index": {
@@ -18737,7 +18943,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventRequest"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -18799,6 +19009,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -18869,7 +19080,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ChangeEventRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -18931,6 +19146,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.calendar.events.notes": {
@@ -19614,7 +19830,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveClientRequest"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -19636,6 +19856,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.clients.import": {
@@ -19744,7 +19965,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveClientRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -19766,6 +19991,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.clients.destroy": {
@@ -20181,7 +20407,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveContactRequest"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -20201,6 +20431,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.clients.contacts.update": {
@@ -20213,7 +20444,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveContactRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -20233,6 +20468,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.clients.contacts.destroy": {
@@ -45172,7 +45408,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartLinesRequest"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -45205,6 +45445,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -45228,7 +45469,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartLinesRequest"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -45261,6 +45506,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

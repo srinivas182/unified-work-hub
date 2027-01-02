@@ -170,3 +170,14 @@ it('works as the group’s assistant across companies when no company is chosen'
     api('POST', 'buddy/messages', ['text' => 'How busy are we across the group?'])->assertOk();
     expect($this->model->seen[0]['system'])->toContain('You are the group\'s assistant')->toContain('Ekasi iT Solutions (')->toContain('Julocode (');
 });
+
+it('books an appointment in the calendar for the person, with a colleague invited, once they say yes (R2)', function (): void {
+    actAs($this->ws, $this->lead);
+    $this->model->replies = ['{"reply":"I’ll book a site meeting tomorrow at 10:00 with your technician. OK?","do":[{"action":"calendar.book","input":{"title":"Site meeting","starts_at":"2027-06-02T10:00:00+02:00","ends_at":"2027-06-02T11:00:00+02:00","attendees":["'.$this->tech->id.'"],"company_id":"'.$this->ekasi.'"},"summary":"Book Site meeting tomorrow 10:00–11:00 with the technician"}]}'];
+    $c = say('Book a site meeting tomorrow at 10 with my technician')->assertOk()->json('data');
+    $plan = end($c['messages'])['plan'];
+    expect($plan['steps'][0]['label'])->toBe('Book an appointment, meeting or reminder in the calendar and invite people');
+    api('POST', "buddy/plans/{$plan['id']}/confirm")->assertOk();
+    $event = collect(api('GET', 'calendar/events?from=2027-06-01&to=2027-06-03')->assertOk()->json('events'))->firstWhere('title', 'Site meeting');
+    expect($event['starts_at'])->toBe('2027-06-02T08:00:00+00:00')->and($event['attendees'][0]['id'])->toBe($this->tech->id);
+});

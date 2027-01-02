@@ -793,6 +793,12 @@ return [
         // Sprint 54B (ADR-0152): daily caps on AI requests.
         'daily_per_workspace' => (int) env('UWH_AI_DAILY_PER_WORKSPACE', 1000),
         'daily_public' => (int) env('UWH_AI_DAILY_PUBLIC', 3000),
+        // R2 (ADR-0168): AI credits. One credit is one request to the AI (a question to My Buddy, a drafted workflow).
+        // Each package includes some per person a month (HQ sets it per package); when they run out, packs are bought.
+        'credits_per_person_default' => (int) env('UWH_AI_CREDITS_PER_PERSON', 50),
+        'credits_without_package' => (int) env('UWH_AI_CREDITS_WITHOUT_PACKAGE', 100),
+        // Credits => price before VAT, in cents.
+        'packs' => [500 => 9900, 2000 => 34900, 5000 => 79900],
     ],
 
     // Approvals (ADR-0026).

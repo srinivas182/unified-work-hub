@@ -123,6 +123,16 @@ final readonly class CellBillingController
         return response()->json(['data' => $this->billing->addAddon($group, (string) $data['key'], (int) ($data['quantity'] ?? 1), (string) $data['return_url'])]);
     }
 
+    /** R2: buy a pack of AI credits. */
+    public function buyAiCredits(Request $request, string $group): JsonResponse
+    {
+        $host = $this->assertCell($request, $group);
+        $data = $request->validate(['credits' => ['required', 'integer', 'min:1', 'max:1000000'], 'return_url' => ['required', 'url:https,http', 'max:500']]);
+        $this->assertReturn((string) $data['return_url'], $host);
+
+        return response()->json(['data' => $this->billing->buyAiCredits($group, (int) $data['credits'], (string) $data['return_url'])]);
+    }
+
     public function removeAddon(Request $request, string $group): JsonResponse
     {
         $this->assertCell($request, $group);

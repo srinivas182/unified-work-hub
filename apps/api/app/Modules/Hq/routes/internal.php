@@ -31,5 +31,6 @@ Route::prefix('billing/groups/{group}')->whereUuid('group')->name('hq.billing.')
     Route::post('topup', [CellBillingController::class, 'topUp'])->name('topup');
     Route::post('addons', [CellBillingController::class, 'addAddon'])->name('addons.add');
     Route::post('addons/remove', [CellBillingController::class, 'removeAddon'])->name('addons.remove');
+    Route::post('ai-credits', [CellBillingController::class, 'buyAiCredits'])->name('ai-credits');
     Route::get('invoices/{invoice}/pdf', [CellBillingController::class, 'pdf'])->whereUuid('invoice')->name('pdf');
 });

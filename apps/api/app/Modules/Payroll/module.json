@@ -67,7 +67,36 @@
   "consumes": [
     "App\\Modules\\Approvals\\Events\\ApprovalDecided"
   ],
-  "actions": [],
+  "actions": [
+    {
+      "key": "payroll.my-payslips",
+      "label": "Show my payslips",
+      "route": "api.v1.payroll.payslips.mine"
+    },
+    {
+      "key": "payroll.my-tax-certificates",
+      "label": "Show my tax certificates (IRP5)",
+      "route": "api.v1.payroll.certificates.mine"
+    },
+    {
+      "key": "payroll.runs",
+      "label": "Show pay runs and what’s waiting to be paid",
+      "route": "api.v1.payroll.runs.index",
+      "permission": "payroll.pay.manage"
+    },
+    {
+      "key": "payroll.start-run",
+      "label": "Start this month’s pay run",
+      "route": "api.v1.payroll.runs.store",
+      "permission": "payroll.pay.manage"
+    },
+    {
+      "key": "payroll.sars-figures",
+      "label": "Show the EMP201 figures for SARS",
+      "route": "api.v1.payroll.emp201.index",
+      "permission": "payroll.pay.manage"
+    }
+  ],
   "depends_on": [
     "staff"
   ],
