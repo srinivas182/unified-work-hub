@@ -3516,7 +3516,8 @@
                 "invoice_ids": {
                     "in": "body",
                     "required": true,
-                    "type": "array"
+                    "type": "array",
+                    "items": "string[uuid]"
                 }
             }
         },
@@ -3531,7 +3532,8 @@
                 "invoice_ids": {
                     "in": "body",
                     "required": true,
-                    "type": "array"
+                    "type": "array",
+                    "items": "string[uuid]"
                 }
             }
         },
