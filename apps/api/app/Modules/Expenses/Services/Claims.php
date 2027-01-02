@@ -28,6 +28,7 @@ use Illuminate\Contracts\Filesystem\Factory as Filesystems;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
@@ -271,17 +272,28 @@ final readonly class Claims
             throw new ProblemException(403, 'forbidden', 'Not allowed', 'You can’t mark claims as paid in this company.');
         }
         $context = $this->tenancy->current() ?? throw new \LogicException('No workspace.');
-        $claims = Claim::query()->where('company_id', $companyId)->whereIn('id', $ids)->where('status', 'approved')->get();
-        if ($claims->count() !== count(array_unique($ids))) {
-            throw new ProblemException(409, 'not-approved', 'Some can’t be paid', 'Only approved claims in this company can be marked paid. Refresh and try again.');
-        }
         $me = $this->me();
-        foreach ($claims as $c) {
-            $c->fill(['status' => 'paid', 'paid_on' => $paidOn, 'paid_by' => $me, 'paid_ref' => self::text($reference, 60)])->save();
-            ExpensePaid::dispatch($context->groupId, $c->company_id, $c->id, $paidOn, $c->amount_minor, $this->memo($c));
-            $this->audit->record('expenses.claim.paid', 'expense_claim', $c->id, $companyId, ['after' => ['paid_on' => $paidOn, 'reference' => $c->paid_ref]]);
-            $this->tell($c, 'paid', null);
-        }
+        // Two presses (or two finance people) at once: lock the claims and check them again.
+        $claims = DB::transaction(function () use ($companyId, $ids, $paidOn, $reference, $context, $me) {
+            $locked = Claim::query()->where('company_id', $companyId)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+            $claims = $locked->where('status', 'approved');
+            if ($claims->count() !== count(array_unique($ids))) {
+                if ($locked->count() === count(array_unique($ids)) && $locked->every(fn (Claim $c): bool => $c->status === 'paid')) {
+                    throw new ProblemException(409, 'already-paid', 'Already paid', 'These claims are already marked paid. Nothing was changed.');
+                }
+                throw new ProblemException(409, 'not-approved', 'Some can’t be paid', 'Only approved claims in this company can be marked paid. Refresh and try again.');
+            }
+            foreach ($claims as $c) {
+                $c->fill(['status' => 'paid', 'paid_on' => $paidOn, 'paid_by' => $me, 'paid_ref' => self::text($reference, 60)])->save();
+                $this->audit->record('expenses.claim.paid', 'expense_claim', $c->id, $companyId, ['after' => ['paid_on' => $paidOn, 'reference' => $c->paid_ref]]);
+                DB::afterCommit(function () use ($c, $context, $paidOn): void {
+                    ExpensePaid::dispatch($context->groupId, $c->company_id, $c->id, $paidOn, $c->amount_minor, $this->memo($c));
+                    $this->tell($c, 'paid', null);
+                });
+            }
+
+            return $claims;
+        });
 
         return ['paid' => $claims->count(), 'total_minor' => (int) $claims->sum('amount_minor')];
     }

@@ -128,7 +128,10 @@ it('records approved claims in the books and pays them back from the bank', func
         ->assertOk()->assertJsonPath('data', ['paid' => 2, 'total_minor' => 180000]);
     expect($lines('expense_paid', $slip['id']))->toBe([['1000', 0, 115000], ['2370', 115000, 0]]);
     Notification::assertSentTo($this->thabo, ExpenseNews::class, fn ($n) => $n->kind === 'paid');
-    api('POST', 'expenses/pay', ['company_id' => $this->ekasi, 'ids' => [$slip['id']], 'paid_on' => '2026-12-24'])->assertStatus(409);
+    api('POST', 'expenses/pay', ['company_id' => $this->ekasi, 'ids' => [$slip['id']], 'paid_on' => '2026-12-24'])->assertStatus(409)
+        ->assertJsonPath('detail', 'These claims are already marked paid. Nothing was changed.');
+    // Pressed twice: still paid once in the books.
+    expect($lines('expense_paid', $slip['id']))->toBe([['1000', 0, 115000], ['2370', 115000, 0]]);
 });
 
 it('claims kilometres at the company rate, asks for a slip or a reason, and catches a claim made twice', function (): void {

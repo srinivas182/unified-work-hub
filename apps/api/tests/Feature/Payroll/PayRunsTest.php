@@ -2,8 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Modules\Payroll\Events\PayRunFinalised;
+use App\Modules\Payroll\Models\PayRun;
 use App\Modules\Payroll\Notifications\PayslipReady;
+use App\Modules\Payroll\Services\PayRuns;
+use App\Support\Http\ProblemException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Tests\Support\Workspace;
@@ -154,4 +159,17 @@ it('keeps pay runs and payslips inside their own group', function (): void {
     $this->withHeader('Origin', $o)->getJson($other->url("payroll/runs/{$run['id']}"))->assertNotFound();
     $this->withHeader('Origin', $o)->getJson($other->url("payroll/payslips/{$run['lines'][0]['id']}/pdf"))->assertNotFound();
     $this->withHeader('Origin', $o)->postJson($other->url("payroll/runs/{$run['id']}/finalise"))->assertNotFound();
+});
+
+it('finalises once when two admins (or a double tap) finalise at the same moment', function (): void {
+    Event::fake([PayRunFinalised::class]);
+    ($this->person)('Thabo Nkosi', ['basis' => 'salary', 'salary_minor' => 2500000]);
+    $run = api('POST', 'payroll/runs', ['company_id' => $this->ekasi, 'frequency' => 'monthly', 'pay_date' => '2027-01-25'])->assertCreated()->json('data');
+    // The second request read the run while it was still a draft.
+    $stale = $this->ws->within(fn () => PayRun::query()->findOrFail($run['id']));
+    api('POST', "payroll/runs/{$run['id']}/finalise")->assertOk()->assertJsonPath('data.number', 1);
+    expect(fn () => asPerson($this->ws, $this->ws->owner->id, fn () => app(PayRuns::class)->finalise($stale)))
+        ->toThrow(ProblemException::class, 'This pay run is final.');
+    expect(api('GET', "payroll/runs/{$run['id']}")->json('data.number'))->toBe(1);
+    Event::assertDispatchedTimes(PayRunFinalised::class, 1);
 });

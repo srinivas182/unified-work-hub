@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Filesystem\FilesystemManager;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
@@ -242,30 +243,40 @@ final readonly class SupplierInvoices
         if ($problems !== []) {
             throw new ProblemException(422, 'validation', 'Some details need fixing', (string) reset($problems)[0], ['errors' => $problems]);
         }
-        $supplier = $this->supplierFor($i);
-        $i->supplier_id = $supplier->id;
-        $i->number_key = InvoiceChecks::numberKey($i->invoice_number);
-        $checks = $this->checks->for($i);
-        $standing = InvoiceChecks::standing($checks, $reasons);
-        if ($standing !== []) {
-            $blocked = array_values(array_filter($standing, fn (array $c): bool => $c['level'] === 'block'));
-            throw new ProblemException(422, $blocked !== [] ? 'duplicate' : 'checks', $blocked !== [] ? 'Already received' : 'Check these first',
-                $blocked !== [] ? $blocked[0]['words'].' Reject this one instead.' : 'Say why each warning is fine before confirming.', ['checks' => $standing]);
-        }
-        $me = $this->purchasing->userId();
-        $by = $this->people->names([$me])[$me] ?? 'Someone';
-        $overrides = [];
-        foreach ($checks as $c) {
-            if ($c['level'] === 'warn') {
-                $overrides[] = ['check' => $c['check'], 'reason' => mb_substr(trim($reasons[$c['check']]), 0, 300), 'by' => $by, 'at' => InvoiceChecks::stamp()];
+        // Two presses, or two copies of one invoice confirmed at once: lock the invoice and its
+        // supplier, then check again, so it's confirmed (and paid) once.
+        $i = DB::transaction(function () use ($i, $company, $reasons): SupplierInvoice {
+            $i = SupplierInvoice::query()->whereKey($i->id)->lockForUpdate()->firstOrFail();
+            $this->assertEditable($i);
+            $supplier = $this->supplierFor($i);
+            Supplier::query()->whereKey($supplier->id)->lockForUpdate()->first();
+            $i->supplier_id = $supplier->id;
+            $i->number_key = InvoiceChecks::numberKey($i->invoice_number);
+            $checks = $this->checks->for($i);
+            $standing = InvoiceChecks::standing($checks, $reasons);
+            if ($standing !== []) {
+                $blocked = array_values(array_filter($standing, fn (array $c): bool => $c['level'] === 'block'));
+                throw new ProblemException(422, $blocked !== [] ? 'duplicate' : 'checks', $blocked !== [] ? 'Already received' : 'Check these first',
+                    $blocked !== [] ? $blocked[0]['words'].' Reject this one instead.' : 'Say why each warning is fine before confirming.', ['checks' => $standing]);
             }
-        }
-        $i->forceFill(['overrides' => $overrides, 'supplier_id' => $supplier->id, 'status' => SupplierInvoice::CONFIRMED, 'confirmed_by' => $this->purchasing->userId(), 'confirmed_at' => Carbon::now(),
-            'lock_version' => $i->lock_version + 1])->save();
-        $this->suppliers->usedBy($supplier, $company);
-        $this->audit->record('purchasing.invoice.confirmed', 'supplier_invoice', $i->id, $i->company_id, ['after' => ['total_minor' => $i->total_minor, 'vat_minor' => $i->vat_minor, 'overrides' => $overrides]]);
-        event(new SupplierInvoiceConfirmed($i->group_id, $company, $i->id, $i->supplier_id, $i->order_id, (string) $i->invoice_date?->toDateString(),
-            $i->subtotal_minor, $i->vat_minor, $i->total_minor));
+            $me = $this->purchasing->userId();
+            $by = $this->people->names([$me])[$me] ?? 'Someone';
+            $overrides = [];
+            foreach ($checks as $c) {
+                if ($c['level'] === 'warn') {
+                    $overrides[] = ['check' => $c['check'], 'reason' => mb_substr(trim($reasons[$c['check']]), 0, 300), 'by' => $by, 'at' => InvoiceChecks::stamp()];
+                }
+            }
+            $i->forceFill(['overrides' => $overrides, 'supplier_id' => $supplier->id, 'status' => SupplierInvoice::CONFIRMED, 'confirmed_by' => $me, 'confirmed_at' => Carbon::now(),
+                'lock_version' => $i->lock_version + 1])->save();
+            $this->suppliers->usedBy($supplier, $company);
+            $this->audit->record('purchasing.invoice.confirmed', 'supplier_invoice', $i->id, $i->company_id, ['after' => ['total_minor' => $i->total_minor, 'vat_minor' => $i->vat_minor, 'overrides' => $overrides]]);
+            $event = new SupplierInvoiceConfirmed($i->group_id, $company, $i->id, $i->supplier_id, $i->order_id, (string) $i->invoice_date?->toDateString(),
+                $i->subtotal_minor, $i->vat_minor, $i->total_minor);
+            DB::afterCommit(fn () => event($event));
+
+            return $i;
+        });
 
         return $this->present($i);
     }

@@ -212,12 +212,15 @@ final readonly class PayRuns
             throw new ProblemException(409, 'needs-approval', 'Needs approving first', $run->approval_status === 'waiting'
                 ? 'It’s waiting for approval. You can finalise once it’s approved.' : 'Your company approves pay runs before they’re final. Ask for approval first.');
         }
-        $lines = PayRunLine::query()->where('run_id', $run->id)->get();
-        if ($lines->contains(fn (PayRunLine $l): bool => $l->net_minor < 0)) {
-            throw new ProblemException(422, 'negative-pay', 'Someone’s pay is below nil', 'Lower a deduction for the people marked before finalising.');
-        }
-        DB::transaction(function () use ($run, $lines): void {
+        DB::transaction(function () use (&$run): void {
             PaySettings::query()->where('company_id', $run->company_id)->lockForUpdate()->first(); // one finaliser at a time per company
+            // A double tap or a second admin: whoever waited sees it's already final and stops here.
+            $run = PayRun::query()->whereKey($run->id)->lockForUpdate()->firstOrFail();
+            self::assertDraft($run);
+            $lines = PayRunLine::query()->where('run_id', $run->id)->get();
+            if ($lines->contains(fn (PayRunLine $l): bool => $l->net_minor < 0)) {
+                throw new ProblemException(422, 'negative-pay', 'Someone’s pay is below nil', 'Lower a deduction for the people marked before finalising.');
+            }
             $number = (int) PayRun::query()->where('company_id', $run->company_id)->max('number') + 1;
             $run->update(['status' => 'finalised', 'number' => $number, 'finalised_by' => $this->access->userId(), 'finalised_at' => Carbon::now()]);
             $this->audit->record('payroll.run.finalised', 'pay_run', $run->id, $run->company_id, ['after' => ['label' => $run->label, 'number' => $number, 'people' => $lines->count()]]);

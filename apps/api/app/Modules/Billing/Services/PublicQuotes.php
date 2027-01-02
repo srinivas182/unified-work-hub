@@ -135,7 +135,11 @@ final readonly class PublicQuotes
             if ($quote->isExpired()) {
                 return 'This quote has expired. Please ask for a new one.';
             }
-            $this->answer($quote, true, (string) ($quote->bill_to['name'] ?? 'WhatsApp '.$event->phone), 'whatsapp', null, null, [], null);
+            try {
+                $this->answer($quote, true, (string) ($quote->bill_to['name'] ?? 'WhatsApp '.$event->phone), 'whatsapp', null, null, [], null);
+            } catch (ProblemException) {
+                return 'This quote has already been answered. Thank you.';
+            }
 
             return "Thank you. You’ve accepted quote {$quote->number}. We’ll be in touch about the next steps.";
         });
@@ -150,7 +154,10 @@ final readonly class PublicQuotes
      */
     private function answer(Quote $quote, bool $accept, string $name, string $via, ?string $ip, ?string $drawing, array $chosen, ?string $reason): void
     {
-        DB::transaction(function () use ($quote, $accept, $name, $via, $ip, $drawing, $chosen, $reason): void {
+        DB::transaction(function () use (&$quote, $accept, $name, $via, $ip, $drawing, $chosen, $reason): void {
+            // A double tap, or the web page and WhatsApp at once: lock the quote and check it's still open.
+            $quote = Quote::query()->whereKey($quote->id)->lockForUpdate()->firstOrFail();
+            $this->assertOpen($quote);
             if ($accept) {
                 $lines = QuoteLine::query()->where('quote_id', $quote->id)->orderBy('position')->get();
                 foreach ($lines->where('optional', true) as $line) {
