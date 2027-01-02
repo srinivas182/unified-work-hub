@@ -45,7 +45,7 @@ final readonly class InvoiceChecks
         $key = $i->number_key ?? self::numberKey($i->invoice_number);
         $dup = $key !== null ? $sameSupplier()->where('number_key', $key)->first() : null;
         if ($dup instanceof SupplierInvoice) {
-            $out[] = ['check' => 'duplicate', 'level' => 'block', 'words' => "Already received: {$dup->reference} has the same invoice number from this supplier.",
+            $out[] = ['check' => 'duplicate', 'level' => 'block', 'words' => self::alreadyInTheHub($dup),
                 'other' => ['id' => $dup->id, 'reference' => $dup->reference]];
         }
         $sameFile = $i->file_hash !== null ? (clone $others)->where('file_hash', $i->file_hash)->first() : null;
@@ -105,6 +105,12 @@ final readonly class InvoiceChecks
     public static function standing(array $checks, array $reasons): array
     {
         return array_values(array_filter($checks, fn (array $c): bool => $c['level'] === 'block' || ($c['level'] === 'warn' && trim($reasons[$c['check']] ?? '') === '')));
+    }
+
+    /** The plain words for a supplier invoice that's already in the hub (Sprint R3). */
+    public static function alreadyInTheHub(SupplierInvoice $first): string
+    {
+        return 'This invoice from '.($first->supplier_name ?? 'this supplier')." is already in the hub ({$first->reference}).";
     }
 
     public static function stamp(): string

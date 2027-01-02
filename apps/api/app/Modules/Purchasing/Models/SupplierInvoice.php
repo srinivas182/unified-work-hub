@@ -53,6 +53,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $ready_by
  * @property Carbon|null $ready_at
  * @property string|null $pay_note
+ * @property string|null $duplicate_of a copy confirmed before confirming twice was blocked (Sprint R3)
  * @property int $lock_version
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -67,7 +68,7 @@ final class SupplierInvoice extends Model
     protected $table = 'purchasing_supplier_invoices';
 
     protected $fillable = ['company_id', 'reference', 'status', 'source', 'from_email', 'from_name', 'subject', 'supplier_id', 'order_id', 'supplier_name', 'supplier_vat_number', 'invoice_number', 'invoice_date', 'due_date', 'order_number_seen', 'vat_charged', 'subtotal_minor', 'vat_minor', 'total_minor', 'routed_by', 'read', 'file_path', 'file_name', 'file_mime', 'file_size', 'message_id', 'confirmed_by', 'confirmed_at', 'rejected_reason', 'file_hash', 'number_key', 'overrides', 'lock_version',
-        'pay_status', 'paid_minor', 'paid_on', 'pay_approval_id', 'ready_by', 'ready_at', 'pay_note'];
+        'pay_status', 'paid_minor', 'paid_on', 'pay_approval_id', 'ready_by', 'ready_at', 'pay_note', 'duplicate_of'];
 
     public const READING = 'reading';
 

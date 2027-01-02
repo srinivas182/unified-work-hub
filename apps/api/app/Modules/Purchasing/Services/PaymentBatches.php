@@ -14,7 +14,6 @@ use App\Modules\Purchasing\Models\SupplierInvoice;
 use App\Modules\Purchasing\Models\SupplierPayment;
 use App\Modules\Purchasing\Permissions;
 use App\Support\Http\ProblemException;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +89,7 @@ final readonly class PaymentBatches
                         $i->pay_status === SupplierInvoice::PAY_WAITING => "{$name} invoice {$i->invoice_number} is still waiting for approval.",
                         $i->pay_status !== SupplierInvoice::PAY_READY => "{$name} invoice {$i->invoice_number} isn’t marked ready to pay yet.",
                         $i->supplier_id === null => "{$name} invoice {$i->invoice_number} has no supplier.",
+                        $i->duplicate_of !== null => "{$name} invoice {$i->invoice_number} is a copy of one already in the hub.",
                         ($status[$i->supplier_id]['pending'] ?? false) => "{$name}’s new bank details haven’t been checked yet. Confirm the change on the supplier’s page first.",
                         ($status[$i->supplier_id]['verified'] ?? null) === null => "We don’t have {$name}’s bank details. Add them on the supplier’s page first.",
                         default => null,

@@ -40,7 +40,7 @@ final readonly class SupplierPaymentsService implements SupplierPayments
             $p->forceFill(['removed_at' => Carbon::now()])->save();
             $i->paid_minor -= $p->amount_minor;
             if ($i->pay_status === SupplierInvoice::PAY_PAID && $i->paid_minor < $i->total_minor) {
-                $i->pay_status = SupplierInvoice::PAY_READY;
+                $i->pay_status = $i->ready_at !== null ? SupplierInvoice::PAY_READY : null; // back to where it was before the bank paid it
             }
             $i->paid_on = $i->paid_minor > 0 ? $i->paid_on : null;
             $i->save();

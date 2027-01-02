@@ -215,6 +215,7 @@ final readonly class Payables
                     if ($i->pay_status !== null) {
                         throw new ProblemException(409, 'already-moving', 'Already on its way', 'This invoice is already '.mb_strtolower(self::STATE_WORDS[self::state($i)]).'.');
                     }
+                    $this->assertNotCopy($i);
                     $owed = $i->total_minor - $i->paid_minor;
                     $company = (string) $i->company_id;
                     if ($this->approvals->hasRuleFor($company, self::SUBJECT, $owed)) {
@@ -300,6 +301,7 @@ final readonly class Payables
                 throw new ProblemException(403, 'needs-approval', 'Needs approval first', 'Payments this big need approval. Press “Mark ready to pay” to send it for approval first.');
             }
             $this->assertNoHold($i);
+            $this->assertNotCopy($i);
             $this->settle($i, $owed, $paidOn, $reference, SupplierPayment::HAND, null, null, $me, true);
             $this->audit->record('purchasing.payment.paid', 'supplier_invoice', $i->id, $i->company_id, ['after' => ['amount_minor' => $owed, 'paid_on' => $paidOn, 'reference' => $reference]]);
 
@@ -398,6 +400,17 @@ final readonly class Payables
         }
     }
 
+    /** A copy of an invoice confirmed twice before that was blocked can't be paid (Sprint R3). */
+    public function assertNotCopy(SupplierInvoice $i): void
+    {
+        if ($i->duplicate_of === null) {
+            return;
+        }
+        $first = SupplierInvoice::query()->find($i->duplicate_of);
+        throw new ProblemException(409, 'duplicate', 'Already in the hub', ($first instanceof SupplierInvoice ? InvoiceChecks::alreadyInTheHub($first) : 'This invoice is already in the hub.')
+            .' Pay the first one; ask support to remove this copy.');
+    }
+
     /**
      * @param  list<SupplierInvoice>  $invoices
      * @return list<Row>
@@ -408,6 +421,7 @@ final readonly class Payables
         $bank = $this->bank->payingStatus(array_values(array_unique(array_filter(array_map(static fn (SupplierInvoice $i): ?string => $i->supplier_id, $invoices)))));
         $items = PaymentBatchItem::query()->whereIn('invoice_id', array_map(static fn (SupplierInvoice $i): string => $i->id, $invoices))->where('holds', true)->get()->keyBy('invoice_id');
         $batches = PaymentBatch::query()->whereIn('id', $items->pluck('batch_id')->unique()->values())->get()->keyBy('id');
+        $firsts = SupplierInvoice::query()->whereIn('id', array_values(array_filter(array_map(static fn (SupplierInvoice $i): ?string => $i->duplicate_of, $invoices))))->pluck('reference', 'id');
         $out = [];
         foreach ($invoices as $i) {
             $due = self::due($i);
@@ -429,6 +443,7 @@ final readonly class Payables
                 'has_bank_details' => ($status['verified'] ?? null) !== null,
                 'needs_approval' => $state === 'new' && $owed > 0 && $this->approvals->hasRuleFor((string) $i->company_id, self::SUBJECT, $owed),
                 'note' => $i->pay_note,
+                'copy_of' => $i->duplicate_of !== null ? ($firsts[$i->duplicate_of] ?? 'another invoice') : null,
                 'batch' => $batch instanceof PaymentBatch ? ['id' => $batch->id, 'number' => $batch->number, 'status' => $batch->status] : null,
                 'paid_on' => $i->paid_on?->toDateString(),
             ];
