@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Str;
+use App\Support\Redis\KeyPrefix;
 use Pdo\Mysql;
 
 return [
@@ -182,7 +182,8 @@ return [
 
         'options' => [
             'cluster' => env('REDIS_CLUSTER', 'redis'),
-            'prefix' => env('REDIS_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-database-'),
+            // The control plane gets its own prefix, so a shared Redis never mixes its queue with a cell's.
+            'prefix' => env('REDIS_PREFIX', KeyPrefix::for((string) env('APP_NAME', 'laravel'), (string) env('UWH_ROLE', 'cell'))),
             'persistent' => env('REDIS_PERSISTENT', false),
         ],
 
