@@ -1,3 +1,4 @@
+import { TRIGGERS } from '../../../lib/workflowTriggers';
 import { useState, type ReactNode } from 'react';
 import {
   ArrowRightLeft,
@@ -56,11 +57,7 @@ const choices: { type: StepType; label: string; hint: string }[] = [
   { type: 'handover', label: 'Hand over', hint: 'To a person or another company' },
 ];
 
-const events = [
-  { value: 'job.created', label: 'a job is created' },
-  { value: 'job.status_changed', label: 'a job changes status' },
-  { value: 'job.priority_changed', label: 'a job’s priority changes' },
-];
+const events = TRIGGERS.map((t) => ({ value: t.value, label: t.label }));
 
 const durations = [
   { value: 0, label: 'no deadline' },

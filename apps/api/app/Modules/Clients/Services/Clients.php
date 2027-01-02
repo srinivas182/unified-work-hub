@@ -6,6 +6,7 @@ namespace App\Modules\Clients\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Clients\Contracts\ClientOpenItems;
+use App\Modules\Clients\Events\ClientAdded;
 use App\Modules\Clients\Models\Client;
 use App\Modules\Clients\Permissions;
 use App\Modules\Identity\Contracts\Access;
@@ -83,6 +84,9 @@ final readonly class Clients
         if ($client === null) {
             $client = Client::query()->create($values + ['created_by' => $this->me()]);
             $this->audit->record('clients.client.created', 'client', $client->id, $client->home_company_id, ['after' => ['name' => $client->name]]);
+            $group = (string) $this->tenancy->current()?->groupId;
+            $added = $client;
+            DB::afterCommit(fn () => ClientAdded::dispatch($group, $added->home_company_id, $added->id, $added->name));
         } else {
             $client->fill($values)->save();
             $this->audit->record('clients.client.updated', 'client', $client->id, $client->home_company_id, ['before' => $before, 'after' => $client->only(['name', 'home_company_id'])]);

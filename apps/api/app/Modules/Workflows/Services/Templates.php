@@ -41,6 +41,42 @@ final class Templates
                     ['id' => 'assign', 'type' => 'handover', 'to' => ['kind' => 'role', 'role' => 'supervisor'], 'next' => null],
                 ]],
             ],
+            // R4: starters for events outside jobs.
+            'overdue-invoice' => [
+                'name' => 'Overdue invoices: follow up',
+                'description' => 'When an invoice becomes overdue, finance gets a task to call the client; if it’s R20 000 or more, the company owner is told too.',
+                'definition' => ['steps' => [
+                    ['id' => 'start', 'type' => 'trigger', 'event' => 'invoice.overdue', 'conditions' => [], 'next' => 'call'],
+                    ['id' => 'call', 'type' => 'task', 'title' => 'Call the client about {{job.title}}', 'assign' => ['kind' => 'role', 'role' => 'finance'], 'due_in_minutes' => 480, 'next' => 'big'],
+                    ['id' => 'big', 'type' => 'condition', 'label' => 'R20 000 or more still owed', 'conditions' => [['field' => 'event.amount', 'op' => 'gte', 'value' => 20000]], 'then' => 'owner', 'else' => null],
+                    ['id' => 'owner', 'type' => 'escalation', 'to' => [['kind' => 'role', 'role' => 'company_owner']], 'text' => 'A big invoice is overdue: {{job.title}}.', 'next' => null],
+                ]],
+            ],
+            'big-expense' => [
+                'name' => 'Big expense claims need approval',
+                'description' => 'Expense claims of R2 000 or more go for approval by your approval rules; if declined, the person’s supervisor is told.',
+                'definition' => ['steps' => [
+                    ['id' => 'start', 'type' => 'trigger', 'event' => 'expense.submitted', 'conditions' => [['field' => 'event.amount', 'op' => 'gte', 'value' => 2000]], 'next' => 'approve'],
+                    ['id' => 'approve', 'type' => 'approval', 'subject_type' => 'expense', 'title' => '{{job.title}}', 'amount_field' => 'event.amount_cents', 'approved' => null, 'rejected' => 'tell'],
+                    ['id' => 'tell', 'type' => 'escalation', 'to' => [['kind' => 'role', 'role' => 'supervisor']], 'text' => 'An expense claim was declined: {{job.title}}.', 'next' => null],
+                ]],
+            ],
+            'long-leave' => [
+                'name' => 'Long leave: plan cover',
+                'description' => 'When someone asks for more than 5 days of leave, their supervisor gets a task to plan who covers their work.',
+                'definition' => ['steps' => [
+                    ['id' => 'start', 'type' => 'trigger', 'event' => 'leave.requested', 'conditions' => [['field' => 'event.days', 'op' => 'gt', 'value' => 5]], 'next' => 'cover'],
+                    ['id' => 'cover', 'type' => 'task', 'title' => 'Plan cover: {{job.title}}', 'assign' => ['kind' => 'role', 'role' => 'supervisor'], 'due_in_minutes' => 960, 'next' => null],
+                ]],
+            ],
+            'deal-won' => [
+                'name' => 'Won deals: start the work',
+                'description' => 'When a deal is won, the company owner gets a task to book the work and send the welcome, so nothing falls between sales and delivery.',
+                'definition' => ['steps' => [
+                    ['id' => 'start', 'type' => 'trigger', 'event' => 'deal.won', 'conditions' => [], 'next' => 'book'],
+                    ['id' => 'book', 'type' => 'task', 'title' => 'Book the work and welcome the client: {{job.title}}', 'assign' => ['kind' => 'role', 'role' => 'company_owner'], 'due_in_minutes' => 480, 'next' => null],
+                ]],
+            ],
         ];
     }
 }

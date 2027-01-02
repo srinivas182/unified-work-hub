@@ -7,11 +7,13 @@ namespace App\Modules\Sales\Services;
 use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Clients\Contracts\ClientDirectory;
 use App\Modules\Identity\Contracts\People;
+use App\Modules\Sales\Events\DealWon;
 use App\Modules\Sales\Models\Deal;
 use App\Modules\Sales\Models\ReminderDue;
 use App\Modules\Sales\Models\Stage;
 use App\Modules\Sales\Permissions;
 use App\Support\Http\ProblemException;
+use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -27,6 +29,7 @@ final readonly class Deals
         private People $people,
         private ClientDirectory $clients,
         private AuditTrail $audit,
+        private TenantContextManager $tenancy,
     ) {}
 
     /**
@@ -181,7 +184,12 @@ final readonly class Deals
         $deal = $this->find($id);
         $stage = $this->pipeline->stages($deal->company_id)->firstWhere('kind', $won ? 'won' : 'lost')
             ?? throw new \LogicException('Board without a closing stage.');
+        $wasWon = $this->pipeline->stages($deal->company_id)->firstWhere('id', $deal->stage_id)?->kind === 'won';
         $result = $this->update($id, ['stage_id' => $stage->id]);
+        if ($won && ! $wasWon) {
+            $group = (string) $this->tenancy->current()?->groupId;
+            DB::afterCommit(fn () => DealWon::dispatch($group, $deal->company_id, $deal->id, (string) $deal->title, (int) $deal->value_minor));
+        }
         if (! $won && $reason !== null) {
             Deal::query()->whereKey($id)->update(['lost_reason' => mb_substr($reason, 0, 200)]);
             $result['lost_reason'] = mb_substr($reason, 0, 200);

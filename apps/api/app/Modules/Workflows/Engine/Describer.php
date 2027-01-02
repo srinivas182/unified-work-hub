@@ -19,7 +19,7 @@ final class Describer
     {
         $seen = [];
         $trigger = $def->trigger();
-        $when = 'When '.(self::EVENTS[$trigger['event']] ?? 'something happens');
+        $when = 'When '.(Triggers::ALL[$trigger['event']]['label'] ?? self::EVENTS[$trigger['event']] ?? 'something happens');
         $conds = (array) ($trigger['conditions'] ?? []);
         if ($conds !== []) {
             $when .= ' and '.implode(' and ', array_map(fn (mixed $c): string => is_array($c) ? self::condition($c) : '', $conds));

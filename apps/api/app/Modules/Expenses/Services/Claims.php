@@ -10,6 +10,7 @@ use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Expenses\Categories;
 use App\Modules\Expenses\Events\ExpenseApproved;
 use App\Modules\Expenses\Events\ExpensePaid;
+use App\Modules\Expenses\Events\ExpenseSubmitted;
 use App\Modules\Expenses\Models\Claim;
 use App\Modules\Expenses\Models\Setting;
 use App\Modules\Expenses\Notifications\ExpenseNews;
@@ -28,6 +29,7 @@ use Illuminate\Contracts\Filesystem\Factory as Filesystems;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -213,6 +215,9 @@ final readonly class Claims
         $c = Claim::query()->create($fields);
         $this->ask($c, $job?->reference);
         $this->audit->record('expenses.claim.submitted', 'expense_claim', $c->id, $companyId, ['after' => ['amount' => $c->amount_minor, 'category' => $c->category]]);
+        $group = (string) $this->tenancy->current()?->groupId;
+        $person = (string) (Auth::user()?->getAttribute('name') ?? 'Someone');
+        DB::afterCommit(fn () => ExpenseSubmitted::dispatch($group, $companyId, $c->id, (int) $c->amount_minor, (string) $c->category, $person));
 
         return $this->show($c->id);
     }

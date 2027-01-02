@@ -7,6 +7,7 @@ import {
   type WhoRef,
 } from '../../../lib/workflows';
 import { useConditionFields } from './fieldsContext';
+import { triggerFields, triggerGroups } from '../../../lib/workflowTriggers';
 import { links, ops, parseValue, typeLabel, type PlacedStep } from './steps';
 
 const input =
@@ -62,12 +63,15 @@ function Conditions({
   value,
   onChange,
   disabled,
+  event,
 }: {
   value: Condition[];
+  event?: string;
   onChange: (c: Condition[]) => void;
   disabled: boolean;
 }) {
-  const conditionFields = useConditionFields();
+  // What happened (the trigger's own fields) first, then the job's fields.
+  const conditionFields = [...triggerFields(event), ...useConditionFields()];
   return (
     <div className="flex flex-col gap-2">
       {value.map((c, i) => (
@@ -188,13 +192,20 @@ export function StepSettings({
               value={step.event}
               onChange={(e) => set({ event: e.target.value })}
             >
-              <option value="job.created">A job is created</option>
-              <option value="job.status_changed">A job changes status</option>
-              <option value="job.priority_changed">A job’s priority changes</option>
+              {triggerGroups().map((g) => (
+                <optgroup key={g.group} label={g.group}>
+                  {g.triggers.map((tr) => (
+                    <option key={tr.value} value={tr.value}>
+                      {tr.label.charAt(0).toUpperCase() + tr.label.slice(1)}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
             </select>
           </Row>
           <Row label="Only if">
             <Conditions
+              event={t === 'trigger' ? step.event : steps.find((x) => x.type === 'trigger')?.event}
               value={step.conditions ?? []}
               onChange={(c) => set({ conditions: c })}
               disabled={locked}
@@ -265,6 +276,7 @@ export function StepSettings({
             </select>
           </Row>
           <Conditions
+            event={steps.find((x) => x.type === 'trigger')?.event}
             value={step.conditions ?? []}
             onChange={(c) => set({ conditions: c })}
             disabled={locked}
