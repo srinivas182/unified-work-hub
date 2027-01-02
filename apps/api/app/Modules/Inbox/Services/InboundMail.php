@@ -15,6 +15,7 @@ use App\Modules\Inbox\Models\Mailbox;
 use App\Modules\Inbox\Models\Message;
 use App\Modules\Inbox\Notifications\NewEmailOnYourConversation;
 use App\Modules\Organisation\Contracts\Organisations;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -66,56 +67,61 @@ final readonly class InboundMail
         // Sprint 54C: attachments are checked for malware before they're stored.
         $verdicts = $this->scanAttachments($email);
 
-        [$message, $conversation, $isNew, $notify] = DB::transaction(function () use ($mailbox, $email, $threadKey, $externalId, $warnings, $verdicts, $isSpam): array {
-            $conversation = $this->findConversation($mailbox, $email, $threadKey);
-            $isNew = $conversation === null;
-            $conversation ??= Conversation::create([
-                'company_id' => $mailbox->company_id,
-                'mailbox_id' => $mailbox->id,
-                'subject' => $this->subject($email->subject),
-                'status' => $isSpam ? 'spam' : 'open',
-                'thread_key' => $threadKey,
-                'contact_email' => $email->fromEmail,
-                'contact_name' => $email->fromName,
-            ]);
+        try {
+            [$message, $conversation, $isNew, $notify] = DB::transaction(function () use ($mailbox, $email, $threadKey, $externalId, $warnings, $verdicts, $isSpam): array {
+                $conversation = $this->findConversation($mailbox, $email, $threadKey);
+                $isNew = $conversation === null;
+                $conversation ??= Conversation::create([
+                    'company_id' => $mailbox->company_id,
+                    'mailbox_id' => $mailbox->id,
+                    'subject' => $this->subject($email->subject),
+                    'status' => $isSpam ? 'spam' : 'open',
+                    'thread_key' => $threadKey,
+                    'contact_email' => $email->fromEmail,
+                    'contact_name' => $email->fromName,
+                ]);
 
-            $html = $this->cleaner->clean($email->html);
-            $text = $email->text ?? $this->cleaner->text($html);
-            $message = Message::create([
-                'company_id' => $conversation->company_id,
-                'conversation_id' => $conversation->id,
-                'mailbox_id' => $mailbox->id,
-                'direction' => 'in',
-                'message_id' => $email->messageId,
-                'in_reply_to' => $email->inReplyTo,
-                'references' => $email->references === [] ? null : implode(' ', $email->references),
-                'external_id' => $externalId,
-                'from_email' => $email->fromEmail,
-                'from_name' => $email->fromName,
-                'to' => $email->to,
-                'cc' => $email->cc,
-                'subject' => $email->subject,
-                'text_body' => $text,
-                'html_body' => $html,
-                'snippet' => $this->snippet($text),
-                'delivery' => 'received',
-                'sent_at' => $email->date,
-                'safety' => $warnings === [] ? null : $warnings,
-            ]);
-            $this->storeAttachments($mailbox, $message, $email, $verdicts);
+                $html = $this->cleaner->clean($email->html);
+                $text = $email->text ?? $this->cleaner->text($html);
+                $message = Message::create([
+                    'company_id' => $conversation->company_id,
+                    'conversation_id' => $conversation->id,
+                    'mailbox_id' => $mailbox->id,
+                    'direction' => 'in',
+                    'message_id' => $email->messageId,
+                    'in_reply_to' => $email->inReplyTo,
+                    'references' => $email->references === [] ? null : implode(' ', $email->references),
+                    'external_id' => $externalId,
+                    'from_email' => $email->fromEmail,
+                    'from_name' => $email->fromName,
+                    'to' => $email->to,
+                    'cc' => $email->cc,
+                    'subject' => $email->subject,
+                    'text_body' => $text,
+                    'html_body' => $html,
+                    'snippet' => $this->snippet($text),
+                    'delivery' => 'received',
+                    'sent_at' => $email->date,
+                    'safety' => $warnings === [] ? null : $warnings,
+                ]);
+                $this->storeAttachments($mailbox, $message, $email, $verdicts);
 
-            // A reply from the customer brings a closed or waiting conversation back.
-            // Possible spam stays there until someone says it isn't (57G).
-            $reopen = ! $isNew && ! $email->automated && ! in_array($conversation->status, ['open', 'spam'], true);
-            $conversation->forceFill([
-                'status' => $reopen ? 'open' : $conversation->status,
-                'thread_key' => $conversation->thread_key ?? $threadKey,
-                'message_count' => $conversation->message_count + 1,
-                'last_message_at' => max($conversation->last_message_at ?? $email->date, $email->date),
-            ])->save();
+                // A reply from the customer brings a closed or waiting conversation back.
+                // Possible spam stays there until someone says it isn't (57G).
+                $reopen = ! $isNew && ! $email->automated && ! in_array($conversation->status, ['open', 'spam'], true);
+                $conversation->forceFill([
+                    'status' => $reopen ? 'open' : $conversation->status,
+                    'thread_key' => $conversation->thread_key ?? $threadKey,
+                    'message_count' => $conversation->message_count + 1,
+                    'last_message_at' => max($conversation->last_message_at ?? $email->date, $email->date),
+                ])->save();
 
-            return [$message, $conversation, $isNew, ! $isNew && $conversation->assignee_id !== null && ! $email->automated && $conversation->status !== 'spam'];
-        });
+                return [$message, $conversation, $isNew, ! $isNew && $conversation->assignee_id !== null && ! $email->automated && $conversation->status !== 'spam'];
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Already saved: the provider sent it twice (Meta retries in parallel). Insert-or-ignore.
+            return null;
+        }
 
         broadcast(new InboxChanged($conversation->company_id, $conversation->id));
         if ($conversation->status === 'spam') {

@@ -46,7 +46,16 @@ export interface InboxMessage {
   text: string | null;
   html: string | null;
   sent_by: { id: string; name: string | null } | null;
-  delivery: 'received' | 'queued' | 'sent' | 'delivered' | 'read' | 'failed';
+  delivery:
+    | 'received'
+    | 'queued'
+    | 'held'
+    | 'sending'
+    | 'unsure'
+    | 'sent'
+    | 'delivered'
+    | 'read'
+    | 'failed';
   sent_at: string;
   attachments: {
     id: string;
@@ -142,6 +151,9 @@ export function who(p: {
 export const deliveryLabel: Record<InboxMessage['delivery'], string> = {
   received: '',
   queued: 'Sending…',
+  held: 'Waiting to send',
+  sending: 'Sending…',
+  unsure: 'Not sure it went: check with them before sending it again',
   sent: 'Sent',
   delivered: 'Delivered',
   read: 'Read',

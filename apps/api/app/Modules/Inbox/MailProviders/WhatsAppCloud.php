@@ -52,8 +52,12 @@ final class WhatsAppCloud
         ])->successful();
     }
 
-    /** @throws MailboxNeedsReconnect */
-    public function sendText(Mailbox $mailbox, string $to, string $body): string
+    /**
+     * @param  string|null  $clientRef  our message id, echoed back on Meta's status webhooks (so a send whose answer got lost is still recognised)
+     *
+     * @throws MailboxNeedsReconnect
+     */
+    public function sendText(Mailbox $mailbox, string $to, string $body, ?string $clientRef = null): string
     {
         return $this->send($mailbox, [
             'messaging_product' => 'whatsapp',
@@ -61,7 +65,7 @@ final class WhatsAppCloud
             'to' => $to,
             'type' => 'text',
             'text' => ['body' => $body, 'preview_url' => false],
-        ]);
+        ] + ($clientRef !== null ? ['biz_opaque_callback_data' => $clientRef] : []));
     }
 
     /**
@@ -90,10 +94,11 @@ final class WhatsAppCloud
     /**
      * @param  list<string>  $parameters  Body variables {{1}}, {{2}}…
      * @param  list<string>  $quickReplies  Payloads for the template's quick-reply buttons, in order
+     * @param  string|null  $clientRef  our message id, echoed back on Meta's status webhooks
      *
      * @throws MailboxNeedsReconnect
      */
-    public function sendTemplate(Mailbox $mailbox, string $to, string $name, string $language, array $parameters, array $quickReplies = []): string
+    public function sendTemplate(Mailbox $mailbox, string $to, string $name, string $language, array $parameters, array $quickReplies = [], ?string $clientRef = null): string
     {
         // A template costs credit; replies inside the 24-hour window are never stopped (Sprint 29D).
         $this->credits->assertCanSendTemplate($mailbox->company_id, $to);
@@ -112,7 +117,8 @@ final class WhatsAppCloud
             $template['components'] = $components;
         }
 
-        return $this->send($mailbox, ['messaging_product' => 'whatsapp', 'to' => $to, 'type' => 'template', 'template' => $template]);
+        return $this->send($mailbox, ['messaging_product' => 'whatsapp', 'to' => $to, 'type' => 'template', 'template' => $template]
+            + ($clientRef !== null ? ['biz_opaque_callback_data' => $clientRef] : []));
     }
 
     /**
@@ -170,9 +176,23 @@ final class WhatsAppCloud
     /** @param array<string, mixed> $payload */
     private function send(Mailbox $mailbox, array $payload): string
     {
-        $response = $this->check($this->http($this->token($mailbox))->post($this->url((string) $mailbox->external_id.'/messages'), $payload));
+        // Never try a send again after a timeout: Meta may have sent it already, and the client
+        // would get it twice. Only a refused connection (nothing sent) or "slow down" is retried.
+        $http = Http::timeout(20)->connectTimeout(5)->acceptJson()->withToken($this->token($mailbox))
+            ->retry(2, 500, fn (\Throwable $e): bool => ($e instanceof ConnectionException && self::neverConnected($e))
+                || ($e instanceof RequestException && $e->response->status() === 429), throw: false);
+        $response = $this->check($http->post($this->url((string) $mailbox->external_id.'/messages'), $payload));
 
         return (string) $response->json('messages.0.id');
+    }
+
+    /** The connection never opened (DNS or refused), so nothing reached Meta. */
+    public static function neverConnected(\Throwable $e): bool
+    {
+        $m = strtolower($e->getMessage());
+
+        return str_contains($m, 'could not resolve') || str_contains($m, 'failed to connect') || str_contains($m, 'connection refused')
+            || str_contains($m, 'curl error 6:') || str_contains($m, 'curl error 7:');
     }
 
     private function token(Mailbox $mailbox): string

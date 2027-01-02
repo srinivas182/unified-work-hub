@@ -16,7 +16,9 @@ use App\Modules\Inbox\Models\Message;
 use App\Modules\Inbox\Notifications\NewEmailOnYourConversation;
 use App\Modules\Organisation\Contracts\Organisations;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Handles WhatsApp webhooks for this workspace (signature already checked):
@@ -26,7 +28,7 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class WhatsAppInbound
 {
-    private const DELIVERY_ORDER = ['queued' => 0, 'sent' => 1, 'delivered' => 2, 'read' => 3];
+    private const DELIVERY_ORDER = ['queued' => 0, 'sending' => 0, 'unsure' => 0, 'sent' => 1, 'delivered' => 2, 'read' => 3];
 
     public function __construct(
         private People $people,
@@ -93,48 +95,53 @@ final readonly class WhatsAppInbound
         $name = isset($names[$from]) && is_string($names[$from]) ? mb_substr($names[$from], 0, 120) : null;
         $phone = '+'.$from;
 
-        [$message, $conversation, $isNew, $notify] = DB::transaction(function () use ($mailbox, $wamid, $from, $phone, $name, $kind, $text, $sentAt): array {
-            $conversation = Conversation::query()->where('mailbox_id', $mailbox->id)->where('thread_key', $from)
-                ->latest('last_message_at')->lockForUpdate()->first();
-            $isNew = $conversation === null;
-            $conversation ??= Conversation::create([
-                'company_id' => $mailbox->company_id,
-                'mailbox_id' => $mailbox->id,
-                'channel' => 'whatsapp',
-                'subject' => $this->subject($text, $name ?? $phone),
-                'status' => 'open',
-                'thread_key' => $from,
-                'contact_phone' => $phone,
-                'contact_name' => $name,
-            ]);
-            $message = Message::create([
-                'company_id' => $conversation->company_id,
-                'conversation_id' => $conversation->id,
-                'mailbox_id' => $mailbox->id,
-                'direction' => 'in',
-                'kind' => $kind,
-                'external_id' => $wamid,
-                'from_phone' => $phone,
-                'from_name' => $name,
-                'to' => [],
-                'cc' => [],
-                'subject' => $conversation->subject,
-                'text_body' => $text,
-                'snippet' => $text !== null ? mb_substr(trim((string) preg_replace('/\s+/u', ' ', $text)), 0, 200) : null,
-                'delivery' => 'received',
-                'sent_at' => $sentAt,
-            ]);
-            $reopen = ! $isNew && $conversation->status !== 'open';
-            $conversation->forceFill([
-                'status' => 'open',
-                'contact_name' => $conversation->contact_name ?? $name,
-                'message_count' => $conversation->message_count + 1,
-                'last_message_at' => $sentAt,
-                'window_closes_at' => $sentAt->addHours((int) config('uwh.inbox.whatsapp.window_hours', 24)),
-            ])->save();
+        try {
+            [$message, $conversation, $isNew, $notify] = DB::transaction(function () use ($mailbox, $wamid, $from, $phone, $name, $kind, $text, $sentAt): array {
+                $conversation = Conversation::query()->where('mailbox_id', $mailbox->id)->where('thread_key', $from)
+                    ->latest('last_message_at')->lockForUpdate()->first();
+                $isNew = $conversation === null;
+                $conversation ??= Conversation::create([
+                    'company_id' => $mailbox->company_id,
+                    'mailbox_id' => $mailbox->id,
+                    'channel' => 'whatsapp',
+                    'subject' => $this->subject($text, $name ?? $phone),
+                    'status' => 'open',
+                    'thread_key' => $from,
+                    'contact_phone' => $phone,
+                    'contact_name' => $name,
+                ]);
+                $message = Message::create([
+                    'company_id' => $conversation->company_id,
+                    'conversation_id' => $conversation->id,
+                    'mailbox_id' => $mailbox->id,
+                    'direction' => 'in',
+                    'kind' => $kind,
+                    'external_id' => $wamid,
+                    'from_phone' => $phone,
+                    'from_name' => $name,
+                    'to' => [],
+                    'cc' => [],
+                    'subject' => $conversation->subject,
+                    'text_body' => $text,
+                    'snippet' => $text !== null ? mb_substr(trim((string) preg_replace('/\s+/u', ' ', $text)), 0, 200) : null,
+                    'delivery' => 'received',
+                    'sent_at' => $sentAt,
+                ]);
+                $reopen = ! $isNew && $conversation->status !== 'open';
+                $conversation->forceFill([
+                    'status' => 'open',
+                    'contact_name' => $conversation->contact_name ?? $name,
+                    'message_count' => $conversation->message_count + 1,
+                    'last_message_at' => $sentAt,
+                    'window_closes_at' => $sentAt->addHours((int) config('uwh.inbox.whatsapp.window_hours', 24)),
+                ])->save();
 
-            return [$message, $conversation, $isNew, ! $isNew && $conversation->assignee_id !== null && $reopen];
-        });
+                return [$message, $conversation, $isNew, ! $isNew && $conversation->assignee_id !== null && $reopen];
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Already saved: the provider sent it twice (Meta retries in parallel). Insert-or-ignore.
+            return;
+        }
 
         if ($media !== null) {
             FetchWhatsAppMedia::dispatch($mailbox->group_id, $mailbox->company_id, $message->id, $media['id'], $media['name'])->afterCommit();
@@ -188,6 +195,12 @@ final readonly class WhatsAppInbound
         }
         $message = Message::query()->where('mailbox_id', $mailbox->id)->where('external_id', (string) ($s['id'] ?? ''))->first();
         $status = (string) ($s['status'] ?? '');
+        $ours = (string) ($s['biz_opaque_callback_data'] ?? '');
+        if ($message === null && Str::isUuid($ours) && (string) ($s['id'] ?? '') !== '') {
+            // Our send's answer got lost (a timeout) but Meta did send it: this is how we find out.
+            $message = Message::query()->where('mailbox_id', $mailbox->id)->whereKey($ours)->where('direction', 'out')->whereNull('external_id')->first();
+            $message?->forceFill(['external_id' => (string) $s['id']] + (in_array($message->delivery, ['sending', 'unsure', 'failed', 'queued'], true) ? ['delivery' => 'sent'] : []))->save();
+        }
         if ($message === null) {
             return;
         }
