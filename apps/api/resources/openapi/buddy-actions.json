@@ -131,7 +131,8 @@
                 "lines": {
                     "in": "body",
                     "required": true,
-                    "type": "array"
+                    "type": "array",
+                    "items": "account_id*:string, debit_minor:integer, credit_minor:integer, description:string, vat_code:string"
                 }
             }
         },
@@ -248,6 +249,15 @@
                     "max": 2000
                 }
             }
+        },
+        {
+            "key": "approvals.rules",
+            "module": "approvals",
+            "label": "Show who approves what, and from which amount",
+            "permission": "approvals.rule.manage",
+            "method": "GET",
+            "path": "/approval-rules",
+            "params": {}
         },
         {
             "key": "approvals.waiting",
@@ -859,7 +869,8 @@
                 "lines": {
                     "required": false,
                     "in": "body",
-                    "type": "array"
+                    "type": "array",
+                    "items": "kind*:string, description*:string, item_id:string, quantity_milli:integer, unit:string, unit_price_minor:integer, discount_bp:integer, vat_code:string, optional:boolean"
                 }
             }
         },
@@ -1379,13 +1390,345 @@
             }
         },
         {
+            "key": "calendar.book",
+            "module": "calendar",
+            "label": "Book an appointment, meeting or reminder in the calendar and invite people",
+            "permission": "calendar.event.schedule",
+            "method": "POST",
+            "path": "/calendar/events",
+            "params": {
+                "kind": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "meeting",
+                        "site_visit",
+                        null
+                    ]
+                },
+                "title": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 200
+                },
+                "starts_at": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "ends_at": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "all_day": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                },
+                "location": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 300
+                },
+                "company_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "job_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "attendees": {
+                    "in": "body",
+                    "required": false,
+                    "type": "array",
+                    "items": "string[uuid]"
+                },
+                "guests": {
+                    "in": "body",
+                    "required": false,
+                    "type": "array",
+                    "items": "email*:string, name:string"
+                }
+            }
+        },
+        {
+            "key": "calendar.cancel",
+            "module": "calendar",
+            "label": "Cancel an appointment",
+            "permission": "calendar.event.schedule",
+            "method": "DELETE",
+            "path": "/calendar/events/{event}",
+            "params": {
+                "event": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "calendar.change",
+            "module": "calendar",
+            "label": "Move or change an appointment",
+            "permission": "calendar.event.schedule",
+            "method": "PATCH",
+            "path": "/calendar/events/{event}",
+            "params": {
+                "event": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "kind": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "enum": [
+                        "meeting",
+                        "site_visit"
+                    ]
+                },
+                "title": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "max": 200
+                },
+                "starts_at": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "ends_at": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "all_day": {
+                    "required": false,
+                    "in": "body",
+                    "type": "boolean"
+                },
+                "location": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "max": 300
+                },
+                "job_id": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "attendees": {
+                    "required": false,
+                    "in": "body",
+                    "type": "array",
+                    "items": "string[uuid]"
+                },
+                "guests": {
+                    "required": false,
+                    "in": "body",
+                    "type": "array",
+                    "items": "email*:string, name:string"
+                }
+            }
+        },
+        {
+            "key": "calendar.my-calendar",
+            "module": "calendar",
+            "label": "Show my calendar, or a colleague’s, for some days",
+            "permission": "calendar.event.view",
+            "method": "GET",
+            "path": "/calendar/events",
+            "params": {
+                "from": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "to": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "people[]": {
+                    "in": "query",
+                    "required": false,
+                    "type": "array",
+                    "items": "string[uuid]"
+                },
+                "job_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "chat.my-chats",
+            "module": "chat",
+            "label": "Show my chats and what’s unread",
+            "permission": null,
+            "method": "GET",
+            "path": "/chat/rooms",
+            "params": {}
+        },
+        {
+            "key": "chat.people",
+            "module": "chat",
+            "label": "Find people I can chat with",
+            "permission": null,
+            "method": "GET",
+            "path": "/chat/people",
+            "params": {}
+        },
+        {
+            "key": "chat.read",
+            "module": "chat",
+            "label": "Read the latest messages in a chat",
+            "permission": null,
+            "method": "GET",
+            "path": "/chat/rooms/{room}/messages",
+            "params": {
+                "room": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "before": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "chat.send",
+            "module": "chat",
+            "label": "Send a message in a chat",
+            "permission": "chat.message.send",
+            "method": "POST",
+            "path": "/chat/rooms/{room}/messages",
+            "params": {
+                "room": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "body": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 5000
+                },
+                "reply_to_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "chat.start",
+            "module": "chat",
+            "label": "Start a chat with someone, or a group chat",
+            "permission": "chat.message.send",
+            "method": "POST",
+            "path": "/chat/rooms",
+            "params": {
+                "kind": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "enum": [
+                        "direct",
+                        "group"
+                    ]
+                },
+                "user_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "name": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 80
+                },
+                "member_ids": {
+                    "in": "body",
+                    "required": false,
+                    "type": "array",
+                    "items": "string[uuid]"
+                }
+            }
+        },
+        {
             "key": "clients.add-client",
             "module": "clients",
             "label": "Add a client",
             "permission": "clients.client.manage",
             "method": "POST",
             "path": "/clients",
-            "params": {}
+            "params": {
+                "name": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 120
+                },
+                "emails": {
+                    "in": "body",
+                    "required": false,
+                    "type": "array",
+                    "items": "string[email]"
+                },
+                "phones": {
+                    "in": "body",
+                    "required": false,
+                    "type": "array",
+                    "items": "string"
+                },
+                "home_company_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "company_ids": {
+                    "in": "body",
+                    "required": false,
+                    "type": "array",
+                    "items": "string[uuid]"
+                },
+                "shared": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
         },
         {
             "key": "clients.add-contact",
@@ -1399,6 +1742,36 @@
                     "in": "path",
                     "required": true,
                     "type": "string"
+                },
+                "name": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 120
+                },
+                "role": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 80
+                },
+                "email": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "email",
+                    "max": 190
+                },
+                "phone": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 30
+                },
+                "is_primary": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
                 }
             }
         },
@@ -1886,6 +2259,55 @@
             }
         },
         {
+            "key": "documents.list",
+            "module": "documents",
+            "label": "Show documents and what’s waiting for a signature",
+            "permission": "documents.document.view",
+            "method": "GET",
+            "path": "/documents",
+            "params": {
+                "job_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "company_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "documents.send",
+            "module": "documents",
+            "label": "Send a document to be signed online",
+            "permission": "documents.document.manage",
+            "method": "POST",
+            "path": "/documents/{document}/send",
+            "params": {
+                "document": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "signers": {
+                    "in": "body",
+                    "required": true,
+                    "type": "array",
+                    "items": "name*:string, email*:string"
+                },
+                "message": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 1000
+                }
+            }
+        },
+        {
             "key": "expenses.claim",
             "module": "expenses",
             "label": "Claim an expense",
@@ -2188,6 +2610,96 @@
             }
         },
         {
+            "key": "inbox.assign",
+            "module": "inbox",
+            "label": "Give a customer conversation to someone, or close it",
+            "permission": "inbox.conversation.assign",
+            "method": "PATCH",
+            "path": "/inbox/conversations/{conversation}",
+            "params": {
+                "conversation": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "status": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "enum": [
+                        "open",
+                        "waiting",
+                        "closed",
+                        "spam"
+                    ]
+                },
+                "assignee_id": {
+                    "required": false,
+                    "in": "body",
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "inbox.list",
+            "module": "inbox",
+            "label": "Show customer emails and WhatsApps: mine, unassigned or all",
+            "permission": "inbox.conversation.view",
+            "method": "GET",
+            "path": "/inbox/conversations",
+            "params": {
+                "view": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "all",
+                        "mine",
+                        "unassigned",
+                        null
+                    ]
+                },
+                "status": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "open",
+                        "waiting",
+                        "closed",
+                        "spam",
+                        "any",
+                        null
+                    ]
+                },
+                "mailbox_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "company_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "max": 36
+                },
+                "q": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "max": 100
+                },
+                "cursor": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "max": 500
+                }
+            }
+        },
+        {
             "key": "inbox.make-job",
             "module": "inbox",
             "label": "Turn a customer's message into a job",
@@ -2261,6 +2773,70 @@
                     "required": false,
                     "type": "integer",
                     "max": 100000000000
+                }
+            }
+        },
+        {
+            "key": "inbox.open",
+            "module": "inbox",
+            "label": "Read one customer conversation",
+            "permission": "inbox.conversation.view",
+            "method": "GET",
+            "path": "/inbox/conversations/{conversation}",
+            "params": {
+                "conversation": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "inbox.reply",
+            "module": "inbox",
+            "label": "Reply to a customer’s email or WhatsApp",
+            "permission": "inbox.conversation.reply",
+            "method": "POST",
+            "path": "/inbox/conversations/{conversation}/replies",
+            "params": {
+                "conversation": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "body": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 50000
+                },
+                "cc": {
+                    "in": "body",
+                    "required": false,
+                    "type": "array",
+                    "items": "string[email]"
+                },
+                "seen_message_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "send_anyway": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                },
+                "status": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "open",
+                        "waiting",
+                        "closed",
+                        null
+                    ]
                 }
             }
         },
@@ -2471,6 +3047,88 @@
             }
         },
         {
+            "key": "payroll.my-payslips",
+            "module": "payroll",
+            "label": "Show my payslips",
+            "permission": null,
+            "method": "GET",
+            "path": "/payroll/my-payslips",
+            "params": {}
+        },
+        {
+            "key": "payroll.my-tax-certificates",
+            "module": "payroll",
+            "label": "Show my tax certificates (IRP5)",
+            "permission": null,
+            "method": "GET",
+            "path": "/payroll/my-tax-certificates",
+            "params": {}
+        },
+        {
+            "key": "payroll.runs",
+            "module": "payroll",
+            "label": "Show pay runs and what’s waiting to be paid",
+            "permission": "payroll.pay.manage",
+            "method": "GET",
+            "path": "/payroll/runs",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "payroll.sars-figures",
+            "module": "payroll",
+            "label": "Show the EMP201 figures for SARS",
+            "permission": "payroll.pay.manage",
+            "method": "GET",
+            "path": "/payroll/emp201",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "payroll.start-run",
+            "module": "payroll",
+            "label": "Start this month’s pay run",
+            "permission": "payroll.pay.manage",
+            "method": "POST",
+            "path": "/payroll/runs",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "frequency": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "enum": [
+                        "monthly",
+                        "fortnightly",
+                        "weekly"
+                    ]
+                },
+                "pay_date": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "date"
+                }
+            }
+        },
+        {
             "key": "property.units",
             "module": "property",
             "label": "Units and leases",
@@ -2573,7 +3231,8 @@
                 "company_ids": {
                     "in": "body",
                     "required": false,
-                    "type": "array"
+                    "type": "array",
+                    "items": "string[uuid]"
                 },
                 "force": {
                     "in": "body",
@@ -2604,7 +3263,90 @@
             "permission": "purchasing.request.create",
             "method": "POST",
             "path": "/purchasing/requests",
-            "params": {}
+            "params": {
+                "lock_version": {
+                    "in": "body",
+                    "required": false,
+                    "type": "integer"
+                },
+                "title": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 160
+                },
+                "reason": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 2000
+                },
+                "needed_by": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "date"
+                },
+                "supplier_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "supplier_name": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 160
+                },
+                "supplier_email": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "email",
+                    "max": 254
+                },
+                "supplier_phone": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 30
+                },
+                "job_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "prices_include_vat": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                },
+                "lines": {
+                    "in": "body",
+                    "required": false,
+                    "type": "array",
+                    "items": "description*:string, quantity_milli*:integer, unit:string, unit_price_minor*:integer, vat_code:string, stock_item_id:string"
+                },
+                "photo_ids": {
+                    "in": "body",
+                    "required": false,
+                    "type": "array",
+                    "items": "string[uuid]"
+                },
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "ask": {
+                    "in": "body",
+                    "required": false,
+                    "type": "boolean"
+                }
+            }
         },
         {
             "key": "purchasing.ask-supplier",
@@ -2705,7 +3447,8 @@
                 "lines": {
                     "in": "body",
                     "required": true,
-                    "type": "array"
+                    "type": "array",
+                    "items": "line_id*:string, quantity_milli*:integer, problem:string"
                 },
                 "note": {
                     "in": "body",
@@ -2722,7 +3465,8 @@
                 "photo_ids": {
                     "in": "body",
                     "required": false,
-                    "type": "array"
+                    "type": "array",
+                    "items": "string[uuid]"
                 }
             }
         },
@@ -3218,7 +3962,8 @@
                 "photos": {
                     "in": "body",
                     "required": false,
-                    "type": "array"
+                    "type": "array",
+                    "items": "string[binary]"
                 }
             }
         },
@@ -3469,7 +4214,8 @@
                 "lines": {
                     "in": "body",
                     "required": true,
-                    "type": "array"
+                    "type": "array",
+                    "items": "item_id*:string, counted_milli*:integer"
                 }
             }
         },
@@ -3545,7 +4291,8 @@
                 "lines": {
                     "in": "body",
                     "required": true,
-                    "type": "array"
+                    "type": "array",
+                    "items": "item_id*:string, quantity_milli*:integer"
                 }
             }
         },
@@ -3578,7 +4325,8 @@
                 "lines": {
                     "in": "body",
                     "required": true,
-                    "type": "array"
+                    "type": "array",
+                    "items": "item_id*:string, quantity_milli*:integer, unit_cost_minor:string"
                 }
             }
         },
@@ -3604,7 +4352,8 @@
                 "lines": {
                     "in": "body",
                     "required": true,
-                    "type": "array"
+                    "type": "array",
+                    "items": "reorder_id*:string, quantity_milli*:integer"
                 }
             }
         },
@@ -3674,6 +4423,24 @@
                     "in": "path",
                     "required": true,
                     "type": "string"
+                },
+                "location_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "client_ref": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "lines": {
+                    "in": "body",
+                    "required": true,
+                    "type": "array",
+                    "items": "item_id*:string, quantity_milli*:integer"
                 }
             }
         },
@@ -3802,7 +4569,8 @@
                 "user_ids": {
                     "in": "body",
                     "required": true,
-                    "type": "array"
+                    "type": "array",
+                    "items": "string[uuid]"
                 }
             }
         },
@@ -4082,7 +4850,8 @@
                 "custom_fields": {
                     "in": "body",
                     "required": false,
-                    "type": "array"
+                    "type": "array",
+                    "items": "string"
                 },
                 "client_id": {
                     "in": "body",
@@ -4121,12 +4890,14 @@
                 "category[]": {
                     "in": "query",
                     "required": false,
-                    "type": "array"
+                    "type": "array",
+                    "items": "string"
                 },
                 "priority[]": {
                     "in": "query",
                     "required": false,
-                    "type": "array"
+                    "type": "array",
+                    "items": "string"
                 },
                 "owner": {
                     "in": "query",
@@ -4375,7 +5146,8 @@
                 "custom_fields": {
                     "required": false,
                     "in": "body",
-                    "type": "array"
+                    "type": "array",
+                    "items": "string"
                 },
                 "client_id": {
                     "required": false,
@@ -4447,6 +5219,122 @@
                     "required": false,
                     "type": "integer",
                     "max": 365
+                }
+            }
+        },
+        {
+            "key": "workflows.build",
+            "module": "workflows",
+            "label": "Build a workflow from a description in plain words (saved as a draft to check)",
+            "permission": "workflows.workflow.manage",
+            "method": "POST",
+            "path": "/workflows/drafts/text",
+            "params": {
+                "text": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "max": 4000
+                },
+                "company_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "workflow_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        {
+            "key": "workflows.list",
+            "module": "workflows",
+            "label": "Show the workflows (the rules that run by themselves)",
+            "permission": "workflows.workflow.view",
+            "method": "GET",
+            "path": "/workflows",
+            "params": {}
+        },
+        {
+            "key": "workflows.runs",
+            "module": "workflows",
+            "label": "Show what a workflow did recently",
+            "permission": "workflows.workflow.view",
+            "method": "GET",
+            "path": "/workflows/{workflow}/runs",
+            "params": {
+                "workflow": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            }
+        },
+        {
+            "key": "workflows.switch-on",
+            "module": "workflows",
+            "label": "Switch on a checked workflow",
+            "permission": "workflows.workflow.publish",
+            "method": "POST",
+            "path": "/workflows/{workflow}/publish",
+            "params": {
+                "workflow": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "notes": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 500
+                }
+            }
+        },
+        {
+            "key": "workflows.test",
+            "module": "workflows",
+            "label": "Test a workflow before it is switched on",
+            "permission": "workflows.workflow.manage",
+            "method": "POST",
+            "path": "/workflows/{workflow}/test",
+            "params": {
+                "workflow": {
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                "version": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "max": 10
+                },
+                "company_id": {
+                    "in": "body",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "job": {
+                    "in": "body",
+                    "required": false,
+                    "type": "object"
+                },
+                "event": {
+                    "in": "body",
+                    "required": false,
+                    "type": "array",
+                    "items": "string"
+                },
+                "assume": {
+                    "in": "body",
+                    "required": false,
+                    "type": "object"
                 }
             }
         }

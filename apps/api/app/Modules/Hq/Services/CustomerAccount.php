@@ -142,7 +142,10 @@ final readonly class CustomerAccount
         $offers = Package::query()->where('status', Package::STATUS_PUBLISHED)->orderBy('price_per_seat_minor')->get()
             ->map(fn (Package $p): array => ['key' => $p->key, 'name' => $p->name, 'modules' => $p->modules])->values()->all();
         $this->customers->pushEntitlements($groupId, ['package' => ['key' => $package->key, 'name' => $package->name], 'modules' => $modules,
-            'limits' => ['companies' => $package->limits['companies'] ?? null, 'people' => $package->limits['people'] ?? null], 'status' => $subscription->status,
+            'limits' => ['companies' => $package->limits['companies'] ?? null, 'people' => $package->limits['people'] ?? null,
+                // R2 (ADR-0168): AI credits a month for the whole workspace, from the package's credits a person.
+                'ai_credits' => max(0, (int) ($package->limits['ai_credits_per_person'] ?? config('uwh.ai.credits_per_person_default', 50))) * max(1, (int) $subscription->seats)],
+            'status' => $subscription->status,
             'trial_ends_on' => $subscription->trial_ends_on?->toDateString(), 'trial_days' => $package->trial_days, 'offers' => array_values($offers)]);
     }
 

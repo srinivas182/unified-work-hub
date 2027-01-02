@@ -199,7 +199,8 @@ it('sends the package’s modules, limits and what is on sale to the cell, so a 
     expect($call)->not->toBeNull()
         ->and($call['package'])->toBe(['key' => 'starter', 'name' => 'Starter'])
         ->and($call['modules'])->toContain('desk')
-        ->and($call['limits'])->toBe(['companies' => 1, 'people' => 5])
+        // R2: 50 AI credits a person a month by default, × 5 people.
+        ->and($call['limits'])->toBe(['companies' => 1, 'people' => 5, 'ai_credits' => 250])
         ->and(array_column($call['offers'], 'name'))->toBe(['Starter', 'Growth'])
         ->and($call['offers'][1]['modules'])->toContain('site');
 });

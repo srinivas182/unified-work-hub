@@ -74,5 +74,34 @@
   ],
   "uses": [
     "People"
+  ],
+  "actions": [
+    {
+      "key": "chat.my-chats",
+      "label": "Show my chats and what’s unread",
+      "route": "api.v1.chat.rooms.index"
+    },
+    {
+      "key": "chat.people",
+      "label": "Find people I can chat with",
+      "route": "api.v1.chat.people"
+    },
+    {
+      "key": "chat.read",
+      "label": "Read the latest messages in a chat",
+      "route": "api.v1.chat.messages.index"
+    },
+    {
+      "key": "chat.start",
+      "label": "Start a chat with someone, or a group chat",
+      "route": "api.v1.chat.rooms.store",
+      "permission": "chat.message.send"
+    },
+    {
+      "key": "chat.send",
+      "label": "Send a message in a chat",
+      "route": "api.v1.chat.messages.store",
+      "permission": "chat.message.send"
+    }
   ]
 }

@@ -95,5 +95,37 @@
     "Jobs",
     "Approvals",
     "Inbox"
+  ],
+  "actions": [
+    {
+      "key": "workflows.list",
+      "label": "Show the workflows (the rules that run by themselves)",
+      "route": "api.v1.workflows.index",
+      "permission": "workflows.workflow.view"
+    },
+    {
+      "key": "workflows.build",
+      "label": "Build a workflow from a description in plain words (saved as a draft to check)",
+      "route": "api.v1.workflows.drafts.text",
+      "permission": "workflows.workflow.manage"
+    },
+    {
+      "key": "workflows.test",
+      "label": "Test a workflow before it is switched on",
+      "route": "api.v1.workflows.test",
+      "permission": "workflows.workflow.manage"
+    },
+    {
+      "key": "workflows.switch-on",
+      "label": "Switch on a checked workflow",
+      "route": "api.v1.workflows.publish",
+      "permission": "workflows.workflow.publish"
+    },
+    {
+      "key": "workflows.runs",
+      "label": "Show what a workflow did recently",
+      "route": "api.v1.workflows.runs",
+      "permission": "workflows.workflow.view"
+    }
   ]
 }

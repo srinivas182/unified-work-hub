@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Clients\Http\Controllers;
 
+use App\Modules\Clients\Http\Requests\SaveContactRequest;
 use App\Modules\Clients\Services\ClientProfile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,15 +50,15 @@ final readonly class ClientPageController
     }
 
     /** Add a person at the client. */
-    public function storeContact(Request $request, string $client): JsonResponse
+    public function storeContact(SaveContactRequest $request, string $client): JsonResponse
     {
-        return response()->json(['data' => $this->profile->saveContact($client, null, $this->contact($request))], 201);
+        return response()->json(['data' => $this->profile->saveContact($client, null, $request->toData())], 201);
     }
 
     /** Change a person at the client. */
-    public function updateContact(Request $request, string $client, string $contact): JsonResponse
+    public function updateContact(SaveContactRequest $request, string $client, string $contact): JsonResponse
     {
-        return response()->json(['data' => $this->profile->saveContact($client, $contact, $this->contact($request))]);
+        return response()->json(['data' => $this->profile->saveContact($client, $contact, $request->toData())]);
     }
 
     public function destroyContact(string $client, string $contact): Response
@@ -65,25 +66,5 @@ final readonly class ClientPageController
         $this->profile->removeContact($client, $contact);
 
         return response()->noContent();
-    }
-
-    /** @return array{name: string, role: string|null, email: string|null, phone: string|null, is_primary: bool} */
-    private function contact(Request $request): array
-    {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'min:2', 'max:120'],
-            'role' => ['nullable', 'string', 'max:80'],
-            'email' => ['nullable', 'email', 'max:190'],
-            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[+\d\s()-]{9,30}$/'],
-            'is_primary' => ['sometimes', 'boolean'],
-        ]);
-
-        return [
-            'name' => trim((string) $data['name']),
-            'role' => isset($data['role']) ? trim((string) $data['role']) : null,
-            'email' => isset($data['email']) ? (string) $data['email'] : null,
-            'phone' => isset($data['phone']) ? (string) $data['phone'] : null,
-            'is_primary' => (bool) ($data['is_primary'] ?? false),
-        ];
     }
 }

@@ -160,6 +160,15 @@ final readonly class CustomerDirectory implements Customers
         $this->cells->put($group->cell ?? throw new \LogicException('Group without a cell.'), "groups/{$groupId}/credits/topups/{$reference}", ['split' => $split]);
     }
 
+    public function pushAiCredits(string $groupId, string $reference, int $credits): void
+    {
+        $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);
+        if ($group->status === 'deleted') {
+            throw new ProblemException(409, 'deleted', 'Deleted', 'This workspace was deleted after it cancelled.');
+        }
+        $this->cells->put($group->cell ?? throw new \LogicException('Group without a cell.'), "groups/{$groupId}/ai-credits/topups/{$reference}", ['credits' => $credits]);
+    }
+
     public function pushFeedback(string $groupId, string $itemId, string $status, ?string $reply, ?int $rewardMinor = null): void
     {
         $group = DirectoryGroup::query()->with('cell')->findOrFail($groupId);

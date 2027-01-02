@@ -107,7 +107,11 @@ export interface Package {
   price_per_seat_minor: number;
   currency: string;
   min_seats: number;
-  limits?: { companies: number | null; people: number | null };
+  limits?: {
+    companies: number | null;
+    people: number | null;
+    ai_credits_per_person?: number | null;
+  };
   trial_days?: number;
   guests_free: boolean;
   customers: number;

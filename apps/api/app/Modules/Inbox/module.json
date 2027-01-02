@@ -103,6 +103,30 @@
       "label": "Turn a customer's message into a job",
       "route": "api.v1.inbox.conversations.job",
       "permission": "inbox.conversation.view"
+    },
+    {
+      "key": "inbox.list",
+      "label": "Show customer emails and WhatsApps: mine, unassigned or all",
+      "route": "api.v1.inbox.conversations.index",
+      "permission": "inbox.conversation.view"
+    },
+    {
+      "key": "inbox.open",
+      "label": "Read one customer conversation",
+      "route": "api.v1.inbox.conversations.show",
+      "permission": "inbox.conversation.view"
+    },
+    {
+      "key": "inbox.reply",
+      "label": "Reply to a customer’s email or WhatsApp",
+      "route": "api.v1.inbox.conversations.reply",
+      "permission": "inbox.conversation.reply"
+    },
+    {
+      "key": "inbox.assign",
+      "label": "Give a customer conversation to someone, or close it",
+      "route": "api.v1.inbox.conversations.update",
+      "permission": "inbox.conversation.assign"
     }
   ],
   "depends_on": [],

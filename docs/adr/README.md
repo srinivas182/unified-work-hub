@@ -169,6 +169,7 @@
 | 0165 | [Add-ons on top of packages](0165-add-ons-on-top-of-packages.md)                                                                        | Accepted                         |
 | 0166 | [Made-up addresses are never emailed; test servers show those emails instead](0166-made-up-addresses-and-test-emails.md)                | Accepted                         |
 | 0167 | [Money safety: never charge twice, never lose a payment](0167-money-safety.md)                | Accepted                         |
+| 0168 | [AI credits, and My Buddy can do everything people ask](0168-ai-credits-and-buddy-actions.md)                | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

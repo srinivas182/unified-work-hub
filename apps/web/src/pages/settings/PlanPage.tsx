@@ -24,6 +24,7 @@ import {
   type Rewards,
 } from '../../lib/plan';
 import { FormMessage } from '../auth/AuthLayout';
+import { AiCreditsCard } from './AiCreditsCard';
 
 type DetailField = 'billing_name' | 'email' | 'vat_number' | 'address';
 
@@ -88,6 +89,7 @@ export function PlanPage() {
           <Current plan={p} />
           {p.owing ? null : <Choose key={`${p.package?.key}-${p.seats}`} plan={p} />}
           {p.addons?.length ? <AddonsCard plan={p} addons={p.addons} /> : null}
+          <AiCreditsCard />
           {p.rewards ? <RewardsCard rewards={p.rewards} /> : null}
           <Invoices plan={p} />
         </>

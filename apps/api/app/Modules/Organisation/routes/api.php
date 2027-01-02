@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Organisation\Http\Controllers\AiCreditsController;
 use App\Modules\Organisation\Http\Controllers\CompanyController;
 use App\Modules\Organisation\Http\Controllers\DomainController;
 use App\Modules\Organisation\Http\Controllers\GroupController;
@@ -19,6 +20,8 @@ Route::middleware('tenant')->group(function (): void {
         Route::patch('group', [GroupController::class, 'update'])->name('group.update');
         // Paying for the package (Sprint 29C).
         Route::get('subscription', [SubscriptionController::class, 'show'])->name('subscription.show');
+        Route::get('ai-credits', [AiCreditsController::class, 'show'])->name('ai-credits.show');
+        Route::post('ai-credits/buy', [AiCreditsController::class, 'buy'])->middleware('throttle:10,1')->name('ai-credits.buy');
         Route::post('subscription/quote', [SubscriptionController::class, 'quote'])->middleware('throttle:60,1')->name('subscription.quote');
         Route::post('subscription/checkout', [SubscriptionController::class, 'checkout'])->middleware('throttle:10,1')->name('subscription.checkout');
         Route::post('subscription/confirm', [SubscriptionController::class, 'confirm'])->middleware('throttle:30,1')->name('subscription.confirm');

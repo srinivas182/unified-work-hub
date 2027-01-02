@@ -80,5 +80,31 @@
   ],
   "uses": [
     "Jobs and their deadlines"
+  ],
+  "actions": [
+    {
+      "key": "calendar.my-calendar",
+      "label": "Show my calendar, or a colleague’s, for some days",
+      "route": "api.v1.calendar.events.index",
+      "permission": "calendar.event.view"
+    },
+    {
+      "key": "calendar.book",
+      "label": "Book an appointment, meeting or reminder in the calendar and invite people",
+      "route": "api.v1.calendar.events.store",
+      "permission": "calendar.event.schedule"
+    },
+    {
+      "key": "calendar.change",
+      "label": "Move or change an appointment",
+      "route": "api.v1.calendar.events.update",
+      "permission": "calendar.event.schedule"
+    },
+    {
+      "key": "calendar.cancel",
+      "label": "Cancel an appointment",
+      "route": "api.v1.calendar.events.destroy",
+      "permission": "calendar.event.schedule"
+    }
   ]
 }

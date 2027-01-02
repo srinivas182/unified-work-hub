@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { Check, Loader2, Mic, Send, Settings2, Sparkles, Square, X } from 'lucide-react';
 import { Button } from '../ui';
 import { avatarIcons } from './icons';
 import { useSubmit } from '../../lib/forms';
+import { useAiCredits } from '../../lib/aiCredits';
 import { FormMessage } from '../../pages/auth/AuthLayout';
 import { useCompanies } from '../../lib/branding-context';
 import {
@@ -45,6 +47,7 @@ export function BuddyChat({ companyId: startIn }: { companyId?: string }) {
   const [heard, setHeard] = useState<string>();
   const [setup, setSetup] = useState(false);
   const form = useSubmit();
+  const credits = useAiCredits(info.isSuccess);
   const [recording, setRecording] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
@@ -65,6 +68,7 @@ export function BuddyChat({ companyId: startIn }: { companyId?: string }) {
     setText('');
     setHeard(undefined);
     const c = await form.run(() => buddySay(said, conversation?.id ?? null, companyId));
+    void queryClient.invalidateQueries({ queryKey: ['ai-credits'] });
     if (c) {
       setConversation(c);
       setScope(c.company_id ?? undefined);
@@ -222,6 +226,24 @@ export function BuddyChat({ companyId: startIn }: { companyId?: string }) {
 
       {heard ? <p className="text-xs text-text-muted">Heard: “{heard}”</p> : null}
       <FormMessage message={form.message} />
+      {credits.data && credits.data.left !== null ? (
+        <p className="text-xs text-text-muted">
+          {credits.data.left === 0 ? (
+            <>
+              No AI credits left.{' '}
+              {credits.data.can_buy ? (
+                <Link to="/settings/plan" className="underline">
+                  Buy more
+                </Link>
+              ) : (
+                'Ask your owner to buy more.'
+              )}
+            </>
+          ) : (
+            `${credits.data.left.toLocaleString('en-ZA')} AI credits left`
+          )}
+        </p>
+      ) : null}
       <form
         className="flex items-end gap-2"
         onSubmit={(e) => {

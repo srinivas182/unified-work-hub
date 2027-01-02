@@ -16,6 +16,7 @@ use App\Modules\Organisation\Contracts\WorkspaceState;
 use App\Modules\Organisation\Events\GroupCreated;
 use App\Modules\Organisation\Jobs\HoldWhileQuarantined;
 use App\Modules\Organisation\Listeners\QueueDirectorySync;
+use App\Modules\Organisation\Services\AiCredits;
 use App\Modules\Organisation\Services\CompanyModules;
 use App\Modules\Organisation\Services\DomainTenantResolver;
 use App\Modules\Organisation\Services\GroupMoveState;
@@ -27,6 +28,7 @@ use App\Modules\Organisation\Services\PackageSendingTrust;
 use App\Modules\Organisation\Services\Subscription;
 use App\Modules\Organisation\Services\WordingForModules;
 use App\Modules\Organisation\Setup\CompanySetupSection;
+use App\Support\Ai\AiAllowance;
 use App\Support\Modules\ModuleSwitches;
 use App\Support\Security\SendingTrust;
 use App\Support\Setup\SetupSection;
@@ -49,6 +51,7 @@ final class OrganisationServiceProvider extends ServiceProvider
         $this->app->bind(Entitlements::class, PackageEntitlements::class);
         $this->app->bind(SendingTrust::class, PackageSendingTrust::class);
         $this->app->bind(CreditTopUps::class, Subscription::class);
+        $this->app->bind(AiAllowance::class, AiCredits::class); // R2: each AI request uses one of the workspace's credits
         $this->app->bind(WorkspacePause::class, GroupStatusService::class);
         $this->app->bind(WorkspaceState::class, GroupStatusService::class);
         // Per request (rows are remembered), so a switch never leaks between requests or jobs.

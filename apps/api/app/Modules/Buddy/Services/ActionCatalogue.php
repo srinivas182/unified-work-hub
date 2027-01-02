@@ -65,7 +65,7 @@ final class ActionCatalogue
     public function describe(?string $companyId): string
     {
         return implode("\n", array_map(function (array $a): string {
-            $inputs = array_map(fn (string $n, array $p): string => $n.($p['required'] ?? false ? '*' : '').':'.($p['type'] ?? 'string').(isset($p['enum']) ? '('.implode('|', array_map('strval', (array) $p['enum'])).')' : '').(isset($p['format']) ? '['.$p['format'].']' : ''), array_keys($a['params']), $a['params']);
+            $inputs = array_map(fn (string $n, array $p): string => $n.($p['required'] ?? false ? '*' : '').':'.($p['type'] ?? 'string').(isset($p['enum']) ? '('.implode('|', array_map('strval', (array) $p['enum'])).')' : '').(isset($p['format']) ? '['.$p['format'].']' : '').(isset($p['items']) ? '[{'.$p['items'].'}]' : ''), array_keys($a['params']), $a['params']);
 
             return "- {$a['key']} [".($a['method'] === 'GET' ? 'look' : 'change')."] {$a['label']}".($inputs === [] ? '' : ' | '.implode(', ', $inputs));
         }, $this->forPerson($companyId)));

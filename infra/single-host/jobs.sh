@@ -10,7 +10,7 @@ LOG_DIR="/var/log/uwh"
 mkdir -p "$LOG_DIR"
 job="${1:-}"
 if ! [[ "$job" =~ ^[a-z][a-z-]{1,40}$ ]]; then
-  echo "Unknown job. Jobs: status, sample-password, sample-group-owner, email-worker-key, email-check, inbox-addresses, sample-packages, hq-packages." >&2
+  echo "Unknown job. Jobs: status, sample-password, sample-group-owner, email-worker-key, email-check, inbox-addresses, sample-packages, hq-packages, refresh-entitlements." >&2
   exit 64
 fi
 echo "=== Job '$job' started $(date -u +%FT%TZ)" >> "$LOG_DIR/jobs.log"
@@ -99,6 +99,11 @@ case "$job" in
   sample-packages)
     # Starter, Growth and Business on sale with the 30-day trial (never production; safe to run again).
     docker compose exec -T cp-web php artisan uwh:hq:sample-packages </dev/null
+    ;;
+
+  refresh-entitlements)
+    # Sends every workspace its package again (modules, limits, AI credits); safe to run again.
+    docker compose exec -T cp-web php artisan hq:refresh-entitlements </dev/null
     ;;
 
   hq-packages)

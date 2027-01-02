@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Clients\Http\Controllers;
 
+use App\Modules\Clients\Http\Requests\SaveClientRequest;
 use App\Modules\Clients\Models\Client;
 use App\Modules\Clients\Services\ClientImport;
 use App\Modules\Clients\Services\Clients;
@@ -26,14 +27,14 @@ final readonly class ClientController
         return response()->json(['data' => $list->map($this->present(...))->values(), 'can_manage' => $this->clients->canManage()]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(SaveClientRequest $request): JsonResponse
     {
-        return response()->json(['data' => $this->present($this->clients->save(null, $this->input($request)))], 201);
+        return response()->json(['data' => $this->present($this->clients->save(null, $request->toData()))], 201);
     }
 
-    public function update(Request $request, string $client): JsonResponse
+    public function update(SaveClientRequest $request, string $client): JsonResponse
     {
-        return response()->json(['data' => $this->present($this->clients->save($this->clients->find($client), $this->input($request)))]);
+        return response()->json(['data' => $this->present($this->clients->save($this->clients->find($client), $request->toData()))]);
     }
 
     /**
@@ -60,39 +61,6 @@ final readonly class ClientController
         $this->clients->delete($this->clients->find($client));
 
         return response()->noContent();
-    }
-
-    /** @return array{name: string, emails: list<mixed>, phones: list<mixed>, home_company_id: string|null, company_ids: list<string>, shared?: bool} */
-    private function input(Request $request): array
-    {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'min:2', 'max:120'],
-            'emails' => ['nullable', 'array', 'max:10'],
-            'emails.*' => ['string', 'email', 'regex:/@[^@\s]+\.[^@\s.]{2,}$/', 'max:190'],
-            'phones' => ['nullable', 'array', 'max:10'],
-            'phones.*' => ['string', 'max:30', 'regex:/^[+\d\s()-]{9,30}$/'],
-            'home_company_id' => ['nullable', 'uuid'],
-            'company_ids' => ['nullable', 'array', 'max:50'],
-            'company_ids.*' => ['uuid'],
-            'shared' => ['sometimes', 'boolean'],
-        ], [
-            'name.required' => 'Fill in the client’s name.',
-            'name.min' => 'Use at least 2 letters for the client’s name.',
-            'emails.*.email' => '“:input” isn’t an email address. Use one like name@company.co.za.',
-            'emails.*.regex' => '“:input” isn’t an email address. Use one like name@company.co.za.',
-            'phones.*.regex' => '“:input” isn’t a cell number. Use one like 082 123 4567 or +27 82 123 4567.',
-            'phones.*.max' => '“:input” is too long for a cell number.',
-            'emails.max' => 'Add at most 10 email addresses.',
-            'phones.max' => 'Add at most 10 cell numbers.',
-        ]);
-
-        return [
-            'name' => (string) $data['name'],
-            'emails' => array_values((array) ($data['emails'] ?? [])),
-            'phones' => array_values((array) ($data['phones'] ?? [])),
-            'home_company_id' => isset($data['home_company_id']) ? (string) $data['home_company_id'] : null,
-            'company_ids' => array_values(array_map(strval(...), (array) ($data['company_ids'] ?? []))),
-        ] + (array_key_exists('shared', $data) ? ['shared' => (bool) $data['shared']] : []);
     }
 
     /** @return array{id: string, name: string, emails: list<string>, phones: list<string>, home_company_id: string|null, company_ids: list<string>, shared: bool, last_contact_at: string|null} */

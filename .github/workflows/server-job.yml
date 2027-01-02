@@ -19,6 +19,7 @@ on:
           - email-check
           - inbox-addresses
           - sample-packages
+          - refresh-entitlements
 
 permissions:
   contents: read

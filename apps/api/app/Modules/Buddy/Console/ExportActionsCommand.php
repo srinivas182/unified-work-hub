@@ -64,7 +64,7 @@ final class ExportActionsCommand extends Command
         $params = [];
         foreach ((array) ($op['parameters'] ?? []) as $p) {
             if (is_array($p) && isset($p['name'], $p['in']) && in_array($p['in'], ['path', 'query'], true)) {
-                $params[(string) $p['name']] = ['in' => $p['in'], 'required' => (bool) ($p['required'] ?? false)] + self::shape((array) ($p['schema'] ?? []));
+                $params[(string) $p['name']] = ['in' => $p['in'], 'required' => (bool) ($p['required'] ?? false)] + self::shape((array) ($p['schema'] ?? []), $schemas);
             }
         }
         $content = (array) ($op['requestBody']['content'] ?? []);
@@ -75,7 +75,7 @@ final class ExportActionsCommand extends Command
             if (($prop['format'] ?? null) === 'binary') {
                 continue; // files are attached in the app, not by the assistant
             }
-            $params[(string) $name] = ['in' => 'body', 'required' => in_array($name, $required, true)] + self::shape($prop);
+            $params[(string) $name] = ['in' => 'body', 'required' => in_array($name, $required, true)] + self::shape($prop, $schemas);
         }
 
         return $params;
@@ -96,20 +96,45 @@ final class ExportActionsCommand extends Command
 
             return is_array($target) ? $target : [];
         }
+        if (is_array($s['allOf'] ?? null)) {
+            // A form request plus extra fields checked in the controller: one object with all of them.
+            $merged = ['type' => 'object', 'properties' => [], 'required' => []];
+            foreach ($s['allOf'] as $part) {
+                $part = self::resolve(is_array($part) ? $part : [], $schemas);
+                $merged['properties'] += (array) ($part['properties'] ?? []);
+                $merged['required'] = [...$merged['required'], ...(array) ($part['required'] ?? [])];
+            }
+
+            return $merged;
+        }
 
         return $s;
     }
 
     /**
      * @param  array<string, mixed>  $s
+     * @param  array<string, mixed>  $schemas  the spec's shared schemas, for "$ref"
      * @return array<string, mixed>
      */
-    private static function shape(array $s): array
+    private static function shape(array $s, array $schemas = []): array
     {
         $type = $s['type'] ?? 'string';
         $type = is_array($type) ? implode('|', array_values(array_filter($type, fn (mixed $t): bool => $t !== 'null'))) : (string) $type;
 
+        // A list: what each item holds ("description*:string, quantity_milli*:integer"), so the assistant can fill it in.
+        $items = null;
+        if ($type === 'array' && is_array($s['items'] ?? null)) {
+            $item = self::resolve($s['items'], $schemas);
+            if (is_array($item['properties'] ?? null)) {
+                $need = (array) ($item['required'] ?? []);
+                $items = implode(', ', array_map(fn (string $n, mixed $p): string => $n.(in_array($n, $need, true) ? '*' : '').':'.(is_array($p) ? (is_string($p['type'] ?? null) ? $p['type'] : 'string') : 'string'),
+                    array_keys($item['properties']), $item['properties']));
+            } elseif (is_string($item['type'] ?? null)) {
+                $items = $item['type'].(isset($item['format']) ? '['.$item['format'].']' : '');
+            }
+        }
+
         return array_filter(['type' => $type, 'format' => $s['format'] ?? null, 'enum' => $s['enum'] ?? null, 'max' => $s['maxLength'] ?? $s['maximum'] ?? null,
-            'about' => isset($s['description']) ? mb_substr((string) $s['description'], 0, 120) : null], fn (mixed $v): bool => $v !== null);
+            'items' => $items, 'about' => isset($s['description']) ? mb_substr((string) $s['description'], 0, 120) : null], fn (mixed $v): bool => $v !== null);
     }
 }

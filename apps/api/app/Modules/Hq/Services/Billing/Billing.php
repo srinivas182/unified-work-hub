@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Hq\Services\Billing;
 
 use App\Modules\ControlPlane\Contracts\Customers;
+use App\Modules\Hq\Jobs\PushAiCredits;
 use App\Modules\Hq\Jobs\RecheckCharge;
 use App\Modules\Hq\Jobs\RefreshEntitlements;
 use App\Modules\Hq\Models\Addon;
@@ -531,6 +532,38 @@ final readonly class Billing
     }
 
     /**
+     * Buys a pack of AI credits (R2, ADR-0168): charged to the saved card at
+     * once, or paid on the provider's page; the credits are added in the
+     * workspace once paid. Packs and prices are HQ's (config uwh.ai.packs).
+     *
+     * @return array{url?: string, done?: bool, message: string}
+     */
+    public function buyAiCredits(string $groupId, int $credits, string $returnUrl): array
+    {
+        $packs = (array) config('uwh.ai.packs', []);
+        $price = $packs[$credits] ?? throw new ProblemException(422, 'validation', 'Choose a pack', 'Choose one of the AI credit packs.', ['errors' => ['credits' => ['Choose one of the AI credit packs.']]]);
+        $account = BillingAccount::query()->find($groupId) ?? throw new ProblemException(409, 'no-details', 'Add billing details', 'Choose a package and pay for it first, then buy AI credits.');
+        $method = $account->method === 'debit_order' ? 'debit_order' : 'card';
+        $provider = $this->payments->for($method) ?? throw new ProblemException(422, 'method-unavailable', 'Not available yet', 'Paying this way isn’t switched on yet.');
+        $today = $this->today();
+        $label = number_format($credits, 0, '.', ' ').' AI credits';
+        $invoice = $this->invoice($groupId, 'ai-credit', $today, $today, [['description' => $label, 'quantity' => 1, 'unit_minor' => (int) $price, 'amount_minor' => (int) $price]], (int) $price, null);
+        $invoice->forceFill(['method' => $method, 'credit' => ['ai' => $credits]])->save();
+        $token = $this->token($account, $method);
+        if ($token !== null) {
+            $result = $this->chargeNow($invoice, $provider, $method, $token, $account);
+            if ($result->status === PaymentResult::PAID) {
+                return ['done' => true, 'message' => "Added {$label}. The invoice is on its way to {$account->email}."];
+            }
+            if ($result->status === PaymentResult::PENDING) {
+                return ['done' => true, 'message' => self::CONFIRMING];
+            }
+        }
+
+        return ['url' => $provider->checkout($method, $invoice->id, $invoice->total_minor, $account->email, $returnUrl), 'message' => "Pay for {$label}."];
+    }
+
+    /**
      * Removes an add-on: when paying it stays until the next charge (already paid for), otherwise it goes now.
      *
      * @return array{done: bool, message: string}
@@ -676,7 +709,9 @@ final readonly class Billing
                 Subscription::query()->where('group_id', $locked->group_id)->firstOrFail()->forceFill($fields)->save();
             }
             $credit = $locked->credit;
-            if ($credit !== null) {
+            if (isset($credit['ai'])) { // R2: a pack of AI credits
+                PushAiCredits::dispatch($locked->group_id, $locked->id, (int) $credit['ai'])->afterCommit();
+            } elseif ($credit !== null) {
                 DB::afterCommit(fn () => $this->customers->pushCredit($locked->group_id, $locked->id, $credit));
             }
             $this->audit->record('hq.billing.paid', 'customer', $locked->group_id, ['after' => ['invoice' => $locked->number, 'total' => $locked->total_minor]]);

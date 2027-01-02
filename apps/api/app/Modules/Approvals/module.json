@@ -108,6 +108,12 @@
       "label": "Ask for approval",
       "route": "api.v1.approvals.store",
       "permission": "approvals.request.create"
+    },
+    {
+      "key": "approvals.rules",
+      "label": "Show who approves what, and from which amount",
+      "route": "api.v1.approvals.rules.index",
+      "permission": "approvals.rule.manage"
     }
   ]
 }
