@@ -36,6 +36,7 @@ final readonly class Approvals
         private ApprovalAccess $access,
         private ApprovalRules $rules,
         private Approvers $approvers,
+        private Covers $covers,
         private ApprovalLinks $links,
         private People $people,
         private Jobs $jobs,
@@ -174,6 +175,13 @@ final readonly class Approvals
 
                 return $request;
             }
+            // The away approver and their cover answer as one: whichever answers first settles it for both.
+            $this->skip($this->ids((clone $waiting)->where(function (Builder $q) use ($decision): void {
+                $q->where('covering_for', $decision->approver_id);
+                if ($decision->covering_for !== null) {
+                    $q->orWhere('approver_id', $decision->covering_for);
+                }
+            })));
             $stillNeeded = $step['mode'] === 'all' && ! $decision->escalated_to && (clone $waiting)->where('escalated_to', false)->exists();
             if ($stillNeeded) {
                 return $request;
@@ -223,6 +231,10 @@ final readonly class Approvals
             return;
         }
         $step = $request->steps[$decision->step];
+        // The approver went away after being asked: their cover gets it now (ADR-0171). They can still answer too.
+        if ($decision->covering_for === null && $this->handOver($request, $decision)) {
+            return;
+        }
         if ($decision->reminded_at === null) {
             $token = $this->newToken($decision);
             $decision->reminded_at = now();
@@ -247,9 +259,12 @@ final readonly class Approvals
             'Asked by '.($names[$request->requested_by] ?? 'someone').' on '.$request->created_at->setTimezone((string) config('uwh.targets.timezone'))->format('D j M \a\t H:i').'.',
             'You can approve or reject it yourself.',
         ];
-        foreach (array_diff($this->approvers->resolve($step['escalate_to'], $request->company_id, $request->requested_by), $already) as $userId) {
-            [$extra, $token] = $this->addDecision($request, $userId, true);
-            $this->tell($request, $extra, $token, 'escalated', $summary);
+        foreach ($this->approvers->resolveWithCover($step['escalate_to'], $request->company_id, $request->requested_by) as $userId => $coveringFor) {
+            if (in_array($userId, $already, true)) {
+                continue;
+            }
+            [$extra, $token] = $this->addDecision($request, $userId, true, $coveringFor);
+            $this->tell($request, $extra, $token, 'escalated', [...$summary, ...$this->coverNote($coveringFor)]);
         }
         if ($request->job_id !== null) {
             $this->jobs->note($request->job_id, 'approval_escalated', ['request_id' => $request->id, 'title' => $request->title, 'waited_minutes' => $waited]);
@@ -264,18 +279,19 @@ final readonly class Approvals
     private function openStep(ApprovalRequest $request, ?string $alreadyApproved = null, string $channel = 'app'): bool
     {
         $step = $request->steps[$request->current_step];
-        $approvers = $this->approvers->resolve($step['approvers'], $request->company_id, $request->requested_by);
-        if ($alreadyApproved !== null && in_array($alreadyApproved, $approvers, true)) {
-            [$carried] = $this->addDecision($request, $alreadyApproved, false);
+        // Anyone away today is replaced by their cover (ADR-0171).
+        $approvers = $this->approvers->resolveWithCover($step['approvers'], $request->company_id, $request->requested_by);
+        if ($alreadyApproved !== null && array_key_exists($alreadyApproved, $approvers)) {
+            [$carried] = $this->addDecision($request, $alreadyApproved, false, $approvers[$alreadyApproved]);
             $carried->fill(['status' => 'approved', 'channel' => $channel, 'comment' => 'Approved at the step before.', 'decided_at' => now(), 'token_hash' => null, 'token_expires_at' => null])->save();
-            $approvers = array_values(array_diff($approvers, [$alreadyApproved]));
+            unset($approvers[$alreadyApproved]);
             if ($step['mode'] !== 'all' || $approvers === []) {
                 return true;
             }
         }
-        foreach ($approvers as $userId) {
-            [$decision, $token] = $this->addDecision($request, $userId, false);
-            $this->tell($request, $decision, $token, 'new');
+        foreach ($approvers as $userId => $coveringFor) {
+            [$decision, $token] = $this->addDecision($request, $userId, false, $coveringFor);
+            $this->tell($request, $decision, $token, 'new', $this->coverNote($coveringFor));
             $at = $this->time->addMinutes($request->company_id, CarbonImmutable::now(), $step['remind_after_minutes']);
             Check::query()->updateOrCreate(['decision_id' => $decision->id], ['group_id' => $request->group_id, 'check_at' => $at]);
         }
@@ -284,10 +300,11 @@ final readonly class Approvals
     }
 
     /** @return array{0: Decision, 1: string} */
-    private function addDecision(ApprovalRequest $request, string $userId, bool $escalated): array
+    private function addDecision(ApprovalRequest $request, string $userId, bool $escalated, ?string $coveringFor = null): array
     {
         $token = Str::random(40);
         $decision = Decision::create([
+            'covering_for' => $coveringFor,
             'company_id' => $request->company_id,
             'request_id' => $request->id,
             'step' => $request->current_step,
@@ -334,6 +351,53 @@ final readonly class Approvals
             "uwh:apr:{$token}:a" => 'Approve',
             "uwh:apr:{$token}:r" => 'Reject',
         ], [$requester, $what]);
+    }
+
+    /**
+     * Someone just set cover starting today (ADR-0171): what's waiting for them goes to their cover too.
+     * Returns how many requests were handed over.
+     */
+    public function handOverWaiting(string $userId): int
+    {
+        $count = 0;
+        $waiting = Decision::query()->where('approver_id', $userId)->where('status', 'waiting')->whereNull('covering_for')->get();
+        foreach ($waiting as $decision) {
+            $request = ApprovalRequest::query()->find($decision->request_id);
+            if ($request instanceof ApprovalRequest && $request->status === 'pending' && $decision->step === $request->current_step && $this->handOver($request, $decision)) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    /** Adds the away approver's cover to this step, unless they're already asked. Returns true when it did. */
+    private function handOver(ApprovalRequest $request, Decision $decision): bool
+    {
+        $cover = $this->covers->coverOf($decision->approver_id, $request->company_id, $request->requested_by);
+        if ($cover === null || Decision::query()->where('request_id', $request->id)->where('step', $decision->step)->where('approver_id', $cover)->exists()) {
+            return false;
+        }
+        $step = $request->steps[$decision->step];
+        [$added, $token] = $this->addDecision($request, $cover, $decision->escalated_to, $decision->approver_id);
+        $this->tell($request, $added, $token, 'new', $this->coverNote($decision->approver_id));
+        $at = $this->time->addMinutes($request->company_id, CarbonImmutable::now(), $step['remind_after_minutes']);
+        Check::query()->updateOrCreate(['decision_id' => $added->id], ['group_id' => $request->group_id, 'check_at' => $at]);
+        Check::query()->whereKey($decision->id)->delete(); // the away person isn't chased while they're away
+        $this->audit->record('approvals.request.covered', 'approval_request', $request->id, $request->company_id, ['after' => ['for' => $decision->approver_id, 'cover' => $cover]]);
+
+        return true;
+    }
+
+    /** @return list<string> a line for the cover's message */
+    private function coverNote(?string $coveringFor): array
+    {
+        if ($coveringFor === null) {
+            return [];
+        }
+        $name = $this->people->names([$coveringFor])[$coveringFor] ?? 'a colleague';
+
+        return ["You’re deciding for {$name} while they’re away."];
     }
 
     /**

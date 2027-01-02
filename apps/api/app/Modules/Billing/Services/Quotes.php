@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Item;
 use App\Modules\Billing\Models\Quote;
 use App\Modules\Billing\Models\QuoteEvent;
@@ -305,6 +306,10 @@ final readonly class Quotes
             'sent_at' => $q->sent_at?->toIso8601String(), 'sent_via' => $q->sent_via, 'viewed_at' => $q->viewed_at?->toIso8601String(),
             'answered_at' => $q->answered_at?->toIso8601String(), 'answered_by' => $q->answered_by, 'answered_via' => $q->answered_via,
             'decline_reason' => $q->decline_reason, 'signed' => $q->signature !== null, 'invoice_id' => $q->invoice_id,
+            // Deposits asked for on the quote, and what's left to invoice (ADR-0171).
+            'deposits' => array_map(static fn (Invoice $d): array => ['id' => $d->id, 'number' => $d->number, 'status' => $d->status, 'total_minor' => $d->total_minor,
+                'credited_minor' => Deposits::credited($d->id), 'paid_minor' => Deposits::paid($d->id)], Deposits::forQuote($q->id)),
+            'left_to_invoice_minor' => $q->invoice_id !== null ? 0 : max(0, array_sum(Deposits::quoteTotals($q)) - Deposits::askedFor($q->id)),
             'events' => array_values($events->map(fn (QuoteEvent $e): array => [
                 'kind' => $e->kind, 'at' => $e->at->toIso8601String(), 'detail' => $e->detail,
                 'by' => $e->user_id !== null ? ($who[$e->user_id] ?? null) : $e->client_name,

@@ -61,10 +61,12 @@
     "payroll.run.refreshed": "Worked a pay run out again",
     "payroll.run.approval_withdrawn": "Took back a pay run approval request",
     "payroll.employee.last_day": "Noted someone's last day, so they aren't paid after it",
-    "payroll.employee.left": "Someone's last day was over, so they were marked as left"
+    "payroll.employee.left": "Someone's last day was over, so they were marked as left",
+    "payroll.run.undone": "Undid a finalised pay run"
   },
   "publishes": [
-    "App\\Modules\\Payroll\\Events\\PayRunFinalised"
+    "App\\Modules\\Payroll\\Events\\PayRunFinalised",
+    "App\\Modules\\Payroll\\Events\\PayRunUndone"
   ],
   "consumes": [
     "App\\Modules\\Approvals\\Events\\ApprovalDecided",

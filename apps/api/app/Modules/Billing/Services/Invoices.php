@@ -14,6 +14,7 @@ use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAttempt;
 use App\Modules\Billing\Models\Quote;
 use App\Modules\Billing\Models\QuoteLine;
+use App\Modules\Billing\Models\RecurringInvoice;
 use App\Modules\Billing\Models\Reminder;
 use App\Modules\Billing\Models\ReminderDue;
 use App\Modules\Billing\Permissions;
@@ -30,6 +31,8 @@ use Illuminate\Support\Facades\DB;
  * Invoices and credit notes (Sprint 22C, ADR-0048). Drafts change freely and
  * have no number; issuing gives the next number for the company and locks
  * the document. Mistakes are fixed with a credit note, never by editing.
+ *
+ * @phpstan-type Line array{kind: string, description: string, item_id: string|null, quantity_milli: int, unit: string|null, unit_price_minor: int, discount_bp: int, vat_code: string, deposit_invoice_id?: string|null, fixed?: array{net_minor: int, vat_minor: int, total_minor: int, vat_rate_bp: int}}
  */
 final readonly class Invoices
 {
@@ -81,6 +84,7 @@ final readonly class Invoices
                 'bill_to_name' => $i->bill_to['name'] ?? null, 'client_id' => $i->client_id,
                 'issued_on' => $i->issued_on->toDateString(), 'due_on' => $i->due_on?->toDateString(),
                 'total_minor' => $i->total_minor, 'credited_minor' => $credited[$i->id] ?? 0, 'paid_minor' => $paid[$i->id] ?? 0,
+                'is_deposit' => $i->is_deposit, 'recurring_id' => $i->recurring_id,
                 'overdue' => $i->kind === Invoice::INVOICE && $i->status === Invoice::ISSUED && $i->due_on !== null && $i->due_on->lt($today)
                     && ($credited[$i->id] ?? 0) + ($paid[$i->id] ?? 0) < $i->total_minor,
             ])->all()),
@@ -125,6 +129,15 @@ final readonly class Invoices
             throw new ProblemException(409, 'already-invoiced', 'Already invoiced', 'This quote already has an invoice.');
         }
         $invoice = DB::transaction(function () use ($quote): Invoice {
+            // Two presses at once: lock the quote and check again, so it gets one final invoice.
+            $quote = Quote::query()->whereKey($quote->id)->lockForUpdate()->firstOrFail();
+            if ($quote->invoice_id !== null) {
+                throw new ProblemException(409, 'already-invoiced', 'Already invoiced', 'This quote already has an invoice.');
+            }
+            $draftDeposit = collect(Deposits::forQuote($quote->id))->first(fn (Invoice $d): bool => $d->status === Invoice::DRAFT);
+            if ($draftDeposit instanceof Invoice) {
+                throw new ProblemException(409, 'deposit-draft', 'Finish the deposit first', 'There’s a deposit invoice for this quote that isn’t issued yet. Issue it or remove it, then make the final invoice.');
+            }
             $invoice = $this->newDraft($quote->company_id, Invoice::INVOICE, [
                 'client_id' => $quote->client_id, 'deal_id' => $quote->deal_id, 'quote_id' => $quote->id, 'bill_to' => $quote->bill_to,
                 'title' => $quote->title, 'prices_include_vat' => $quote->prices_include_vat, 'notes' => $quote->notes,
@@ -132,7 +145,7 @@ final readonly class Invoices
             $lines = QuoteLine::query()->where('quote_id', $quote->id)->orderBy('position')->get()
                 ->filter(fn (QuoteLine $l): bool => ! $l->optional || $l->selected)
                 ->map(fn (QuoteLine $l): array => self::lineOf($l))->values()->all();
-            $this->writeLines($invoice, array_values($lines));
+            $this->writeLines($invoice, self::withDeposits($invoice, array_values($lines)));
             $quote->forceFill(['invoice_id' => $invoice->id])->save();
             $this->audit->record('billing.invoice.created', 'invoice', $invoice->id, $quote->company_id, ['after' => ['from_quote' => $quote->number]]);
 
@@ -140,6 +153,81 @@ final readonly class Invoices
         });
 
         return $this->present($invoice->refresh());
+    }
+
+    /**
+     * "Ask for a deposit" on an accepted quote (ADR-0171): a draft deposit invoice for a share
+     * of the quote (a percentage, or an amount VAT included), split over its kinds of VAT.
+     * Deposits can't add up to more than the quote, and can't be added once the final
+     * invoice is made (it takes them off).
+     *
+     * @return array<string, mixed>
+     */
+    public function deposit(string $quoteId, ?int $percentBp, ?int $amountMinor): array
+    {
+        $quote = $this->quotes->find($quoteId);
+        $this->access->assert(Permissions::MANAGE, $quote->company_id, 'You can’t write invoices for this company.');
+        if ($quote->status !== Quote::ACCEPTED) {
+            throw new ProblemException(409, 'not-accepted', 'Not accepted yet', 'Ask for a deposit once the client has accepted the quote.');
+        }
+        $totals = Deposits::quoteTotals($quote);
+        $all = array_sum($totals);
+        if ($all <= 0) {
+            throw new ProblemException(422, 'nothing-to-deposit', 'Nothing to take a deposit on', 'This quote has no amounts on it.');
+        }
+        $amount = $percentBp !== null ? intdiv(2 * $all * $percentBp + 10000, 20000) : (int) $amountMinor;
+        $invoice = DB::transaction(function () use ($quote, $totals, $all, $amount, $percentBp): Invoice {
+            // Two presses at once: lock the quote, then add up what's already asked for.
+            $quote = Quote::query()->whereKey($quote->id)->lockForUpdate()->firstOrFail();
+            if ($quote->invoice_id !== null) {
+                throw new ProblemException(409, 'already-invoiced', 'The final invoice is made', 'This quote already has its final invoice, so a deposit can’t be added. Change the final invoice instead.');
+            }
+            $left = $all - Deposits::askedFor($quote->id);
+            if ($amount <= 0) {
+                throw new ProblemException(422, 'validation', 'Some details need fixing', 'The deposit must be more than R 0.');
+            }
+            if ($amount > $left) {
+                throw new ProblemException(422, 'too-much-deposit', 'More than is left on the quote', 'That’s more than what’s left on the quote ('.self::rand($left).'). Ask for less.');
+            }
+            $invoice = $this->newDraft($quote->company_id, Invoice::INVOICE, [
+                'client_id' => $quote->client_id, 'deal_id' => $quote->deal_id, 'quote_id' => $quote->id, 'bill_to' => $quote->bill_to, 'is_deposit' => true,
+                'title' => mb_substr('Deposit'.($quote->title !== null && $quote->title !== '' ? ': '.$quote->title : ' for quote '.$quote->number), 0, 160),
+                // VAT-included prices: each line's total is exactly its share of the deposit.
+                'prices_include_vat' => true,
+            ]);
+            $this->writeLines($invoice, Deposits::depositLines($quote, Deposits::split($amount, $totals), $percentBp));
+            $this->audit->record('billing.invoice.created', 'invoice', $invoice->id, $quote->company_id, ['after' => ['deposit_for' => $quote->number, 'total_minor' => $invoice->total_minor]]);
+
+            return $invoice;
+        });
+
+        return $this->present($invoice->refresh());
+    }
+
+    /**
+     * A draft from a repeat schedule (ADR-0171), dated $issuedOn and due the schedule's days later.
+     * Runs as the person who set the schedule up, so their access still counts.
+     */
+    public function draftFromSchedule(RecurringInvoice $schedule, Carbon $issuedOn): Invoice
+    {
+        $this->access->assert(Permissions::MANAGE, $schedule->company_id, 'The person who set up this repeat can no longer write invoices for this company.');
+        $clientId = $schedule->client_id !== null && $this->clients->exists($schedule->client_id) ? $schedule->client_id : null;
+        $invoice = $this->newDraft($schedule->company_id, Invoice::INVOICE, [
+            'client_id' => $clientId, 'bill_to' => $schedule->bill_to, 'title' => $schedule->title, 'prices_include_vat' => $schedule->prices_include_vat,
+            'notes' => $schedule->notes, 'terms' => $schedule->terms, 'issued_on' => $issuedOn->toDateString(),
+            'due_on' => $issuedOn->copy()->addDays($schedule->due_days)->toDateString(), 'recurring_id' => $schedule->id,
+        ]);
+        $lines = $schedule->lines;
+        $known = Item::query()->where('company_id', $schedule->company_id)->whereIn('id', array_values(array_filter(array_column($lines, 'item_id'))))->pluck('id')->all();
+        foreach ($lines as $i => $line) {
+            if ($line['item_id'] !== null && ! in_array($line['item_id'], $known, true)) {
+                $lines[$i]['item_id'] = null;
+            }
+        }
+        $this->writeLines($invoice, array_values($lines));
+        $this->audit->record('billing.invoice.created', 'invoice', $invoice->id, $schedule->company_id, ['after' => ['from' => 'repeat', 'recurring_id' => $schedule->id]]);
+
+        return $invoice->refresh();
     }
 
     /**
@@ -188,9 +276,10 @@ final readonly class Invoices
                         $lines[$i]['item_id'] = null;
                     }
                 }
-                $this->writeLines($invoice, $lines);
+                $this->writeLines($invoice, self::withDeposits($invoice, $lines));
             } else {
-                $this->writeLines($invoice, null);
+                $this->writeLines($invoice, self::withDeposits($invoice, array_values(InvoiceLine::query()->where('invoice_id', $invoice->id)->orderBy('position')->get()
+                    ->map(fn (InvoiceLine $l): array => self::lineOf($l))->all())));
             }
             if ($clientId !== null && $billTo !== [] && $invoice->kind === Invoice::INVOICE) {
                 $this->quotes->rememberBillTo($invoice->company_id, $clientId, $billTo);
@@ -252,6 +341,9 @@ final readonly class Invoices
         if ($lines === 0 || $name === '') {
             throw new ProblemException(422, 'not-ready', 'Not ready yet', 'Add who it’s for and at least one line before issuing it.');
         }
+        if ($invoice->total_minor < 0) {
+            throw new ProblemException(422, 'below-nil', 'The deposits are more than this invoice', 'The deposits taken off come to more than the lines on this invoice. Add the rest of the work, or credit the deposit instead.');
+        }
         if ($invoice->vat_registered && $invoice->kind === Invoice::INVOICE && $invoice->total_minor > self::FULL_TAX_INVOICE_FROM_MINOR && trim((string) ($invoice->bill_to['address'] ?? '')) === '') {
             throw new ProblemException(422, 'full-tax-invoice', 'The client’s address is needed', 'A tax invoice over R5 000 needs the client’s address (and their VAT number if they’re registered). Add it under “Bill to”.');
         }
@@ -278,6 +370,12 @@ final readonly class Invoices
         $this->access->assert(Permissions::MANAGE, $original->company_id, 'You can’t write credit notes for this company.');
         if ($original->kind !== Invoice::INVOICE || $original->status !== Invoice::ISSUED) {
             throw new ProblemException(409, 'not-issued', 'Not an issued invoice', 'Credit notes are for issued invoices. A draft can simply be changed.');
+        }
+        if ($original->is_deposit && $original->quote_id !== null) {
+            $final = Quote::query()->whereKey($original->quote_id)->value('invoice_id');
+            if (is_string($final)) {
+                throw new ProblemException(409, 'deposit-taken-off', 'Already taken off the final invoice', 'The quote’s final invoice already takes this deposit off. Change that invoice while it’s a draft, or credit it instead.');
+            }
         }
         $note = DB::transaction(function () use ($original, $reason): Invoice {
             $note = $this->newDraft($original->company_id, Invoice::CREDIT_NOTE, [
@@ -406,7 +504,9 @@ final readonly class Invoices
     }
 
     /**
-     * @param  list<array{kind: string, description: string, item_id: string|null, quantity_milli: int, unit: string|null, unit_price_minor: int, discount_bp: int, vat_code: string}>|null  $lines
+     * Lines with `fixed` amounts ("Less deposit paid" lines, ADR-0171) keep them exactly; every other line's VAT is worked out.
+     *
+     * @param  list<Line>|null  $lines
      */
     private function writeLines(Invoice $invoice, ?array $lines): void
     {
@@ -414,7 +514,11 @@ final readonly class Invoices
         InvoiceLine::query()->where('invoice_id', $invoice->id)->delete();
         $worked = [];
         foreach ($lines as $i => $line) {
-            $vat = Vat::line($line, $invoice->vat_registered, $invoice->prices_include_vat);
+            $fixed = $line['fixed'] ?? null;
+            unset($line['fixed']);
+            $vat = $fixed !== null
+                ? ['vat_code' => $line['vat_code'], 'vat_rate_bp' => $fixed['vat_rate_bp'], 'net_minor' => $fixed['net_minor'], 'vat_minor' => $fixed['vat_minor'], 'total_minor' => $fixed['total_minor']]
+                : Vat::line($line, $invoice->vat_registered, $invoice->prices_include_vat);
             $worked[] = $vat;
             InvoiceLine::query()->create(array_merge(['company_id' => $invoice->company_id, 'invoice_id' => $invoice->id, 'position' => $i], $line, $vat));
         }
@@ -422,11 +526,35 @@ final readonly class Invoices
         $invoice->fill(['subtotal_minor' => $totals['subtotal_minor'], 'vat_minor' => $totals['vat_minor'], 'total_minor' => $totals['total_minor']])->save();
     }
 
-    /** @return array{kind: string, description: string, item_id: string|null, quantity_milli: int, unit: string|null, unit_price_minor: int, discount_bp: int, vat_code: string} */
+    /** @return Line */
     private static function lineOf(QuoteLine|InvoiceLine $l): array
     {
-        return ['kind' => $l->kind, 'description' => $l->description, 'item_id' => $l->item_id, 'quantity_milli' => $l->quantity_milli, 'unit' => $l->unit,
+        $line = ['kind' => $l->kind, 'description' => $l->description, 'item_id' => $l->item_id, 'quantity_milli' => $l->quantity_milli, 'unit' => $l->unit,
             'unit_price_minor' => $l->unit_price_minor, 'discount_bp' => $l->discount_bp, 'vat_code' => $l->vat_code === 'none' ? 'standard' : $l->vat_code];
+        if ($l instanceof InvoiceLine && $l->deposit_invoice_id !== null) {
+            $line['vat_code'] = $l->vat_code;
+            $line['deposit_invoice_id'] = $l->deposit_invoice_id;
+            $line['fixed'] = ['net_minor' => $l->net_minor, 'vat_minor' => $l->vat_minor, 'total_minor' => $l->total_minor, 'vat_rate_bp' => $l->vat_rate_bp];
+        }
+
+        return $line;
+    }
+
+    /**
+     * A final invoice for a quote takes its deposits off (ADR-0171): the lines without the old
+     * "Less deposit" lines, then those lines worked out again from the deposits as they are now.
+     *
+     * @param  list<Line>  $lines
+     * @return list<Line>
+     */
+    private static function withDeposits(Invoice $invoice, array $lines): array
+    {
+        if ($invoice->kind !== Invoice::INVOICE || $invoice->is_deposit || $invoice->quote_id === null) {
+            return $lines;
+        }
+        $own = array_values(array_filter($lines, static fn (array $l): bool => ($l['deposit_invoice_id'] ?? null) === null));
+
+        return [...$own, ...Deposits::deductionLines($invoice->quote_id)];
     }
 
     /**
@@ -467,6 +595,8 @@ final readonly class Invoices
         $creditedMinor = (int) $credits->where('status', Invoice::ISSUED)->sum('total_minor');
         $original = $i->credited_invoice_id !== null ? Invoice::query()->find($i->credited_invoice_id) : null;
         $quoteNumber = $i->quote_id !== null ? Quote::query()->whereKey($i->quote_id)->value('number') : null;
+        $repeat = $i->recurring_id !== null ? RecurringInvoice::query()->find($i->recurring_id)
+            : RecurringInvoice::query()->where('source_invoice_id', $i->id)->whereIn('status', [RecurringInvoice::ACTIVE, RecurringInvoice::PAUSED])->latest()->first();
 
         return [
             'id' => $i->id, 'company_id' => $i->company_id, 'kind' => $i->kind, 'number' => $i->number, 'status' => $i->status,
@@ -476,6 +606,10 @@ final readonly class Invoices
             'title' => $i->title, 'issued_on' => $i->issued_on->toDateString(), 'due_on' => $i->due_on?->toDateString(),
             'prices_include_vat' => $i->prices_include_vat, 'vat_registered' => $i->vat_registered, 'currency' => $i->currency,
             'notes' => $i->notes, 'terms' => $i->terms, 'credit_reason' => $i->credit_reason,
+            // Batch C (ADR-0171): a deposit invoice, one made by a repeat, and the repeat set up from this one.
+            'is_deposit' => $i->is_deposit, 'recurring_id' => $i->recurring_id,
+            'repeat' => $repeat instanceof RecurringInvoice ? ['id' => $repeat->id, 'frequency' => $repeat->frequency, 'status' => $repeat->status,
+                'next_on' => $repeat->status === RecurringInvoice::ACTIVE ? $repeat->next_on?->toDateString() : null] : null,
             'credited_invoice' => $original instanceof Invoice ? ['id' => $original->id, 'number' => $original->number, 'total_minor' => $original->total_minor] : null,
             'credit_notes' => array_values($credits->map(fn (Invoice $c): array => ['id' => $c->id, 'number' => $c->number, 'status' => $c->status, 'total_minor' => $c->total_minor])->all()),
             'credited_minor' => $creditedMinor, 'balance_minor' => $i->kind === Invoice::INVOICE ? Payments::balance($i) + ($i->status === Invoice::DRAFT ? $i->total_minor : 0) : 0,
@@ -493,6 +627,7 @@ final readonly class Invoices
                 'id' => $l->id, 'kind' => $l->kind, 'description' => $l->description, 'item_id' => $l->item_id, 'quantity_milli' => $l->quantity_milli,
                 'unit' => $l->unit, 'unit_price_minor' => $l->unit_price_minor, 'discount_bp' => $l->discount_bp, 'vat_code' => $l->vat_code,
                 'vat_rate_bp' => $l->vat_rate_bp, 'net_minor' => $l->net_minor, 'vat_minor' => $l->vat_minor, 'total_minor' => $l->total_minor,
+                'deposit_invoice_id' => $l->deposit_invoice_id,
             ])->all()),
             'totals' => $totals, 'lock_version' => $i->lock_version, 'issued_at' => $i->issued_at?->toIso8601String(),
             'updated_at' => $i->updated_at?->toIso8601String(),

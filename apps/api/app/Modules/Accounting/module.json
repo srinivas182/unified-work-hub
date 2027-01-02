@@ -113,6 +113,7 @@
     "App\\Modules\\Purchasing\\Events\\SupplierInvoicePaid",
     "App\\Modules\\Purchasing\\Events\\SupplierPaymentRemoved",
     "App\\Modules\\Payroll\\Events\\PayRunFinalised",
+    "App\\Modules\\Payroll\\Events\\PayRunUndone",
     "App\\Modules\\Expenses\\Events\\ExpenseApproved",
     "App\\Modules\\Expenses\\Events\\ExpensePaid"
   ],

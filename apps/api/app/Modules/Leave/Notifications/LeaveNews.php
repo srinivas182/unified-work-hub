@@ -17,7 +17,7 @@ final class LeaveNews extends Notification implements PushMessage, ShouldQueue
     use BrandsMail;
     use Queueable;
 
-    public function __construct(public string $kind, public string $what, public string $url, public ?string $comment = null, public ?string $who = null) {}
+    public function __construct(public string $kind, public string $what, public string $url, public ?string $comment = null, public ?string $who = null, public ?string $approvalCoverUrl = null) {}
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -51,6 +51,11 @@ final class LeaveNews extends Notification implements PushMessage, ShouldQueue
             'short' => 'Other leave was approved first, so their balance goes below nil. Agree how to sort out the difference (unpaid days, or from next year’s leave).',
             default => 'Nothing more to do.',
         });
+
+        if ($this->approvalCoverUrl !== null) {
+            // ADR-0171: people who approve for others are offered cover while they're away.
+            $m->line('You approve requests for others. Choose who decides for you while you’re away, so nothing waits: '.$this->approvalCoverUrl);
+        }
 
         return $this->branded($m->action('Open leave', $this->url));
     }

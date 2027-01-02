@@ -7,6 +7,7 @@ use App\Modules\Billing\Http\Controllers\InvoiceController;
 use App\Modules\Billing\Http\Controllers\PublicInvoiceController;
 use App\Modules\Billing\Http\Controllers\PublicQuoteController;
 use App\Modules\Billing\Http\Controllers\QuoteController;
+use App\Modules\Billing\Http\Controllers\RecurringInvoiceController;
 use App\Modules\Billing\Http\Controllers\StatementController;
 use Illuminate\Support\Facades\Route;
 
@@ -51,6 +52,15 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::get('billing/quotes/{quote}/pdf', [QuoteController::class, 'pdf'])->whereUuid('quote')->middleware('throttle:60,1')->name('billing.quotes.pdf');
     Route::delete('billing/quotes/{quote}', [QuoteController::class, 'destroy'])->whereUuid('quote')->name('billing.quotes.destroy');
     Route::post('billing/quotes/{quote}/invoice', [InvoiceController::class, 'fromQuote'])->whereUuid('quote')->name('billing.quotes.invoice');
+    Route::post('billing/quotes/{quote}/deposit', [InvoiceController::class, 'deposit'])->whereUuid('quote')->middleware('throttle:60,1')->name('billing.quotes.deposit');
+    // Batch C (ADR-0171): repeating invoices.
+    Route::get('billing/repeats', [RecurringInvoiceController::class, 'index'])->name('billing.repeats.index');
+    Route::post('billing/invoices/{invoice}/repeat', [RecurringInvoiceController::class, 'store'])->whereUuid('invoice')->middleware('throttle:60,1')->name('billing.invoices.repeat');
+    Route::get('billing/repeats/{repeat}', [RecurringInvoiceController::class, 'show'])->whereUuid('repeat')->name('billing.repeats.show');
+    Route::put('billing/repeats/{repeat}', [RecurringInvoiceController::class, 'update'])->whereUuid('repeat')->name('billing.repeats.update');
+    Route::post('billing/repeats/{repeat}/pause', [RecurringInvoiceController::class, 'pause'])->whereUuid('repeat')->name('billing.repeats.pause');
+    Route::post('billing/repeats/{repeat}/resume', [RecurringInvoiceController::class, 'resume'])->whereUuid('repeat')->name('billing.repeats.resume');
+    Route::post('billing/repeats/{repeat}/stop', [RecurringInvoiceController::class, 'stop'])->whereUuid('repeat')->name('billing.repeats.stop');
     Route::get('billing/invoices', [InvoiceController::class, 'index'])->name('billing.invoices.index');
     Route::post('billing/invoices', [InvoiceController::class, 'store'])->middleware('throttle:60,1')->name('billing.invoices.store');
     Route::get('billing/statements/schedule', [StatementController::class, 'schedule'])->name('billing.statements.schedule');

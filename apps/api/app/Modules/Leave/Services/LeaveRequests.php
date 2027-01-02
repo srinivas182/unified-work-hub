@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Leave\Services;
 
+use App\Modules\Approvals\Contracts\ApprovalCover;
 use App\Modules\Approvals\Contracts\ApprovalRequests;
 use App\Modules\Approvals\Events\ApprovalDecided;
 use App\Modules\Audit\Contracts\AuditTrail;
@@ -66,6 +67,7 @@ final readonly class LeaveRequests
         private TenantContextManager $tenancy,
         private FilesystemManager $files,
         private Container $container,
+        private ApprovalCover $approvalCover,
     ) {}
 
     /**
@@ -501,7 +503,12 @@ final readonly class LeaveRequests
     {
         if ($s->userId !== null) {
             $r->forceFill(['calendar_event_id' => $this->away->markAway($s->companyId, $s->userId, 'On leave', $r->starts_on->toDateString(), $r->ends_on->toDateString())])->save();
-            $this->people->notify([$s->userId], (new LeaveNews('approved', $this->what($r, $t), $this->url($r->company_id, '/leave'), $warning))->withBrand($this->organisations->mailBrand($r->company_id)));
+            // Someone who approves for others is offered "while I'm away, send my approvals to…" (ADR-0171), with their cover suggested.
+            $from = $r->starts_on->toDateString();
+            $to = $r->ends_on->toDateString();
+            $coverUrl = $this->approvalCover->shouldSuggest($s->userId, $s->companyId, $from, $to)
+                ? $this->url($r->company_id, '/approvals?'.http_build_query(array_filter(['cover' => 1, 'from' => $from, 'to' => $to, 'to_user' => $r->cover_user_id]))) : null;
+            $this->people->notify([$s->userId], (new LeaveNews('approved', $this->what($r, $t), $this->url($r->company_id, '/leave'), $warning, null, $coverUrl))->withBrand($this->organisations->mailBrand($r->company_id)));
             if ($r->cover_user_id !== null) {
                 if ($r->hand_over) {
                     $this->jobs->coverWhileAway($r->company_id, $s->userId, $r->cover_user_id, $r->starts_on->toDateString(), $r->ends_on->toDateString());

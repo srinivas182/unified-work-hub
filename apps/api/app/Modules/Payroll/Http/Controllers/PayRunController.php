@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Payroll\Http\Controllers;
 
+use App\Modules\Payroll\Http\Requests\UndoPayRunRequest;
 use App\Modules\Payroll\Models\Employee;
 use App\Modules\Payroll\Services\BankFile;
 use App\Modules\Payroll\Services\Emp201;
@@ -65,6 +66,17 @@ final readonly class PayRunController
     public function finalise(string $run): JsonResponse
     {
         return response()->json(['data' => $this->runs->show($this->runs->finalise($this->runs->find($run)))]);
+    }
+
+    /**
+     * Undo a finalised pay run: it's a draft again and its books entry is reversed. Refused, with the reason,
+     * once payslips were emailed, the bank file was downloaded, the EMP201 was submitted, or a later run exists.
+     *
+     * @response array{data: array<string, mixed>}
+     */
+    public function undo(UndoPayRunRequest $request, string $run): JsonResponse
+    {
+        return response()->json(['data' => $this->runs->show($this->runs->undo($this->runs->find($run), $request->reason()))]);
     }
 
     public function askApproval(string $run): JsonResponse

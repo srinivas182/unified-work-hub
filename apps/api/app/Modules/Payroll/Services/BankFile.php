@@ -57,6 +57,9 @@ final readonly class BankFile
         rewind($out);
         $csv = (string) stream_get_contents($out);
         fclose($out);
+        if ($run->bank_file_at === null) {
+            $run->forceFill(['bank_file_at' => now()])->save(); // from now on the run can't be undone (ADR-0171)
+        }
         $this->audit->record('payroll.bank_file.downloaded', 'pay_run', $run->id, $run->company_id, ['after' => ['label' => $run->label, 'people' => count($rows), 'left_out' => count($missing)]]);
 
         return [$csv, 'Bank payments '.$run->label.'.csv'];

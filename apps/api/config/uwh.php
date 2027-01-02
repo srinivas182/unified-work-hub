@@ -881,6 +881,8 @@ return [
     // SARS tax tables loaded in HQ (JSON keyed by the year the tax year ends), over the ones in the code.
     'payroll' => [
         'tax_tables' => env('UWH_PAYROLL_TAX_TABLES', ''),
+        // Batch C (ADR-0171): "your payslip is ready" goes out this long after a run is locked, so a mistake can be undone first.
+        'payslip_delay_minutes' => (int) env('UWH_PAYROLL_PAYSLIP_DELAY_MINUTES', 10),
     ],
 
     // WhatsApp credit (Sprint 29D, ADR-0077): rand per delivered message before VAT, set in HQ.

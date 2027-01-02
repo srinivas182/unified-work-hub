@@ -149,6 +149,19 @@ final readonly class AutoPosting
     }
 
     /**
+     * A pay run was undone (Batch C, ADR-0171): the entry it posted is reversed (on its date
+     * if that month is open, else today). Finalising it again posts under a new source id.
+     */
+    public function payRunUndone(string $companyId, string $postingRef, string $reason): void
+    {
+        $entry = Entry::query()->where('company_id', $companyId)->where('kind', 'payroll')->where('source_type', 'pay_run')->where('source_id', $postingRef)->whereNull('reversed_by_id')->first();
+        if ($entry !== null) {
+            $this->ledger->reverse($entry, 'the pay run was undone ('.mb_substr($reason, 0, 120).')', null);
+        }
+        PostingIssue::query()->where('company_id', $companyId)->where('source_type', 'pay_run')->where('source_id', $postingRef)->whereNull('resolved_at')->update(['resolved_at' => now()]);
+    }
+
+    /**
      * An approved expense claim (Sprint 43C, ADR-0123): the cost goes to the
      * category's account (or the one set for it), claimable VAT to VAT paid,
      * and what's owed to the person to "Expense claims owed to staff".

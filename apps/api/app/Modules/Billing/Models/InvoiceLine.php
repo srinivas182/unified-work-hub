@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $net_minor
  * @property int $vat_minor
  * @property int $total_minor
+ * @property string|null $deposit_invoice_id on a "Less deposit paid" line: the deposit invoice it takes off
  */
 final class InvoiceLine extends Model
 {
@@ -41,7 +42,7 @@ final class InvoiceLine extends Model
     protected $table = 'billing_invoice_lines';
 
     protected $fillable = ['company_id', 'invoice_id', 'position', 'kind', 'description', 'item_id', 'quantity_milli', 'unit', 'unit_price_minor',
-        'discount_bp', 'vat_code', 'vat_rate_bp', 'net_minor', 'vat_minor', 'total_minor'];
+        'discount_bp', 'vat_code', 'vat_rate_bp', 'net_minor', 'vat_minor', 'total_minor', 'deposit_invoice_id'];
 
     protected function casts(): array
     {

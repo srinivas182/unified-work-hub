@@ -13,6 +13,7 @@ use App\Modules\Billing\Events\PaymentRemoved;
 use App\Modules\Expenses\Events\ExpenseApproved;
 use App\Modules\Expenses\Events\ExpensePaid;
 use App\Modules\Payroll\Events\PayRunFinalised;
+use App\Modules\Payroll\Events\PayRunUndone;
 use App\Modules\Purchasing\Events\SupplierInvoiceConfirmed;
 use App\Modules\Purchasing\Events\SupplierInvoicePaid;
 use App\Modules\Purchasing\Events\SupplierPaymentRemoved;
@@ -32,6 +33,7 @@ final class AccountingServiceProvider extends ServiceProvider
         Event::listen(SupplierInvoicePaid::class, [PostToLedger::class, 'supplierInvoicePaid']);
         Event::listen(SupplierPaymentRemoved::class, [PostToLedger::class, 'supplierPaymentRemoved']);
         Event::listen(PayRunFinalised::class, [PostToLedger::class, 'payRunFinalised']);
+        Event::listen(PayRunUndone::class, [PostToLedger::class, 'payRunUndone']);
         Event::listen(ExpenseApproved::class, [PostToLedger::class, 'expenseApproved']);
         Event::listen(ExpensePaid::class, [PostToLedger::class, 'expensePaid']);
         if ($this->app->runningInConsole()) {

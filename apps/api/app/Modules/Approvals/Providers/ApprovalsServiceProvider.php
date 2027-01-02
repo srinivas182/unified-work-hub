@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Approvals\Providers;
 
 use App\Modules\Approvals\Console\ChaseApprovalsCommand;
+use App\Modules\Approvals\Contracts\ApprovalCover;
 use App\Modules\Approvals\Contracts\ApprovalRequests;
 use App\Modules\Approvals\Contracts\ApprovalsOverview;
 use App\Modules\Approvals\Insights\ApprovalInsight;
 use App\Modules\Approvals\Listeners\DecideFromWhatsApp;
+use App\Modules\Approvals\Services\CoverSettings;
 use App\Modules\Approvals\Services\Overview;
 use App\Modules\Approvals\Services\RequestsForModules;
 use App\Modules\Inbox\Events\WhatsAppActionPressed;
@@ -27,6 +29,7 @@ final class ApprovalsServiceProvider extends ServiceProvider
         $this->app->tag([ApprovalInsight::class], ModuleInsight::TAG);
         $this->app->bind(ApprovalsOverview::class, Overview::class);
         $this->app->bind(ApprovalRequests::class, RequestsForModules::class);
+        $this->app->bind(ApprovalCover::class, CoverSettings::class);
     }
 
     public function boot(): void

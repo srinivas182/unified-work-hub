@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $escalated_at
  * @property Carbon|null $decided_at
  * @property Carbon $created_at
+ * @property string|null $covering_for the away approver this decision stands in for (ADR-0171)
  * @property-read ApprovalRequest|null $request
  */
 final class Decision extends Model
@@ -41,7 +42,7 @@ final class Decision extends Model
 
     protected $table = 'approval_decisions';
 
-    protected $fillable = ['company_id', 'request_id', 'step', 'approver_id', 'status', 'escalated_to', 'token_hash', 'token_expires_at', 'channel', 'comment', 'ip', 'reminded_at', 'escalated_at', 'decided_at'];
+    protected $fillable = ['company_id', 'request_id', 'step', 'approver_id', 'status', 'escalated_to', 'token_hash', 'token_expires_at', 'channel', 'comment', 'ip', 'reminded_at', 'escalated_at', 'decided_at', 'covering_for'];
 
     protected $hidden = ['token_hash'];
 
