@@ -170,6 +170,7 @@
 | 0166 | [Made-up addresses are never emailed; test servers show those emails instead](0166-made-up-addresses-and-test-emails.md)                | Accepted                         |
 | 0167 | [Money safety: never charge twice, never lose a payment](0167-money-safety.md)                | Accepted                         |
 | 0168 | [AI credits, and My Buddy can do everything people ask](0168-ai-credits-and-buddy-actions.md)                | Accepted                         |
+| 0169 | [Paying suppliers: what's to pay, approval by amount, bank batches and remittances](0169-paying-suppliers.md) | Accepted                         |
 
 Statuses: **Proposed** (awaiting approval), **Accepted**, **Open** (decision pending), **Superseded**.
 

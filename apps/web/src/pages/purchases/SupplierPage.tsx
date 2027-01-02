@@ -71,6 +71,37 @@ export function SupplierPage() {
         </div>
       </header>
       <SummaryStrip subject="supplier" id={supplierId} />
+      {s.balance ? (
+        <section
+          aria-label="What we owe"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm"
+        >
+          <div>
+            <h2 className="font-semibold">What we owe {s.name}</h2>
+            <p className="text-2xl font-bold tabular-nums">{money(s.balance.owed_minor)}</p>
+            <p
+              className={`text-sm ${s.balance.overdue_minor > 0 ? 'font-semibold text-danger' : 'text-text-muted'}`}
+            >
+              {s.balance.owed_minor === 0
+                ? 'Nothing owed right now.'
+                : s.balance.overdue_minor > 0
+                  ? `${money(s.balance.overdue_minor)} of it is overdue`
+                  : `${s.balance.invoices} ${s.balance.invoices === 1 ? 'invoice' : 'invoices'}, none late`}
+              {s.balance.companies.length > 1
+                ? ` · ${s.balance.companies.map((c) => `${c.company} ${money(c.owed_minor)}`).join(', ')}`
+                : ''}
+            </p>
+          </div>
+          {s.balance.owed_minor > 0 ? (
+            <Link
+              to="/to-pay"
+              className="inline-flex min-h-11 items-center justify-center rounded-md border border-border px-4 text-sm font-semibold hover:bg-background"
+            >
+              See what’s to pay
+            </Link>
+          ) : null}
+        </section>
+      ) : null}
 
       {s.can_manage ? (
         <section className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4 shadow-sm">

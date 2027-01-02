@@ -24,7 +24,6 @@ use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Filesystem\FilesystemManager;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -272,8 +271,8 @@ final readonly class SupplierInvoices
         try {
             DB::transaction(fn () => $i->forceFill(['overrides' => $overrides, 'supplier_id' => $supplier->id, 'status' => SupplierInvoice::CONFIRMED, 'confirmed_by' => $this->purchasing->userId(),
                 'confirmed_at' => Carbon::now(), 'lock_version' => $i->lock_version + 1])->save());
-        } catch (UniqueConstraintViolationException|QueryException $e) {
-            if ($e instanceof QueryException && ! str_contains($e->getMessage(), 'purchasing_invoices_confirmed_once')) {
+        } catch (QueryException $e) {
+            if (! str_contains($e->getMessage(), 'purchasing_invoices_confirmed_once')) {
                 throw $e;
             }
             $i->refresh();
