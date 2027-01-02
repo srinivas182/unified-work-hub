@@ -41,9 +41,13 @@
     "staff.record.updated": "Changed a staff record",
     "staff.record.invited": "Invited a member of staff to join",
     "staff.record.leaving": "Started someone's leaving checklist",
-    "staff.record.joined": "A new member of staff joined"
+    "staff.record.joined": "A new member of staff joined",
+    "staff.record.left": "Someone's last day was over, so they were marked as left"
   },
-  "publishes": [],
+  "publishes": [
+    "App\\Modules\\Staff\\Events\\StaffLeaving",
+    "App\\Modules\\Staff\\Events\\StaffLeft"
+  ],
   "consumes": [
     "App\\Modules\\Identity\\Events\\InvitationAccepted"
   ],

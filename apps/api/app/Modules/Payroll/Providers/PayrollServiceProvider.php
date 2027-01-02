@@ -6,8 +6,11 @@ namespace App\Modules\Payroll\Providers;
 
 use App\Modules\Approvals\Events\ApprovalDecided;
 use App\Modules\Payroll\Insights\PayrollInsight;
+use App\Modules\Payroll\Listeners\PayrollLeavers;
 use App\Modules\Payroll\Privacy\PayrollPersonalData;
 use App\Modules\Payroll\Services\PayRuns;
+use App\Modules\Staff\Events\StaffLeaving;
+use App\Modules\Staff\Events\StaffLeft;
 use App\Support\Insights\ModuleInsight;
 use App\Support\Privacy\PersonalDataSources;
 use Illuminate\Support\Facades\Event;
@@ -25,5 +28,8 @@ final class PayrollServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(ApprovalDecided::class, [PayRuns::class, 'decided']);
+        // Leavers: no pay for periods after their last day; marked left once it's over.
+        Event::listen(StaffLeaving::class, [PayrollLeavers::class, 'leaving']);
+        Event::listen(StaffLeft::class, [PayrollLeavers::class, 'left']);
     }
 }

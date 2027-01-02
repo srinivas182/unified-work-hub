@@ -24,6 +24,7 @@ use App\Support\Http\ProblemException;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -69,7 +70,7 @@ final readonly class PayRuns
         if (PayRun::query()->where('company_id', $companyId)->where('frequency', $frequency)->whereDate('period_end', $end)->exists()) {
             throw new ProblemException(409, 'run-exists', 'Already started', 'There’s already a pay run for '.$label.'. Open it from the list.');
         }
-        $people = Employee::query()->where('company_id', $companyId)->where('status', 'active')->where('frequency', $frequency)->orderBy('employee_number')->get();
+        $people = self::payable($companyId, $frequency, $start)->orderBy('employee_number')->get();
         if ($people->isEmpty()) {
             throw new ProblemException(422, 'nobody', 'Nobody to pay', 'Nobody is paid '.($frequency === 'monthly' ? 'monthly' : ($frequency === 'weekly' ? 'weekly' : 'every two weeks')).'. Check their pay details under People.');
         }
@@ -86,6 +87,19 @@ final readonly class PayRuns
 
             return $run;
         });
+    }
+
+    /**
+     * Everyone to pay on this frequency for a period starting on this day: active
+     * people, less anyone whose last day is before the period. A leaver is still
+     * paid in the period their last day falls in.
+     *
+     * @return Builder<Employee>
+     */
+    private static function payable(string $companyId, string $frequency, string $periodStart): Builder
+    {
+        return Employee::query()->where('company_id', $companyId)->where('frequency', $frequency)
+            ->where(fn (Builder $q) => $q->whereNull('last_day')->where('status', 'active')->orWhere(fn (Builder $q) => $q->whereNotNull('last_day')->whereDate('last_day', '>=', $periodStart)));
     }
 
     /** @return array<string, mixed> the run with each person's payslip, and anything to sort out before paying */
@@ -121,6 +135,10 @@ final readonly class PayRuns
             }
             if ($run->status === 'draft' && ($auto['linked'] ?? false) && $e?->basis === 'hourly' && ! isset($l->inputs['hours']) && (float) ($auto['hours'] ?? 0) === 0.0) {
                 $issues[] = ['line_id' => $l->id, 'name' => $l->name, 'blocking' => false, 'message' => 'No approved hours this period. Type their hours, or approve their timesheets.'];
+            }
+            if ($run->status === 'draft' && $e?->last_day !== null && $e->last_day->lte($run->period_end)) {
+                $issues[] = ['line_id' => $l->id, 'name' => $l->name, 'blocking' => false,
+                    'message' => 'Their last day is '.$e->last_day->format('j F Y').'. Check their final pay: part of the period, leave owed and notice pay aren’t worked out for you yet.'];
             }
             if ($e !== null && $e->tax_number === null) {
                 $issues[] = ['line_id' => $l->id, 'name' => $l->name, 'blocking' => false, 'message' => 'No tax number yet: SARS needs it on their IRP5.'];
@@ -161,9 +179,12 @@ final readonly class PayRuns
         DB::transaction(function () use ($run): void {
             $existing = PayRunLine::query()->where('run_id', $run->id)->get()->keyBy('employee_id');
             $sdl = $this->calculator->sdlLiable($run->company_id, $run->pay_date->toDateString());
-            foreach (Employee::query()->where('company_id', $run->company_id)->where('status', 'active')->where('frequency', $run->frequency)->get() as $e) {
+            $payable = self::payable($run->company_id, $run->frequency, $run->period_start->toDateString())->get();
+            foreach ($payable as $e) {
                 $this->writeLine($run, $e, $existing[$e->id]->inputs ?? [], sdlLiable: $sdl);
             }
+            // Someone whose last day is now before this period isn't paid in it.
+            PayRunLine::query()->where('run_id', $run->id)->whereNotIn('employee_id', $payable->pluck('id')->all())->delete();
             $this->totals($run);
         });
         $this->audit->record('payroll.run.refreshed', 'pay_run', $run->id, $run->company_id, ['after' => ['label' => $run->label]]);

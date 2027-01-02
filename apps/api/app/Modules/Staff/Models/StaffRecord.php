@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $onboarding_job_id
  * @property string|null $leaving_job_id
  * @property string|null $created_by
+ * @property Carbon|null $left_at when the last day was over and Identity and Payroll were told
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
@@ -49,6 +50,6 @@ final class StaffRecord extends Model
 
     protected function casts(): array
     {
-        return ['start_date' => 'date', 'end_date' => 'date'];
+        return ['start_date' => 'date', 'end_date' => 'date', 'left_at' => 'datetime'];
     }
 }

@@ -29,7 +29,9 @@
     "App\\Modules\\Identity\\Events\\DemoKept"
   ],
   "consumes": [
-    "App\\Modules\\Organisation\\Events\\GroupCreated"
+    "App\\Modules\\Organisation\\Events\\GroupCreated",
+    "App\\Modules\\Staff\\Events\\StaffLeaving",
+    "App\\Modules\\Staff\\Events\\StaffLeft"
   ],
   "permission_details": {
     "identity.person.view": {
@@ -146,6 +148,8 @@
     "identity.invite_link.joined": "Joined with an invite link",
     "identity.person.role_changed": "Changed someone’s role",
     "identity.person.removed": "Removed someone",
+    "identity.person.access_ending": "Set when someone's access ends (their last day)",
+    "identity.person.access_ended": "Someone's last day was over, so their access ended",
     "identity.person.approved": "Approved someone who asked to join",
     "identity.person.auto_approved": "Joined by confirming a company email address",
     "identity.role.created": "Created a role",

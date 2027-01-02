@@ -35,6 +35,7 @@ use Illuminate\Support\Str;
  * @property string|null $bank_branch
  * @property string|null $bank_account_type
  * @property string $status active|left
+ * @property Carbon|null $last_day their last day, from Staff
  * @property string|null $home_street
  * @property string|null $home_suburb
  * @property string|null $home_city
@@ -61,7 +62,7 @@ final class Employee extends Model
     {
         return ['salary_minor' => 'integer', 'hourly_rate_minor' => 'integer', 'hours_per_week' => 'integer', 'tax_number' => TenantEncrypted::class, 'id_number' => TenantEncrypted::class,
             'date_of_birth' => 'date', 'medical_members' => 'integer', 'bank_account' => TenantEncrypted::class, 'home_street' => TenantEncrypted::class,
-            'pending_bank' => TenantEncrypted::class.':array', 'pending_bank_at' => 'datetime'];
+            'pending_bank' => TenantEncrypted::class.':array', 'pending_bank_at' => 'datetime', 'last_day' => 'date'];
     }
 
     public function newUniqueId(): string

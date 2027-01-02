@@ -18,6 +18,7 @@ use App\Modules\Identity\Contracts\People;
 use App\Modules\Identity\Http\Middleware\EnsureMember;
 use App\Modules\Identity\Http\Middleware\EnsureSharedHost;
 use App\Modules\Identity\Jobs\ReportUsage;
+use App\Modules\Identity\Listeners\EndLeaverAccess;
 use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Notifications\Channels\ExpoPushChannel;
@@ -30,6 +31,8 @@ use App\Modules\Identity\Services\ActingTokenService;
 use App\Modules\Identity\Services\GuestInviter;
 use App\Modules\Identity\Services\PeopleDirectory;
 use App\Modules\Identity\Services\TwoFactorPolicy;
+use App\Modules\Staff\Events\StaffLeaving;
+use App\Modules\Staff\Events\StaffLeft;
 use App\Support\Modules\ModuleRegistry;
 use App\Support\Privacy\PersonalDataSources;
 use App\Support\Tenancy\TenantContextManager;
@@ -38,6 +41,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
@@ -70,6 +74,10 @@ final class IdentityServiceProvider extends ServiceProvider
         Notification::resolved(static function (ChannelManager $channels): void {
             $channels->extend('push', fn ($app) => $app->make(ExpoPushChannel::class));
         });
+
+        // Leavers (Staff "last day"): access to the company ends when the last day is over.
+        Event::listen(StaffLeaving::class, [EndLeaverAccess::class, 'leaving']);
+        Event::listen(StaffLeft::class, [EndLeaverAccess::class, 'left']);
 
         // Seat counts follow membership changes (debounced by ReportUsage being unique).
         $report = static fn (Membership $m) => ReportUsage::dispatch($m->group_id)->afterCommit();
