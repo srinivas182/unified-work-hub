@@ -17,6 +17,7 @@ use App\Modules\Hq\Console\EndSignUpTrials;
 use App\Modules\Hq\Console\PurgeWebsiteRecords;
 use App\Modules\Hq\Console\RunBilling;
 use App\Modules\Hq\Console\ShowPackages;
+use App\Modules\Hq\Console\SyncCustomerStatuses;
 use App\Modules\Hq\Http\Middleware\EnsureHqStaff;
 use App\Modules\Hq\Http\Middleware\EnsurePartner;
 use App\Modules\Hq\Listeners\CreditReferringPartner;
@@ -48,12 +49,13 @@ final class HqServiceProvider extends ServiceProvider
         // Sprint 54D: alerts raised on the control plane itself.
         Event::listen(SecurityAlertRaised::class, fn (SecurityAlertRaised $e) => $this->app->make(SecurityAlertInbox::class)->receive($e->id, $e->cell, $e->alert));
         if ($this->app->runningInConsole()) {
-            $this->commands([CreateHqStaff::class, EndSignUpTrials::class, RunBilling::class, PurgeWebsiteRecords::class, CheckCells::class, DeleteCancelledData::class, DraftSiteContent::class, CreateIndustryPages::class, ShowPackages::class, CreateSamplePackages::class]);
+            $this->commands([SyncCustomerStatuses::class, CreateHqStaff::class, EndSignUpTrials::class, RunBilling::class, PurgeWebsiteRecords::class, CheckCells::class, DeleteCancelledData::class, DraftSiteContent::class, CreateIndustryPages::class, ShowPackages::class, CreateSamplePackages::class]);
         }
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             // Before anyone opens their hub, so the package is right for the day (Sprint 29B).
             $schedule->command('hq:end-sign-up-trials')->dailyAt('00:20')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
             // Monthly charges and retries early in the morning, after the night's bank runs (Sprint 29C).
+            $schedule->command('hq:sync-customer-status')->hourly()->onOneServer()->withoutOverlapping();
             $schedule->command('hq:billing')->dailyAt('06:05')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
             // POPIA retention for website demo bookings and questions (Sprint 30E).
             // The public status page: every cell checked each minute (Sprint 31B).

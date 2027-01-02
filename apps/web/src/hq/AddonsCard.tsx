@@ -87,7 +87,8 @@ export function AddonsCard({ canManage }: { canManage: boolean }) {
               <span className="block text-xs text-text-muted">
                 {money(a.price_minor, a.currency)}{' '}
                 {a.pricing === 'per_person' ? 'a person a month' : 'a month'}
-                {a.module ? ` · switches on ${a.module}` : ''} · {a.customers} customers
+                {a.module ? ` · switches on ${a.module}` : ''} · {a.customers}{' '}
+                {a.customers === 1 ? 'customer' : 'customers'}
               </span>
             </span>
             {canManage && a.status !== 'retired' ? (

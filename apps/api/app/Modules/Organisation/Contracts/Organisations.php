@@ -30,6 +30,13 @@ interface Organisations
     public function currentGroup(): ?GroupSummary;
 
     /**
+     * Every workspace on this server with a working address (for server-wide jobs, 2 Jan 2027).
+     *
+     * @return list<string>
+     */
+    public function groupIdsOnThisServer(): array;
+
+    /**
      * Ids of all companies in the current group.
      *
      * @return list<string>

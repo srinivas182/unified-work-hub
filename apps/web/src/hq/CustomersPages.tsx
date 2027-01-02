@@ -69,7 +69,9 @@ export function CustomersPage() {
           ))}
         </select>
       </div>
-      <Card title={`${customers.data?.meta.total ?? 0} customers`}>
+      <Card
+        title={`${customers.data?.meta.total ?? 0} ${customers.data?.meta.total === 1 ? 'customer' : 'customers'}`}
+      >
         {customers.data && customers.data.data.length === 0 ? (
           <EmptyState title="No customers found" message="Try another search." />
         ) : (
