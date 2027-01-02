@@ -86,10 +86,12 @@ export function AiCreditsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">{u ? heading[u.level] : 'Use'}</h2>
           <div role="group" aria-label="Month" className="flex gap-1">
-            {[
-              [thisMonth(), 'This month'],
-              [lastMonth(), 'Last month'],
-            ].map(([m, label]) => (
+            {(
+              [
+                [thisMonth(), 'This month'],
+                [lastMonth(), 'Last month'],
+              ] as const
+            ).map(([m, label]) => (
               <button
                 key={m}
                 type="button"
