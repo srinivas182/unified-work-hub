@@ -15,3 +15,7 @@ Sample people on the test server use made-up addresses (`@example.invalid`). Wit
 ## Consequences
 
 - Copies include sign-in links for sample accounts; they exist only on test servers, only for made-up addresses, and only for owners and admins of that workspace.
+
+## Update, 2 Jan 2027: background emails
+
+Emails sent from queued jobs (password resets, please-sign links, staff invites) run without a tenant context, so at first they were not kept. Each queued job's payload now carries the group id that dispatched it (`uwh_group`), held during the job by `QueuedFrom`. It is a label, not a tenant context, and grants no access. `KeepTestMail` uses it only to store the copy in that workspace.
