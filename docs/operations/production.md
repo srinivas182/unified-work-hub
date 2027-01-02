@@ -41,6 +41,8 @@ Production refuses requests that didn't come through the edge (`UWH_EDGE_REQUIRE
 | `UWH_TRANSCRIBE_URL`, `UWH_TRANSCRIBE_API_KEY`, `UWH_TRANSCRIBE_MODEL`                                       | Voice notes to text for drafting (any OpenAI-compatible transcription service; no training, no retention)                                                                                                                                                                                                                    |
 | `UWH_FINDER_KEY`, `CLOUDFLARE_*`                                                                             | Control plane only                                                                                                                                                                                                                                                                                                           |
 
+A cell and the control plane may share one Valkey: the control plane's keys (queue, cache, locks) carry their own prefix (`…-hq-database-`, from `UWH_ROLE`), so neither worker picks up the other's jobs. Don't set the same `REDIS_PREFIX` on both.
+
 `uwh-backup` holds `BACKUP_DATABASE_URL` (a read-only role), `BACKUP_BUCKET`, `BACKUP_S3_ENDPOINT`, AWS keys for the backups bucket and `BACKUP_AGE_RECIPIENT` (public key only).
 
 Register the cell with the control plane: `php artisan uwh:cell:register za-1 --region=fra1 --origin=https://…` on the control plane (prints the shared key once).
