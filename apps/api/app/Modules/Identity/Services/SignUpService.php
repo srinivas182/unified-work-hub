@@ -20,6 +20,8 @@ use App\Support\Http\ProblemException;
 use App\Support\Identifiers\Identifier;
 use App\Support\Security\DisposableEmail;
 use App\Support\Security\Lookalike;
+use App\Support\Security\ReservedAddressGuard;
+use App\Support\Security\TestTwoFactorCode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -44,7 +46,11 @@ final readonly class SignUpService
         private HandoffService $handoffs,
     ) {}
 
-    public function request(string $name, string $email, string $password, string $companyName, ?string $description = null, ?string $phone = null, ?string $referral = null): void
+    /**
+     * Starts a sign-up and emails the link. On a test server, for a made-up address (which is never
+     * emailed, ADR-0166), the link is returned instead so testers can carry on; otherwise null.
+     */
+    public function request(string $name, string $email, string $password, string $companyName, ?string $description = null, ?string $phone = null, ?string $referral = null): ?string
     {
         // Sprint 52 (ADR-0145): before the doors open (or while HQ has closed them), everyone gets the same answer.
         if (config('uwh.sign_up.mode') === 'waitlist') {
@@ -59,7 +65,7 @@ final readonly class SignUpService
         if ($this->users->emailTaken($email)) {
             Notification::route('mail', $email)->notify(new AccountAlreadyExists([WebUrl::to(WebUrl::sharedHost(), 'find-workspace')]));
 
-            return;
+            return null;
         }
 
         $token = SecretToken::generate();
@@ -81,9 +87,10 @@ final readonly class SignUpService
             ]);
         });
 
-        Notification::route('mail', $email)->notify(
-            new ConfirmSignUp(WebUrl::to(WebUrl::sharedHost(), 'sign-up/confirm', ['token' => $token]), $code),
-        );
+        $link = WebUrl::to(WebUrl::sharedHost(), 'sign-up/confirm', ['token' => $token]);
+        Notification::route('mail', $email)->notify(new ConfirmSignUp($link, $code));
+
+        return TestTwoFactorCode::active() && ReservedAddressGuard::reserved($email) ? $link : null;
     }
 
     /** Confirms with the link's token. */

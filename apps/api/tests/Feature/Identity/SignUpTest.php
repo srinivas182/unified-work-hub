@@ -163,3 +163,13 @@ it('answers everyone the same way while sign-ups are on the waitlist', function 
     expect($new)->toBe($taken)->and($new['detail'])->toContain('not taking new sign-ups just yet');
     Notification::assertNothingSent();
 });
+
+it('gives testers the link on a test server when the address is made-up, and never otherwise (ADR-0166)', function (): void {
+    config(['uwh.identity.test_two_factor_code' => '123456']);
+    $link = $this->postJson(sharedUrl('sign-up'), [...$this->details, 'email' => 'muzi.tester@example.invalid'])->assertStatus(202)->json('test_link');
+    expect($link)->toContain('/sign-up/confirm?token=');
+    $this->postJson(sharedUrl('sign-up'), [...$this->details, 'email' => 'real.person@mayuraconsultancy.com'])->assertStatus(202)->assertExactJson(['status' => 'check_email']);
+
+    config(['uwh.identity.test_two_factor_code' => '']);
+    $this->postJson(sharedUrl('sign-up'), [...$this->details, 'email' => 'other.tester@example.invalid'])->assertStatus(202)->assertExactJson(['status' => 'check_email']);
+});

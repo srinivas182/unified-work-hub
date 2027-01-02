@@ -26,11 +26,11 @@ final class SignUpController
      *
      * @unauthenticated
      *
-     * @response 202 array{status: 'check_email'}
+     * @response 202 array{status: 'check_email', test_link?: string}
      */
     public function store(SignUpInput $request, SignUpService $signUps): JsonResponse
     {
-        $signUps->request(
+        $testLink = $signUps->request(
             $request->string('name')->trim()->value(),
             $request->string('email')->value(),
             $request->string('password')->value(),
@@ -40,7 +40,8 @@ final class SignUpController
             $request->filled('ref') ? $request->string('ref')->value() : null,
         );
 
-        return response()->json(['status' => 'check_email'], 202);
+        // Test servers only, for made-up addresses (ADR-0166); real sign-ups never see it.
+        return response()->json(['status' => 'check_email'] + ($testLink !== null ? ['test_link' => $testLink] : []), 202);
     }
 
     /**
