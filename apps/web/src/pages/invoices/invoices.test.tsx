@@ -163,7 +163,8 @@ describe('the invoice page', () => {
     const dialog = screen.getByRole('dialog', { name: 'Issue this invoice' });
     expect(within(dialog).getByText(/needs the client’s address/)).toBeTruthy();
     expect(
-      (within(dialog).getByRole('button', { name: 'Yes, make it final' }) as HTMLButtonElement).disabled,
+      (within(dialog).getByRole('button', { name: 'Yes, make it final' }) as HTMLButtonElement)
+        .disabled,
     ).toBe(true);
 
     await user.type(within(paper).getByRole('textbox', { name: 'Address' }), '1 Mahalefele Road');
