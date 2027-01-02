@@ -19,7 +19,7 @@ final class Matcher
      */
     public function matches(iterable $rules, array $request): array
     {
-        $haystack = $request['subject']."\n".$request['text'];
+        $haystack = self::withoutAddresses($request['subject']."\n".$request['text']);
         $out = [];
         foreach ($rules as $rule) {
             if (! $rule->active) {
@@ -43,6 +43,21 @@ final class Matcher
         }
 
         return $out;
+    }
+
+    /**
+     * Web links, email addresses and bare web addresses are taken out before
+     * matching, so a signature link such as app.example.co.za (or the report
+     * link under our own emails) can't match the word "app".
+     */
+    public static function withoutAddresses(string $text): string
+    {
+        $text = (string) preg_replace('~\b(?:https?://|www\.)\S+~iu', ' ', $text);
+        $text = (string) preg_replace('~[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.\p{L}{2,}~u', ' ', $text);
+
+        // Bare addresses end in a lower-case country code or common ending, so
+        // a missed space ("down.Please") is left alone.
+        return (string) preg_replace('~(?<![\p{L}\p{N}@-])(?:[\p{L}\p{N}-]+\.)+(?:[a-z]{2}|com|net|org|info|biz|app|dev|africa|online|site|shop|tech|cloud)(?:/\S*)?(?![\p{L}\p{N}])~u', ' ', $text);
     }
 
     /**
