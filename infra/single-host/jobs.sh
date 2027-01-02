@@ -10,7 +10,7 @@ LOG_DIR="/var/log/uwh"
 mkdir -p "$LOG_DIR"
 job="${1:-}"
 if ! [[ "$job" =~ ^[a-z][a-z-]{1,40}$ ]]; then
-  echo "Unknown job. Jobs: status, sample-password, sample-group-owner, email-worker-key, email-check, inbox-addresses, sample-packages, hq-packages, refresh-entitlements." >&2
+  echo "Unknown job. Jobs: status, sample-password, sample-group-owner, email-worker-key, email-check, inbox-addresses, sample-packages, hq-packages, refresh-entitlements, queue-check." >&2
   exit 64
 fi
 echo "=== Job '$job' started $(date -u +%FT%TZ)" >> "$LOG_DIR/jobs.log"
@@ -104,6 +104,20 @@ case "$job" in
   refresh-entitlements)
     # Sends every workspace its package again (modules, limits, AI credits); safe to run again.
     docker compose exec -T cp-web php artisan hq:refresh-entitlements </dev/null
+    ;;
+
+  queue-check)
+    # Read-only: what the background workers did in the last 3 hours and which jobs failed.
+    # Job names and error lines only; email addresses and long numbers are masked (the log is public).
+    mask() { sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/[email]/g; s/[0-9]{9,}/[number]/g' | cut -c1-240; }
+    for svc in cell-worker cp-worker; do
+      echo "=== $svc: last 3 hours"
+      docker compose logs --since 3h --no-color "$svc" 2>&1 | grep -E 'RUNNING|DONE|FAIL|Exception|Error' | tail -40 | mask || true
+    done
+    for svc in cell-web cp-web; do
+      echo "=== $svc: failed jobs"
+      docker compose exec -T "$svc" php artisan queue:failed </dev/null 2>&1 | tail -25 | mask || true
+    done
     ;;
 
   hq-packages)

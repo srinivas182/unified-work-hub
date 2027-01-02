@@ -20,6 +20,7 @@ on:
           - inbox-addresses
           - sample-packages
           - refresh-entitlements
+          - queue-check
 
 permissions:
   contents: read
@@ -55,6 +56,12 @@ jobs:
         run: |
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "job status" </dev/null | tee status.txt
           { echo '```'; cat status.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: What the background workers did
+        if: inputs.job == 'queue-check'
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "job queue-check" </dev/null | tee out.txt
+          { echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Packages as HQ sees them
         if: inputs.job == 'hq-packages'
