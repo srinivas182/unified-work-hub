@@ -16,6 +16,7 @@ use App\Modules\Accounting\Services\Ledger;
 use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Billing\Contracts\SalesDocuments;
 use App\Modules\Purchasing\Contracts\PurchaseDocuments;
+use App\Modules\Purchasing\Contracts\SupplierPayments;
 use App\Support\Http\ProblemException;
 use App\Support\Money\Vat;
 use Carbon\CarbonImmutable;
@@ -57,6 +58,7 @@ final readonly class Matcher
         private PurchaseDocuments $purchases,
         private AuditTrail $audit,
         private Reconciliation $reconciliation,
+        private SupplierPayments $supplierPayments,
     ) {}
 
     /**
@@ -143,6 +145,9 @@ final readonly class Matcher
             }
             if ($line->match_type === 'invoice' && $line->match_ref !== null) {
                 $this->sales->removePayment($line->match_ref);
+            }
+            if ($line->match_type === 'supplier_invoice') {
+                $this->supplierPayments->bankMatchUndone($line->id); // Sprint R3: the invoice is owed again in Purchasing
             }
             $clear = ['status' => 'new', 'entry_id' => null, 'match_type' => null, 'match_ref' => null, 'transfer_line_id' => null, 'matched_by' => null, 'matched_at' => null];
             if ($line->transfer_line_id !== null) {
@@ -367,6 +372,8 @@ final readonly class Matcher
             [['account_id' => $this->accounts->system($bankAccount->company_id, 'creditors')->id, 'debit_minor' => -$line->amount_minor, 'contact_type' => 'supplier', 'contact_id' => $doc['supplier_id']],
                 ['account_id' => $bankAccount->account_id, 'credit_minor' => -$line->amount_minor]],
             null, $userId);
+        // Sprint R3: the invoice is paid (or part paid) in Purchasing too, and the supplier is told when it's all paid.
+        $this->supplierPayments->paidFromBank($invoiceId, -$line->amount_minor, $date, mb_substr($line->reference ?? $line->description, 0, 60), $line->id);
 
         return [$entry->id, 'supplier_invoice', $invoiceId, null];
     }
@@ -445,12 +452,17 @@ final readonly class Matcher
         return $this->ledger->post($bankAccount->company_id, $line->date->toDateString(), 'bank', mb_substr($memo, 0, 300), $lines, null, $userId);
     }
 
-    /** @return array<string, int> what's been paid on each supplier invoice through the bank */
+    /** @return array<string, int> what's been paid on each supplier invoice: through the bank, and marked paid in Purchasing (Sprint R3) */
     private function supplierPaid(string $companyId): array
     {
-        /** @var array<string, int> */
-        return BankLine::query()->where('company_id', $companyId)->where('match_type', 'supplier_invoice')->where('status', 'matched')
+        /** @var array<string, int> $paid */
+        $paid = BankLine::query()->where('company_id', $companyId)->where('match_type', 'supplier_invoice')->where('status', 'matched')
             ->selectRaw('match_ref, -sum(amount_minor) as paid')->groupBy('match_ref')->pluck('paid', 'match_ref')->map(fn ($v): int => (int) $v)->all();
+        foreach ($this->supplierPayments->paidOutsideBank($companyId, '9999-12-31') as $invoiceId => $amount) {
+            $paid[$invoiceId] = ($paid[$invoiceId] ?? 0) + $amount;
+        }
+
+        return $paid;
     }
 
     private function assertOpenMonth(BankLine $line): void

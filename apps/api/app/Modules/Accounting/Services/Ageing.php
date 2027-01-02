@@ -9,6 +9,7 @@ use App\Modules\Accounting\Models\Entry;
 use App\Modules\Accounting\Models\Line;
 use App\Modules\Billing\Contracts\SalesDocuments;
 use App\Modules\Purchasing\Contracts\PurchaseDocuments;
+use App\Modules\Purchasing\Contracts\SupplierPayments;
 use App\Support\Http\ProblemException;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +34,7 @@ final readonly class Ageing
 {
     public const BUCKETS = ['current', 'days_1_30', 'days_31_60', 'days_61_90', 'days_90_plus'];
 
-    public function __construct(private SalesDocuments $sales, private PurchaseDocuments $purchases, private Accounts $accounts, private Books $books) {}
+    public function __construct(private SalesDocuments $sales, private PurchaseDocuments $purchases, private Accounts $accounts, private Books $books, private SupplierPayments $supplierPayments) {}
 
     /**
      * @return array{side: string, as_at: string, basis: string, buckets: array<string, int>, total_minor: int, ledger_minor: int, other_postings: list<array{kind: string, label: string, amount_minor: int}>, difference_minor: int, rows: list<Row>}
@@ -140,6 +141,10 @@ final readonly class Ageing
         /** @var array<string, int> $paid */
         $paid = BankLine::query()->where('company_id', $companyId)->where('match_type', 'supplier_invoice')->where('status', 'matched')->where('date', '<=', $asAt)
             ->selectRaw('match_ref, -sum(amount_minor) as paid')->groupBy('match_ref')->pluck('paid', 'match_ref')->map(fn ($v): int => (int) $v)->all();
+        // Sprint R3: payments marked by hand or from a bank batch in Purchasing (posted to the books as supplier payments).
+        foreach ($this->supplierPayments->paidOutsideBank($companyId, $asAt) as $invoiceId => $amount) {
+            $paid[$invoiceId] = ($paid[$invoiceId] ?? 0) + $amount;
+        }
         $out = [];
         foreach ($this->purchases->confirmedSince($companyId, $book->starts_on->toDateString()) as $doc) {
             if ($doc['invoice_date'] > $asAt) {

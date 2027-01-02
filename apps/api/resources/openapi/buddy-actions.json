@@ -185,6 +185,7 @@
                         "contract",
                         "timesheet",
                         "payroll",
+                        "supplier_payment",
                         "other"
                     ]
                 },
@@ -3499,6 +3500,44 @@
             }
         },
         {
+            "key": "purchasing.make-payment-batch",
+            "module": "purchasing",
+            "label": "Make a bank batch from supplier invoices that are ready to pay",
+            "permission": "purchasing.payment.manage",
+            "method": "POST",
+            "path": "/purchasing/payment-batches",
+            "params": {
+                "company_id": {
+                    "in": "body",
+                    "required": true,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "invoice_ids": {
+                    "in": "body",
+                    "required": true,
+                    "type": "array",
+                    "items": "string[uuid]"
+                }
+            }
+        },
+        {
+            "key": "purchasing.mark-ready-to-pay",
+            "module": "purchasing",
+            "label": "Mark supplier invoices ready to pay (big ones go for approval)",
+            "permission": "purchasing.payment.manage",
+            "method": "POST",
+            "path": "/purchasing/to-pay/ready",
+            "params": {
+                "invoice_ids": {
+                    "in": "body",
+                    "required": true,
+                    "type": "array",
+                    "items": "string[uuid]"
+                }
+            }
+        },
+        {
             "key": "purchasing.message-supplier",
             "module": "purchasing",
             "label": "Write to the supplier about an order",
@@ -3547,6 +3586,22 @@
                     "in": "path",
                     "required": true,
                     "type": "string"
+                }
+            }
+        },
+        {
+            "key": "purchasing.owed-to-suppliers",
+            "module": "purchasing",
+            "label": "Show what we owe each supplier and how late it is",
+            "permission": "purchasing.payment.view",
+            "method": "GET",
+            "path": "/purchasing/to-pay/suppliers",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
                 }
             }
         },
@@ -3699,6 +3754,31 @@
                     "in": "path",
                     "required": true,
                     "type": "string"
+                }
+            }
+        },
+        {
+            "key": "purchasing.to-pay",
+            "module": "purchasing",
+            "label": "Show what’s to pay suppliers: overdue, due this week and ready to pay",
+            "permission": "purchasing.payment.view",
+            "method": "GET",
+            "path": "/purchasing/to-pay",
+            "params": {
+                "company_id": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "show": {
+                    "in": "query",
+                    "required": false,
+                    "type": "string",
+                    "enum": [
+                        "paid",
+                        null
+                    ]
                 }
             }
         },

@@ -5,6 +5,7 @@ import {
   FileSpreadsheet,
   BadgeCheck,
   Blocks,
+  Banknote,
   Boxes,
   Briefcase,
   Building,
@@ -265,6 +266,15 @@ export const navGroups: NavGroup[] = [
         icon: ShoppingCart,
         permission: 'purchasing.request.create',
         keywords: 'buy purchase request purchase order po supplier goods received delivery',
+      },
+      {
+        to: '/to-pay',
+        module: 'purchasing',
+        label: 'To pay',
+        icon: Banknote,
+        permission: 'purchasing.payment.view',
+        keywords:
+          'pay suppliers bills owe owed what we owe bank batch bulk payment file eft remittance overdue',
       },
       {
         to: '/stock',
