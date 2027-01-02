@@ -8,11 +8,13 @@ use App\Modules\Approvals\Contracts\ApprovalRequests;
 use App\Modules\Inbox\Contracts\ClientMessages;
 use App\Modules\Inbox\Contracts\WhatsAppActions;
 use App\Modules\Inbox\Events\MessageReceived;
+use App\Modules\Leave\Events\LeaveRequested;
 use App\Modules\Leave\Notifications\LeaveNews;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -276,4 +278,12 @@ it('changes the last day of approved leave: shorter gives days back, longer asks
     // Someone else can't change Thabo's leave.
     actAs($this->ws, $this->nomsa);
     api('POST', "leave/requests/{$r['id']}/last-day", ['to' => '2027-02-02'])->assertNotFound();
+});
+
+it('tells workflows about leave once it is saved, and never about a refused request', function (): void {
+    Event::fake([LeaveRequested::class]);
+    actAs($this->ws, $this->thabo);
+    askLeave(['type_id' => $this->types['annual']['id'], 'from' => '2027-02-01', 'to' => '2027-02-03'])->assertCreated();
+    askLeave(['type_id' => $this->types['annual']['id'], 'from' => '2027-02-02', 'to' => '2027-02-04'])->assertUnprocessable(); // overlaps
+    Event::assertDispatchedTimes(LeaveRequested::class, 1);
 });
