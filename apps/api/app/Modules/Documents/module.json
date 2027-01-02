@@ -78,7 +78,8 @@
   "audit_events": {
     "documents.template.saved": "Saved a document template",
     "documents.document.sent": "Sent a document for signing",
-    "documents.document.voided": "Cancelled a document sent for signing"
+    "documents.document.voided": "Cancelled a document sent for signing",
+    "documents.document.finish_again": "Started finishing a signed document again"
   },
   "publishes": [],
   "consumes": [],

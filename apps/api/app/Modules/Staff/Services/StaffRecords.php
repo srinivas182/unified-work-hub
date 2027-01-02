@@ -227,12 +227,13 @@ final readonly class StaffRecords
         foreach ($query->pluck('id') as $id) {
             DB::transaction(function () use ($id, &$done): void {
                 $r = StaffRecord::query()->whereKey($id)->whereNull('left_at')->lockForUpdate()->first();
-                if (! $r instanceof StaffRecord || $r->end_date === null) {
+                $lastDay = $r instanceof StaffRecord ? $r->end_date?->toDateString() : null;
+                if (! $r instanceof StaffRecord || $lastDay === null) {
                     return; // Someone else got there first.
                 }
                 $r->forceFill(['left_at' => Carbon::now()])->save();
-                $this->audit->record('staff.record.left', 'staff_record', $r->id, $r->company_id, ['after' => ['end_date' => $r->end_date->toDateString()]]);
-                StaffLeft::dispatch($r->group_id, $r->company_id, $r->id, $r->user_id, $r->end_date->toDateString());
+                $this->audit->record('staff.record.left', 'staff_record', $r->id, $r->company_id, ['after' => ['end_date' => $lastDay]]);
+                StaffLeft::dispatch($r->group_id, $r->company_id, $r->id, $r->user_id, $lastDay);
                 $done++;
             });
         }

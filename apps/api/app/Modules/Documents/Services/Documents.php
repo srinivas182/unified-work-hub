@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Documents\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Documents\Jobs\FinishSignedDocument;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Models\Signer;
 use App\Modules\Documents\Models\Template;
@@ -15,6 +16,7 @@ use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Work\Contracts\JobRef;
 use App\Modules\Work\Contracts\Jobs;
 use App\Support\Http\ProblemException;
+use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
@@ -36,6 +38,7 @@ final readonly class Documents
         private People $people,
         private Organisations $organisations,
         private AuditTrail $audit,
+        private TenantContextManager $tenancy,
     ) {}
 
     public static function disk(): Filesystem
@@ -143,6 +146,19 @@ final readonly class Documents
         $this->audit->record('documents.document.voided', 'document', $document->id, $document->company_id);
 
         return $document;
+    }
+
+    /** "Finish again": everyone signed but the signed copy wasn't made; start the finishing job once more. */
+    public function finishAgain(Document $document): Document
+    {
+        $this->access->assert(Permissions::MANAGE, $document->company_id, 'You can’t change documents here.');
+        if ($document->status !== 'completing') {
+            throw new ProblemException(409, 'not-finishing', 'Nothing to finish', $document->status === 'signed' ? 'This document is already signed and finished.' : 'Not everyone has signed yet.');
+        }
+        FinishSignedDocument::dispatch((string) $this->tenancy->current()?->groupId, $document->id);
+        $this->audit->record('documents.document.finish_again', 'document', $document->id, $document->company_id);
+
+        return $document->refresh();
     }
 
     /** A 5-minute link to the original, the signed copy or the certificate. */

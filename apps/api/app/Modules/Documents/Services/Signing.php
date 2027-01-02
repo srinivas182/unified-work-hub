@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Documents\Services;
 
+use App\Modules\Documents\Jobs\FinishSignedDocument;
 use App\Modules\Documents\Models\DocEvent;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Models\Signer;
@@ -107,7 +108,16 @@ final readonly class Signing
         $this->checkCode($signer, $document, $code);
         $imagePath = $drawing !== null ? $this->storeDrawing($document, $signer, $drawing) : null;
 
+        // A double tap, or the last two signers at once: lock the document and the signer and check again.
         $complete = DB::transaction(function () use ($signer, $document, $typedName, $imagePath): bool {
+            $document = Document::query()->whereKey($document->id)->lockForUpdate()->firstOrFail();
+            $signer = Signer::query()->whereKey($signer->id)->lockForUpdate()->firstOrFail();
+            if (in_array($signer->status, ['signed', 'declined'], true)) {
+                throw new ProblemException(409, 'done', 'Already done', 'You’ve already answered this document.');
+            }
+            if ($document->status !== 'out_for_signature') {
+                throw new ProblemException(410, 'cancelled', 'Not open for signing', 'This document isn’t waiting for signatures any more. Nothing more to do.');
+            }
             $signer->forceFill([
                 'status' => 'signed',
                 'signature_text' => mb_substr(trim($typedName), 0, 120),
@@ -118,11 +128,17 @@ final readonly class Signing
                 'code_hash' => null,
             ])->save();
             $this->trail->record($document, 'signed', $signer, data: ['typed_name' => $signer->signature_text, 'drawn' => $imagePath !== null, 'document_sha256' => $document->file_hash]);
+            $complete = Signer::query()->where('document_id', $document->id)->where('status', '!=', 'signed')->doesntExist();
+            if ($complete) {
+                // Everyone has signed: the signed copy and certificate are made in a queued job that retries.
+                $document->forceFill(['status' => 'completing'])->save();
+            }
 
-            return Signer::query()->where('document_id', $document->id)->where('status', '!=', 'signed')->doesntExist();
+            return $complete;
         });
         if ($complete) {
-            $this->complete($document->refresh());
+            $group = (string) $this->tenancy->current()?->groupId;
+            FinishSignedDocument::dispatch($group, $document->id);
         }
     }
 
@@ -135,6 +151,21 @@ final readonly class Signing
         });
         $this->people->notify([$document->created_by], (new DocumentDeclined($document->title, $signer->name, $reason))
             ->withBrand($this->organisations->mailBrand($document->company_id)));
+    }
+
+    /**
+     * Makes the signed copy and the certificate once everyone has signed
+     * (FinishSignedDocument, with retries; a sweep picks up any left behind).
+     * Does nothing unless the document is waiting to be finished, so running
+     * it twice is safe. Call with the whole workspace visible.
+     */
+    public function finish(string $documentId): void
+    {
+        $document = Document::query()->find($documentId);
+        if (! $document instanceof Document || $document->status !== 'completing') {
+            return;
+        }
+        $this->complete($document);
     }
 
     private function complete(Document $document): void
@@ -163,7 +194,6 @@ final readonly class Signing
         $disk->put($signedPath, $signed);
         $signedHash = hash('sha256', $signed);
 
-        $this->trail->record($document, 'completed', data: ['signed_sha256' => $signedHash]);
         $events = DocEvent::query()->where('document_id', $document->id)->orderBy('occurred_at')->get();
         $e = static fn (?string $v): string => htmlspecialchars((string) $v, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $rows = '';
@@ -184,10 +214,24 @@ final readonly class Signing
         $certificatePath = dirname($document->file_path).'/'.Str::uuid7()->toString().'-certificate.pdf';
         $disk->put($certificatePath, $certificate);
 
-        $document->forceFill([
-            'status' => 'signed', 'signed_path' => $signedPath, 'signed_hash' => $signedHash,
-            'certificate_path' => $certificatePath, 'certificate_hash' => hash('sha256', $certificate), 'completed_at' => now(),
-        ])->save();
+        $finished = DB::transaction(function () use ($document, $signedPath, $signedHash, $certificatePath, $certificate): bool {
+            $locked = Document::query()->whereKey($document->id)->lockForUpdate()->first();
+            if (! $locked instanceof Document || $locked->status !== 'completing') {
+                return false; // another run got there first
+            }
+            $this->trail->record($locked, 'completed', data: ['signed_sha256' => $signedHash]);
+            $locked->forceFill([
+                'status' => 'signed', 'signed_path' => $signedPath, 'signed_hash' => $signedHash,
+                'certificate_path' => $certificatePath, 'certificate_hash' => hash('sha256', $certificate), 'completed_at' => now(),
+            ])->save();
+
+            return true;
+        });
+        if (! $finished) {
+            $disk->delete([$signedPath, $certificatePath]);
+
+            return;
+        }
 
         $notification = (new DocumentSigned($document->title, $signedPath, $certificatePath, (string) config('uwh.documents.disk')))->withBrand($brand);
         $this->people->notify([$document->created_by], $notification);

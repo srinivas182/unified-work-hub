@@ -88,6 +88,12 @@ final readonly class DocumentController
         return response()->json(['data' => $this->presenter->document($model->load('signers'))]);
     }
 
+    /** Everyone signed but the signed copy wasn't made: try again. */
+    public function finishAgain(string $document): JsonResponse
+    {
+        return response()->json(['data' => $this->presenter->document($this->documents->finishAgain($this->access->document($document))->load('signers'))]);
+    }
+
     public function void(string $document): JsonResponse
     {
         return response()->json(['data' => $this->presenter->document($this->documents->void($this->access->document($document))->load('signers'))]);

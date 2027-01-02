@@ -1,6 +1,7 @@
 import { createElement, useState, type FormEvent } from 'react';
 import {
   Ban,
+  RefreshCw,
   CheckCircle2,
   Download,
   FileCheck2,
@@ -24,6 +25,8 @@ import {
 } from '../../lib/documents';
 import { useSubmit } from '../../lib/forms';
 import { getJson } from '../../lib/jobs';
+import { sendJson } from '../../lib/quotes';
+import { confirmAction } from '../../lib/confirm';
 import { FormMessage } from '../auth/AuthLayout';
 
 /** Documents on a job: make from a template or upload, send for signing, download. */
@@ -168,10 +171,27 @@ export function JobDocuments({
                         <PenLine aria-hidden className="h-4 w-4" /> Send for signing
                       </Button>
                     ) : null}
+                    {d.can.manage && d.status === 'completing' ? (
+                      <Button
+                        variant="secondary"
+                        onClick={async () => {
+                          await sendJson('POST', `documents/${d.id}/finish`).catch(() => null);
+                          refresh();
+                        }}
+                      >
+                        <RefreshCw aria-hidden className="h-4 w-4" /> Finish again
+                      </Button>
+                    ) : null}
                     {d.can.manage && (d.status === 'draft' || d.status === 'out_for_signature') ? (
                       <Button
                         variant="ghost"
                         onClick={async () => {
+                          if (
+                            !(await confirmAction(
+                              `Cancel “${d.title}”? Signers can’t sign it any more.`,
+                            ))
+                          )
+                            return;
                           await api.POST('/documents/{document}/void', {
                             params: { path: { document: d.id } },
                           });
@@ -248,6 +268,7 @@ const statusLook: Record<DocumentSummary['status'], { bg: string; fg: string; ic
   {
     draft: { bg: 'bg-slate-100', fg: 'text-slate-600', icon: PenLine },
     out_for_signature: { bg: 'bg-sky-50', fg: 'text-sky-700', icon: Send },
+    completing: { bg: 'bg-emerald-50', fg: 'text-emerald-700', icon: RefreshCw },
     signed: { bg: 'bg-emerald-50', fg: 'text-emerald-700', icon: CheckCircle2 },
     declined: { bg: 'bg-red-50', fg: 'text-red-700', icon: XCircle },
     voided: { bg: 'bg-slate-100', fg: 'text-slate-500', icon: Ban },

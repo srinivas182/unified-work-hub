@@ -34870,6 +34870,216 @@
                 }
             }
         },
+        "/documents/{document}/finish": {
+            "post": {
+                "operationId": "v1.documents.finish",
+                "summary": "Everyone signed but the signed copy wasn't made: try again",
+                "tags": [
+                    "Document"
+                ],
+                "parameters": [
+                    {
+                        "name": "document",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "job_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "title": {
+                                                    "type": "string"
+                                                },
+                                                "source": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "sha256": {
+                                                    "type": "string"
+                                                },
+                                                "signed_sha256": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sent_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "completed_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "created_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "signers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "email": {
+                                                                "type": "string"
+                                                            },
+                                                            "status": {
+                                                                "type": "string"
+                                                            },
+                                                            "viewed_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "signed_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "decline_reason": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "name",
+                                                            "email",
+                                                            "status",
+                                                            "viewed_at",
+                                                            "signed_at",
+                                                            "decline_reason"
+                                                        ]
+                                                    }
+                                                },
+                                                "can": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "manage": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "manage"
+                                                    ]
+                                                },
+                                                "trail": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "action": {
+                                                                "type": "string"
+                                                            },
+                                                            "signer_id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "occurred_at": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "action",
+                                                            "signer_id",
+                                                            "occurred_at"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "job_id",
+                                                "title",
+                                                "source",
+                                                "status",
+                                                "sha256",
+                                                "signed_sha256",
+                                                "sent_at",
+                                                "completed_at",
+                                                "created_at",
+                                                "signers",
+                                                "can",
+                                                "trail"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/documents/{document}/void": {
             "post": {
                 "operationId": "v1.documents.void",
@@ -50876,6 +51086,9 @@
                                                 "can_cancel": {
                                                     "type": "boolean"
                                                 },
+                                                "can_change_last_day": {
+                                                    "type": "boolean"
+                                                },
                                                 "clashes": {
                                                     "type": "object",
                                                     "properties": {
@@ -50922,6 +51135,7 @@
                                                 "decided_at",
                                                 "created_at",
                                                 "can_cancel",
+                                                "can_change_last_day",
                                                 "clashes"
                                             ]
                                         }
@@ -51236,6 +51450,9 @@
                                                 "can_cancel": {
                                                     "type": "boolean"
                                                 },
+                                                "can_change_last_day": {
+                                                    "type": "boolean"
+                                                },
                                                 "clashes": {
                                                     "type": "object",
                                                     "properties": {
@@ -51282,6 +51499,7 @@
                                                 "decided_at",
                                                 "created_at",
                                                 "can_cancel",
+                                                "can_change_last_day",
                                                 "clashes"
                                             ]
                                         }
@@ -51317,6 +51535,233 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/leave/requests/{leave}/last-day": {
+            "post": {
+                "operationId": "v1.leave.requests.last-day",
+                "summary": "Changes the last day of approved leave: shorter at once, longer asks for the extra days",
+                "tags": [
+                    "LeaveRequest"
+                ],
+                "parameters": [
+                    {
+                        "name": "leave",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangeLastDayRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "staff_record_id": {
+                                                    "type": "string"
+                                                },
+                                                "person": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "is_me": {
+                                                    "type": "boolean"
+                                                },
+                                                "type": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "color": {
+                                                            "type": "string"
+                                                        },
+                                                        "kind": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "name",
+                                                        "color",
+                                                        "kind"
+                                                    ]
+                                                },
+                                                "from": {
+                                                    "type": "string"
+                                                },
+                                                "to": {
+                                                    "type": "string"
+                                                },
+                                                "start_half": {
+                                                    "type": "boolean"
+                                                },
+                                                "end_half": {
+                                                    "type": "boolean"
+                                                },
+                                                "days": {
+                                                    "type": "number"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "reason": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cover": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "name"
+                                                    ]
+                                                },
+                                                "hand_over": {
+                                                    "type": "boolean"
+                                                },
+                                                "has_note": {
+                                                    "type": "boolean"
+                                                },
+                                                "note_needed": {
+                                                    "type": "boolean"
+                                                },
+                                                "approval_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "decided_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "created_at": {
+                                                    "type": "string"
+                                                },
+                                                "can_cancel": {
+                                                    "type": "boolean"
+                                                },
+                                                "can_change_last_day": {
+                                                    "type": "boolean"
+                                                },
+                                                "clashes": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "people": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "limit": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "over_limit": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "people",
+                                                        "limit",
+                                                        "over_limit"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "company_id",
+                                                "staff_record_id",
+                                                "person",
+                                                "is_me",
+                                                "type",
+                                                "from",
+                                                "to",
+                                                "start_half",
+                                                "end_half",
+                                                "days",
+                                                "status",
+                                                "reason",
+                                                "cover",
+                                                "hand_over",
+                                                "has_note",
+                                                "note_needed",
+                                                "approval_id",
+                                                "decided_at",
+                                                "created_at",
+                                                "can_cancel",
+                                                "can_change_last_day",
+                                                "clashes"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -51467,6 +51912,9 @@
                                                 "can_cancel": {
                                                     "type": "boolean"
                                                 },
+                                                "can_change_last_day": {
+                                                    "type": "boolean"
+                                                },
                                                 "clashes": {
                                                     "type": "object",
                                                     "properties": {
@@ -51513,6 +51961,7 @@
                                                 "decided_at",
                                                 "created_at",
                                                 "can_cancel",
+                                                "can_change_last_day",
                                                 "clashes"
                                             ]
                                         }
@@ -95943,6 +96392,23 @@
                     }
                 },
                 "title": "ChangeEventRequest"
+            },
+            "ChangeLastDayRequest": {
+                "type": "object",
+                "description": "A new last day for approved leave. Who may change it is checked in LeaveRequests.",
+                "properties": {
+                    "to": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "end_half": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "to"
+                ],
+                "title": "ChangeLastDayRequest"
             },
             "CompanyInput": {
                 "type": "object",

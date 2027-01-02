@@ -25,6 +25,7 @@ Route::middleware('tenant')->group(function (): void {
         Route::post('documents/upload', [DocumentController::class, 'upload'])->middleware('throttle:uploads')->name('documents.upload');
         Route::get('documents/{document}', [DocumentController::class, 'show'])->whereUuid('document')->name('documents.show');
         Route::post('documents/{document}/send', [DocumentController::class, 'send'])->whereUuid('document')->middleware('throttle:invitations')->name('documents.send');
+        Route::post('documents/{document}/finish', [DocumentController::class, 'finishAgain'])->whereUuid('document')->middleware('throttle:20,1')->name('documents.finish');
         Route::post('documents/{document}/void', [DocumentController::class, 'void'])->whereUuid('document')->name('documents.void');
         Route::get('documents/{document}/link', [DocumentController::class, 'link'])->whereUuid('document')->name('documents.link');
 

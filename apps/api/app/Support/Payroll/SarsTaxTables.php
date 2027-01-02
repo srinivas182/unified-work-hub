@@ -79,7 +79,7 @@ final class SarsTaxTables
         $years = [];
         $problems = [];
         foreach ($decoded as $key => $figures) {
-            $year = is_int($key) || (is_string($key) && preg_match('/^\d{4}$/', $key) === 1) ? (int) $key : 0;
+            $year = is_int($key) || preg_match('/^\d{4}$/', $key) === 1 ? (int) $key : 0;
             if ($year < 2000 || $year > 2100) {
                 $problems[] = 'Each tax year is the year it ends, like 2028.';
 

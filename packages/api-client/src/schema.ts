@@ -4149,6 +4149,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/documents/{document}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Everyone signed but the signed copy wasn't made: try again */
+        post: operations["v1.documents.finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/documents/{document}/void": {
         parameters: {
             query?: never;
@@ -6555,6 +6572,23 @@ export interface paths {
         get: operations["v1.leave.requests.index"];
         put?: never;
         post: operations["v1.leave.requests.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leave/requests/{leave}/last-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Changes the last day of approved leave: shorter at once, longer asks for the extra days */
+        post: operations["v1.leave.requests.last-day"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12840,6 +12874,15 @@ export interface components {
                 email: string;
                 name?: string | null;
             }[];
+        };
+        /**
+         * ChangeLastDayRequest
+         * @description A new last day for approved leave. Who may change it is checked in LeaveRequests.
+         */
+        ChangeLastDayRequest: {
+            /** Format: date */
+            to: string;
+            end_half?: boolean;
         };
         /** CompanyInput */
         CompanyInput: {
@@ -26423,6 +26466,71 @@ export interface operations {
             };
         };
     };
+    "v1.documents.finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            job_id: string | null;
+                            title: string;
+                            source: string;
+                            status: string;
+                            sha256: string;
+                            signed_sha256: string | null;
+                            sent_at: string | null;
+                            completed_at: string | null;
+                            created_at: string | null;
+                            signers: {
+                                id: string;
+                                name: string;
+                                email: string;
+                                status: string;
+                                viewed_at: string | null;
+                                signed_at: string | null;
+                                decline_reason: string | null;
+                            }[];
+                            can: {
+                                manage: boolean;
+                            };
+                            trail: {
+                                action: string;
+                                signer_id: string | null;
+                                occurred_at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.documents.void": {
         parameters: {
             query?: never;
@@ -33005,6 +33113,7 @@ export interface operations {
                             decided_at: string | null;
                             created_at: string;
                             can_cancel: boolean;
+                            can_change_last_day: boolean;
                             clashes: {
                                 people: unknown[];
                                 limit: number | null;
@@ -33128,6 +33237,7 @@ export interface operations {
                             decided_at: string | null;
                             created_at: string;
                             can_cancel: boolean;
+                            can_change_last_day: boolean;
                             clashes: {
                                 people: unknown[];
                                 limit: number | null;
@@ -33151,6 +33261,71 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "v1.leave.requests.last-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leave: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeLastDayRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            company_id: string;
+                            staff_record_id: string;
+                            person: string | null;
+                            is_me: boolean;
+                            type: {
+                                id: string;
+                                name: string;
+                                color: string;
+                                kind: string;
+                            } | null;
+                            from: string;
+                            to: string;
+                            start_half: boolean;
+                            end_half: boolean;
+                            days: number;
+                            status: string;
+                            reason: string | null;
+                            cover: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            hand_over: boolean;
+                            has_note: boolean;
+                            note_needed: boolean;
+                            approval_id: string | null;
+                            decided_at: string | null;
+                            created_at: string;
+                            can_cancel: boolean;
+                            can_change_last_day: boolean;
+                            clashes: {
+                                people: unknown[];
+                                limit: number | null;
+                                over_limit: boolean;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.leave.requests.cancel": {
@@ -33200,6 +33375,7 @@ export interface operations {
                             decided_at: string | null;
                             created_at: string;
                             can_cancel: boolean;
+                            can_change_last_day: boolean;
                             clashes: {
                                 people: unknown[];
                                 limit: number | null;

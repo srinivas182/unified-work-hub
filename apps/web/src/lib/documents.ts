@@ -4,7 +4,7 @@ export interface DocumentSummary {
   job_id: string | null;
   title: string;
   source: 'template' | 'upload';
-  status: 'draft' | 'out_for_signature' | 'signed' | 'declined' | 'voided';
+  status: 'draft' | 'out_for_signature' | 'completing' | 'signed' | 'declined' | 'voided';
   sha256: string;
   signed_sha256: string | null;
   sent_at: string | null;
@@ -32,6 +32,7 @@ export interface DocumentTemplate {
 export const statusLabel: Record<DocumentSummary['status'], string> = {
   draft: 'Draft',
   out_for_signature: 'Waiting for signatures',
+  completing: 'Signed: making the signed copy',
   signed: 'Signed',
   declined: 'Declined',
   voided: 'Cancelled',

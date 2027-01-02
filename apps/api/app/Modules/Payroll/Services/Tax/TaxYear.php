@@ -39,12 +39,16 @@ final readonly class TaxYear
         if (isset($years[$year])) {
             return new self($year, $years[$year]);
         }
-        $latest = (int) max(array_keys($years));
+        $known = array_keys($years);
+        if ($known === []) {
+            throw new ProblemException(422, 'tax-year-missing', 'Tax tables not loaded', 'We don’t have any SARS tables loaded. Ask support to load them.');
+        }
+        $latest = max($known);
         if ($year === $latest + 1) {
             // Last year's figures, over this year's dates (ages and certificates go by the real year).
             return new self($year, ['from' => SarsTaxTables::from($year), 'to' => SarsTaxTables::to($year)] + $years[$latest], true);
         }
-        $first = (int) min(array_keys($years));
+        $first = min($known);
 
         throw new ProblemException(422, 'tax-year-missing', 'Tax tables not loaded', 'We don’t have the SARS tables for the tax year ending February '.$year.' yet. Pay dates from '
             .CarbonImmutable::parse(SarsTaxTables::from($first))->format('j F Y').' to '.CarbonImmutable::parse(SarsTaxTables::to($latest + 1))->format('j F Y').' work now.');
