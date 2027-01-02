@@ -10581,6 +10581,14 @@
                                     "reminders_on": {
                                         "type": "boolean"
                                     },
+                                    "part_payments_on": {
+                                        "type": "boolean"
+                                    },
+                                    "part_payment_min_minor": {
+                                        "type": "integer",
+                                        "minimum": 100,
+                                        "maximum": 100000000
+                                    },
                                     "reminder_days": {
                                         "type": "array",
                                         "items": {
@@ -65420,6 +65428,14 @@
                                         ],
                                         "format": "email",
                                         "maxLength": 160
+                                    },
+                                    "amount": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 100000000000
                                     }
                                 },
                                 "required": [

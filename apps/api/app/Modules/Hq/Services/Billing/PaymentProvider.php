@@ -20,17 +20,23 @@ interface PaymentProvider
     /** What happened to a payment started with checkout(). */
     public function verify(string $method, string $reference): PaymentResult;
 
-    /** Charges a saved card or mandate, with no one present. */
+    /**
+     * Charges a saved card or mandate, with no one present. The reference is
+     * unique per attempt and is sent as the provider's idempotency key, so
+     * sending the same attempt twice never charges twice. When the provider
+     * can't be reached the result is PENDING (it may have gone through), and
+     * the charge is checked again later with verify().
+     */
     public function charge(string $method, string $token, string $reference, int $amountMinor, string $email): PaymentResult;
 
     /** Gives back a small card-check charge. */
     public function refund(string $reference): void;
 
     /**
-     * A signed notification from the provider: the reference it confirms, or
-     * null when the signature is wrong or it isn't about a payment.
+     * A signed notification from the provider. Null only when the signature
+     * is wrong; events we don't act on come back as ProviderEvent::ignored().
      *
      * @param  array<string, string>  $headers  lower-case names
      */
-    public function notification(string $rawBody, array $headers): ?string;
+    public function notification(string $rawBody, array $headers): ?ProviderEvent;
 }

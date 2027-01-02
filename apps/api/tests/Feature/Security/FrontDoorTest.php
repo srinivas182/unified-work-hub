@@ -105,6 +105,8 @@ it('makes owners, admins, finance and HR use two-step within 7 days; staff are l
     $finance = $this->ws->addMember('finance', 'Gatsheni Holdings');
     $staff = $this->ws->addMember('staff', 'Gatsheni Holdings');
     $policy = app(TwoFactorPolicy::class);
+    // The owner was made when the test started (today's real date): date their joining before the rule too.
+    $this->ws->within(fn () => App\Modules\Identity\Models\Membership::query()->where('user_id', $this->ws->owner->id)->update(['created_at' => '2026-12-20 09:00:00']));
 
     Carbon::setTestNow('2027-01-05 09:00');
     $this->ws->within(fn () => expect($policy->dueAt($finance)?->toDateString())->toBe('2027-01-08')

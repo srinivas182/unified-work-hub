@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Modules\Billing\Events\PaymentReceived;
+use App\Modules\Billing\Models\PaymentAttempt;
+use App\Modules\Billing\Models\PaymentCheck;
 use App\Modules\Billing\Notifications\InvoicePaid;
 use App\Modules\Inbox\Contracts\WhatsAppActions;
 use App\Support\Mail\DocumentEmail;
@@ -12,6 +14,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Workspace;
 
@@ -114,10 +117,10 @@ it('takes a Paystack payment for exactly what’s owed and confirms it with Pays
     expect($init['amount'])->toBe(1150000)->and($init['email'])->toBe('accounts@orlandoclinic.co.za')->and($init['currency'])->toBe('ZAR')
         ->and($init->hasHeader('Authorization', 'Bearer '.paystackSecret()))->toBeTrue();
 
-    // Paystack says it was for less: nothing is recorded.
+    // Paystack says it was for less: nothing is recorded, and finance is asked to check it (R1).
     $this->paystackAmount = 100;
     $back = payer($this, 'GET', "invoice-links/{$token}/returned?reference={$init['reference']}")->assertOk()->json('data');
-    expect($back['owed_minor'])->toBe(1150000)->and($back['attempt'])->toBe('pending');
+    expect($back['owed_minor'])->toBe(1150000)->and($back['attempt'])->toBe('mismatch');
 
     $this->paystackAmount = null;
     $back = payer($this, 'GET', "invoice-links/{$token}/returned?reference={$init['reference']}")->assertOk()->json('data');
@@ -207,4 +210,93 @@ it('keeps payments and the board to their company and group', function (): void 
     $o = 'http://'.$other->host();
     $this->withHeader('Origin', $o)->getJson($other->url("invoice-links/{$token}"))->assertNotFound();
     $this->withHeader('Origin', $o)->postJson($other->url("billing/invoices/{$this->invoice['id']}/send"), ['channel' => 'link'])->assertNotFound();
+});
+
+/* R1 (ADR-0167): money safety on payment links. */
+
+it('asks the provider about a payment started moments ago before taking a second one', function (): void {
+    $token = invoiceToken(api('POST', "billing/invoices/{$this->invoice['id']}/send", ['channel' => 'link'])->json('data.url'));
+    $this->paystackStatus = 'ongoing';
+    payer($this, 'POST', "invoice-links/{$token}/pay", ['provider' => 'paystack'])->assertOk();
+    // The client paid in the first tab, then presses Pay again in a second one.
+    $this->paystackStatus = 'success';
+    payer($this, 'POST', "invoice-links/{$token}/pay", ['provider' => 'paystack'])->assertStatus(409)->assertJsonPath('detail', 'This invoice is already paid. Thank you.');
+    expect(api('GET', "billing/invoices/{$this->invoice['id']}")->json('data.payments'))->toHaveCount(1);
+});
+
+it('records a second payment the client really made, and tells finance it was paid twice', function (): void {
+    $token = invoiceToken(api('POST', "billing/invoices/{$this->invoice['id']}/send", ['channel' => 'link'])->json('data.url'));
+    $this->paystackStatus = 'failed';
+    payer($this, 'POST', "invoice-links/{$token}/pay", ['provider' => 'paystack'])->assertOk(); // first tab, not finished yet
+    Carbon::setTestNow(now()->addHour());
+    $second = payer($this, 'POST', "invoice-links/{$token}/pay", ['provider' => 'paystack'])->assertOk();
+    $refs = collect(Http::recorded())->filter(fn ($p) => str_contains($p[0]->url(), 'transaction/initialize'))->map(fn ($p) => $p[0]['reference'])->values();
+    // Both tabs went through in the end.
+    $this->paystackStatus = 'success';
+    foreach ($refs as $ref) {
+        payer($this, 'GET', "invoice-links/{$token}/returned?reference={$ref}");
+    }
+    $inv = api('GET', "billing/invoices/{$this->invoice['id']}")->json('data');
+    expect($inv['payments'])->toHaveCount(2);
+    expect(payer($this, 'GET', "invoice-links/{$token}")->json('data.overpaid_minor'))->toBe(1150000);
+    Notification::assertSentTo($this->sipho, InvoicePaid::class, fn (InvoicePaid $n) => $n->overpaid === 'R 11 500.00');
+    Carbon::setTestNow();
+});
+
+it('lets clients pay part of an invoice only when the company allows it, within its limits', function (): void {
+    $token = invoiceToken(api('POST', "billing/invoices/{$this->invoice['id']}/send", ['channel' => 'link'])->json('data.url'));
+    payer($this, 'POST', "invoice-links/{$token}/pay", ['provider' => 'paystack', 'amount' => 500000])->assertStatus(422)->assertJsonPath('title', 'Pay the whole amount');
+    expect(payer($this, 'GET', "invoice-links/{$token}")->json('data.part_payments'))->toBeNull();
+
+    actAs($this->ws, $this->admin);
+    api('PUT', 'billing/settings', ['company_id' => $this->ekasi, 'part_payments_on' => true, 'part_payment_min_minor' => 100000])->assertOk();
+    expect(payer($this, 'GET', "invoice-links/{$token}")->json('data.part_payments'))->toBe(['min_minor' => 100000]);
+    payer($this, 'POST', "invoice-links/{$token}/pay", ['provider' => 'paystack', 'amount' => 5000])->assertStatus(422);
+    payer($this, 'POST', "invoice-links/{$token}/pay", ['provider' => 'paystack', 'amount' => 2000000])->assertStatus(422);
+    payer($this, 'POST', "invoice-links/{$token}/pay", ['provider' => 'paystack', 'amount' => 500000])->assertOk();
+    $init = collect(Http::recorded())->last(fn ($p) => str_contains($p[0]->url(), 'transaction/initialize'))[0];
+    expect($init['amount'])->toBe(500000);
+    $this->owed = 500000;
+    $back = payer($this, 'GET', "invoice-links/{$token}/returned?reference={$init['reference']}")->json('data');
+    expect($back['owed_minor'])->toBe(650000)->and($back['paid_minor'])->toBe(500000);
+});
+
+it('asks the provider itself about a payment it never reported, and closes it after two days', function (): void {
+    $token = invoiceToken(api('POST', "billing/invoices/{$this->invoice['id']}/send", ['channel' => 'link'])->json('data.url'));
+    $this->paystackStatus = 'ongoing';
+    payer($this, 'POST', "invoice-links/{$token}/pay", ['provider' => 'paystack'])->assertOk();
+    expect(PaymentCheck::query()->count())->toBe(1);
+
+    Carbon::setTestNow(now()->addMinutes(11));
+    $this->artisan('billing:check-payments')->expectsOutput('Checking waiting payments for 1 workspaces.');
+    expect(api('GET', "billing/invoices/{$this->invoice['id']}")->json('data.paid_minor'))->toBe(0)
+        ->and(PaymentCheck::query()->sole()->tries)->toBe(1);
+
+    $this->paystackStatus = 'success';
+    Carbon::setTestNow(now()->addMinutes(31));
+    $this->artisan('billing:check-payments');
+    expect(api('GET', "billing/invoices/{$this->invoice['id']}")->json('data.paid_minor'))->toBe(1150000)
+        ->and(PaymentCheck::query()->count())->toBe(0);
+    Carbon::setTestNow();
+
+    // A payment with no answer for two days is closed.
+    $second = api('POST', 'billing/invoices', ['company_id' => $this->ekasi])->json('data');
+    api('PUT', "billing/invoices/{$second['id']}", ['bill_to' => ['name' => 'Orlando Clinic', 'address' => '1 Mahalefele Road'], 'lines' => [['kind' => 'item', 'description' => 'Cable', 'quantity_milli' => 1000, 'unit_price_minor' => 10000]]]);
+    api('POST', "billing/invoices/{$second['id']}/issue")->assertOk();
+    $token2 = invoiceToken(api('POST', "billing/invoices/{$second['id']}/send", ['channel' => 'link'])->json('data.url'));
+    $this->paystackStatus = 'ongoing';
+    payer($this, 'POST', "invoice-links/{$token2}/pay", ['provider' => 'paystack', 'email' => 'accounts@orlandoclinic.co.za'])->assertOk();
+    Carbon::setTestNow(now()->addDays(3));
+    $this->artisan('billing:check-payments');
+    expect(PaymentCheck::query()->count())->toBe(0)
+        ->and($this->ws->within(fn () => PaymentAttempt::query()->where('invoice_id', $second['id'])->sole()->status))->toBe('expired');
+    Carbon::setTestNow();
+});
+
+it('answers an account-wide webhook about someone else’s payment with 200, so the provider keeps the webhook on', function (): void {
+    $body = (string) json_encode(['event' => 'charge.success', 'data' => ['status' => 'success', 'reference' => 'SHOP-ORDER-991', 'amount' => 5000, 'id' => 7]]);
+    $this->withHeader('Origin', $this->origin)->call('POST', 'http://'.$this->ws->host().'/api/v1/billing/webhooks/paystack', [], [], [],
+        ['CONTENT_TYPE' => 'application/json', 'HTTP_X_PAYSTACK_SIGNATURE' => hash_hmac('sha512', $body, paystackSecret())], $body)->assertOk();
+    // A made-up attempt address is still refused.
+    $this->call('POST', 'http://'.$this->ws->host().'/api/v1/billing/webhooks/payfast/'.Str::uuid7(), ['payment_status' => 'COMPLETE'])->assertStatus(400);
 });

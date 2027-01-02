@@ -34,7 +34,7 @@ final readonly class StripeProvider implements PaymentProvider
     public function checkout(string $method, string $reference, int $amountMinor, string $email, string $returnUrl): string
     {
         try {
-            $r = $this->request()->asForm()->post(self::API.'/checkout/sessions', [
+            $r = $this->request()->withHeaders(['Idempotency-Key' => 'checkout-'.$reference.'-'.$amountMinor])->asForm()->post(self::API.'/checkout/sessions', [
                 'mode' => 'payment',
                 'customer_creation' => 'always',
                 'customer_email' => $email,
@@ -70,28 +70,39 @@ final readonly class StripeProvider implements PaymentProvider
             return new PaymentResult(PaymentResult::FAILED, 0, failure: 'There’s no saved card. Pay once on the payment page to save one.');
         }
         try {
-            $r = $this->request()->asForm()->post(self::API.'/payment_intents', [
+            // The same attempt sent twice returns the same payment, never a second charge.
+            $r = $this->request()->withHeaders(['Idempotency-Key' => 'charge-'.$reference])->asForm()->post(self::API.'/payment_intents', [
                 'amount' => $amountMinor, 'currency' => 'zar', 'customer' => $customer, 'payment_method' => $card,
                 'off_session' => 'true', 'confirm' => 'true', 'receipt_email' => $email, 'metadata' => ['reference' => $reference],
             ]);
         } catch (ConnectionException) {
-            return new PaymentResult(PaymentResult::FAILED, 0, failure: 'Stripe couldn’t be reached.');
+            return new PaymentResult(PaymentResult::PENDING, 0); // it may have gone through: checked again later
+        }
+        if ($r->serverError()) {
+            return new PaymentResult(PaymentResult::PENDING, 0);
         }
         // A declined card comes back as an error that still holds the payment intent.
         $intent = $r->json('error.payment_intent') ?? $r->json();
+        if (! is_array($intent)) {
+            return new PaymentResult(PaymentResult::FAILED, 0, failure: 'Stripe refused the charge.');
+        }
+        if ($r->json('error.code') === 'authentication_required' || ($intent['status'] ?? null) === 'requires_action') {
+            return new PaymentResult(PaymentResult::FAILED, 0, isset($intent['id']) ? (string) $intent['id'] : null,
+                failure: 'Your bank wants you to approve this payment.', needsApproval: true);
+        }
 
-        return is_array($intent) ? $this->result($intent, $r->json('error.message')) : new PaymentResult(PaymentResult::FAILED, 0, failure: 'Stripe refused the charge.');
+        return $this->result($intent, $r->json('error.message'));
     }
 
     public function refund(string $reference): void
     {
         $intent = $this->intentFor($reference);
         if (is_string($intent['id'] ?? null)) {
-            $this->request()->asForm()->post(self::API.'/refunds', ['payment_intent' => $intent['id']]);
+            $this->request()->withHeaders(['Idempotency-Key' => 'refund-'.$reference])->asForm()->post(self::API.'/refunds', ['payment_intent' => $intent['id']]);
         }
     }
 
-    public function notification(string $rawBody, array $headers): ?string
+    public function notification(string $rawBody, array $headers): ?ProviderEvent
     {
         $secret = $this->settings->value('stripe.webhook_secret');
         $header = $headers['stripe-signature'] ?? '';
@@ -117,13 +128,18 @@ final readonly class StripeProvider implements PaymentProvider
         }
         $body = json_decode($rawBody, true);
         $object = is_array($body) && is_array($body['data']['object'] ?? null) ? $body['data']['object'] : [];
-        $reference = match ($body['type'] ?? null) {
-            'checkout.session.completed' => $object['client_reference_id'] ?? null,
-            'payment_intent.succeeded' => $object['metadata']['reference'] ?? null,
-            default => null,
-        };
+        $text = fn (mixed $v): ?string => is_string($v) && $v !== '' ? $v : null;
 
-        return is_string($reference) && $reference !== '' ? $reference : null;
+        return match ($body['type'] ?? null) {
+            'checkout.session.completed' => $text($object['client_reference_id'] ?? null) !== null
+                ? new ProviderEvent(ProviderEvent::PAID, $text($object['client_reference_id'])) : ProviderEvent::ignored(),
+            'payment_intent.succeeded' => $text($object['metadata']['reference'] ?? null) !== null
+                ? new ProviderEvent(ProviderEvent::PAID, $text($object['metadata']['reference']), $text($object['id'] ?? null)) : ProviderEvent::ignored(),
+            // A charge object: Stripe copies the payment's metadata onto it.
+            'charge.refunded' => new ProviderEvent(ProviderEvent::REFUNDED, $text($object['metadata']['reference'] ?? null), $text($object['payment_intent'] ?? null), (int) ($object['amount_refunded'] ?? 0)),
+            'charge.dispute.created' => new ProviderEvent(ProviderEvent::DISPUTED, null, $text($object['payment_intent'] ?? null), (int) ($object['amount'] ?? 0)),
+            default => ProviderEvent::ignored(),
+        };
     }
 
     /** @return array<string, mixed>|null */
@@ -160,23 +176,32 @@ final readonly class StripeProvider implements PaymentProvider
             ? mb_substr(is_string($error) ? $error : (string) ($intent['last_payment_error']['message'] ?? 'The bank declined it.'), 0, 200)
             : null;
 
+        [$label, $expires] = $token !== null ? $this->card($card) : [null, null];
+
         return new PaymentResult($status, (int) ($intent['amount_received'] ?? $intent['amount'] ?? 0), isset($intent['id']) ? (string) $intent['id'] : null,
-            $token, $token !== null ? $this->label($card) : null, $failure);
+            $token, $label, $failure, expires: $expires);
     }
 
-    /** "Visa •••• 4242, expires 12/34", read from Stripe. */
-    private function label(?string $card): ?string
+    /**
+     * "Visa •••• 4242, expires 12/34" and "2034-12", read from Stripe.
+     *
+     * @return array{0: string, 1: string|null}
+     */
+    private function card(?string $card): array
     {
-        if ($card === null) {
-            return null;
-        }
         try {
-            $c = $this->request()->get(self::API.'/payment_methods/'.rawurlencode($card))->json('card');
+            $c = $card !== null ? $this->request()->get(self::API.'/payment_methods/'.rawurlencode($card))->json('card') : null;
         } catch (ConnectionException) {
-            return 'Card';
+            return ['Card', null];
         }
+        if (! is_array($c)) {
+            return ['Card', null];
+        }
+        $month = (int) ($c['exp_month'] ?? 0);
+        $year = (int) ($c['exp_year'] ?? 0);
 
-        return is_array($c) ? sprintf('%s •••• %s, expires %s/%s', ucfirst((string) ($c['brand'] ?? 'Card')), (string) ($c['last4'] ?? ''), (string) ($c['exp_month'] ?? ''), substr((string) ($c['exp_year'] ?? ''), -2)) : 'Card';
+        return [sprintf('%s •••• %s, expires %s/%s', ucfirst((string) ($c['brand'] ?? 'Card')), (string) ($c['last4'] ?? ''), (string) ($c['exp_month'] ?? ''), substr((string) ($c['exp_year'] ?? ''), -2)),
+            $month >= 1 && $month <= 12 && $year > 2000 ? sprintf('%04d-%02d', $year, $month) : null];
     }
 
     private function request(): PendingRequest

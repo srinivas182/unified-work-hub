@@ -11,6 +11,7 @@ use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\InvoiceLine;
 use App\Modules\Billing\Models\Item;
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Billing\Models\PaymentAttempt;
 use App\Modules\Billing\Models\Quote;
 use App\Modules\Billing\Models\QuoteLine;
 use App\Modules\Billing\Models\Reminder;
@@ -466,6 +467,10 @@ final readonly class Invoices
             'credit_notes' => array_values($credits->map(fn (Invoice $c): array => ['id' => $c->id, 'number' => $c->number, 'status' => $c->status, 'total_minor' => $c->total_minor])->all()),
             'credited_minor' => $creditedMinor, 'balance_minor' => $i->kind === Invoice::INVOICE ? Payments::balance($i) + ($i->status === Invoice::DRAFT ? $i->total_minor : 0) : 0,
             'paid_minor' => (int) Payment::query()->where('invoice_id', $i->id)->sum('amount_minor'),
+            'overpaid_minor' => Payments::overpaid($i),
+            // Online payments the provider reported with a different amount: finance checks them (R1).
+            'to_check' => array_values(PaymentAttempt::query()->where('invoice_id', $i->id)->where('status', 'mismatch')->get()
+                ->map(fn (PaymentAttempt $a): array => ['provider' => $a->provider, 'asked_minor' => $a->amount_minor, 'reference' => $a->provider_reference, 'at' => $a->updated_at?->toIso8601String()])->all()),
             'payments' => Payments::forInvoice($i->id),
             'reminders' => array_values(Reminder::query()->where('invoice_id', $i->id)->orderByDesc('sent_at')->limit(10)->get()
                 ->map(fn (Reminder $r): array => ['channel' => $r->channel, 'sent_at' => $r->sent_at->toIso8601String(), 'by_hand' => $r->sent_by !== null])->all()),

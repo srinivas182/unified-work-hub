@@ -67,7 +67,16 @@ export interface PlanSummary {
     date: string;
     period: string;
     total: number;
-    status: 'paid' | 'open';
+    status: 'paid' | 'open' | 'refunded';
+    state?:
+      | 'paid'
+      | 'part_refunded'
+      | 'refunded'
+      | 'chargeback'
+      | 'confirming'
+      | 'not_paid'
+      | 'cancelled';
+    refunded?: number;
   }[];
   offers: PlanOffer[];
   methods: ('card' | 'debit_order')[];

@@ -97,7 +97,10 @@ function Pay({ token, inv }: { token: string; inv: PublicInvoice }) {
   const [email, setEmail] = useState(inv.bill_to.email ?? '');
   const [busy, setBusy] = useState<string>();
   const [error, setError] = useState<string>();
+  const [part, setPart] = useState(false);
+  const [amount, setAmount] = useState('');
   if (inv.owed_minor === 0) return null;
+  const partCents = Math.round(Number(amount.replace(/\s/g, '').replace(',', '.')) * 100);
 
   async function pay(provider: string) {
     setBusy(provider);
@@ -106,6 +109,7 @@ function Pay({ token, inv }: { token: string; inv: PublicInvoice }) {
       const res = await sendJson<{ data: { url: string } }>('POST', `invoice-links/${token}/pay`, {
         provider,
         ...(email.trim() ? { email: email.trim() } : {}),
+        ...(part && partCents > 0 ? { amount: partCents } : {}),
       });
       if (/^https:\/\//.test(res.data.url)) window.location.assign(res.data.url);
     } catch (e) {
@@ -139,6 +143,33 @@ function Pay({ token, inv }: { token: string; inv: PublicInvoice }) {
                 className="min-h-11 rounded-md border border-slate-300 px-3"
               />
             </label>
+          ) : null}
+          {inv.part_payments ? (
+            <div className="flex flex-col gap-2 text-sm">
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={part}
+                  onChange={(e) => setPart(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                <span>Pay part of it now</span>
+              </label>
+              {part ? (
+                <label className="flex flex-col gap-1">
+                  <span>
+                    How much (from {money(inv.part_payments.min_minor)} to {money(inv.owed_minor)})
+                  </span>
+                  <input
+                    inputMode="decimal"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    placeholder="e.g. 2000"
+                    className="min-h-11 rounded-md border border-slate-300 px-3"
+                  />
+                </label>
+              ) : null}
+            </div>
           ) : null}
           <div className={`grid gap-2 ${inv.pay_with.length > 1 ? 'sm:grid-cols-2' : ''}`}>
             {inv.pay_with.map((p) => (

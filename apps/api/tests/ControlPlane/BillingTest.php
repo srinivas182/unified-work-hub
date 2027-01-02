@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\ControlPlane\Models\Cell;
 use App\Modules\ControlPlane\Models\DirectoryGroup;
 use App\Modules\ControlPlane\Models\DirectoryHost;
+use App\Modules\Hq\Jobs\RecheckCharge;
 use App\Modules\Hq\Jobs\RefreshEntitlements;
 use App\Modules\Hq\Models\Addon;
 use App\Modules\Hq\Models\BillingAccount;
@@ -14,6 +15,7 @@ use App\Modules\Hq\Models\Package;
 use App\Modules\Hq\Models\PlatformSetting;
 use App\Modules\Hq\Models\Subscription;
 use App\Modules\Hq\Notifications\BillingNotice;
+use App\Modules\Hq\Services\Billing\Billing;
 use App\Modules\Hq\Services\Billing\Rewards;
 use App\Modules\Hq\Services\CustomerAccount;
 use App\Support\Security\RequestSignature;
@@ -498,4 +500,145 @@ it('shows a customer as Active in HQ once they pay, but leaves a paused one alon
     DirectoryGroup::query()->whereKey($this->group)->update(['status' => 'paused']);
     $this->artisan('hq:sync-customer-status')->assertSuccessful();
     expect(DirectoryGroup::query()->findOrFail($this->group)->status)->toBe('paused');
+});
+
+/* R1 (ADR-0167): money safety. */
+
+it('never charges twice when the bank’s answer gets lost: it asks the bank again and settles once', function (): void {
+    subscribeByCard($this->details);
+    BillingAccount::query()->find($this->group)->forceFill(['card_token' => 'test-card-timeout'])->save();
+    Carbon::setTestNow(Carbon::parse('2027-03-10 06:05', 'Africa/Johannesburg'));
+    $this->artisan('hq:billing')->expectsOutput('Charged 1, retried 0, ended 0.');
+
+    // The recheck (run straight away by the test queue) finds the money went through.
+    $renewal = HqInvoice::query()->where('kind', 'renewal')->sole();
+    expect($renewal->status)->toBe('paid')->and($renewal->attempts)->toBe(0)->and($renewal->pending_ref)->toBeNull()
+        ->and(Subscription::query()->sole()->status)->toBe('active');
+    Notification::assertNotSentTo(new AnonymousNotifiable, BillingNotice::class, fn (BillingNotice $n) => $n->kind === 'failed');
+});
+
+it('holds retries while a lost answer is being checked, and records one failed try if the bank never confirms', function (): void {
+    subscribeByCard($this->details);
+    BillingAccount::query()->find($this->group)->forceFill(['card_token' => 'test-card-timeout'])->save();
+    Queue::fake([RecheckCharge::class]);
+    Carbon::setTestNow(Carbon::parse('2027-03-10 06:05', 'Africa/Johannesburg'));
+    $this->artisan('hq:billing');
+    $renewal = HqInvoice::query()->where('kind', 'renewal')->sole();
+    expect($renewal->pending_ref)->toBe($renewal->id.'-a1')->and($renewal->attempts)->toBe(0)->and($renewal->status)->toBe('open');
+    Queue::assertPushed(RecheckCharge::class, fn (RecheckCharge $j) => $j->try === 1 && $j->reference === $renewal->id.'-a1');
+
+    // The bank never heard of it: after the last check it's one failed try, emailed once.
+    Cache::forget('test-payment:'.$renewal->id.'-a1');
+    $billing = app(Billing::class);
+    $billing->recheck($renewal->id, $renewal->id.'-a1', 3);
+    expect($renewal->refresh()->pending_ref)->not->toBeNull();
+    $billing->recheck($renewal->id, $renewal->id.'-a1', count(RecheckCharge::DELAYS_MINUTES));
+    $billing->recheck($renewal->id, $renewal->id.'-a1', count(RecheckCharge::DELAYS_MINUTES)); // a second check changes nothing
+    expect($renewal->refresh()->attempts)->toBe(1)->and($renewal->pending_ref)->toBeNull()->and($renewal->next_attempt_on?->toDateString())->toBe('2027-03-11');
+    expect(lastBillingNotice()->detail)->toContain('couldn’t confirm');
+});
+
+it('asks the owner to approve a payment their bank wants approved, with a one-tap link', function (): void {
+    subscribeByCard($this->details);
+    BillingAccount::query()->find($this->group)->forceFill(['card_token' => 'test-card-approve'])->save();
+    Carbon::setTestNow(Carbon::parse('2027-03-10 06:05', 'Africa/Johannesburg'));
+    $this->artisan('hq:billing');
+    $mail = lastBillingNotice();
+    expect($mail->kind)->toBe('approve')->and($mail->subject())->toBe('Your bank wants you to approve this month’s payment')
+        ->and($mail->toMail(new AnonymousNotifiable)->actionUrl)->toBe('https://gatsheni.uwh.test/settings/plan?pay=card');
+});
+
+it('emails once before the saved card expires, with a link to put in the new one', function (): void {
+    subscribeByCard($this->details);
+    $account = BillingAccount::query()->find($this->group);
+    expect($account->card_expires_on?->toDateString())->toBe('2030-12-31'); // from the test card
+    $account->forceFill(['card_expires_on' => '2027-03-31'])->save();
+    Subscription::query()->sole()->forceFill(['next_charge_on' => '2027-04-10'])->save();
+
+    Carbon::setTestNow(Carbon::parse('2027-03-05 06:05', 'Africa/Johannesburg'));
+    $this->artisan('hq:billing');
+    $this->artisan('hq:billing');
+    $sent = 0;
+    Notification::assertSentTo(new AnonymousNotifiable, BillingNotice::class, function (BillingNotice $n) use (&$sent): bool {
+        $sent += $n->kind === 'card-expiring' ? 1 : 0;
+
+        return true;
+    });
+    expect($sent)->toBe(1)->and(lastBillingNotice()->toMail(new AnonymousNotifiable)->actionUrl)->toBe('https://gatsheni.uwh.test/settings/plan?pay=card');
+});
+
+it('sends Stripe a never-twice key on every charge, and records refunds and chargebacks from its webhook', function (): void {
+    foreach (['billing.mode' => 'live', 'billing.provider' => 'stripe', 'stripe.secret_key' => 'sk_'.'test_'.Str::random(20), 'stripe.webhook_secret' => 'whsec_'.Str::random(24)] as $k => $v) {
+        PlatformSetting::query()->create(['key' => $k, 'value' => $v]);
+    }
+    $whsec = PlatformSetting::query()->findOrFail('stripe.webhook_secret')->value;
+    $keys = [];
+    Http::fake([
+        'api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_1', 'url' => 'https://checkout.stripe.com/c/pay/cs_1']),
+        'api.stripe.com/v1/payment_intents/search*' => Http::response(['data' => [['id' => 'pi_1', 'status' => 'succeeded', 'amount_received' => 114425, 'customer' => 'cus_1', 'payment_method' => 'pm_1']]]),
+        'api.stripe.com/v1/payment_methods/pm_1' => Http::response(['card' => ['brand' => 'visa', 'last4' => '4242', 'exp_month' => 12, 'exp_year' => 2034]]),
+        'api.stripe.com/v1/payment_intents' => function (Request $r) use (&$keys) {
+            $keys[] = $r->header('Idempotency-Key')[0] ?? null;
+
+            return Http::response(['id' => 'pi_2', 'status' => 'succeeded', 'amount_received' => (int) $r['amount'], 'customer' => 'cus_1', 'payment_method' => 'pm_1']);
+        },
+        'za-1.example/*' => Http::response(['status' => 'ok']),
+    ]);
+    $hook = function (array $event) use ($whsec) {
+        $body = json_encode($event);
+        $t = time();
+
+        return $this->call('POST', 'http://control.uwh.test/api/v1/hq/webhooks/stripe', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_STRIPE_SIGNATURE' => "t={$t},v1=".hash_hmac('sha256', $t.'.'.$body, $whsec)], $body);
+    };
+    billingCall('POST', '/checkout', $this->details);
+    $first = HqInvoice::query()->sole();
+    $hook(['type' => 'checkout.session.completed', 'data' => ['object' => ['client_reference_id' => $first->id]]])->assertOk();
+    expect($first->refresh()->status)->toBe('paid')->and(BillingAccount::query()->find($this->group)->card_expires_on?->toDateString())->toBe('2034-12-31');
+
+    billingCall('POST', '/checkout', [...$this->details, 'package' => 'growth'])->assertJsonPath('data.done', true);
+    $change = HqInvoice::query()->where('kind', 'change')->sole();
+    expect($keys)->toBe(['charge-'.$change->id.'-a1']); // one key per attempt
+
+    // Events we don't act on get 200, so Stripe doesn't keep resending them.
+    $hook(['type' => 'customer.updated', 'data' => ['object' => []]])->assertOk()->assertJsonPath('status', 'ignored');
+    // A part refund, the same refund again, then a chargeback.
+    $hook(['type' => 'charge.refunded', 'data' => ['object' => ['payment_intent' => 'pi_2', 'amount_refunded' => 5000, 'metadata' => ['reference' => $change->id.'-a1']]]])->assertOk();
+    $hook(['type' => 'charge.refunded', 'data' => ['object' => ['payment_intent' => 'pi_2', 'amount_refunded' => 5000, 'metadata' => ['reference' => $change->id.'-a1']]]])->assertOk();
+    expect($change->refresh()->refunded_minor)->toBe(5000)->and($change->status)->toBe('paid');
+    $hook(['type' => 'charge.dispute.created', 'data' => ['object' => ['payment_intent' => 'pi_2', 'amount' => $change->total_minor]]])->assertOk();
+    expect($change->refresh()->disputed_at)->not->toBeNull();
+    $hook(['type' => 'charge.refunded', 'data' => ['object' => ['payment_intent' => 'pi_2', 'amount_refunded' => $change->total_minor, 'metadata' => []]]])->assertOk();
+    expect($change->refresh()->status)->toBe('refunded')->and($change->refunded_minor)->toBe($change->total_minor);
+});
+
+it('asks Paystack what happened when it refuses a reference it has already seen, instead of failing', function (): void {
+    PlatformSetting::query()->create(['key' => 'billing.mode', 'value' => 'live']);
+    $secret = 'sk_'.'test_'.Str::random(20);
+    PlatformSetting::query()->create(['key' => 'paystack.secret_key', 'value' => $secret]);
+    $auth = ['authorization_code' => 'AUTH_x', 'reusable' => true, 'brand' => 'visa', 'last4' => '4081', 'exp_month' => '11', 'exp_year' => '2028'];
+    Http::fake([
+        'api.paystack.co/transaction/initialize' => Http::response(['status' => true, 'data' => ['authorization_url' => 'https://checkout.paystack.com/abc']]),
+        'api.paystack.co/transaction/verify/*' => fn (Request $r) => Http::response(['data' => ['status' => 'success', 'amount' => str_contains($r->url(), '-a1') ? 48876 : 114425, 'reference' => 'r', 'authorization' => $auth]]),
+        'api.paystack.co/transaction/charge_authorization' => Http::response(['status' => false, 'message' => 'Duplicate Transaction Reference'], 400),
+        'za-1.example/*' => Http::response(['status' => 'ok']),
+    ]);
+    billingCall('POST', '/checkout', $this->details);
+    billingCall('POST', '/confirm', ['reference' => HqInvoice::query()->sole()->id])->assertJsonPath('data.status', 'paid');
+    expect(BillingAccount::query()->find($this->group)->card_expires_on?->toDateString())->toBe('2028-11-30');
+
+    billingCall('POST', '/checkout', [...$this->details, 'package' => 'growth'])->assertOk();
+    $change = HqInvoice::query()->where('kind', 'change')->sole();
+    expect($change->status)->toBe('paid')->and($change->attempts)->toBe(0);
+});
+
+it('lets a package change that the bank never confirms simply not happen, without marking the customer behind', function (): void {
+    subscribeByCard($this->details);
+    BillingAccount::query()->find($this->group)->forceFill(['card_token' => 'test-card-timeout'])->save();
+    Queue::fake([RecheckCharge::class]);
+    billingCall('POST', '/checkout', [...$this->details, 'package' => 'growth'])->assertOk()->assertJsonPath('data.message', Billing::CONFIRMING);
+    $change = HqInvoice::query()->where('kind', 'change')->sole();
+    Cache::forget('test-payment:'.$change->id.'-a1');
+    app(Billing::class)->recheck($change->id, $change->id.'-a1', count(RecheckCharge::DELAYS_MINUTES));
+    expect($change->refresh()->status)->toBe('void')->and(Subscription::query()->sole()->status)->toBe('active')
+        ->and(Subscription::query()->sole()->package_id)->toBe($this->starter->id);
 });

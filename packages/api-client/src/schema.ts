@@ -17082,6 +17082,8 @@ export interface operations {
                     invoice_terms?: string | null;
                     bank_details?: string | null;
                     reminders_on?: boolean;
+                    part_payments_on?: boolean;
+                    part_payment_min_minor?: number;
                     reminder_days?: number[];
                 };
             };
@@ -38142,6 +38144,7 @@ export interface operations {
                     provider: string;
                     /** Format: email */
                     email?: string | null;
+                    amount?: number | null;
                 };
             };
         };

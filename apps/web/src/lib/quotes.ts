@@ -31,6 +31,8 @@ export interface CompanyBilling {
   bank_details: string | null;
   reminders_on: boolean;
   reminder_days: number[];
+  part_payments_on?: boolean;
+  part_payment_min_minor?: number;
   can_change: boolean;
 }
 

@@ -38,9 +38,11 @@ final readonly class PublicInvoiceController
      */
     public function pay(Request $request, string $token): JsonResponse
     {
-        $data = $request->validate(['provider' => ['required', 'string', 'regex:/^[a-z]{3,12}$/'], 'email' => ['nullable', 'email:rfc', 'max:160']]);
+        $data = $request->validate(['provider' => ['required', 'string', 'regex:/^[a-z]{3,12}$/'], 'email' => ['nullable', 'email:rfc', 'max:160'],
+            'amount' => ['nullable', 'integer', 'min:1', 'max:100000000000']]);
 
-        return response()->json(['data' => ['url' => $this->invoices->pay($token, (string) $data['provider'], isset($data['email']) ? (string) $data['email'] : null)]]);
+        return response()->json(['data' => ['url' => $this->invoices->pay($token, (string) $data['provider'], isset($data['email']) ? (string) $data['email'] : null,
+            isset($data['amount']) ? (int) $data['amount'] : null)]]);
     }
 
     /**
@@ -58,9 +60,9 @@ final readonly class PublicInvoiceController
     /** Paystack's signed webhook. Always 200 for genuine ones so Paystack stops retrying. */
     public function paystack(Request $request): Response
     {
-        $ok = $this->invoices->notified('paystack', null, [], (string) $request->getContent(), ['x-paystack-signature' => (string) $request->header('x-paystack-signature', '')]);
+        $answer = $this->invoices->notified('paystack', null, [], (string) $request->getContent(), ['x-paystack-signature' => (string) $request->header('x-paystack-signature', '')]);
 
-        return response()->noContent($ok ? 200 : 400);
+        return response()->noContent($answer === PublicInvoices::REFUSED ? 400 : 200);
     }
 
     /** Payfast's notification for one payment attempt. */
@@ -81,8 +83,8 @@ final readonly class PublicInvoiceController
         foreach (['x-paystack-signature', 'stripe-signature', 'webhook-id', 'webhook-timestamp', 'webhook-signature', 'ik-appid', 'ik-sign'] as $name) {
             $headers[$name] = (string) $request->header($name, '');
         }
-        $ok = $this->invoices->notified($provider, $attempt, $fields, (string) $request->getContent(), $headers);
+        $answer = $this->invoices->notified($provider, $attempt, $fields, (string) $request->getContent(), $headers);
 
-        return response()->noContent($ok ? 200 : 400);
+        return response()->noContent($answer === PublicInvoices::REFUSED ? 400 : 200);
     }
 }

@@ -8,6 +8,7 @@ use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\InvoiceLine;
 use App\Modules\Billing\Models\InvoiceLink;
 use App\Modules\Billing\Models\PaymentAttempt;
+use App\Modules\Billing\Models\PaymentCheck;
 use App\Modules\Integrations\Contracts\PaymentLinks;
 use App\Modules\Integrations\Contracts\PaymentRequest;
 use App\Modules\Organisation\Contracts\Organisations;
@@ -64,6 +65,44 @@ final readonly class PublicInvoices
         });
     }
 
+    public const OK = 'ok';
+
+    public const NOT_OURS = 'not-ours';
+
+    public const REFUSED = 'refused';
+
+    /**
+     * Asks providers about one workspace's payments that are still waiting
+     * (R1): after 10 minutes, then 30 minutes, 1, 3, 6 and 12 hours; after two
+     * days with no answer the attempt is closed as expired.
+     */
+    public function checkWaiting(): int
+    {
+        $steps = [30, 60, 180, 360, 720];
+        $done = 0;
+        foreach (PaymentCheck::query()->where('group_id', (string) $this->tenancy->current()?->groupId)->where('check_at', '<=', now())->limit(200)->get() as $check) {
+            $attempt = PaymentAttempt::query()->find($check->attempt_id);
+            if (! $attempt instanceof PaymentAttempt || $attempt->status !== 'pending') {
+                $check->delete();
+
+                continue;
+            }
+            $this->ledger->fromProvider($attempt, $this->payments->verify($attempt->company_id, $attempt->provider, $attempt->reference, $attempt->provider_reference));
+            $attempt->refresh();
+            $done++;
+            if ($attempt->status !== 'pending') {
+                $check->delete();
+            } elseif ($attempt->created_at !== null && $attempt->created_at->lt(now()->subDays(2))) {
+                $attempt->forceFill(['status' => 'expired'])->save();
+                $check->delete();
+            } else {
+                $check->forceFill(['tries' => $check->tries + 1, 'check_at' => now()->addMinutes($steps[min($check->tries, count($steps) - 1)])])->save();
+            }
+        }
+
+        return $done;
+    }
+
     public function pdf(string $token): string
     {
         return $this->withLink($token, function (InvoiceLink $l, Invoice $invoice): string {
@@ -74,12 +113,28 @@ final readonly class PublicInvoices
     }
 
     /** Starts an online payment of what's owed; returns where to send the payer. */
-    public function pay(string $token, string $provider, ?string $email): string
+    public function pay(string $token, string $provider, ?string $email, ?int $amount = null): string
     {
-        return $this->withLink($token, function (InvoiceLink $l, Invoice $invoice) use ($token, $provider, $email): string {
-            $owed = Payments::balance($invoice);
+        return $this->withLink($token, function (InvoiceLink $l, Invoice $invoice) use ($token, $provider, $email, $amount): string {
+            // A payment started a moment ago may have gone through: ask before taking another (R1).
+            foreach (PaymentAttempt::query()->where('invoice_id', $invoice->id)->where('status', 'pending')->where('created_at', '>=', now()->subMinutes(30))->get() as $recent) {
+                $this->ledger->fromProvider($recent, $this->payments->verify($invoice->company_id, $recent->provider, $recent->reference, $recent->provider_reference));
+            }
+            $owed = Payments::balance($invoice->refresh());
             if ($owed === 0) {
                 throw new ProblemException(409, 'paid', 'Already paid', 'This invoice is already paid. Thank you.');
+            }
+            if ($amount !== null && $amount !== $owed) {
+                $s = $this->settings->for($invoice->company_id);
+                $min = min($owed, max(100, (int) $s->part_payment_min_minor));
+                if (! $s->part_payments_on) {
+                    throw new ProblemException(422, 'validation', 'Pay the whole amount', 'This company asks for the whole amount in one payment.', ['errors' => ['amount' => ['Pay the whole amount owed.']]]);
+                }
+                if ($amount < $min || $amount > $owed) {
+                    $words = 'Choose an amount between '.Payments::rand($min).' and '.Payments::rand($owed).'.';
+                    throw new ProblemException(422, 'validation', 'Choose another amount', $words, ['errors' => ['amount' => [$words]]]);
+                }
+                $owed = $amount;
             }
             if (! in_array($provider, $this->payments->available($invoice->company_id, $invoice->currency), true)) {
                 throw new ProblemException(422, 'not-connected', 'Not available', 'That way of paying isn’t available. Choose another, or pay by EFT.');
@@ -98,6 +153,8 @@ final readonly class PublicInvoices
             if ($started->providerReference !== null) {
                 $attempt->forceFill(['provider_reference' => mb_substr($started->providerReference, 0, 255)])->save();
             }
+            // If the provider never tells us, we ask it ourselves (R1).
+            PaymentCheck::query()->create(['attempt_id' => $attempt->id, 'group_id' => (string) $this->tenancy->current()?->groupId, 'check_at' => now()->addMinutes(10)]);
 
             return $started->url;
         });
@@ -112,7 +169,7 @@ final readonly class PublicInvoices
     {
         return $this->withLink($token, function (InvoiceLink $l, Invoice $invoice) use ($reference): array {
             $attempt = PaymentAttempt::query()->where('invoice_id', $invoice->id)->where('reference', $reference)->first();
-            if ($attempt instanceof PaymentAttempt && $attempt->status === 'pending') {
+            if ($attempt instanceof PaymentAttempt && in_array($attempt->status, ['pending', 'mismatch'], true)) {
                 $this->ledger->fromProvider($attempt, $this->payments->verify($invoice->company_id, $attempt->provider, $attempt->reference, $attempt->provider_reference));
             }
 
@@ -127,9 +184,9 @@ final readonly class PublicInvoices
      * @param  array<string, string>  $fields
      * @param  array<string, string>  $headers
      */
-    public function notified(string $provider, ?string $attemptId, array $fields, string $raw, array $headers): bool
+    public function notified(string $provider, ?string $attemptId, array $fields, string $raw, array $headers): string
     {
-        return $this->inWorkspace(function () use ($provider, $attemptId, $fields, $raw, $headers): bool {
+        return $this->inWorkspace(function () use ($provider, $attemptId, $fields, $raw, $headers): string {
             // Per-payment addresses name the attempt; account-wide webhooks are matched by the provider's reference (Sprint 56B).
             $attempt = null;
             if ($attemptId !== null) {
@@ -142,15 +199,17 @@ final readonly class PublicInvoices
                 }
             }
             if (! $attempt instanceof PaymentAttempt) {
-                return false;
+                // An account-wide webhook also carries the company's other payments: not ours, but not an error,
+                // or the provider keeps resending and may switch the webhook off (R1).
+                return $attemptId === null ? self::NOT_OURS : self::REFUSED;
             }
             $result = $this->payments->notification($attempt->company_id, $provider, $fields, $raw, $headers);
             if ($result === null || $result->reference !== $attempt->reference) {
-                return false;
+                return self::REFUSED;
             }
             $this->ledger->fromProvider($attempt, $result);
 
-            return true;
+            return self::OK;
         });
     }
 
@@ -187,7 +246,8 @@ final readonly class PublicInvoices
                 'net_minor' => $l->net_minor, 'vat_minor' => $l->vat_minor, 'total_minor' => $l->total_minor,
             ])->all()),
             'totals' => ['subtotal_minor' => $i->subtotal_minor, 'vat_minor' => $i->vat_minor, 'total_minor' => $i->total_minor],
-            'owed_minor' => $owed, 'paid_minor' => $i->total_minor - $owed,
+            'owed_minor' => $owed, 'paid_minor' => $i->total_minor - $owed, 'overpaid_minor' => Payments::overpaid($i),
+            'part_payments' => $s->part_payments_on && $owed > 0 ? ['min_minor' => min($owed, max(100, (int) $s->part_payment_min_minor))] : null,
             'pay_with' => $owed > 0 ? $this->payments->available($i->company_id, $i->currency) : [],
             'bank_details' => $s->bank_details, 'reference' => $i->number,
             'notes' => $i->notes, 'terms' => $i->terms,

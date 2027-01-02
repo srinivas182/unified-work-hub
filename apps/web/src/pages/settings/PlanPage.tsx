@@ -588,7 +588,13 @@ function Invoices({ plan }: { plan: PlanSummary }) {
               <td className="hidden sm:table-cell">{i.period}</td>
               <td className="text-right">{rand(i.total)}</td>
               <td className="text-right">
-                {i.status === 'paid' ? (
+                {i.state === 'refunded' ? (
+                  <span className="text-text-muted">Refunded</span>
+                ) : i.state === 'part_refunded' ? (
+                  <span className="text-warning">Part refunded</span>
+                ) : i.state === 'confirming' ? (
+                  <span className="text-warning">Checking with the bank</span>
+                ) : i.status === 'paid' ? (
                   <span className="text-success">Paid</span>
                 ) : (
                   <span className="text-danger">Not paid</span>
