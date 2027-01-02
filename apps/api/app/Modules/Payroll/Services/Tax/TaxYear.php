@@ -4,52 +4,76 @@ declare(strict_types=1);
 
 namespace App\Modules\Payroll\Services\Tax;
 
+use App\Support\Dates\SaDate;
 use App\Support\Http\ProblemException;
+use App\Support\Payroll\SarsTaxTables;
 use Carbon\CarbonImmutable;
 
 /**
  * SARS figures for one tax year (Sprint 37B, ADR-0103). Amounts in cents.
- * Each new year is added here when the Budget is gazetted; a pay date
- * outside the years we have is refused rather than guessed.
+ * The tables are data (App\Support\Payroll\SarsTaxTables): they ship with
+ * the code and HQ can load a new year as soon as SARS publishes it.
  *
- * 2027 tax year (1 March 2026 – 28 February 2027): SARS "Rates of tax for
- * individuals", "Medical tax credit rates" and the PAYE-GEN-01-G01 guide for
- * employers; UIF ceiling from 1 June 2021 (Government Gazette 44641).
+ * SARS publishes the next year's tables in the February Budget, days before
+ * 1 March. So payroll doesn't stop when a new tax year starts without them,
+ * the latest year we have is carried forward for the year straight after it
+ * and marked provisional; payroll admins see a plain warning (notice()). A
+ * pay date further out, or before the first year we have, is refused.
  */
 final readonly class TaxYear
 {
-    private const YEARS = [
-        2027 => [
-            'from' => '2026-03-01', 'to' => '2027-02-28',
-            // [from taxable income, base tax, rate in basis points]
-            'brackets' => [[0, 0, 1800], [24510000, 4411800, 2600], [38310000, 7999800, 3100], [53020000, 12559900, 3600], [69580000, 18521500, 3900],
-                [88700000, 25978300, 4100], [187860000, 66633900, 4500]],
-            'rebates' => ['primary' => 1782000, 'secondary' => 976500, 'tertiary' => 324900],
-            'thresholds' => ['under65' => 9900000, 'from65' => 15325000, 'from75' => 17130000],
-            'medical_credit' => ['first_two' => 37600, 'each_more' => 25400], // a month
-            'uif_ceiling_month' => 1771200, 'uif_bp' => 100, 'sdl_bp' => 100, 'sdl_payroll_threshold' => 50000000,
-            'retirement_cap_bp' => 2750, 'retirement_cap_year' => 43000000,
-            'bcea_threshold_year' => 26960090, // from 1 May 2026, Government Notice 54544
-        ],
-    ];
+    public const PROVISIONAL_NOTICE = 'These are last year’s tax tables; SARS hasn’t published the new ones yet. Check your payslips once they’re loaded.';
 
     /**
      * @param  array{from: string, to: string, brackets: list<array{0: int, 1: int, 2: int}>, rebates: array{primary: int, secondary: int, tertiary: int},
      *               thresholds: array{under65: int, from65: int, from75: int}, medical_credit: array{first_two: int, each_more: int}, uif_ceiling_month: int,
      *               uif_bp: int, sdl_bp: int, sdl_payroll_threshold: int, retirement_cap_bp: int, retirement_cap_year: int, bcea_threshold_year: int}  $figures
      */
-    private function __construct(public int $year, public array $figures) {}
+    private function __construct(public int $year, public array $figures, public bool $provisional = false) {}
 
     /** The tax year a pay date falls in (it ends on the last day of February). */
     public static function for(string $payDate): self
     {
-        $d = CarbonImmutable::parse($payDate);
-        $year = $d->month >= 3 ? $d->year + 1 : $d->year;
-        if (! isset(self::YEARS[$year])) {
-            throw new ProblemException(422, 'tax-year-missing', 'Tax tables not loaded', 'We don’t have the SARS tables for the tax year ending February '.$year.' yet. Pay dates from 1 March 2026 to 28 February 2027 work now.');
+        $year = self::yearOf(CarbonImmutable::parse($payDate));
+        $years = SarsTaxTables::years();
+        if (isset($years[$year])) {
+            return new self($year, $years[$year]);
+        }
+        $known = array_keys($years);
+        if ($known === []) {
+            throw new ProblemException(422, 'tax-year-missing', 'Tax tables not loaded', 'We don’t have any SARS tables loaded. Ask support to load them.');
+        }
+        $latest = max($known);
+        if ($year === $latest + 1) {
+            // Last year's figures, over this year's dates (ages and certificates go by the real year).
+            return new self($year, ['from' => SarsTaxTables::from($year), 'to' => SarsTaxTables::to($year)] + $years[$latest], true);
+        }
+        $first = min($known);
+
+        throw new ProblemException(422, 'tax-year-missing', 'Tax tables not loaded', 'We don’t have the SARS tables for the tax year ending February '.$year.' yet. Pay dates from '
+            .CarbonImmutable::parse(SarsTaxTables::from($first))->format('j F Y').' to '.CarbonImmutable::parse(SarsTaxTables::to($latest + 1))->format('j F Y').' work now.');
+    }
+
+    /**
+     * The warning for payroll admins, or null: from 1 February when next
+     * year's tables aren't loaded yet, and all year while pay uses
+     * provisional (carried forward) tables.
+     */
+    public static function notice(?CarbonImmutable $today = null): ?string
+    {
+        $today ??= SaDate::todayImmutable();
+        $years = SarsTaxTables::years();
+        $current = self::yearOf($today);
+        if (! isset($years[$current]) || ($today->month === 2 && ! isset($years[$current + 1]))) {
+            return self::PROVISIONAL_NOTICE;
         }
 
-        return new self($year, self::YEARS[$year]);
+        return null;
+    }
+
+    private static function yearOf(CarbonImmutable $d): int
+    {
+        return $d->month >= 3 ? $d->year + 1 : $d->year;
     }
 
     /** Normal tax on a year's taxable income, before rebates. */

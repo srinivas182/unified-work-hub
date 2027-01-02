@@ -9,6 +9,7 @@ use App\Modules\Accounting\Models\Book;
 use App\Modules\Accounting\Models\Entry;
 use App\Modules\Accounting\Models\Line;
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Support\Dates\SaDate;
 use App\Support\Http\ProblemException;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -74,7 +75,7 @@ final readonly class Ledger
         }
         $book = $this->books->get($entry->company_id);
         $on = $date ?? (($book->lock_date !== null && $entry->date->lte($book->lock_date)) || $entry->date->lt($book->starts_on->copy()->subDay())
-            ? CarbonImmutable::today()->toDateString() : $entry->date->toDateString());
+            ? SaDate::todayImmutable()->toDateString() : $entry->date->toDateString());
         $lines = array_values($entry->lines->map(static fn (Line $l): array => [
             'account_id' => $l->account_id, 'debit_minor' => $l->credit_minor, 'credit_minor' => $l->debit_minor,
             'description' => $l->description, 'contact_type' => $l->contact_type, 'contact_id' => $l->contact_id, 'vat_code' => $l->vat_code,
@@ -238,7 +239,7 @@ final readonly class Ledger
         if ($kind !== 'opening' && $kind !== 'reversal' && $day->lt($start)) {
             throw new ProblemException(422, 'before-books', 'Before the books start', 'The books here start on '.$start->format('j M Y').'. Bring in earlier amounts as opening balances.');
         }
-        if ($day->gt(CarbonImmutable::today()->addYear())) {
+        if ($day->gt(SaDate::todayImmutable()->addYear())) {
             throw new ProblemException(422, 'too-far', 'Too far ahead', 'Pick a date within the next year.');
         }
         Books::assertOpen($book, $date);

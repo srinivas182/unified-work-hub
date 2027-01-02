@@ -7,7 +7,7 @@ namespace App\Modules\Staff\Services;
 use App\Modules\Staff\Contracts\StaffDirectory;
 use App\Modules\Staff\Contracts\StaffRef;
 use App\Modules\Staff\Models\StaffRecord;
-use Illuminate\Support\Carbon;
+use App\Support\Dates\SaDate;
 
 final readonly class StaffLookup implements StaffDirectory
 {
@@ -31,7 +31,7 @@ final readonly class StaffLookup implements StaffDirectory
 
     public function current(string $companyId): array
     {
-        $today = Carbon::today()->toDateString();
+        $today = SaDate::todayString();
 
         return array_values(StaffRecord::query()->where('company_id', $companyId)
             ->where(fn ($w) => $w->whereNull('end_date')->orWhere('end_date', '>=', $today))
@@ -61,7 +61,7 @@ final readonly class StaffLookup implements StaffDirectory
         if (strlen($digits) < 9) {
             return null;
         }
-        $today = Carbon::today()->toDateString();
+        $today = SaDate::todayString();
         $q = StaffRecord::query()->whereNotNull('work_phone')->where(fn ($w) => $w->whereNull('end_date')->orWhere('end_date', '>=', $today));
         if ($companyId !== null) {
             $q->where('company_id', $companyId);

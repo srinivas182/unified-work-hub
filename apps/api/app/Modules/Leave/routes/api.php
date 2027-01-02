@@ -13,6 +13,7 @@ Route::middleware('tenant')->get('leave/requests/{leave}/note', [LeaveRequestCon
 Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void {
     Route::get('leave/requests', [LeaveRequestController::class, 'index'])->name('leave.requests.index');
     Route::post('leave/requests', [LeaveRequestController::class, 'store'])->middleware('throttle:jobs')->name('leave.requests.store');
+    Route::post('leave/requests/{leave}/last-day', [LeaveRequestController::class, 'changeLastDay'])->whereUuid('leave')->name('leave.requests.last-day');
     Route::post('leave/requests/{leave}/cancel', [LeaveRequestController::class, 'cancel'])->whereUuid('leave')->name('leave.requests.cancel');
     Route::post('leave/requests/{leave}/note', [LeaveRequestController::class, 'addNote'])->whereUuid('leave')->middleware('throttle:uploads')->name('leave.requests.note.store');
     Route::get('leave/requests/{leave}/note-link', [LeaveRequestController::class, 'noteLink'])->whereUuid('leave')->name('leave.requests.note-link');

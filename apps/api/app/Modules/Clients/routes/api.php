@@ -27,6 +27,7 @@ Route::middleware(['tenant', 'auth:sanctum', 'member'])->group(function (): void
     Route::post('clients/import', [ClientController::class, 'import'])->middleware('throttle:uploads')->name('clients.import');
     Route::put('clients/{client}', [ClientController::class, 'update'])->whereUuid('client')->name('clients.update');
     Route::delete('clients/{client}', [ClientController::class, 'destroy'])->whereUuid('client')->name('clients.destroy');
+    Route::post('clients/{client}/restore', [ClientController::class, 'restore'])->whereUuid('client')->name('clients.restore');
     Route::get('clients/{client}', [ClientPageController::class, 'show'])->whereUuid('client')->name('clients.show');
     Route::post('clients/{client}/activities', [ClientPageController::class, 'log'])->whereUuid('client')->middleware('throttle:60,1')->name('clients.activities.store');
     Route::delete('clients/{client}/activities/{activity}', [ClientPageController::class, 'removeActivity'])->whereUuid(['client', 'activity'])->name('clients.activities.destroy');

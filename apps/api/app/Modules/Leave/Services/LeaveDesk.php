@@ -15,6 +15,7 @@ use App\Modules\Leave\Permissions;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Staff\Contracts\StaffDirectory;
 use App\Modules\Staff\Contracts\StaffRef;
+use App\Support\Dates\SaDate;
 use App\Support\Http\ProblemException;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Support\Carbon;
@@ -76,11 +77,11 @@ final readonly class LeaveDesk
     {
         $this->assertManage($companyId);
         $s = $this->policies->ensure($companyId);
-        $year = (int) Carbon::today()->year;
+        $year = (int) SaDate::today()->year;
 
         return ['company_id' => $companyId, 'work_days' => array_values(array_map('intval', $s->work_days)), 'max_away' => $s->max_away,
             'types' => array_values(LeaveType::query()->where('company_id', $companyId)->orderBy('position')->get()->map(fn (LeaveType $t): array => $this->presentType($t))->all()),
-            'closed_days' => array_values(ClosedDay::query()->where('company_id', $companyId)->where('date', '>=', Carbon::today()->subMonths(1)->toDateString())->orderBy('date')->get()
+            'closed_days' => array_values(ClosedDay::query()->where('company_id', $companyId)->where('date', '>=', SaDate::today()->subMonths(1)->toDateString())->orderBy('date')->get()
                 ->map(fn (ClosedDay $c): array => ['id' => $c->id, 'date' => $c->date->toDateString(), 'name' => $c->name])->all()),
             'holidays' => array_map(fn (string $d, string $n): array => ['date' => $d, 'name' => $n], array_keys($h = Holidays::southAfrica($year) + Holidays::southAfrica($year + 1)), array_values($h))];
     }
@@ -217,7 +218,7 @@ final readonly class LeaveDesk
             throw $this->invalid('days', 'Add or take away between 0.5 and 365 days.');
         }
         $a = Adjustment::query()->create(['company_id' => $s->companyId, 'staff_record_id' => $s->id, 'leave_type_id' => $t->id, 'days' => round($days * 2) / 2,
-            'effective_on' => Carbon::today(), 'reason' => mb_substr(trim($reason), 0, 200), 'created_by' => $this->userId()]);
+            'effective_on' => SaDate::today(), 'reason' => mb_substr(trim($reason), 0, 200), 'created_by' => $this->userId()]);
         $this->audit->record('leave.balance.adjusted', 'staff_record', $s->id, $s->companyId, ['after' => ['type' => $t->name, 'days' => $a->days, 'reason' => $a->reason]]);
 
         return $this->person($s) + ['balances' => $this->balances->all($s)];
@@ -312,7 +313,7 @@ final readonly class LeaveDesk
     /** @return list<array{date: string, name: string}> the next few public holidays and company days off */
     private function upcoming(?string $companyId): array
     {
-        $today = Carbon::today();
+        $today = SaDate::today();
         $off = $companyId !== null ? $this->calendar->daysOff($companyId, $today, $today->copy()->addMonths(6))
             : array_map(fn (string $n): string => 'Public holiday: '.$n, Holidays::southAfrica($today->year) + Holidays::southAfrica($today->year + 1));
         ksort($off);

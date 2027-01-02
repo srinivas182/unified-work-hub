@@ -212,26 +212,16 @@ final readonly class Invoices
         $invoice = $this->find($id);
         $this->access->assert(Permissions::MANAGE, $invoice->company_id, 'You can’t issue this company’s invoices.');
         $this->assertDraft($invoice);
-        $lines = InvoiceLine::query()->where('invoice_id', $invoice->id)->where('kind', 'item')->count();
-        $name = trim((string) ($invoice->bill_to['name'] ?? ''));
-        if ($lines === 0 || $name === '') {
-            throw new ProblemException(422, 'not-ready', 'Not ready yet', 'Add who it’s for and at least one line before issuing it.');
-        }
-        if ($invoice->vat_registered && $invoice->kind === Invoice::INVOICE && $invoice->total_minor > self::FULL_TAX_INVOICE_FROM_MINOR && trim((string) ($invoice->bill_to['address'] ?? '')) === '') {
-            throw new ProblemException(422, 'full-tax-invoice', 'The client’s address is needed', 'A tax invoice over R5 000 needs the client’s address (and their VAT number if they’re registered). Add it under “Bill to”.');
-        }
-        if ($invoice->kind === Invoice::CREDIT_NOTE) {
-            if ($invoice->credit_reason === null || trim($invoice->credit_reason) === '') {
-                throw new ProblemException(422, 'not-ready', 'Give a reason', 'Say why you’re giving this credit, for example “Two access points returned”.');
-            }
-            $original = Invoice::query()->find($invoice->credited_invoice_id);
-            $left = $original instanceof Invoice ? $original->total_minor - ($this->creditedTotals([$original->id])[$original->id] ?? 0) : 0;
-            if ($invoice->total_minor > $left) {
-                throw new ProblemException(422, 'too-much-credit', 'More than is left', 'This credit note is more than what’s left on the invoice ('.self::rand($left).'). Lower the amounts.');
-            }
-        }
         $settings = $this->settings->for($invoice->company_id);
-        DB::transaction(function () use ($invoice, $settings): void {
+        // Two presses (or two people) at once: lock the invoice (and, for a credit note, the
+        // invoice it credits, first) and check everything again, so it's numbered once.
+        DB::transaction(function () use (&$invoice, $settings): void {
+            if ($invoice->kind === Invoice::CREDIT_NOTE && $invoice->credited_invoice_id !== null) {
+                Invoice::query()->whereKey($invoice->credited_invoice_id)->lockForUpdate()->first();
+            }
+            $invoice = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            $this->assertDraft($invoice);
+            $this->assertReadyToIssue($invoice);
             $credit = $invoice->kind === Invoice::CREDIT_NOTE;
             $number = $this->numbering->next($invoice->company_id, $credit ? 'credit_note' : 'invoice', $credit ? ($settings->credit_prefix ?? 'CN-') : ($settings->invoice_prefix ?? 'INV-'));
             $invoice->forceFill(['number' => $number, 'status' => Invoice::ISSUED, 'issued_at' => Carbon::now(), 'issued_by' => $this->access->userId(),
@@ -252,6 +242,29 @@ final readonly class Invoices
         });
 
         return $this->present($invoice->refresh());
+    }
+
+    /** What SARS and the books need before a draft gets its number. Call with the rows locked. */
+    private function assertReadyToIssue(Invoice $invoice): void
+    {
+        $lines = InvoiceLine::query()->where('invoice_id', $invoice->id)->where('kind', 'item')->count();
+        $name = trim((string) ($invoice->bill_to['name'] ?? ''));
+        if ($lines === 0 || $name === '') {
+            throw new ProblemException(422, 'not-ready', 'Not ready yet', 'Add who it’s for and at least one line before issuing it.');
+        }
+        if ($invoice->vat_registered && $invoice->kind === Invoice::INVOICE && $invoice->total_minor > self::FULL_TAX_INVOICE_FROM_MINOR && trim((string) ($invoice->bill_to['address'] ?? '')) === '') {
+            throw new ProblemException(422, 'full-tax-invoice', 'The client’s address is needed', 'A tax invoice over R5 000 needs the client’s address (and their VAT number if they’re registered). Add it under “Bill to”.');
+        }
+        if ($invoice->kind === Invoice::CREDIT_NOTE) {
+            if ($invoice->credit_reason === null || trim($invoice->credit_reason) === '') {
+                throw new ProblemException(422, 'not-ready', 'Give a reason', 'Say why you’re giving this credit, for example “Two access points returned”.');
+            }
+            $original = Invoice::query()->find($invoice->credited_invoice_id);
+            $left = $original instanceof Invoice ? $original->total_minor - ($this->creditedTotals([$original->id])[$original->id] ?? 0) : 0;
+            if ($invoice->total_minor > $left) {
+                throw new ProblemException(422, 'too-much-credit', 'More than is left', 'This credit note is more than what’s left on the invoice ('.self::rand($left).'). Lower the amounts.');
+            }
+        }
     }
 
     /**

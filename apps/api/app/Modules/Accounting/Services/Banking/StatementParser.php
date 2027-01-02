@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounting\Services\Banking;
 
-use Carbon\CarbonImmutable;
+use App\Support\Dates\SaDate;
 
 /**
  * Reads bank statements as South African banks export them (Sprint 33A).
@@ -246,7 +246,7 @@ final class StatementParser
             $errors = \DateTimeImmutable::getLastErrors();
             if ($d !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
                 $year = (int) $d->format('Y');
-                if ($year >= 1990 && $year <= (int) CarbonImmutable::today()->addYear()->format('Y')) {
+                if ($year >= 1990 && $year <= (int) SaDate::todayImmutable()->addYear()->format('Y')) {
                     return $d->format('Y-m-d');
                 }
             }

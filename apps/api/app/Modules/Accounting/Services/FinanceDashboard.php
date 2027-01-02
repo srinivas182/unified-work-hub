@@ -8,6 +8,7 @@ use App\Modules\Accounting\Models\Account;
 use App\Modules\Accounting\Models\Line;
 use App\Modules\Accounting\Models\PostingIssue;
 use App\Modules\Accounting\Permissions;
+use App\Support\Dates\SaDate;
 use Carbon\CarbonImmutable;
 
 /**
@@ -25,7 +26,7 @@ final readonly class FinanceDashboard
     {
         $this->access->assert(Permissions::VIEW, $companyId, 'Only people who see the books can see the finance dashboard.');
         $book = $this->books->get($companyId);
-        $today = CarbonImmutable::parse($asAt ?? CarbonImmutable::now()->toDateString());
+        $today = CarbonImmutable::parse($asAt ?? SaDate::todayString());
         $accounts = Account::query()->where('company_id', $companyId)->get()->keyBy('id');
         $bal = array_map(static fn (array $t): int => $t['debit'] - $t['credit'], $this->ledger->totals($companyId, null, $today->toDateString()));
         $sum = static function (callable $match) use ($bal, $accounts): int {

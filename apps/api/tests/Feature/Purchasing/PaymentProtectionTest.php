@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 require_once __DIR__.'/../Inbox/helpers.php';
 
+use App\Modules\Purchasing\Events\SupplierInvoiceConfirmed;
+use App\Modules\Purchasing\Models\SupplierInvoice;
 use App\Modules\Purchasing\Services\InvoiceChecks;
 use App\Support\Ai\DocumentReader;
 use App\Support\Mail\DocumentEmail;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -158,4 +161,20 @@ it('marks an invoice that matches its order and what arrived', function (): void
     $i = invoiceIn($this, ['order_number' => 'PO-0001', 'total' => 1150.5, 'subtotal' => 1000.5], 'ok1');
     expect($i['checks'])->toBe([['check' => 'matched', 'level' => 'ok', 'words' => 'Matches order PO-0001 and what arrived.']]);
     api('POST', "purchasing/supplier-invoices/{$i['id']}/confirm")->assertOk();
+});
+
+it('confirms a supplier invoice once when it’s confirmed twice at the same moment', function (): void {
+    Event::fake([SupplierInvoiceConfirmed::class]);
+    $i = invoiceIn($this, ['invoice_number' => 'INV-000777'], 'r1');
+    // The other press finishes just after this one read the invoice as still to check.
+    $raced = false;
+    SupplierInvoice::retrieved(function (SupplierInvoice $m) use (&$raced, $i): void {
+        if (! $raced && $m->id === $i['id']) {
+            $raced = true;
+            DB::table('purchasing_supplier_invoices')->where('id', $i['id'])->update(['status' => 'confirmed']);
+        }
+    });
+    api('POST', "purchasing/supplier-invoices/{$i['id']}/confirm", ['reasons' => ['no_order' => 'Support contract']])->assertStatus(409)
+        ->assertJsonPath('detail', 'This invoice has been confirmed.');
+    Event::assertNotDispatched(SupplierInvoiceConfirmed::class);
 });

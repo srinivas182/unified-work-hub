@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Modules\Billing\Events\InvoiceIssued;
+use App\Modules\Billing\Models\Invoice;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -150,4 +152,20 @@ it('keeps invoices to their company and group', function (): void {
     $this->withHeader('Origin', $o)->getJson($other->url("billing/invoices/{$inv['id']}"))->assertNotFound();
     $this->withHeader('Origin', $o)->postJson($other->url("billing/invoices/{$inv['id']}/credit"))->assertNotFound();
     $this->withHeader('Origin', $o)->getJson($other->url("billing/invoices/{$inv['id']}/pdf"))->assertNotFound();
+});
+
+it('numbers an invoice once when two people issue it at the same moment', function (): void {
+    Event::fake([InvoiceIssued::class]);
+    $a = draftInvoice($this, 1000);
+    // The other person's request finishes just after this one has read the draft.
+    $raced = false;
+    Invoice::retrieved(function (Invoice $i) use (&$raced, $a): void {
+        if (! $raced && $i->id === $a['id']) {
+            $raced = true;
+            DB::table('billing_invoices')->where('id', $a['id'])->update(['status' => 'issued', 'number' => 'EKA-INV0001']);
+        }
+    });
+    api('POST', "billing/invoices/{$a['id']}/issue")->assertStatus(409)->assertJsonPath('title', 'Already issued');
+    expect(api('GET', "billing/invoices/{$a['id']}")->json('data.number'))->toBe('EKA-INV0001');
+    Event::assertNotDispatched(InvoiceIssued::class);
 });

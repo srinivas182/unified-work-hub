@@ -74,6 +74,8 @@
     "clients.client.created": "Added a client",
     "clients.client.updated": "Changed a client",
     "clients.client.deleted": "Removed a client",
+    "clients.client.archived": "Removed a client (kept in Archived clients)",
+    "clients.client.restored": "Brought back a removed client",
     "clients.client.imported": "Added clients from a spreadsheet",
     "clients.documents.requested": "Asked a client for documents",
     "clients.document.received": "A client sent a document",

@@ -169,3 +169,79 @@ describe('new client form (Part 2, points 6 and 7)', () => {
     expect(screen.getByLabelText(/Cell numbers/).getAttribute('aria-invalid')).toBe('true');
   });
 });
+
+describe('removing a client', () => {
+  const acme = {
+    id: 'cl1',
+    name: 'Acme Clinic',
+    emails: ['admin@acme.test'],
+    phones: [],
+    home_company_id: 'c1',
+    company_ids: ['c1'],
+    archived_at: null,
+  };
+
+  function open(removeStatus = 204) {
+    return mockApi({
+      'GET /clients': (r: Request) =>
+        json({
+          data: new URL(r.url).searchParams.get('archived')
+            ? [{ ...acme, archived_at: '2027-01-04T09:00:00+00:00' }]
+            : [acme],
+          can_manage: true,
+        }),
+      'GET /companies': () => json({ data: [{ id: 'c1', name: 'Ekasi iT Solutions' }] }),
+      'GET /insights/clients': () => json({ message: 'none' }, 404),
+      'DELETE /clients/cl1': () =>
+        removeStatus === 204
+          ? new Response(null, { status: 204 })
+          : json(
+              {
+                type: 'https://docs.unifiedworkhub.app/problems/client-has-open-work',
+                title: 'Still has open work',
+                status: 409,
+                detail:
+                  'Acme Clinic still has 1 unpaid invoice. Finish or close them first, then remove the client.',
+              },
+              409,
+            ),
+      'POST /clients/cl1/restore': () => json({ data: acme }),
+    });
+  }
+
+  it('asks first, naming the client, and does nothing when the answer is no', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    const seen = open();
+    renderRoutes([at('/clients', <ClientsPage />)], '/clients');
+    await userEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove client' }));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Remove Acme Clinic?'));
+    expect(seen.some((r) => r.method === 'DELETE')).toBe(false);
+  });
+
+  it('shows why it can’t be removed yet', async () => {
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    );
+    const seen = open(409);
+    renderRoutes([at('/clients', <ClientsPage />)], '/clients');
+    await userEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove client' }));
+    expect(await screen.findByText(/still has 1 unpaid invoice/)).toBeTruthy();
+    expect(seen.filter((r) => r.method === 'DELETE')).toHaveLength(1);
+  });
+
+  it('lists removed clients and brings one back', async () => {
+    const seen = open();
+    renderRoutes([at('/clients', <ClientsPage />)], '/clients');
+    await userEvent.click(await screen.findByLabelText('Show removed clients'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Bring back' }));
+    await waitFor(() =>
+      expect(seen.some((r) => r.method === 'POST' && r.url.endsWith('/clients/cl1/restore'))).toBe(
+        true,
+      ),
+    );
+  });
+});

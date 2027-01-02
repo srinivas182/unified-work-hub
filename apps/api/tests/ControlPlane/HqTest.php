@@ -15,6 +15,8 @@ use App\Modules\Hq\Notifications\DemoRequested;
 use App\Modules\Hq\Notifications\SecurityReportMail;
 use App\Modules\Hq\Services\PlatformKeys;
 use App\Modules\Hq\Services\PlatformSettings;
+use App\Modules\Payroll\Services\Tax\TaxYear;
+use App\Support\Platform\PlatformConfig;
 use App\Support\Security\RequestSignature;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\Request;
@@ -793,4 +795,19 @@ it('can save every integration listed in HQ, Stripe included (the save address t
     }
     hq('PUT', 'platform/stripe', ['values' => ['secret_key' => 'pk_test_wrongkind']])->assertUnprocessable()->assertJsonValidationErrors(['values.secret_key']);
     hq('PUT', 'platform/stripe', ['values' => ['secret_key' => 'sk_test_'.str_repeat('a', 24)]])->assertOk();
+});
+
+it('lets HQ load a new year of SARS tax tables, refusing incomplete ones, and sends them to every cell', function (): void {
+    hqSignIn(hqStaff())->assertOk();
+    config(['uwh.payroll.tax_tables' => '']);
+    $f = TaxYear::for('2027-03-01')->figures; // this year's figures, over 2028's dates
+
+    hq('PUT', 'platform/payroll_tax', ['values' => ['tables' => 'not json']])->assertUnprocessable()->assertJsonValidationErrors(['values.tables']);
+    hq('PUT', 'platform/payroll_tax', ['values' => ['tables' => json_encode(['2028' => ['from' => '2027-03-01', 'to' => '2028-02-29', 'brackets' => []]])]])
+        ->assertUnprocessable()->assertJsonValidationErrors(['values.tables']);
+    hq('PUT', 'platform/payroll_tax', ['values' => ['tables' => json_encode(['2028' => $f])]])->assertOk()->assertJsonPath('cells.reached', 1);
+    $push = collect($this->cellCalls)->last(fn ($r) => str_ends_with($r->url(), '/internal/v1/platform/settings'));
+    expect(json_decode($push['settings']['payroll_tax.tables'], true)['2028']['to'])->toBe('2028-02-29')
+        ->and(PlatformConfig::MAP['payroll_tax.tables'])->toBe(['uwh.payroll.tax_tables']);
+    hq('POST', 'platform/payroll_tax/test')->assertOk()->assertJsonPath('data.message', 'Loaded: tax years ending February 2028.');
 });

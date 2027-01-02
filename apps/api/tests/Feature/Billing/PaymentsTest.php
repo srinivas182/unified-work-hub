@@ -300,3 +300,20 @@ it('answers an account-wide webhook about someone else’s payment with 200, so 
     // A made-up attempt address is still refused.
     $this->call('POST', 'http://'.$this->ws->host().'/api/v1/billing/webhooks/payfast/'.Str::uuid7(), ['payment_status' => 'COMPLETE'])->assertStatus(400);
 });
+
+it('doesn’t record the same payment twice when it’s sent twice', function (): void {
+    $today = now('Africa/Johannesburg')->toDateString();
+    $id = $this->invoice['id'];
+    api('POST', "billing/invoices/{$id}/payments", ['amount_minor' => 300000, 'method' => 'eft', 'received_on' => $today, 'reference' => 'FNB 555'])->assertCreated();
+    // Pressed twice, or two people typing in the same EFT: same reference.
+    api('POST', "billing/invoices/{$id}/payments", ['amount_minor' => 300000, 'method' => 'eft', 'received_on' => $today, 'reference' => 'FNB 555'])->assertStatus(409)
+        ->assertJsonPath('detail', 'A payment of R 3 000.00 with reference “FNB 555” on this day is already on this invoice. Check the payments list before adding it again.');
+    // No reference: the same amount, day and method from the same person a moment later.
+    api('POST', "billing/invoices/{$id}/payments", ['amount_minor' => 100000, 'method' => 'cash', 'received_on' => $today])->assertCreated();
+    api('POST', "billing/invoices/{$id}/payments", ['amount_minor' => 100000, 'method' => 'cash', 'received_on' => $today])->assertStatus(409);
+    // A genuine second cash payment later on is fine.
+    $this->travel(5)->minutes();
+    api('POST', "billing/invoices/{$id}/payments", ['amount_minor' => 100000, 'method' => 'cash', 'received_on' => $today])->assertCreated();
+    expect(api('GET', "billing/invoices/{$id}")->json('data.payments'))->toHaveCount(3)
+        ->and(api('GET', "billing/invoices/{$id}")->json('data.paid_minor'))->toBe(500000);
+});

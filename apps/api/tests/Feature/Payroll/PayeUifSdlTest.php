@@ -102,7 +102,7 @@ it('charges SDL at 1% when the company pays it, and refuses pay dates without ta
     expect(($this->slip)($e)['sdl_minor'])->toBe(0);
     ($this->person)(['basis' => 'salary', 'salary_minor' => 2500000]);
     expect(($this->slip)($e)['sdl_minor'])->toBe(25000);
-    api('POST', "payroll/employees/{$e}/preview", ['pay_date' => '2027-03-25'])->assertUnprocessable()->assertJsonPath('title', 'Tax tables not loaded');
+    api('POST', "payroll/employees/{$e}/preview", ['pay_date' => '2028-03-25'])->assertUnprocessable()->assertJsonPath('title', 'Tax tables not loaded');
 });
 
 it('has the 2026/27 SARS figures', function (): void {

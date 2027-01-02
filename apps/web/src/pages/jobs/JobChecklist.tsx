@@ -18,6 +18,7 @@ import { api, useMe } from '../../lib/api';
 import { useAssignable, type JobDetail, type JobTask } from '../../lib/jobs';
 import { FormMessage } from '../auth/AuthLayout';
 import { DueChip } from './JobCards';
+import { confirmAction } from '../../lib/confirm';
 
 /**
  * Tasks inside a job (Sprint 20B, ADR-0037): tick them off, give each to
@@ -85,6 +86,7 @@ export function JobChecklist({ job, queryKey }: { job: JobDetail; queryKey: read
   }
 
   async function remove(task: JobTask) {
+    if (!(await confirmAction(`Delete the task “${task.title}”?`))) return;
     const result = await api.DELETE('/job-tasks/{task}', { params: { path: { task: task.id } } });
     if (result.error) setMessage(problem(result.error));
     await refresh();

@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Modules\Documents\Jobs\FinishSignedDocument;
 use App\Modules\Documents\Models\DocEvent;
+use App\Modules\Documents\Models\Signer;
 use App\Modules\Documents\Notifications\DocumentSigned;
 use App\Modules\Documents\Notifications\PleaseSign;
 use App\Modules\Documents\Notifications\SigningCode;
@@ -12,6 +14,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\Workspace;
 
@@ -178,4 +181,72 @@ it('stops signing when the sender cancels or the link expires', function (): voi
     $token2 = signingToken('b@client.co.za');
     $this->travel(15)->days();
     $this->getJson($this->ws->url("sign/{$token2}"))->assertStatus(410);
+});
+
+it('finishes a signed document in a job that retries, so a failed PDF or storage can’t leave it stuck', function (): void {
+    actAs($this->ws, $this->admin);
+    $doc = api('POST', 'documents', ['template_id' => serviceTemplate()['id'], 'company_id' => $this->ekasi, 'fields' => ['client.name' => 'Thandi Mokoena']])->assertCreated()->json('data');
+    api('POST', "documents/{$doc['id']}/send", ['signers' => [['name' => 'Thandi Mokoena', 'email' => 'thandi@client.co.za']]])->assertOk();
+    $token = signingToken('thandi@client.co.za');
+    $this->flushSession();
+    app('auth')->forgetGuards();
+    $this->postJson($this->ws->url("sign/{$token}/code"))->assertNoContent();
+    Queue::fake();
+    $this->postJson($this->ws->url("sign/{$token}"), ['code' => signingCode('thandi@client.co.za'), 'typed_name' => 'Thandi Mokoena', 'agree' => true])->assertOk();
+    $job = Queue::pushed(FinishSignedDocument::class)->sole();
+    $status = fn (): string => (string) $this->ws->within(fn () => DB::table('doc_documents')->where('id', $doc['id'])->value('status'));
+    expect($status())->toBe('completing');
+
+    // Storage fails on the first try: the document waits to be finished, nobody is told it's signed.
+    $real = Storage::disk('local');
+    $broken = Mockery::mock($real);
+    $broken->shouldReceive('put')->with(Mockery::pattern('/-signed\.pdf$/'), Mockery::any())->once()->andThrow(new RuntimeException('Storage is down'));
+    Storage::set('local', $broken);
+    expect(fn () => app()->call([$job, 'handle']))->toThrow(RuntimeException::class, 'Storage is down');
+    expect($status())->toBe('completing');
+    Notification::assertNotSentTo($this->admin, DocumentSigned::class);
+
+    // The owner sees it and can start it again; the retry works.
+    actAs($this->ws, $this->admin);
+    expect(api('GET', "documents/{$doc['id']}")->json('data.status'))->toBe('completing');
+    Storage::set('local', $real);
+    api('POST', "documents/{$doc['id']}/finish")->assertOk();
+    app()->call([$job, 'handle']);
+    app()->call([$job, 'handle']); // a second run changes nothing
+    expect($status())->toBe('signed')
+        ->and($this->ws->within(fn () => DB::table('doc_events')->where('document_id', $doc['id'])->where('action', 'completed')->count()))->toBe(1);
+    Notification::assertSentToTimes($this->admin, DocumentSigned::class, 1);
+    api('POST', "documents/{$doc['id']}/finish")->assertStatus(409);
+});
+
+it('picks up documents left unfinished after every try failed', function (): void {
+    actAs($this->ws, $this->admin);
+    $doc = api('POST', 'documents', ['template_id' => serviceTemplate()['id'], 'company_id' => $this->ekasi])->assertCreated()->json('data');
+    $this->ws->within(fn () => DB::table('doc_documents')->where('id', $doc['id'])->update(['status' => 'completing', 'updated_at' => now()->subMinutes(20)]));
+    Queue::fake();
+    $this->artisan('documents:finish-stuck')->assertSuccessful();
+    Queue::assertPushed(FinishSignedDocument::class, fn ($j) => $j->documentId === $doc['id']);
+});
+
+it('records one signature when the signer taps Sign twice at once', function (): void {
+    actAs($this->ws, $this->admin);
+    $doc = api('POST', 'documents', ['template_id' => serviceTemplate()['id'], 'company_id' => $this->ekasi])->assertCreated()->json('data');
+    api('POST', "documents/{$doc['id']}/send", ['signers' => [['name' => 'Thandi Mokoena', 'email' => 'thandi@client.co.za']]])->assertOk();
+    $token = signingToken('thandi@client.co.za');
+    $this->flushSession();
+    app('auth')->forgetGuards();
+    $this->postJson($this->ws->url("sign/{$token}/code"))->assertNoContent();
+    $code = signingCode('thandi@client.co.za');
+    // The other tap finishes just after this one read the signer as not signed yet.
+    $raced = false;
+    Signer::retrieved(function (Signer $s) use (&$raced): void {
+        if (! $raced && $s->status !== 'signed' && $s->code_hash !== null) {
+            $raced = true;
+            DB::table('doc_signers')->where('id', $s->id)->update(['status' => 'signed', 'signed_at' => now()]);
+        }
+    });
+    Queue::fake();
+    $this->postJson($this->ws->url("sign/{$token}"), ['code' => $code, 'typed_name' => 'Thandi Mokoena', 'agree' => true])->assertStatus(409);
+    expect($this->ws->within(fn () => DB::table('doc_events')->where('document_id', $doc['id'])->where('action', 'signed')->count()))->toBe(0);
+    Queue::assertNotPushed(FinishSignedDocument::class);
 });

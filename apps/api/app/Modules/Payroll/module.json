@@ -59,13 +59,17 @@
     "payroll.run.approval_declined": "A pay run wasn’t approved",
     "payroll.run.approval_cancelled": "A pay run approval request was cancelled",
     "payroll.run.refreshed": "Worked a pay run out again",
-    "payroll.run.approval_withdrawn": "Took back a pay run approval request"
+    "payroll.run.approval_withdrawn": "Took back a pay run approval request",
+    "payroll.employee.last_day": "Noted someone's last day, so they aren't paid after it",
+    "payroll.employee.left": "Someone's last day was over, so they were marked as left"
   },
   "publishes": [
     "App\\Modules\\Payroll\\Events\\PayRunFinalised"
   ],
   "consumes": [
-    "App\\Modules\\Approvals\\Events\\ApprovalDecided"
+    "App\\Modules\\Approvals\\Events\\ApprovalDecided",
+    "App\\Modules\\Staff\\Events\\StaffLeaving",
+    "App\\Modules\\Staff\\Events\\StaffLeft"
   ],
   "actions": [
     {

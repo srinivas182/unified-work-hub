@@ -9,7 +9,7 @@ use App\Modules\Accounting\Permissions;
 use App\Modules\Accounting\Services\AccountingAccess;
 use App\Modules\Accounting\Services\Books;
 use App\Modules\Accounting\Services\Budgets;
-use Carbon\CarbonImmutable;
+use App\Support\Dates\SaDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -35,7 +35,7 @@ final readonly class BudgetController
             'percent' => ['sometimes', 'integer', 'between:-90,500']]);
         $company = (string) $data['company_id'];
         $this->access->assert(Permissions::MANAGE, $company, 'Only people who manage the books can make budgets.');
-        $budget = $this->budgets->create($this->books->get($company), (string) ($data['date'] ?? CarbonImmutable::today()->toDateString()), (string) $data['start'], (int) ($data['percent'] ?? 0), $this->access->userId());
+        $budget = $this->budgets->create($this->books->get($company), (string) ($data['date'] ?? SaDate::todayImmutable()->toDateString()), (string) $data['start'], (int) ($data['percent'] ?? 0), $this->access->userId());
 
         return response()->json(['data' => $this->budgets->grid($budget)], 201);
     }

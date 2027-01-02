@@ -112,6 +112,19 @@ final class MobileTokenService
         PersonalAccessToken::query()->where('tokenable_type', User::class)->where('tokenable_id', $userId)->delete();
     }
 
+    /** Signs someone out of their phones and tokens for one workspace only (a leaver), leaving other workspaces alone. */
+    public function revokeForGroup(string $userId, string $groupId): void
+    {
+        $ids = PersonalAccessToken::query()->where('tokenable_type', User::class)->where('tokenable_id', $userId)
+            ->where('abilities', 'like', '%'.json_encode(self::groupAbility($groupId)).'%')->pluck('id');
+        if ($ids->isEmpty()) {
+            return;
+        }
+        $families = RefreshToken::query()->whereIn('access_token_id', $ids)->pluck('family_id');
+        RefreshToken::query()->whereIn('family_id', $families)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+        PersonalAccessToken::query()->whereIn('id', $ids)->delete();
+    }
+
     public static function groupAbility(string $groupId): string
     {
         return 'group:'.$groupId;

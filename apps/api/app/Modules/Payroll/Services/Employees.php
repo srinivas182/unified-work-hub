@@ -353,7 +353,7 @@ final readonly class Employees
             'basis' => $e->basis, 'frequency' => $e->frequency, 'salary_minor' => $e->salary_minor, 'hourly_rate_minor' => $e->hourly_rate_minor, 'hours_per_week' => $e->hours_per_week,
             'has_tax_number' => $e->tax_number !== null, 'id_last4' => $e->id_last4, 'date_of_birth' => $e->date_of_birth?->toDateString(), 'medical_members' => $e->medical_members,
             'bank' => $e->bank, 'bank_name' => $e->bank !== null ? (self::BANKS[$e->bank] ?? $e->bank) : null, 'bank_last4' => $e->bank_last4, 'bank_branch' => $e->bank_branch,
-            'bank_account_type' => $e->bank_account_type, 'status' => $e->status,
+            'bank_account_type' => $e->bank_account_type, 'status' => $e->status, 'last_day' => $e->last_day?->toDateString(),
             // Sprint 54C: a change to where they're paid, waiting for a second person.
             'pending_bank' => $e->pending_bank === null ? null : [
                 'bank_name' => isset($e->pending_bank['bank']) ? (self::BANKS[$e->pending_bank['bank']] ?? $e->pending_bank['bank']) : null,

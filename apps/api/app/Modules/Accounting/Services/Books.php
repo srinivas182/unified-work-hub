@@ -8,6 +8,7 @@ use App\Modules\Accounting\Charts\ChartTemplates;
 use App\Modules\Accounting\Models\Account;
 use App\Modules\Accounting\Models\Book;
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Support\Dates\SaDate;
 use App\Support\Http\ProblemException;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -82,7 +83,7 @@ final readonly class Books
      */
     public function years(Book $book, ?CarbonImmutable $today = null): array
     {
-        $today ??= CarbonImmutable::today();
+        $today ??= SaDate::todayImmutable();
         [$from] = self::yearOf($book, $today);
         $years = [];
         foreach ([$from->subYear(), $from] as $start) {
@@ -102,7 +103,7 @@ final readonly class Books
     public function close(Book $book, string $through): Book
     {
         $date = CarbonImmutable::parse($through)->endOfMonth()->startOfDay();
-        if ($date->gte(CarbonImmutable::today()->startOfMonth())) {
+        if ($date->gte(SaDate::todayImmutable()->startOfMonth())) {
             throw new ProblemException(422, 'month-not-over', 'That month isn’t over', 'You can close a month once it has ended.');
         }
         if ($book->lock_date !== null && $date->lte($book->lock_date)) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Accounting\Services\Sync;
 
+use App\Support\Dates\SaDate;
 use App\Support\Http\ProblemException;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
@@ -205,7 +206,7 @@ final class SageProvider implements AccountingProvider
                 continue;
             }
             $out[] = ['id' => (string) $r['ID'], 'invoice_id' => $numbers[$reference], 'amount_minor' => XeroProvider::minor($r['Total'] ?? 0),
-                'date' => XeroProvider::date($r['Date'] ?? null) ?? CarbonImmutable::today()->toDateString(), 'reference' => $reference, 'deleted' => false];
+                'date' => XeroProvider::date($r['Date'] ?? null) ?? SaDate::todayImmutable()->toDateString(), 'reference' => $reference, 'deleted' => false];
         }
 
         return $out;
@@ -232,7 +233,7 @@ final class SageProvider implements AccountingProvider
         return [
             'id' => (string) $i['ID'], 'number' => (string) ($i['DocumentNumber'] ?? ''),
             'status' => ($i['Status'] ?? '') === 'Cancelled' ? 'void' : (XeroProvider::minor($i['AmountDue'] ?? $total) === 0 ? 'paid' : 'open'),
-            'date' => XeroProvider::date($i['Date'] ?? null) ?? CarbonImmutable::today()->toDateString(), 'due_date' => XeroProvider::date($i['DueDate'] ?? null),
+            'date' => XeroProvider::date($i['Date'] ?? null) ?? SaDate::todayImmutable()->toDateString(), 'due_date' => XeroProvider::date($i['DueDate'] ?? null),
             'contact_name' => (string) ($i['CustomerName'] ?? $i['Customer']['Name'] ?? 'Customer'),
             'contact_email' => is_string($i['Customer']['Email'] ?? null) && $i['Customer']['Email'] !== '' ? $i['Customer']['Email'] : null,
             'reference' => is_string($i['Reference'] ?? null) && $i['Reference'] !== '' ? $i['Reference'] : null, 'total_minor' => $total, 'lines' => $lines,

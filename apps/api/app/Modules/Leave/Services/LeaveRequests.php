@@ -23,6 +23,7 @@ use App\Modules\Organisation\Contracts\Organisations;
 use App\Modules\Staff\Contracts\StaffDirectory;
 use App\Modules\Staff\Contracts\StaffRef;
 use App\Modules\Work\Contracts\Jobs;
+use App\Support\Dates\SaDate;
 use App\Support\Http\ProblemException;
 use App\Support\Modules\ModuleSwitches;
 use App\Support\Tenancy\TenantContext;
@@ -91,31 +92,35 @@ final readonly class LeaveRequests
         if ($to->lt($from)) {
             throw $this->invalid('to', 'The last day can’t be before the first.');
         }
-        if ($from->lt(Carbon::today()->subDays(30)) && ! $manage) {
+        if ($from->lt(SaDate::today()->subDays(30)) && ! $manage) {
             throw $this->invalid('from', 'For leave more than a month ago, ask HR to record it.');
         }
         $count = $this->calendar->count($s->companyId, $this->calendar->workDays($s->companyId, $s->id), $t->counts, $from, $to, (bool) ($d['start_half'] ?? false), (bool) ($d['end_half'] ?? false));
         if ($count['days'] <= 0) {
             throw $this->invalid('from', 'Those dates are all days off already (weekends, public holidays or company days off).');
         }
-        $balance = $this->balances->forType($s, $t, $from);
-        if (($balance['tracked'] ?? false) === true) {
-            $after = (float) $balance['available'] - (float) ($balance['booked'] ?? 0) - $count['days'];
-            if ($after < 0 && ! $manage) {
-                throw $this->invalid('to', 'That’s '.LeaveDesk::days(-$after).' more '.mb_strtolower($t->name).' than you have. Choose fewer days, or ask for unpaid leave for the rest.');
-            }
-        }
-        $overlap = LeaveRequest::query()->where('staff_record_id', $s->id)->whereIn('status', [LeaveRequest::PENDING, LeaveRequest::APPROVED])
-            ->where('starts_on', '<=', $to->toDateString())->where('ends_on', '>=', $from->toDateString())->first();
-        if ($overlap instanceof LeaveRequest) {
-            throw $this->invalid('from', 'You already have leave from '.$overlap->starts_on->format('j M').' to '.$overlap->ends_on->format('j M').'. Change or cancel that first.');
-        }
         $cover = $d['cover_user_id'] ?? null;
         if ($cover !== null && ($cover === $s->userId || ! $this->people->isAssignable($cover, $s->companyId))) {
             throw $this->invalid('cover_user_id', 'Choose someone in the company to cover.');
         }
         $recordNow = $manage && ! $forSelf;
-        $r = DB::transaction(function () use ($s, $t, $from, $to, $d, $count, $cover, $recordNow, $me, $note): LeaveRequest {
+        // One request at a time per person: a double tap or two phones can't book the same days twice,
+        // and the balance is checked with nothing else changing it. The approval is asked for in the
+        // same transaction, so leave is never left waiting with nobody to approve it.
+        $r = DB::transaction(function () use ($s, $t, $from, $to, $d, $count, $cover, $recordNow, $me, $note, $manage): LeaveRequest {
+            self::lockPerson($s->id);
+            $balance = $this->balances->forType($s, $t, $from);
+            if (($balance['tracked'] ?? false) === true) {
+                $after = (float) $balance['available'] - (float) ($balance['booked'] ?? 0) - $count['days'];
+                if ($after < 0 && ! $manage) {
+                    throw $this->invalid('to', 'That’s '.LeaveDesk::days(-$after).' more '.mb_strtolower($t->name).' than you have. Choose fewer days, or ask for unpaid leave for the rest.');
+                }
+            }
+            $overlap = LeaveRequest::query()->where('staff_record_id', $s->id)->whereIn('status', [LeaveRequest::PENDING, LeaveRequest::APPROVED])
+                ->where('starts_on', '<=', $to->toDateString())->where('ends_on', '>=', $from->toDateString())->first();
+            if ($overlap instanceof LeaveRequest) {
+                throw $this->invalid('from', 'You already have leave from '.$overlap->starts_on->format('j M').' to '.$overlap->ends_on->format('j M').'. Change or cancel that first.');
+            }
             $r = LeaveRequest::query()->create(['company_id' => $s->companyId, 'staff_record_id' => $s->id, 'user_id' => $s->userId, 'leave_type_id' => $t->id,
                 'starts_on' => $from, 'ends_on' => $to, 'start_half' => (bool) ($d['start_half'] ?? false), 'end_half' => (bool) ($d['end_half'] ?? false),
                 'days' => $count['days'], 'status' => $recordNow ? LeaveRequest::APPROVED : LeaveRequest::PENDING,
@@ -125,29 +130,19 @@ final readonly class LeaveRequests
             if ($note !== null) {
                 $this->storeNote($r, $note);
             }
+            $this->audit->record($recordNow ? 'leave.request.recorded' : 'leave.request.asked', 'leave_request', $r->id, $s->companyId,
+                ['after' => ['type' => $t->name, 'from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $count['days']]]);
+            // R4: workflows hear about it once it's saved (never for a refused request).
+            $group = (string) $this->tenancy->current()?->groupId;
+            DB::afterCommit(fn () => LeaveRequested::dispatch($group, $s->companyId, $r->id, (float) $count['days'], $t->name, $s->name, $recordNow));
+            if (! $recordNow) {
+                $this->askApproval($r, $s, $t, $balance, $count['days'], $cover, $me);
+            }
 
             return $r;
         });
-        $this->audit->record($recordNow ? 'leave.request.recorded' : 'leave.request.asked', 'leave_request', $r->id, $s->companyId,
-            ['after' => ['type' => $t->name, 'from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $count['days']]]);
-        $group = (string) $this->tenancy->current()?->groupId;
-        DB::afterCommit(fn () => LeaveRequested::dispatch($group, $s->companyId, $r->id, (float) $count['days'], $t->name, $s->name, $recordNow));
-
         if ($recordNow) {
             $this->approved($r, $s, $t);
-        } else {
-            $clash = $this->clashes($s, $from, $to);
-            $title = 'Leave: '.$s->name.', '.$this->range($from, $to).' ('.LeaveDesk::days($count['days']).', '.mb_strtolower($t->name).')';
-            $details = array_filter([
-                ($balance['tracked'] ?? false) ? LeaveDesk::days(max(0.0, (float) $balance['available'] - (float) ($balance['booked'] ?? 0) - $count['days'])).' left after this.' : null,
-                $clash['people'] !== [] ? 'Also away: '.implode('; ', array_map(fn (array $c): string => $c['name'].' ('.$this->range(Carbon::parse($c['from']), Carbon::parse($c['to'])).')', $clash['people'])).'.' : 'Nobody else in the team is away then.',
-                $clash['over_limit'] ? 'That’s more than the '.$clash['limit'].' people allowed away at once.' : null,
-                $cover !== null ? 'Covering: '.($this->people->names([$cover])[$cover] ?? 'someone').($r->hand_over ? ' (their tasks move over)' : '').'.' : null,
-                $r->reason !== null ? 'Reason: '.$r->reason : null,
-            ]);
-            $approvalId = $this->approvals->askFor($s->companyId, 'leave', mb_substr($title, 0, 200), null, implode("\n", $details), null, $s->userId ?? $me, 'leave', $r->id,
-                $s->managerId !== null && $s->managerId !== $s->userId ? [$s->managerId] : null);
-            $r->forceFill(['approval_request_id' => $approvalId])->save();
         }
 
         return $this->present($r->refresh());
@@ -169,7 +164,7 @@ final readonly class LeaveRequests
         if (! in_array($r->status, [LeaveRequest::PENDING, LeaveRequest::APPROVED], true)) {
             throw new ProblemException(409, 'conflict', 'Already '.$r->status, 'This leave is already '.$r->status.'.');
         }
-        if ($r->status === LeaveRequest::APPROVED && $r->starts_on->lt(Carbon::today()) && ! $this->canManage($s->companyId)) {
+        if ($r->status === LeaveRequest::APPROVED && $r->starts_on->lt(SaDate::today()) && ! $this->canManage($s->companyId)) {
             throw new ProblemException(409, 'conflict', 'Already started', 'This leave has started. Ask HR to change it.');
         }
         $wasApproved = $r->status === LeaveRequest::APPROVED;
@@ -184,6 +179,63 @@ final readonly class LeaveRequests
         if ($wasApproved && $s->managerId !== null && $s->managerId !== $me) {
             $t = LeaveType::query()->find($r->leave_type_id);
             $this->people->notify([$s->managerId], (new LeaveNews('cancelled', $this->what($r, $t), $this->url($r->company_id, '/leave'), null, $s->name))
+                ->withBrand($this->organisations->mailBrand($r->company_id)));
+        }
+
+        return $this->present($r);
+    }
+
+    /**
+     * Changes the last day of approved leave ("I came back early", or "I need
+     * two more days"). Shorter: the unused days go back at once. Longer: the
+     * extra days are asked for like any leave, so they're approved again.
+     *
+     * @return array<string, mixed> the leave (shorter), or the new request for the extra days (longer)
+     */
+    public function changeLastDay(string $id, string $to, bool $endHalf): array
+    {
+        $r = LeaveRequest::query()->find($id) ?? throw $this->notFound();
+        $s = $this->staff->find($r->staff_record_id) ?? throw $this->notFound();
+        $me = $this->userId();
+        $manage = $this->canManage($s->companyId);
+        if ($s->userId !== $me && ! $manage) {
+            throw $this->notFound();
+        }
+        if ($r->status !== LeaveRequest::APPROVED) {
+            throw new ProblemException(409, 'conflict', 'Not approved leave', 'Only approved leave can be changed like this. Cancel leave that’s still waiting and ask again.');
+        }
+        if ($r->ends_on->lt(SaDate::today()) && ! $manage) {
+            throw new ProblemException(409, 'conflict', 'Already over', 'This leave is over. Ask HR to change it.');
+        }
+        $new = $this->date($to, 'to');
+        if ($new->lt($r->starts_on)) {
+            throw $this->invalid('to', 'The last day can’t be before the first day ('.$r->starts_on->format('j M').').');
+        }
+        $t = LeaveType::query()->find($r->leave_type_id) ?? throw $this->notFound();
+        if ($new->gt($r->ends_on)) {
+            return $this->ask(['staff_record_id' => $s->id, 'type_id' => $t->id, 'from' => $r->ends_on->copy()->addDay()->toDateString(), 'to' => $new->toDateString(),
+                'end_half' => $endHalf, 'reason' => 'More days straight after leave that ended '.$r->ends_on->format('j M Y').'.', 'cover_user_id' => $r->cover_user_id, 'hand_over' => $r->hand_over]);
+        }
+        $count = $this->calendar->count($s->companyId, $this->calendar->workDays($s->companyId, $s->id), $t->counts, $r->starts_on, $new, $r->start_half, $endHalf);
+        if ($count['days'] <= 0) {
+            throw $this->invalid('to', 'That leaves no days of leave. Cancel it instead.');
+        }
+        $before = ['to' => $r->ends_on->toDateString(), 'days' => $r->days];
+        DB::transaction(function () use (&$r, $new, $endHalf, $count, $before): void {
+            self::lockPerson($r->staff_record_id);
+            $r = LeaveRequest::query()->whereKey($r->id)->lockForUpdate()->firstOrFail();
+            if ($r->status !== LeaveRequest::APPROVED || $r->ends_on->toDateString() !== $before['to']) {
+                throw new ProblemException(409, 'conflict', 'Changed already', 'This leave was just changed. Refresh and try again.');
+            }
+            $r->forceFill(['ends_on' => $new, 'end_half' => $endHalf, 'days' => $count['days']])->save();
+            $this->audit->record('leave.request.last_day_changed', 'leave_request', $r->id, $r->company_id, ['before' => $before, 'after' => ['to' => $new->toDateString(), 'days' => $count['days']]]);
+        });
+        if ($r->calendar_event_id !== null && $s->userId !== null) {
+            $this->away->clearAway($r->calendar_event_id);
+            $r->forceFill(['calendar_event_id' => $this->away->markAway($s->companyId, $s->userId, 'On leave', $r->starts_on->toDateString(), $r->ends_on->toDateString())])->save();
+        }
+        if ($s->managerId !== null && $s->managerId !== $me) {
+            $this->people->notify([$s->managerId], (new LeaveNews('changed', $this->what($r, $t), $this->url($r->company_id, '/leave'), null, $s->name))
                 ->withBrand($this->organisations->mailBrand($r->company_id)));
         }
 
@@ -208,9 +260,28 @@ final readonly class LeaveRequests
                 return;
             }
             if ($e->status === 'approved') {
-                $r->forceFill(['status' => LeaveRequest::APPROVED, 'decided_at' => Carbon::now()])->save();
-                $this->audit->record('leave.request.approved', 'leave_request', $r->id, $r->company_id);
-                $this->approved($r, $s, $t);
+                // Work the balance out again now: other leave may have been approved since this was asked for.
+                $short = DB::transaction(function () use (&$r, $s, $t): ?float {
+                    self::lockPerson($s->id);
+                    $r = LeaveRequest::query()->whereKey($r->id)->lockForUpdate()->firstOrFail();
+                    if ($r->status !== LeaveRequest::PENDING) {
+                        return null;
+                    }
+                    $balance = $this->balances->forType($s, $t, $r->starts_on);
+                    $short = ($balance['tracked'] ?? false) === true ? round($r->days - (float) $balance['available'], 2) : 0.0;
+                    $r->forceFill(['status' => LeaveRequest::APPROVED, 'decided_at' => Carbon::now()])->save();
+                    $this->audit->record('leave.request.approved', 'leave_request', $r->id, $r->company_id, $short > 0 ? ['after' => ['short_by_days' => $short]] : []);
+
+                    return max(0.0, $short);
+                });
+                if ($short === null) {
+                    return;
+                }
+                $this->approved($r, $s, $t, $short > 0 ? 'This is '.LeaveDesk::days($short).' more '.mb_strtolower($t->name).' than is left, because other leave was approved first. HR will sort out the difference.' : null);
+                if ($short > 0 && $s->managerId !== null) {
+                    $this->people->notify([$s->managerId], (new LeaveNews('short', $this->what($r, $t), $this->url($r->company_id, '/leave'), null, $s->name))
+                        ->withBrand($this->organisations->mailBrand($r->company_id)));
+                }
             } else {
                 $r->forceFill(['status' => LeaveRequest::DECLINED, 'decided_at' => Carbon::now()])->save();
                 $this->audit->record('leave.request.declined', 'leave_request', $r->id, $r->company_id);
@@ -233,7 +304,7 @@ final readonly class LeaveRequests
         $people = $this->visiblePeople($companyId);
         $ids = array_map(fn (StaffRef $s): string => $s->id, $scope === 'mine' ? array_values(array_filter($people, fn (StaffRef $s): bool => $s->userId === $me)) : array_values(array_filter($people, fn (StaffRef $s): bool => $s->userId !== $me)));
         $rows = $ids === [] ? [] : LeaveRequest::query()->whereIn('staff_record_id', $ids)
-            ->where(fn ($w) => $w->where('status', LeaveRequest::PENDING)->orWhere('ends_on', '>=', Carbon::today()->subDays(60)->toDateString()))
+            ->where(fn ($w) => $w->where('status', LeaveRequest::PENDING)->orWhere('ends_on', '>=', SaDate::today()->subDays(60)->toDateString()))
             ->orderByRaw("status = 'pending' desc")->orderBy('starts_on')->limit(300)->get()->all();
 
         // Load people, types and names once for the whole list (Sprint 26D).
@@ -399,11 +470,38 @@ final readonly class LeaveRequests
 
     // --- helpers ---
 
-    private function approved(LeaveRequest $r, StaffRef $s, LeaveType $t): void
+    /** Holds this person's leave still until the transaction ends (asking, approving, changing). */
+    private static function lockPerson(string $staffRecordId): void
+    {
+        DB::selectOne('select pg_advisory_xact_lock(hashtext(?))', ['leave:'.$staffRecordId]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $balance
+     */
+    private function askApproval(LeaveRequest $r, StaffRef $s, LeaveType $t, array $balance, float $days, ?string $cover, string $me): void
+    {
+        $from = $r->starts_on;
+        $to = $r->ends_on;
+        $clash = $this->clashes($s, $from, $to);
+        $title = 'Leave: '.$s->name.', '.$this->range($from, $to).' ('.LeaveDesk::days($days).', '.mb_strtolower($t->name).')';
+        $details = array_filter([
+            ($balance['tracked'] ?? false) ? LeaveDesk::days(max(0.0, (float) $balance['available'] - (float) ($balance['booked'] ?? 0) - $days)).' left after this.' : null,
+            $clash['people'] !== [] ? 'Also away: '.implode('; ', array_map(fn (array $c): string => $c['name'].' ('.$this->range(Carbon::parse($c['from']), Carbon::parse($c['to'])).')', $clash['people'])).'.' : 'Nobody else in the team is away then.',
+            $clash['over_limit'] ? 'That’s more than the '.$clash['limit'].' people allowed away at once.' : null,
+            $cover !== null ? 'Covering: '.($this->people->names([$cover])[$cover] ?? 'someone').($r->hand_over ? ' (their tasks move over)' : '').'.' : null,
+            $r->reason !== null ? 'Reason: '.$r->reason : null,
+        ]);
+        $approvalId = $this->approvals->askFor($s->companyId, 'leave', mb_substr($title, 0, 200), null, implode("\n", $details), null, $s->userId ?? $me, 'leave', $r->id,
+            $s->managerId !== null && $s->managerId !== $s->userId ? [$s->managerId] : null);
+        $r->forceFill(['approval_request_id' => $approvalId])->save();
+    }
+
+    private function approved(LeaveRequest $r, StaffRef $s, LeaveType $t, ?string $warning = null): void
     {
         if ($s->userId !== null) {
             $r->forceFill(['calendar_event_id' => $this->away->markAway($s->companyId, $s->userId, 'On leave', $r->starts_on->toDateString(), $r->ends_on->toDateString())])->save();
-            $this->people->notify([$s->userId], (new LeaveNews('approved', $this->what($r, $t), $this->url($r->company_id, '/leave')))->withBrand($this->organisations->mailBrand($r->company_id)));
+            $this->people->notify([$s->userId], (new LeaveNews('approved', $this->what($r, $t), $this->url($r->company_id, '/leave'), $warning))->withBrand($this->organisations->mailBrand($r->company_id)));
             if ($r->cover_user_id !== null) {
                 if ($r->hand_over) {
                     $this->jobs->coverWhileAway($r->company_id, $s->userId, $r->cover_user_id, $r->starts_on->toDateString(), $r->ends_on->toDateString());
@@ -468,7 +566,8 @@ final readonly class LeaveRequests
             'status' => $r->status, 'reason' => $r->reason, 'cover' => $r->cover_user_id !== null ? ['id' => $r->cover_user_id, 'name' => $names[$r->cover_user_id] ?? null] : null,
             'hand_over' => $r->hand_over, 'has_note' => $r->note_path !== null, 'note_needed' => $t instanceof LeaveType && $t->note_after_days !== null && $r->days > $t->note_after_days && $r->note_path === null,
             'approval_id' => $r->approval_request_id, 'decided_at' => $r->decided_at?->toIso8601String(), 'created_at' => $r->created_at->toIso8601String(),
-            'can_cancel' => in_array($r->status, [LeaveRequest::PENDING, LeaveRequest::APPROVED], true) && ($r->status === LeaveRequest::PENDING || $r->starts_on->gte(Carbon::today()))];
+            'can_cancel' => in_array($r->status, [LeaveRequest::PENDING, LeaveRequest::APPROVED], true) && ($r->status === LeaveRequest::PENDING || $r->starts_on->gte(SaDate::today())),
+            'can_change_last_day' => $r->status === LeaveRequest::APPROVED && $r->ends_on->gte(SaDate::today())];
         if ($withClashes && $s !== null && $r->status === LeaveRequest::PENDING) {
             $out['clashes'] = $this->clashes($s, $r->starts_on, $r->ends_on);
         }

@@ -2,12 +2,20 @@
 
 declare(strict_types=1);
 
+use App\Modules\Inbox\Jobs\SendReply;
 use App\Modules\Inbox\Models\Mailbox;
 use App\Modules\Inbox\Models\Message;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Workspace;
 
@@ -168,4 +176,82 @@ it('ignores numbers that belong to another workspace', function (): void {
     $this->call('POST', $other->url('whatsapp/webhook'), [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', (string) $body, 'meta-app-secret')], (string) $body)->assertOk();
     expect($this->ws->within(fn () => Message::query()->count()))->toBe(0)
         ->and(Mailbox::class)->toBeString();
+});
+
+it('doesn’t send a reply twice when WhatsApp took it but the answer timed out', function (): void {
+    actAs($this->ws, $this->admin);
+    connectWhatsApp();
+    metaWebhook(waText('wamid.IN1', 'Hi, my laptop won’t switch on'))->assertOk();
+    $c = api('GET', 'inbox/conversations')->json('data.0');
+    Queue::fake();
+    $reply = api('POST', "inbox/conversations/{$c['id']}/replies", ['body' => 'We’ll be there at 2pm.'])->assertCreated()->json('data');
+    $job = Queue::pushed(SendReply::class)->first();
+
+    // Meta receives it, but its answer never comes back.
+    $posts = [];
+    Http::swap(new Factory(app('events'))); // replace the friendly fake from beforeEach
+    Http::fake(function (Request $r) use (&$posts) {
+        if (str_ends_with($r->url(), '/1234567890/messages')) {
+            $posts[] = $r->data();
+            throw new ConnectionException('cURL error 28: Operation timed out after 20001 milliseconds');
+        }
+
+        return Http::response([], 404);
+    });
+    expect(fn () => app()->call([$job, 'handle']))->toThrow(ConnectionException::class);
+    expect($posts)->toHaveCount(1)->and($posts[0]['biz_opaque_callback_data'])->toBe($reply['id']);
+    // The queue tries again: it can't know whether it went, so it doesn't send it again.
+    app()->call([$job, 'handle']);
+    $job->failed(null);
+    expect($posts)->toHaveCount(1)
+        ->and($this->ws->within(fn () => Message::query()->find($reply['id']))->delivery)->toBe('unsure');
+
+    // Meta's status for it names our message: now we know it went.
+    metaWebhook(['statuses' => [['id' => 'wamid.LATE', 'status' => 'delivered', 'timestamp' => (string) time(), 'recipient_id' => '27821234567',
+        'biz_opaque_callback_data' => $reply['id']]]])->assertOk();
+    $m = $this->ws->within(fn () => Message::query()->find($reply['id']));
+    expect($m->external_id)->toBe('wamid.LATE')->and($m->delivery)->toBe('delivered');
+});
+
+it('tries a reply again when WhatsApp refused it outright, and sends it once', function (): void {
+    actAs($this->ws, $this->admin);
+    connectWhatsApp();
+    metaWebhook(waText('wamid.IN1', 'Hi'))->assertOk();
+    $c = api('GET', 'inbox/conversations')->json('data.0');
+    Queue::fake();
+    $reply = api('POST', "inbox/conversations/{$c['id']}/replies", ['body' => 'Hello!'])->assertCreated()->json('data');
+    $job = Queue::pushed(SendReply::class)->first();
+    $posts = 0;
+    Http::swap(new Factory(app('events')));
+    Http::fake(function (Request $r) use (&$posts) {
+        $posts++;
+
+        return $posts === 1 ? Http::response(['error' => ['message' => 'Service temporarily unavailable', 'code' => 2]], 503)
+            : Http::response(['messages' => [['id' => 'wamid.OK']]]);
+    });
+    expect(fn () => app()->call([$job, 'handle']))->toThrow(RequestException::class);
+    expect($this->ws->within(fn () => Message::query()->find($reply['id']))->delivery)->toBe('queued');
+    app()->call([$job, 'handle']);
+    app()->call([$job, 'handle']); // a stray extra run changes nothing
+    expect($posts)->toBe(2)->and($this->ws->within(fn () => Message::query()->find($reply['id']))->delivery)->toBe('sent');
+});
+
+it('stores a WhatsApp once when Meta delivers the same message twice at the same moment', function (): void {
+    actAs($this->ws, $this->admin);
+    $box = connectWhatsApp();
+    metaWebhook(waText('wamid.FIRST', 'Hello'))->assertOk();
+    $first = $this->ws->within(fn () => Message::query()->where('external_id', 'wamid.FIRST')->firstOrFail());
+    // Meta's parallel copy is saved just after our "seen it already?" check.
+    $raced = false;
+    DB::listen(function (QueryExecuted $q) use (&$raced, $first): void {
+        if (! $raced && str_contains($q->sql, 'exists') && in_array('wamid.DUP', $q->bindings, true)) {
+            $raced = true;
+            DB::table('inbox_messages')->insert(['id' => (string) Str::uuid7(), 'group_id' => $first->group_id, 'company_id' => $first->company_id,
+                'conversation_id' => $first->conversation_id, 'mailbox_id' => $first->mailbox_id, 'direction' => 'in', 'kind' => 'text', 'external_id' => 'wamid.DUP',
+                'to' => '[]', 'cc' => '[]', 'subject' => 'x', 'delivery' => 'received', 'sent_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        }
+    });
+    metaWebhook(waText('wamid.DUP', 'Are you open today?'))->assertOk();
+    expect($raced)->toBeTrue()
+        ->and($this->ws->within(fn () => Message::query()->where('mailbox_id', $box['id'])->where('external_id', 'wamid.DUP')->count()))->toBe(1);
 });

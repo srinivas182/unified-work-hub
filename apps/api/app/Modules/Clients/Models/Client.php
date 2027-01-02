@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $created_by
  * @property bool $shared
  * @property Carbon|null $last_contact_at
+ * @property Carbon|null $archived_at hidden from lists; restore to bring back
+ * @property string|null $archived_by
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -34,6 +36,6 @@ final class Client extends Model
 
     protected function casts(): array
     {
-        return ['emails' => 'array', 'phones' => 'array', 'company_ids' => 'array', 'shared' => 'boolean', 'last_contact_at' => 'datetime'];
+        return ['emails' => 'array', 'phones' => 'array', 'company_ids' => 'array', 'shared' => 'boolean', 'last_contact_at' => 'datetime', 'archived_at' => 'datetime'];
     }
 }

@@ -19,6 +19,7 @@ use App\Modules\Integrations\Contracts\PaymentResult;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Http\ProblemException;
 use App\Support\Tenancy\TenantContextManager;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -74,16 +75,39 @@ final readonly class Payments
     public function record(Invoice $invoice, int $amountMinor, string $method, string $receivedOn, ?string $reference, ?string $note): array
     {
         $this->access->assert(Permissions::MANAGE, $invoice->company_id, 'You can’t record payments for this company.');
-        $owed = self::balance($invoice);
-        if ($invoice->status !== Invoice::ISSUED || $invoice->kind !== Invoice::INVOICE) {
-            throw new ProblemException(409, 'not-issued', 'Not an issued invoice', 'Payments are recorded against issued invoices.');
-        }
-        if ($amountMinor > $owed) {
-            throw new ProblemException(422, 'too-much', 'More than is owed', 'That’s more than what’s owed ('.self::rand($owed).').');
-        }
-        $payment = DB::transaction(fn (): Payment => $this->store($invoice, $amountMinor, $method, $receivedOn, $reference, $note, null, $this->access->userId()));
+        // Two people (or two presses) at once: lock the invoice and work out what's owed again.
+        $payment = DB::transaction(function () use ($invoice, $amountMinor, $method, $receivedOn, $reference, $note): Payment {
+            $invoice = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            if ($invoice->status !== Invoice::ISSUED || $invoice->kind !== Invoice::INVOICE) {
+                throw new ProblemException(409, 'not-issued', 'Not an issued invoice', 'Payments are recorded against issued invoices.');
+            }
+            $this->assertNotRepeated($invoice, $amountMinor, $method, $receivedOn, $reference);
+            $owed = self::balance($invoice);
+            if ($amountMinor > $owed) {
+                throw new ProblemException(422, 'too-much', 'More than is owed', 'That’s more than what’s owed ('.self::rand($owed).').');
+            }
+
+            return $this->store($invoice, $amountMinor, $method, $receivedOn, $reference, $note, null, $this->access->userId());
+        });
 
         return self::present($payment);
+    }
+
+    /**
+     * The same payment sent twice: the same reference, or the same amount, day
+     * and method from the same person in the last two minutes.
+     */
+    private function assertNotRepeated(Invoice $invoice, int $amountMinor, string $method, string $receivedOn, ?string $reference): void
+    {
+        $same = Payment::query()->where('invoice_id', $invoice->id)->where('amount_minor', $amountMinor)->whereDate('received_on', $receivedOn);
+        $reference = $reference !== null && trim($reference) !== '' ? trim($reference) : null;
+        $repeat = $reference !== null
+            ? (clone $same)->where('reference', $reference)->exists()
+            : (clone $same)->where('method', $method)->where('recorded_by', $this->access->userId())->where('created_at', '>=', Carbon::now()->subMinutes(2))->exists();
+        if ($repeat) {
+            throw new ProblemException(409, 'payment-already-recorded', 'Already recorded', 'A payment of '.self::rand($amountMinor).($reference !== null ? ' with reference “'.$reference.'”' : '')
+                .' on this day is already on this invoice. Check the payments list before adding it again.');
+        }
     }
 
     /**

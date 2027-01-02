@@ -244,45 +244,57 @@ final readonly class SupplierInvoices
         if ($problems !== []) {
             throw new ProblemException(422, 'validation', 'Some details need fixing', (string) reset($problems)[0], ['errors' => $problems]);
         }
-        $supplier = $this->supplierFor($i);
-        $i->supplier_id = $supplier->id;
-        $i->number_key = InvoiceChecks::numberKey($i->invoice_number);
-        $checks = $this->checks->for($i);
-        $standing = InvoiceChecks::standing($checks, $reasons);
-        if ($standing !== []) {
-            $blocked = array_values(array_filter($standing, fn (array $c): bool => $c['level'] === 'block'));
-            throw new ProblemException(422, $blocked !== [] ? 'duplicate' : 'checks', $blocked !== [] ? 'Already received' : 'Check these first',
-                $blocked !== [] ? $blocked[0]['words'].' Reject this one instead.' : 'Say why each warning is fine before confirming.', ['checks' => $standing]);
-        }
-        // Someone may confirm the same invoice at the same moment: the unique index has the last word (Sprint R3).
-        $first = SupplierInvoice::query()->whereKeyNot($i->id)->where(['company_id' => $company, 'supplier_id' => $supplier->id, 'number_key' => $i->number_key, 'status' => SupplierInvoice::CONFIRMED])
-            ->whereNull('duplicate_of')->lockForUpdate()->first();
-        if ($first instanceof SupplierInvoice) {
-            throw new ProblemException(422, 'duplicate', 'Already received', InvoiceChecks::alreadyInTheHub($first).' Reject this one instead.');
-        }
-        $me = $this->purchasing->userId();
-        $by = $this->people->names([$me])[$me] ?? 'Someone';
-        $overrides = [];
-        foreach ($checks as $c) {
-            if ($c['level'] === 'warn') {
-                $overrides[] = ['check' => $c['check'], 'reason' => mb_substr(trim($reasons[$c['check']]), 0, 300), 'by' => $by, 'at' => InvoiceChecks::stamp()];
-            }
-        }
+        // Two presses, or two copies of one invoice confirmed at once: lock the invoice and its
+        // supplier, then check again, so it's confirmed (and paid) once. The unique index
+        // (Sprint R3) still has the last word.
+        $supplierId = null;
         try {
-            DB::transaction(fn () => $i->forceFill(['overrides' => $overrides, 'supplier_id' => $supplier->id, 'status' => SupplierInvoice::CONFIRMED, 'confirmed_by' => $this->purchasing->userId(),
-                'confirmed_at' => Carbon::now(), 'lock_version' => $i->lock_version + 1])->save());
+            $i = DB::transaction(function () use ($i, $company, $reasons, &$supplierId): SupplierInvoice {
+                $i = SupplierInvoice::query()->whereKey($i->id)->lockForUpdate()->firstOrFail();
+                $this->assertEditable($i);
+                $supplier = $this->supplierFor($i);
+                Supplier::query()->whereKey($supplier->id)->lockForUpdate()->first();
+                $supplierId = $supplier->id;
+                $i->supplier_id = $supplier->id;
+                $i->number_key = InvoiceChecks::numberKey($i->invoice_number);
+                $checks = $this->checks->for($i);
+                $standing = InvoiceChecks::standing($checks, $reasons);
+                if ($standing !== []) {
+                    $blocked = array_values(array_filter($standing, fn (array $c): bool => $c['level'] === 'block'));
+                    throw new ProblemException(422, $blocked !== [] ? 'duplicate' : 'checks', $blocked !== [] ? 'Already received' : 'Check these first',
+                        $blocked !== [] ? $blocked[0]['words'].' Reject this one instead.' : 'Say why each warning is fine before confirming.', ['checks' => $standing]);
+                }
+                $first = SupplierInvoice::query()->whereKeyNot($i->id)->where(['company_id' => $company, 'supplier_id' => $supplier->id, 'number_key' => $i->number_key, 'status' => SupplierInvoice::CONFIRMED])
+                    ->whereNull('duplicate_of')->lockForUpdate()->first();
+                if ($first instanceof SupplierInvoice) {
+                    throw new ProblemException(422, 'duplicate', 'Already received', InvoiceChecks::alreadyInTheHub($first).' Reject this one instead.');
+                }
+                $me = $this->purchasing->userId();
+                $by = $this->people->names([$me])[$me] ?? 'Someone';
+                $overrides = [];
+                foreach ($checks as $c) {
+                    if ($c['level'] === 'warn') {
+                        $overrides[] = ['check' => $c['check'], 'reason' => mb_substr(trim($reasons[$c['check']]), 0, 300), 'by' => $by, 'at' => InvoiceChecks::stamp()];
+                    }
+                }
+                $i->forceFill(['overrides' => $overrides, 'supplier_id' => $supplier->id, 'status' => SupplierInvoice::CONFIRMED, 'confirmed_by' => $me, 'confirmed_at' => Carbon::now(),
+                    'lock_version' => $i->lock_version + 1])->save();
+                $this->suppliers->usedBy($supplier, $company);
+                $this->audit->record('purchasing.invoice.confirmed', 'supplier_invoice', $i->id, $i->company_id, ['after' => ['total_minor' => $i->total_minor, 'vat_minor' => $i->vat_minor, 'overrides' => $overrides]]);
+                $event = new SupplierInvoiceConfirmed($i->group_id, $company, $i->id, $i->supplier_id, $i->order_id, (string) $i->invoice_date?->toDateString(),
+                    $i->subtotal_minor, $i->vat_minor, $i->total_minor);
+                DB::afterCommit(fn () => event($event));
+
+                return $i;
+            });
         } catch (QueryException $e) {
             if (! str_contains($e->getMessage(), 'purchasing_invoices_confirmed_once')) {
                 throw $e;
             }
-            $i->refresh();
-            $first = SupplierInvoice::query()->whereKeyNot($i->id)->where(['company_id' => $company, 'supplier_id' => $supplier->id, 'number_key' => $i->number_key, 'status' => SupplierInvoice::CONFIRMED])->first();
+            $first = SupplierInvoice::query()->whereKeyNot($i->id)->where(['company_id' => $company, 'supplier_id' => $supplierId, 'number_key' => InvoiceChecks::numberKey($i->invoice_number),
+                'status' => SupplierInvoice::CONFIRMED])->first();
             throw new ProblemException(409, 'duplicate', 'Already received', $first instanceof SupplierInvoice ? InvoiceChecks::alreadyInTheHub($first) : 'This invoice is already in the hub.');
         }
-        $this->suppliers->usedBy($supplier, $company);
-        $this->audit->record('purchasing.invoice.confirmed', 'supplier_invoice', $i->id, $i->company_id, ['after' => ['total_minor' => $i->total_minor, 'vat_minor' => $i->vat_minor, 'overrides' => $overrides]]);
-        event(new SupplierInvoiceConfirmed($i->group_id, $company, $i->id, $i->supplier_id, $i->order_id, (string) $i->invoice_date?->toDateString(),
-            $i->subtotal_minor, $i->vat_minor, $i->total_minor));
 
         return $this->present($i);
     }

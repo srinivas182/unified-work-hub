@@ -11,6 +11,7 @@ use App\Modules\Hq\Models\HqWebsiteAnswer;
 use App\Modules\Hq\Models\Package;
 use App\Modules\Hq\Models\PlatformSetting;
 use App\Support\Http\ProblemException;
+use App\Support\Payroll\SarsTaxTables;
 use App\Support\Platform\PlatformConfig;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Http\Client\ConnectionException;
@@ -98,6 +99,12 @@ final readonly class PlatformSettings
                 $problems["values.{$field['key']}"] = 'That’s too long.';
             }
         }
+        if ($group === 'payroll_tax' && trim($values['tables'] ?? '') !== '') {
+            $read = SarsTaxTables::parse(trim($values['tables']));
+            if ($read['problems'] !== [] || $read['years'] === []) {
+                $problems['values.tables'] = $read['problems'][0] ?? 'Add at least one tax year.';
+            }
+        }
         if ($problems !== []) {
             throw ValidationException::withMessages($problems);
         }
@@ -169,6 +176,9 @@ final readonly class PlatformSettings
                 'privacy' => $v('officer_name') !== '' && $v('officer_email') !== ''
                     ? ['ok' => true, 'message' => $v('registration') !== '' ? 'Shown on the website’s privacy page.' : 'Shown on the website. Add the registration number once the Regulator gives it.']
                     : ['ok' => false, 'message' => 'Add the Information Officer and their email first.'],
+                'payroll_tax' => $v('tables') !== ''
+                    ? ['ok' => true, 'message' => 'Loaded: tax years ending February '.implode(', ', array_keys(SarsTaxTables::parse($v('tables'))['years'])).'.']
+                    : ['ok' => true, 'message' => 'Using the tables in the code. Load next year’s once SARS publishes them.'],
                 'whatsapp_prices' => ['ok' => true, 'message' => 'South African marketing message: R'.$v('za_marketing').'; service reply after the free 1,000: R'.$v('za_service').'.'],
                 'rewards' => ['ok' => true, 'message' => 'Accepted idea: R'.$v('idea').'; confirmed bug: R'.$v('bug').'; at most '.$v('monthly_cap').' a month per workspace.'],
                 'turnstile' => $v('site_key') !== '' && $v('secret') !== ''

@@ -9,8 +9,8 @@ use App\Modules\Accounting\Models\BankFeed;
 use App\Modules\Accounting\Models\BankLine;
 use App\Modules\Audit\Contracts\AuditTrail;
 use App\Modules\Integrations\Contracts\IntegrationConnections;
+use App\Support\Dates\SaDate;
 use App\Support\Http\ProblemException;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Carbon;
@@ -168,7 +168,7 @@ final readonly class BankFeeds
             return $this->failed($feed, 'The bank didn’t share this account. Connect the feed again and tick this account.');
         }
         $lines = [];
-        $since = CarbonImmutable::today()->subDays(45)->toDateString();
+        $since = SaDate::todayImmutable()->subDays(45)->toDateString();
         foreach ((array) ($account['transactions']['edges'] ?? []) as $edge) {
             $node = is_array($edge) && is_array($edge['node'] ?? null) ? $edge['node'] : null;
             $date = is_array($node) ? StatementParser::date(substr((string) ($node['date'] ?? ''), 0, 10)) : null;

@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Modules\Billing\Events\QuoteAccepted;
+use App\Modules\Billing\Models\Quote;
 use App\Modules\Billing\Notifications\QuoteNews;
 use App\Modules\Inbox\Contracts\WhatsAppActions;
 use App\Modules\Inbox\Events\WhatsAppActionPressed;
 use App\Support\Mail\DocumentEmail;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
@@ -223,4 +227,26 @@ it('won’t send a quote with nothing on it, and keeps other companies and group
     actAs($other, $other->owner);
     $this->withHeader('Origin', 'http://'.$other->host())->getJson($other->url("quote-links/{$token}"))->assertNotFound();
     $this->withHeader('Origin', 'http://'.$other->host())->postJson($other->url("billing/quotes/{$q['id']}/send"), ['channel' => 'link'])->assertNotFound();
+});
+
+it('records one answer when the client taps twice or answers on the web and WhatsApp at once', function (): void {
+    Event::fake([QuoteAccepted::class]);
+    $q = readyQuote($this);
+    api('POST', "billing/quotes/{$q['id']}/send", ['channel' => 'whatsapp', 'to' => '082 555 0142'])->assertOk();
+    $token = quoteToken(api('POST', "billing/quotes/{$q['id']}/send", ['channel' => 'link'])->json('data.url'));
+    // The WhatsApp tap lands just after the web page read the quote as still open.
+    $raced = false;
+    Quote::retrieved(function (Quote $quote) use (&$raced, $q): void {
+        if (! $raced && $quote->id === $q['id']) {
+            $raced = true;
+            DB::table('billing_quotes')->where('id', $q['id'])->update(['status' => 'accepted', 'answered_via' => 'whatsapp', 'answered_by' => 'Orlando Clinic']);
+        }
+    });
+    asClient($this, 'POST', "quote-links/{$token}/accept", ['name' => 'Thandi Nkosi', 'agree' => true])->assertStatus(409);
+    expect(api('GET', "billing/quotes/{$q['id']}")->json('data'))->toMatchArray(['status' => 'accepted', 'answered_via' => 'whatsapp']);
+    // And a second WhatsApp tap after that changes nothing.
+    $accept = (string) array_search('Accept quote', $this->wa->sent[0]['buttons'], true);
+    event(new WhatsAppActionPressed($this->ws->group->id, $this->ekasi, '+27825550142', $accept));
+    expect(end($this->wa->replies))->toBe('This quote has already been answered. Thank you.');
+    Event::assertNotDispatched(QuoteAccepted::class);
 });

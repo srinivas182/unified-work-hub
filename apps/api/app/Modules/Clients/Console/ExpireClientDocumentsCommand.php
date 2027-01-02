@@ -6,8 +6,8 @@ namespace App\Modules\Clients\Console;
 
 use App\Modules\Clients\Jobs\ExpireClientDocuments;
 use App\Modules\Clients\Models\ClientDocumentExpiry;
+use App\Support\Dates\SaDate;
 use Illuminate\Console\Command;
-use Illuminate\Support\Carbon;
 
 final class ExpireClientDocumentsCommand extends Command
 {
@@ -17,7 +17,7 @@ final class ExpireClientDocumentsCommand extends Command
 
     public function handle(): int
     {
-        $groups = ClientDocumentExpiry::query()->where('expires_on', '<=', Carbon::today()->toDateString())->distinct()->pluck('group_id');
+        $groups = ClientDocumentExpiry::query()->where('expires_on', '<=', SaDate::today()->toDateString())->distinct()->pluck('group_id');
         foreach ($groups as $groupId) {
             ExpireClientDocuments::dispatch((string) $groupId);
         }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounting\Http\Controllers;
 
 use App\Modules\Accounting\Services\Consolidation;
-use Carbon\CarbonImmutable;
+use App\Support\Dates\SaDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -27,6 +27,6 @@ final readonly class ConsolidationController
     {
         $data = $request->validate(['as_at' => ['nullable', 'date_format:Y-m-d']]);
 
-        return response()->json(['data' => $this->consolidation->balanceSheet((string) ($data['as_at'] ?? CarbonImmutable::today()->toDateString()))]);
+        return response()->json(['data' => $this->consolidation->balanceSheet((string) ($data['as_at'] ?? SaDate::todayImmutable()->toDateString()))]);
     }
 }

@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 require_once __DIR__.'/helpers.php';
 
+use App\Modules\Approvals\Contracts\ApprovalRequests;
 use App\Modules\Inbox\Contracts\ClientMessages;
 use App\Modules\Inbox\Contracts\WhatsAppActions;
 use App\Modules\Inbox\Events\MessageReceived;
+use App\Modules\Leave\Events\LeaveRequested;
 use App\Modules\Leave\Notifications\LeaveNews;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -213,4 +217,73 @@ it('keeps leave requests inside their company and workspace', function (): void 
     $this->origin = 'http://'.$other->host();
     api('POST', "leave/requests/{$r['id']}/cancel")->assertNotFound();
     api('GET', "leave/month?company_id={$this->ekasi}&month=2027-01")->assertForbidden();
+});
+
+it('books leave once when it’s sent twice, holding the person’s leave still while it checks', function (): void {
+    actAs($this->ws, $this->thabo);
+    $locks = 0;
+    DB::listen(function (QueryExecuted $q) use (&$locks): void {
+        $locks += str_contains($q->sql, 'pg_advisory_xact_lock') && in_array('leave:'.$this->thaboRecord, $q->bindings, true) ? 1 : 0;
+    });
+    askLeave(['type_id' => $this->types['annual']['id'], 'from' => '2027-02-01', 'to' => '2027-02-03'])->assertCreated();
+    askLeave(['type_id' => $this->types['annual']['id'], 'from' => '2027-02-01', 'to' => '2027-02-03'])->assertUnprocessable()
+        ->assertJsonPath('errors.from.0', 'You already have leave from 1 Feb to 3 Feb. Change or cancel that first.');
+    expect($locks)->toBe(2)
+        ->and($this->ws->within(fn () => DB::table('leave_requests')->where('staff_record_id', $this->thaboRecord)->count()))->toBe(1);
+});
+
+it('never leaves leave waiting with nobody to approve it when asking for approval fails', function (): void {
+    actAs($this->ws, $this->thabo);
+    $this->mock(ApprovalRequests::class, fn ($m) => $m->shouldReceive('askFor')->andThrow(new RuntimeException('Approvals is down')));
+    askLeave(['type_id' => $this->types['annual']['id'], 'from' => '2027-02-01', 'to' => '2027-02-03'])->assertServerError();
+    expect($this->ws->within(fn () => DB::table('leave_requests')->where('staff_record_id', $this->thaboRecord)->count()))->toBe(0);
+});
+
+it('works the balance out again when approving, and says so plainly when it goes below nil', function (): void {
+    actAs($this->ws, $this->thabo);
+    $available = (float) collect(api('GET', 'leave/me')->json('data.balances'))->firstWhere('kind', 'annual')['available'];
+    $r = askLeave(['type_id' => $this->types['annual']['id'], 'from' => '2027-02-01', 'to' => '2027-02-05'])->assertCreated()->json('data');
+    // Meanwhile HR records other leave that uses up all but 2 days (a little more builds up by February).
+    actAs($this->ws, $this->hr);
+    $other = $available - 2;
+    api('POST', "leave/people/{$this->thaboRecord}/adjustments", ['type_id' => $this->types['annual']['id'], 'days' => -$other, 'reason' => 'Leave taken before we used the app'])->assertSuccessful();
+
+    actAs($this->ws, $this->manager);
+    api('POST', "approvals/{$r['approval_id']}/decide", ['decision' => 'approve'])->assertOk();
+    Notification::assertSentTo($this->thabo, LeaveNews::class, fn (LeaveNews $n): bool => $n->kind === 'approved' && str_contains((string) $n->comment, 'more annual leave than is left, because other leave was approved first'));
+    Notification::assertSentTo($this->manager, LeaveNews::class, fn (LeaveNews $n): bool => $n->kind === 'short');
+    expect($this->ws->within(fn () => DB::table('leave_requests')->where('id', $r['id'])->value('status')))->toBe('approved');
+});
+
+it('changes the last day of approved leave: shorter gives days back, longer asks again for the extra days', function (): void {
+    actAs($this->ws, $this->thabo);
+    $r = askLeave(['type_id' => $this->types['annual']['id'], 'from' => '2027-02-01', 'to' => '2027-02-05'])->assertCreated()->json('data');
+    api('POST', "leave/requests/{$r['id']}/last-day", ['to' => '2027-02-03'])->assertStatus(409); // still waiting
+    actAs($this->ws, $this->manager);
+    api('POST', "approvals/{$r['approval_id']}/decide", ['decision' => 'approve'])->assertOk();
+
+    actAs($this->ws, $this->thabo);
+    $before = (float) collect(api('GET', 'leave/me')->json('data.balances'))->firstWhere('kind', 'annual')['available'];
+    api('POST', "leave/requests/{$r['id']}/last-day", ['to' => '2027-01-29'])->assertUnprocessable()->assertJsonValidationErrors(['to']);
+    $short = api('POST', "leave/requests/{$r['id']}/last-day", ['to' => '2027-02-03'])->assertOk()->json('data');
+    expect($short)->toMatchArray(['to' => '2027-02-03', 'days' => 3, 'status' => 'approved']);
+    expect((float) collect(api('GET', 'leave/me')->json('data.balances'))->firstWhere('kind', 'annual')['available'])->toEqual($before + 2);
+    Notification::assertSentTo($this->manager, LeaveNews::class, fn (LeaveNews $n): bool => $n->kind === 'changed');
+
+    // Longer: the two extra days wait for approval; the approved part stays as it is.
+    $extra = api('POST', "leave/requests/{$r['id']}/last-day", ['to' => '2027-02-05'])->assertOk()->json('data');
+    expect($extra)->toMatchArray(['from' => '2027-02-04', 'to' => '2027-02-05', 'days' => 2, 'status' => 'pending'])->and($extra['approval_id'])->not->toBeNull();
+    expect($this->ws->within(fn () => DB::table('leave_requests')->where('id', $r['id'])->value('ends_on')))->toStartWith('2027-02-03');
+
+    // Someone else can't change Thabo's leave.
+    actAs($this->ws, $this->nomsa);
+    api('POST', "leave/requests/{$r['id']}/last-day", ['to' => '2027-02-02'])->assertNotFound();
+});
+
+it('tells workflows about leave once it is saved, and never about a refused request', function (): void {
+    Event::fake([LeaveRequested::class]);
+    actAs($this->ws, $this->thabo);
+    askLeave(['type_id' => $this->types['annual']['id'], 'from' => '2027-02-01', 'to' => '2027-02-03'])->assertCreated();
+    askLeave(['type_id' => $this->types['annual']['id'], 'from' => '2027-02-02', 'to' => '2027-02-04'])->assertUnprocessable(); // overlaps
+    Event::assertDispatchedTimes(LeaveRequested::class, 1);
 });

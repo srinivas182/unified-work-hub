@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Modules\Clients\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Clients\Contracts\ClientOpenItems;
 use App\Modules\Clients\Events\ClientAdded;
 use App\Modules\Clients\Models\Client;
 use App\Modules\Clients\Permissions;
 use App\Modules\Identity\Contracts\Access;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Http\ProblemException;
+use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -24,13 +27,19 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class Clients
 {
-    public function __construct(private Access $access, private AuthFactory $auth, private Organisations $organisations, private AuditTrail $audit, private TenantContextManager $tenancy) {}
+    public function __construct(private Access $access, private AuthFactory $auth, private Organisations $organisations, private AuditTrail $audit,
+        private TenantContextManager $tenancy, private Container $container) {}
 
-    /** @return Collection<int, Client> */
-    public function list(?string $search, ?string $companyId, int $limit = 100): Collection
+    /**
+     * Archived clients are left out, unless asked for (to restore one).
+     *
+     * @return Collection<int, Client>
+     */
+    public function list(?string $search, ?string $companyId, int $limit = 100, bool $archived = false): Collection
     {
         $this->assert(Permissions::VIEW, 'You can’t see the client list.');
         $query = $this->visible(Client::query())->orderBy('name');
+        $archived ? $query->whereNotNull('archived_at') : $query->whereNull('archived_at');
         $term = trim((string) $search);
         if ($term !== '') {
             $email = Contacts::email($term);
@@ -86,11 +95,76 @@ final readonly class Clients
         return $client;
     }
 
-    public function delete(Client $client): void
+    /**
+     * "Remove client": archives it, so contacts, the timeline and the links
+     * from jobs, quotes and invoices stay. Refused while anything is still
+     * open for them. Asking twice changes nothing.
+     */
+    public function archive(Client $client): Client
     {
         $this->assertCompanies(array_values(array_filter([$client->home_company_id, ...$client->company_ids])), $client);
-        $this->audit->record('clients.client.deleted', 'client', $client->id, $client->home_company_id, ['before' => ['name' => $client->name]]);
-        $client->delete();
+
+        return DB::transaction(function () use ($client): Client {
+            $locked = Client::query()->whereKey($client->id)->lockForUpdate()->firstOrFail();
+            if ($locked->archived_at !== null) {
+                return $locked;
+            }
+            $open = $this->openItems($locked->id);
+            if ($open !== []) {
+                throw new ProblemException(409, 'client-has-open-work', 'Still has open work', $locked->name.' still has '.self::join($open).'. Finish or close them first, then remove the client.');
+            }
+            $locked->forceFill(['archived_at' => now(), 'archived_by' => $this->me()])->save();
+            $this->audit->record('clients.client.archived', 'client', $locked->id, $locked->home_company_id, ['before' => ['name' => $locked->name]]);
+
+            return $locked;
+        });
+    }
+
+    /** Brings an archived client back onto the list. */
+    public function restore(Client $client): Client
+    {
+        $this->assertCompanies(array_values(array_filter([$client->home_company_id, ...$client->company_ids])), $client);
+
+        return DB::transaction(function () use ($client): Client {
+            $locked = Client::query()->whereKey($client->id)->lockForUpdate()->firstOrFail();
+            if ($locked->archived_at === null) {
+                return $locked;
+            }
+            $locked->forceFill(['archived_at' => null, 'archived_by' => null])->save();
+            $this->audit->record('clients.client.restored', 'client', $locked->id, $locked->home_company_id, ['after' => ['name' => $locked->name]]);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * What other modules say is still open for this client, across the whole workspace.
+     *
+     * @return list<string>
+     */
+    private function openItems(string $clientId): array
+    {
+        $current = $this->tenancy->current() ?? throw new \LogicException('No tenant context.');
+        $context = new TenantContext($current->groupId, $this->organisations->companyIds(), $current->userId);
+
+        return $this->tenancy->run($context, function () use ($clientId): array {
+            $open = [];
+            foreach ($this->container->tagged(ClientOpenItems::TAG) as $source) {
+                if ($source instanceof ClientOpenItems && ($what = $source->openFor($clientId)) !== null) {
+                    $open[] = $what;
+                }
+            }
+
+            return $open;
+        });
+    }
+
+    /** @param  list<string>  $parts */
+    private static function join(array $parts): string
+    {
+        $last = array_pop($parts);
+
+        return $parts === [] ? (string) $last : implode(', ', $parts).' and '.$last;
     }
 
     /**
@@ -179,7 +253,8 @@ final readonly class Clients
             foreach ($values as $value) {
                 $taken = Client::query()->whereJsonContains($column, $value)->when($except !== null, fn (Builder $q) => $q->whereKeyNot($except))->first();
                 if ($taken !== null) {
-                    throw new ProblemException(422, 'validation', 'Some details need fixing', "{$value} is already on {$taken->name}.", ['errors' => [$column => ["{$value} is already on {$taken->name}."]]]);
+                    $where = $taken->archived_at !== null ? " {$taken->name} is archived: restore it from Archived clients." : '';
+                    throw new ProblemException(422, 'validation', 'Some details need fixing', "{$value} is already on {$taken->name}.{$where}", ['errors' => [$column => ["{$value} is already on {$taken->name}.{$where}"]]]);
                 }
             }
         }

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ModuleKpis } from '../../components/ModuleKpis';
-import { Wallet } from 'lucide-react';
+import { TriangleAlert, Wallet } from 'lucide-react';
 import { useMe } from '../../lib/api';
+import { usePaySettings } from '../../lib/payroll';
 import { companiesWhere, memberCompanies } from '../../lib/permissions';
 import { PayItemsView } from './PayItemsView';
 import { PayPeople } from './PayPeople';
@@ -53,6 +54,7 @@ export function PayrollPage() {
           </select>
         ) : null}
       </header>
+      {company ? <TaxTablesNotice companyId={company} /> : null}
       {company ? <ModuleKpis module="payroll" companyId={company} /> : null}
       {!company ? (
         <p className="text-sm text-text-muted">
@@ -93,5 +95,20 @@ export function PayrollPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** Warns while SARS's new tables aren't loaded, so people check their payslips later. */
+function TaxTablesNotice({ companyId }: { companyId: string }) {
+  const notice = usePaySettings(companyId).data?.tax_tables_notice;
+  if (!notice) return null;
+  return (
+    <p
+      role="status"
+      className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm"
+    >
+      <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+      {notice}
+    </p>
   );
 }

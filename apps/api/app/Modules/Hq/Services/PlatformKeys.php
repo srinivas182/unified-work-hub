@@ -241,6 +241,20 @@ final class PlatformKeys
                     ['key' => 'monthly_cap', 'label' => 'Most rewards per workspace a month', 'kind' => 'text', 'default' => '5', 'pattern' => '^\\d{1,3}$', 'pattern_hint' => 'A whole number, like 5.'],
                 ],
             ],
+            'payroll_tax' => [
+                'category' => 'business',
+                'name' => 'Payroll tax tables',
+                'used_for' => 'The SARS PAYE, UIF and SDL figures every workspace’s payroll uses, one entry per tax year',
+                'console_url' => 'https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/',
+                'steps' => [
+                    'SARS publishes next year’s tables in the February Budget. Until a year is loaded here, payroll carries last year’s tables forward and warns payroll admins.',
+                    'Paste JSON keyed by the year the tax year ends, like {"2028": {"from": "2027-03-01", "to": "2028-02-29", …}}, with the same fields as the built-in year. Amounts in cents, rates in basis points.',
+                    'Only copy figures SARS has published. A year that isn’t complete is refused.',
+                ],
+                'fields' => [
+                    ['key' => 'tables', 'label' => 'Tax tables (JSON)', 'kind' => 'text', 'optional' => true, 'pattern' => '^\\{', 'pattern_hint' => 'JSON that starts with {, like {"2028": {…}}.'],
+                ],
+            ],
             'whatsapp_prices' => [
                 'category' => 'messaging',
                 'name' => 'WhatsApp prices',

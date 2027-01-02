@@ -8,6 +8,7 @@ use App\Modules\Leave\Models\Adjustment;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Leave\Models\LeaveType;
 use App\Modules\Staff\Contracts\StaffRef;
+use App\Support\Dates\SaDate;
 use Illuminate\Support\Carbon;
 
 /**
@@ -23,7 +24,7 @@ final readonly class Balances
     /** @return array<string, mixed> */
     public function forType(StaffRef $s, LeaveType $t, ?Carbon $asOf = null): array
     {
-        $asOf = ($asOf ?? Carbon::today())->copy()->startOfDay();
+        $asOf = ($asOf ?? SaDate::today())->copy()->startOfDay();
         $start = Carbon::parse($s->startDate)->startOfDay();
         $base = ['type_id' => $t->id, 'kind' => $t->kind, 'name' => $t->name, 'color' => $t->color, 'paid' => $t->paid, 'counts' => $t->counts];
         if (in_array($t->kind, ['parental', 'unpaid'], true) || ($t->weeks_per_cycle === null && $t->days_per_cycle === null)) {

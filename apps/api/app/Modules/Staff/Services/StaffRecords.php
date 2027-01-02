@@ -9,10 +9,13 @@ use App\Modules\Identity\Contracts\Access;
 use App\Modules\Identity\Contracts\Invitations;
 use App\Modules\Identity\Contracts\People;
 use App\Modules\Organisation\Contracts\Organisations;
+use App\Modules\Staff\Events\StaffLeaving;
+use App\Modules\Staff\Events\StaffLeft;
 use App\Modules\Staff\Models\StaffRecord;
 use App\Modules\Staff\Permissions;
 use App\Modules\Work\Contracts\JobRef;
 use App\Modules\Work\Contracts\Jobs;
+use App\Support\Dates\SaDate;
 use App\Support\Http\ProblemException;
 use App\Support\Identifiers\Identifier;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
@@ -177,6 +180,9 @@ final readonly class StaffRecords
 
     /**
      * Sets a last day and starts a leaving checklist (tasks due from the last day).
+     * Identity and Payroll hear about it (StaffLeaving): their access to the
+     * company ends when the last day is over, and they aren't paid for periods
+     * after it. A last day already in the past is dealt with straight away.
      *
      * @return array<string, mixed>
      */
@@ -189,15 +195,50 @@ final readonly class StaffRecords
             throw $this->invalid('end_date', 'The last day can’t be before they started.');
         }
         DB::transaction(function () use ($r, $end, $checklistId): void {
+            $before = $r->end_date?->toDateString();
             $r->end_date = $end;
             if ($checklistId !== null && $r->leaving_job_id === null) {
                 $r->leaving_job_id = $this->checklistJob($r, $checklistId, 'Leaving: ', $end)->id;
             }
+            if ($r->left_at !== null && ! $end->lt(SaDate::today())) {
+                $r->left_at = null; // The last day moved later: they haven't left yet.
+            }
             $r->save();
-            $this->audit->record('staff.record.leaving', 'staff_record', $r->id, $r->company_id, ['after' => ['end_date' => $end->toDateString()]]);
+            $this->audit->record('staff.record.leaving', 'staff_record', $r->id, $r->company_id, ['before' => ['end_date' => $before], 'after' => ['end_date' => $end->toDateString()]]);
+            StaffLeaving::dispatch($r->group_id, $r->company_id, $r->id, $r->user_id, $end->toDateString());
         });
+        $this->processLeavers($r->id);
 
         return $this->show($r->id);
+    }
+
+    /**
+     * Everyone (or this one record) whose last day is over and who hasn't
+     * been dealt with: marks them left once and tells Identity and Payroll
+     * (StaffLeft). Runs in the workspace's context from the hourly sweep.
+     */
+    public function processLeavers(?string $recordId = null): int
+    {
+        $done = 0;
+        $query = StaffRecord::query()->whereNotNull('end_date')->where('end_date', '<', SaDate::todayString())->whereNull('left_at');
+        if ($recordId !== null) {
+            $query->whereKey($recordId);
+        }
+        foreach ($query->pluck('id') as $id) {
+            DB::transaction(function () use ($id, &$done): void {
+                $r = StaffRecord::query()->whereKey($id)->whereNull('left_at')->lockForUpdate()->first();
+                $lastDay = $r instanceof StaffRecord ? $r->end_date?->toDateString() : null;
+                if (! $r instanceof StaffRecord || $lastDay === null) {
+                    return; // Someone else got there first.
+                }
+                $r->forceFill(['left_at' => Carbon::now()])->save();
+                $this->audit->record('staff.record.left', 'staff_record', $r->id, $r->company_id, ['after' => ['end_date' => $lastDay]]);
+                StaffLeft::dispatch($r->group_id, $r->company_id, $r->id, $r->user_id, $lastDay);
+                $done++;
+            });
+        }
+
+        return $done;
     }
 
     /** The invite was accepted: link the record to the new member (Identity's InvitationAccepted). */
@@ -297,7 +338,7 @@ final readonly class StaffRecords
         $companies = $this->organisations->companyNames();
         $manageable = $this->manageable();
         $me = $this->userId();
-        $today = Carbon::today();
+        $today = SaDate::today();
         $list = fn (?string $jobId): ?array => $jobId !== null && isset($refs[$jobId])
             ? ['job_id' => $jobId, 'reference' => $refs[$jobId]->reference, 'open' => $refs[$jobId]->isOpen()] + ($progress[$jobId] ?? ['done' => 0, 'total' => 0, 'overdue' => 0])
             : null;
@@ -327,7 +368,7 @@ final readonly class StaffRecords
     /** @return array{joining: int, leaving: int, total: int} */
     private function counts(): array
     {
-        $today = Carbon::today()->toDateString();
+        $today = SaDate::todayString();
         $base = fn () => $this->visible()->where(fn (Builder $w) => $w->whereNull('end_date')->orWhere('end_date', '>=', $today));
 
         return ['joining' => $base()->where('start_date', '>', $today)->count(), 'leaving' => $base()->whereNotNull('end_date')->count(), 'total' => $base()->count()];

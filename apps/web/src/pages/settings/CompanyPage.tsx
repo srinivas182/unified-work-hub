@@ -13,6 +13,7 @@ import {
 } from '../../lib/branding-context';
 import { field, useSubmit } from '../../lib/forms';
 import { FormMessage } from '../auth/AuthLayout';
+import { confirmAction } from '../../lib/confirm';
 
 const statusText: Record<CompanyAddress['status'], string> = {
   active: 'Working',
@@ -78,6 +79,12 @@ function BrandingCard({
   }
 
   async function removeLogo() {
+    if (
+      !(await confirmAction(
+        `Remove ${company.name}’s logo? Quotes and emails show the name instead.`,
+      ))
+    )
+      return;
     const result = await logo.run(async () =>
       unwrap(
         await api.DELETE('/companies/{company}/logo', {

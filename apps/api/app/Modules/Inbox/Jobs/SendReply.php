@@ -50,7 +50,7 @@ final class SendReply implements ShouldQueue
         }
         $tenancy->run($this->context(), function () use ($sender): void {
             $message = Message::query()->find($this->messageId);
-            if ($message !== null && $message->delivery !== 'sent') {
+            if ($message !== null && in_array($message->delivery, ['queued', 'held', 'failed', 'sending'], true)) {
                 $sender->send($message, $this->senderName, $this->template);
                 broadcast(new InboxChanged($message->company_id, $message->conversation_id));
             }
@@ -60,7 +60,11 @@ final class SendReply implements ShouldQueue
     public function failed(?\Throwable $e): void
     {
         $tenancy = app(TenantContextManager::class);
-        $tenancy->run($this->context(), fn () => Message::query()->whereKey($this->messageId)->update(['delivery' => 'failed']));
+        $tenancy->run($this->context(), function (): void {
+            // Stopped mid-send on the last try: we can't tell whether it went, so a person checks.
+            Message::query()->whereKey($this->messageId)->where('delivery', 'sending')->update(['delivery' => 'unsure']);
+            Message::query()->whereKey($this->messageId)->whereIn('delivery', ['queued', 'held'])->update(['delivery' => 'failed']);
+        });
     }
 
     private function context(): TenantContext
