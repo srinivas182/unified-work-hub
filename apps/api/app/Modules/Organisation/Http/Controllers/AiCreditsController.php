@@ -6,6 +6,7 @@ namespace App\Modules\Organisation\Http\Controllers;
 
 use App\Modules\Organisation\Permissions;
 use App\Modules\Organisation\Services\AiCredits;
+use App\Modules\Organisation\Services\AiUsageReport;
 use App\Modules\Organisation\Services\Subscription;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
@@ -39,6 +40,18 @@ final readonly class AiCreditsController
         $data = $request->validate(['credits' => ['required', 'integer', 'in:'.implode(',', $packs)]]);
 
         return response()->json(['data' => $subscription->send('ai-credits', ['credits' => (int) $data['credits']])]);
+    }
+
+    /**
+     * Who used AI credits and for what, at the person's level (group, company, department, or their own).
+     *
+     * @response array{data: array<string, mixed>}
+     */
+    public function usage(Request $request, AiUsageReport $report): JsonResponse
+    {
+        $f = $request->validate(['month' => ['nullable', 'date_format:Y-m'], 'company_id' => ['nullable', 'uuid'], 'department' => ['nullable', 'string', 'max:80'], 'user_id' => ['nullable', 'uuid']]);
+
+        return response()->json(['data' => $report->show($f)]);
     }
 
     /** From HQ, signed: a paid pack's credits. */

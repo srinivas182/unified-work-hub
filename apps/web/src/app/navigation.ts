@@ -56,6 +56,7 @@ import {
   Workflow,
   Settings,
   Wrench,
+  Sparkles,
 } from 'lucide-react';
 import { t } from '@uwh/i18n';
 
@@ -398,6 +399,12 @@ export const settingsGroups: NavGroup[] = [
         icon: Mail,
         permission: 'inbox.mailbox.manage',
         keywords: 'mailbox whatsapp connect',
+      },
+      {
+        to: '/settings/ai-credits',
+        label: 'AI credits',
+        icon: Sparkles,
+        keywords: 'ai credits buddy assistant usage buy',
       },
       {
         to: '/settings/test-emails',

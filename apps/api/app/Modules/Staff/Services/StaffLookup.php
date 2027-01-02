@@ -41,7 +41,18 @@ final readonly class StaffLookup implements StaffDirectory
     private static function ref(StaffRecord $r): StaffRef
     {
         return new StaffRef($r->id, $r->company_id, $r->user_id, $r->full_name, $r->job_title, $r->manager_id, $r->employment_type,
-            $r->start_date->toDateString(), $r->end_date?->toDateString());
+            $r->start_date->toDateString(), $r->end_date?->toDateString(), $r->department);
+    }
+
+    public function departmentsLedBy(string $userId): array
+    {
+        $mine = StaffRecord::query()->where('user_id', $userId)->pluck('id');
+        if ($mine->isEmpty()) {
+            return [];
+        }
+
+        return array_values(StaffRecord::query()->whereIn('manager_id', $mine)->whereNotNull('department')->distinct()->get(['company_id', 'department'])
+            ->map(fn (StaffRecord $r): array => ['company_id' => $r->company_id, 'department' => (string) $r->department])->all());
     }
 
     public function forPhone(string $phone, ?string $companyId = null): ?StaffRef

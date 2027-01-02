@@ -237,6 +237,7 @@ const SignPage = lazyPage(() => import('./pages/documents/SignPage'), 'SignPage'
 const TemplatesPage = lazyPage(() => import('./pages/documents/TemplatesPage'), 'TemplatesPage');
 const InboxPage = lazyPage(() => import('./pages/inbox/InboxPage'), 'InboxPage');
 const TestEmailsPage = lazyPage(() => import('./pages/settings/TestEmailsPage'), 'TestEmailsPage');
+const AiCreditsPage = lazyPage(() => import('./pages/settings/AiCreditsPage'), 'AiCreditsPage');
 const InboxSettingsPage = lazyPage(
   () => import('./pages/inbox/InboxSettingsPage'),
   'InboxSettingsPage',
@@ -377,6 +378,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'inbox/:conversationId', element: <InboxPage /> },
           { path: 'settings/inbox', element: <InboxSettingsPage /> },
           { path: 'settings/test-emails', element: <TestEmailsPage /> },
+          { path: 'settings/ai-credits', element: <AiCreditsPage /> },
           { path: 'settings/integrations', element: <IntegrationsPage /> },
           { path: 'settings/developers', element: <DevelopersPage /> },
           { path: 'settings/billing', element: <BillingSettingsPage /> },
