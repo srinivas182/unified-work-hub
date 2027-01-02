@@ -1,3 +1,4 @@
+import { TRIGGERS } from './workflowTriggers';
 import { roleLabel } from './approvals';
 
 export type StepType =
@@ -91,11 +92,9 @@ export interface RunInfo {
   steps: (TraceLine & { at: string })[];
 }
 
-export const eventText: Record<string, string> = {
-  'job.created': 'a job is created',
-  'job.status_changed': 'a job changes status',
-  'job.priority_changed': 'a job’s priority changes',
-};
+export const eventText: Record<string, string> = Object.fromEntries(
+  TRIGGERS.map((t) => [t.value, t.label]),
+);
 
 const fieldText: Record<string, string> = {
   'job.priority': 'priority',

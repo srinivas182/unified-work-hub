@@ -6,6 +6,7 @@ namespace App\Modules\Billing\Providers;
 
 use App\Modules\Approvals\Events\ApprovalDecided;
 use App\Modules\Billing\Console\CheckWaitingPaymentsCommand;
+use App\Modules\Billing\Console\InvoicesOverdueCommand;
 use App\Modules\Billing\Console\SendMonthlyStatementsCommand;
 use App\Modules\Billing\Console\SendPaymentRemindersCommand;
 use App\Modules\Billing\Contracts\BusinessDirectory;
@@ -45,10 +46,11 @@ final class BillingServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([SendPaymentRemindersCommand::class, SendMonthlyStatementsCommand::class, CheckWaitingPaymentsCommand::class]);
+            $this->commands([SendPaymentRemindersCommand::class, SendMonthlyStatementsCommand::class, CheckWaitingPaymentsCommand::class, InvoicesOverdueCommand::class]);
         }
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('billing:reminders')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
+            $schedule->command('billing:overdue')->dailyAt('06:20')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();
             $schedule->command('billing:check-payments')->everyTenMinutes()->onOneServer()->withoutOverlapping();
             // Sprint 34C: monthly statements on each company's chosen day, in the morning.
             $schedule->command('billing:send-statements')->dailyAt('07:40')->timezone('Africa/Johannesburg')->onOneServer()->withoutOverlapping();

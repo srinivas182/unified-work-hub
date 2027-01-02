@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Modules\Clients\Services;
 
 use App\Modules\Audit\Contracts\AuditTrail;
+use App\Modules\Clients\Events\ClientAdded;
 use App\Modules\Clients\Models\Client;
 use App\Modules\Clients\Permissions;
 use App\Modules\Identity\Contracts\Access;
 use App\Modules\Organisation\Contracts\Organisations;
 use App\Support\Http\ProblemException;
+use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The shared client list. Anyone with clients.client.view in any company
@@ -21,7 +24,7 @@ use Illuminate\Database\Eloquent\Collection;
  */
 final readonly class Clients
 {
-    public function __construct(private Access $access, private AuthFactory $auth, private Organisations $organisations, private AuditTrail $audit) {}
+    public function __construct(private Access $access, private AuthFactory $auth, private Organisations $organisations, private AuditTrail $audit, private TenantContextManager $tenancy) {}
 
     /** @return Collection<int, Client> */
     public function list(?string $search, ?string $companyId, int $limit = 100): Collection
@@ -72,6 +75,9 @@ final readonly class Clients
         if ($client === null) {
             $client = Client::query()->create($values + ['created_by' => $this->me()]);
             $this->audit->record('clients.client.created', 'client', $client->id, $client->home_company_id, ['after' => ['name' => $client->name]]);
+            $group = (string) $this->tenancy->current()?->groupId;
+            $added = $client;
+            DB::afterCommit(fn () => ClientAdded::dispatch($group, $added->home_company_id, $added->id, $added->name));
         } else {
             $client->fill($values)->save();
             $this->audit->record('clients.client.updated', 'client', $client->id, $client->home_company_id, ['before' => $before, 'after' => $client->only(['name', 'home_company_id'])]);

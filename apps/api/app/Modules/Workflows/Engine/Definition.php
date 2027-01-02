@@ -11,7 +11,7 @@ use App\Support\Http\ProblemException;
  * starting at the trigger. Checked before it's saved, so the engine never
  * meets a broken workflow:
  *
- * - trigger:    event (job.created | job.status_changed | job.priority_changed), conditions, next
+ * - trigger:    event (see Triggers::ALL: job events and other modules' events), conditions, next
  * - task:       title, assign (who), due_in_minutes?, wait (bool), next
  * - condition:  match (all|any), conditions, then, else
  * - approval:   subject_type, title, amount (cents) or amount_field, details?, approved, rejected
@@ -25,6 +25,7 @@ final readonly class Definition
 {
     public const TYPES = ['trigger', 'task', 'condition', 'approval', 'message', 'escalation', 'handover'];
 
+    /** Kept for callers; the full list is Triggers::ALL (R4). */
     public const EVENTS = ['job.created', 'job.status_changed', 'job.priority_changed'];
 
     public const OPS = ['is', 'is_not', 'in', 'not_in', 'contains', 'gt', 'gte', 'lt', 'lte', 'is_empty', 'is_not_empty'];
@@ -122,7 +123,7 @@ final readonly class Definition
         $text = fn (string $key, int $max): bool => is_string($step[$key] ?? null) && trim($step[$key]) !== '' && mb_strlen($step[$key]) <= $max;
         switch ($type) {
             case 'trigger':
-                if (! in_array($step['event'] ?? null, self::EVENTS, true)) {
+                if (! array_key_exists((string) ($step['event'] ?? ''), Triggers::ALL)) {
                     $e[] = 'The trigger needs an event, such as “a job is created”.';
                 }
                 $e = [...$e, ...self::conditions($id, $step['conditions'] ?? [])];
