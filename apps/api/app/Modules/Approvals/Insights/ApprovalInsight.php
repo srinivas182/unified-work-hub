@@ -34,7 +34,7 @@ final readonly class ApprovalInsight implements ModuleInsight
         $oldest = (clone $pending)->min('created_at');
         $days = $oldest !== null ? round(Carbon::parse((string) $oldest)->diffInHours(now()) / 24, 1) : null;
         $kinds = (clone $pending)->toBase()->selectRaw('subject_type, count(*) as n')->groupBy('subject_type')->pluck('n', 'subject_type');
-        $words = ['quote' => 'Quotes', 'purchase' => 'Purchases', 'leave' => 'Leave', 'expense' => 'Expenses', 'invoice' => 'Invoices', 'job' => 'Jobs', 'payroll' => 'Payroll', 'contract' => 'Contracts'];
+        $words = ['quote' => 'Quotes', 'purchase' => 'Purchases', 'leave' => 'Leave', 'expense' => 'Expenses', 'invoice' => 'Invoices', 'job' => 'Jobs', 'payroll' => 'Payroll', 'contract' => 'Contracts', 'supplier_payment' => 'Supplier payments'];
 
         return [
             'kpis' => [

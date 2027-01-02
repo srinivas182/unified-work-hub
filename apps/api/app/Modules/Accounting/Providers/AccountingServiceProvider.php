@@ -14,6 +14,8 @@ use App\Modules\Expenses\Events\ExpenseApproved;
 use App\Modules\Expenses\Events\ExpensePaid;
 use App\Modules\Payroll\Events\PayRunFinalised;
 use App\Modules\Purchasing\Events\SupplierInvoiceConfirmed;
+use App\Modules\Purchasing\Events\SupplierInvoicePaid;
+use App\Modules\Purchasing\Events\SupplierPaymentRemoved;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +29,8 @@ final class AccountingServiceProvider extends ServiceProvider
         Event::listen(PaymentReceived::class, [PostToLedger::class, 'paymentReceived']);
         Event::listen(PaymentRemoved::class, [PostToLedger::class, 'paymentRemoved']);
         Event::listen(SupplierInvoiceConfirmed::class, [PostToLedger::class, 'supplierInvoiceConfirmed']);
+        Event::listen(SupplierInvoicePaid::class, [PostToLedger::class, 'supplierInvoicePaid']);
+        Event::listen(SupplierPaymentRemoved::class, [PostToLedger::class, 'supplierPaymentRemoved']);
         Event::listen(PayRunFinalised::class, [PostToLedger::class, 'payRunFinalised']);
         Event::listen(ExpenseApproved::class, [PostToLedger::class, 'expenseApproved']);
         Event::listen(ExpensePaid::class, [PostToLedger::class, 'expensePaid']);

@@ -55,6 +55,28 @@ final readonly class BankDetails
         return SupplierBankAccount::query()->where(['supplier_id' => $supplierId, 'status' => SupplierBankAccount::PENDING])->exists();
     }
 
+    /**
+     * For paying (Sprint R3): each supplier's checked account, if any, and whether a change is waiting to be checked.
+     *
+     * @param  list<string>  $supplierIds
+     * @return array<string, array{verified: SupplierBankAccount|null, pending: bool}>
+     */
+    public function payingStatus(array $supplierIds): array
+    {
+        $out = [];
+        if ($supplierIds === []) {
+            return $out;
+        }
+        $rows = SupplierBankAccount::query()->whereIn('supplier_id', $supplierIds)->whereIn('status', [SupplierBankAccount::VERIFIED, SupplierBankAccount::PENDING])->get();
+        foreach ($supplierIds as $id) {
+            $verified = $rows->first(fn (SupplierBankAccount $a): bool => $a->supplier_id === $id && $a->status === SupplierBankAccount::VERIFIED);
+            $out[$id] = ['verified' => $verified instanceof SupplierBankAccount ? $verified : null,
+                'pending' => $rows->contains(fn (SupplierBankAccount $a): bool => $a->supplier_id === $id && $a->status === SupplierBankAccount::PENDING)];
+        }
+
+        return $out;
+    }
+
     public function hasVerified(string $supplierId): bool
     {
         return SupplierBankAccount::query()->where(['supplier_id' => $supplierId, 'status' => SupplierBankAccount::VERIFIED])->exists();

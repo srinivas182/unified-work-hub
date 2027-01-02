@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Purchasing\Http\Controllers;
 
 use App\Modules\Purchasing\Services\BankDetails;
+use App\Modules\Purchasing\Services\Payables;
 use App\Modules\Purchasing\Services\PurchaseOrders;
 use App\Modules\Purchasing\Services\Suppliers;
 use App\Support\Http\ProblemException;
@@ -17,7 +18,7 @@ use Illuminate\Validation\Rule;
 /** The group's suppliers and their documents (Sprint 23B, ADR-0051). */
 final readonly class SupplierController
 {
-    public function __construct(private Suppliers $suppliers, private PurchaseOrders $orders) {}
+    public function __construct(private Suppliers $suppliers, private PurchaseOrders $orders, private Payables $payables) {}
 
     /** @return array<string, mixed> */
     public static function rules(bool $create): array
@@ -64,7 +65,10 @@ final readonly class SupplierController
     /** @response array{data: array<string, mixed>} */
     public function show(string $supplier): JsonResponse
     {
-        return response()->json(['data' => $this->suppliers->show($supplier)]);
+        $show = $this->suppliers->show($supplier);
+
+        // What we owe them (Sprint R3), for people who can see it; null otherwise.
+        return response()->json(['data' => $show + ['balance' => $this->payables->supplierBalance((string) $show['id'])]]);
     }
 
     /**

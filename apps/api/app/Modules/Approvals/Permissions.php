@@ -12,5 +12,5 @@ final class Permissions
 
     public const MANAGE = 'approvals.rule.manage';
 
-    public const SUBJECT_TYPES = ['quote', 'purchase', 'expense', 'discount', 'leave', 'contract', 'timesheet', 'payroll', 'other'];
+    public const SUBJECT_TYPES = ['quote', 'purchase', 'expense', 'discount', 'leave', 'contract', 'timesheet', 'payroll', 'supplier_payment', 'other'];
 }

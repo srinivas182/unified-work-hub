@@ -11,6 +11,7 @@ use App\Modules\Accounting\Models\Mapping;
 use App\Modules\Accounting\Models\PostingIssue;
 use App\Modules\Billing\Contracts\SalesDocuments;
 use App\Modules\Purchasing\Contracts\PurchaseDocuments;
+use App\Modules\Purchasing\Contracts\SupplierPayments;
 use App\Support\Http\ProblemException;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -35,6 +36,7 @@ final readonly class AutoPosting
         private Accounts $accounts,
         private SalesDocuments $sales,
         private PurchaseDocuments $purchases,
+        private SupplierPayments $supplierPayments,
     ) {}
 
     public function invoice(string $companyId, string $invoiceId): void
@@ -94,6 +96,33 @@ final readonly class AutoPosting
 
             return $this->post($book, $doc['invoice_date'], 'supplier_invoice', $memo, $lines, 'supplier_invoice', $invoiceId);
         }, fn () => 'Supplier invoice'.($doc['invoice_number'] !== null ? ' '.$doc['invoice_number'] : '').($doc['supplier'] !== null ? ' from '.$doc['supplier'] : ''));
+    }
+
+    /**
+     * A supplier paid by hand or from a bank batch (Sprint R3, ADR-0169): what we owe the supplier
+     * goes down, and so does the bank. Payments from bank lines are posted when the line is matched.
+     */
+    public function supplierPayment(string $companyId, string $paymentId, ?string $supplierId, ?string $supplier, ?string $invoiceNumber, int $amountMinor, string $paidOn): void
+    {
+        $what = 'Paid '.($supplier ?? 'supplier').($invoiceNumber !== null ? ' invoice '.$invoiceNumber : '');
+        $this->attempt($companyId, 'supplier_payment', $paymentId, function (Book $book) use ($companyId, $paymentId, $supplierId, $amountMinor, $paidOn, $what): ?string {
+            $lines = [
+                $this->line($this->accounts->system($companyId, 'creditors')->id, $amountMinor, null, 'supplier', $supplierId),
+                $this->line($this->accounts->system($companyId, 'bank')->id, -$amountMinor),
+            ];
+
+            return $this->post($book, $paidOn, 'supplier_payment', $what, $lines, 'supplier_payment', $paymentId);
+        }, fn () => $what);
+    }
+
+    /** A supplier payment was taken back (Sprint R3): its entry is reversed. */
+    public function supplierPaymentRemoved(string $companyId, string $paymentId): void
+    {
+        $entry = Entry::query()->where('company_id', $companyId)->where('kind', 'supplier_payment')->where('source_type', 'supplier_payment')->where('source_id', $paymentId)->whereNull('reversed_by_id')->first();
+        if ($entry !== null) {
+            $this->ledger->reverse($entry, 'the supplier payment was taken back', null);
+        }
+        PostingIssue::query()->where('company_id', $companyId)->where('source_type', 'supplier_payment')->where('source_id', $paymentId)->whereNull('resolved_at')->update(['resolved_at' => now()]);
     }
 
     /**
@@ -181,6 +210,9 @@ final readonly class AutoPosting
         }
         foreach ($this->purchases->confirmedSince($companyId, $from) as $s) {
             $this->supplierInvoice($companyId, $s['id'], $s);
+        }
+        foreach ($this->supplierPayments->paymentsSince($companyId, $from) as $p) {
+            $this->supplierPayment($companyId, $p['id'], $p['supplier_id'], $p['supplier'], $p['invoice_number'], $p['amount_minor'], $p['paid_on']);
         }
 
         return [

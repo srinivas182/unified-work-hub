@@ -17,6 +17,13 @@ interface ApprovalRequests
      */
     public function askFor(string $companyId, string $subjectType, string $title, ?int $amount, ?string $details, ?string $jobId, string $requestedBy, string $sourceModule, string $sourceId, ?array $approverIds = null): string;
 
+    /**
+     * Whether the company or group set a rule for exactly this kind of request that this amount
+     * reaches (Sprint R3), e.g. "supplier payments from R50 000 need the owner". Rules for "any type"
+     * don't count, so a general rule doesn't stop everyday payments.
+     */
+    public function hasRuleFor(string $companyId, string $subjectType, int $amount): bool;
+
     /** The asking module withdrew its request (Sprint 26B), e.g. the person cancelled their leave. Does nothing once decided. */
     public function withdraw(string $requestId): void;
 

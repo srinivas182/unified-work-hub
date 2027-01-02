@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Modules\Purchasing\Http\Controllers\PayablesController;
+use App\Modules\Purchasing\Http\Controllers\PaymentBatchController;
 use App\Modules\Purchasing\Http\Controllers\PurchaseOrderController;
 use App\Modules\Purchasing\Http\Controllers\PurchaseRequestController;
 use App\Modules\Purchasing\Http\Controllers\SupplierApiController;
@@ -81,6 +83,21 @@ Route::middleware('tenant')->group(function (): void {
         Route::post('purchasing/supplier-invoices/{invoice}/confirm', [SupplierInvoiceController::class, 'confirm'])->whereUuid('invoice')->name('purchasing.supplier-invoices.confirm');
         Route::post('purchasing/supplier-invoices/{invoice}/reject', [SupplierInvoiceController::class, 'reject'])->whereUuid('invoice')->middleware('throttle:invitations')->name('purchasing.supplier-invoices.reject');
         Route::post('purchasing/supplier-invoices/{invoice}/messages', [SupplierInvoiceController::class, 'message'])->whereUuid('invoice')->middleware('throttle:invitations')->name('purchasing.supplier-invoices.messages');
+
+        // Paying suppliers (Sprint R3, ADR-0169).
+        Route::get('purchasing/to-pay', [PayablesController::class, 'index'])->name('purchasing.to-pay.index');
+        Route::get('purchasing/to-pay/suppliers', [PayablesController::class, 'suppliers'])->name('purchasing.to-pay.suppliers');
+        Route::post('purchasing/to-pay/ready', [PayablesController::class, 'ready'])->middleware('throttle:60,1')->name('purchasing.to-pay.ready');
+        Route::post('purchasing/supplier-invoices/{invoice}/paid', [PayablesController::class, 'paid'])->whereUuid('invoice')->middleware('throttle:60,1')->name('purchasing.to-pay.paid');
+        Route::post('purchasing/supplier-invoices/{invoice}/undo-paid', [PayablesController::class, 'undo'])->whereUuid('invoice')->name('purchasing.to-pay.undo');
+        Route::get('purchasing/payment-batches', [PaymentBatchController::class, 'index'])->name('purchasing.batches.index');
+        Route::post('purchasing/payment-batches', [PaymentBatchController::class, 'store'])->middleware('throttle:60,1')->name('purchasing.batches.store');
+        Route::get('purchasing/payment-batches/{batch}', [PaymentBatchController::class, 'show'])->whereUuid('batch')->name('purchasing.batches.show');
+        Route::delete('purchasing/payment-batches/{batch}', [PaymentBatchController::class, 'destroy'])->whereUuid('batch')->name('purchasing.batches.destroy');
+        Route::delete('purchasing/payment-batches/{batch}/invoices/{invoice}', [PaymentBatchController::class, 'removeInvoice'])->whereUuid(['batch', 'invoice'])->name('purchasing.batches.remove-invoice');
+        Route::get('purchasing/payment-batches/{batch}/bank-file.csv', [PaymentBatchController::class, 'bankFile'])->whereUuid('batch')->middleware('throttle:20,1')->name('purchasing.batches.bank-file');
+        Route::post('purchasing/payment-batches/{batch}/sent', [PaymentBatchController::class, 'sent'])->whereUuid('batch')->name('purchasing.batches.sent');
+        Route::post('purchasing/payment-batches/{batch}/paid', [PaymentBatchController::class, 'paid'])->whereUuid('batch')->name('purchasing.batches.paid');
 
         Route::get('purchasing/requests', [PurchaseRequestController::class, 'index'])->name('purchasing.requests.index');
         Route::post('purchasing/requests', [PurchaseRequestController::class, 'store'])->middleware('throttle:60,1')->name('purchasing.requests.store');
