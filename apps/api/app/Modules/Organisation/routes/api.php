@@ -21,6 +21,7 @@ Route::middleware('tenant')->group(function (): void {
         // Paying for the package (Sprint 29C).
         Route::get('subscription', [SubscriptionController::class, 'show'])->name('subscription.show');
         Route::get('ai-credits', [AiCreditsController::class, 'show'])->name('ai-credits.show');
+        Route::get('ai-credits/usage', [AiCreditsController::class, 'usage'])->name('ai-credits.usage');
         Route::post('ai-credits/buy', [AiCreditsController::class, 'buy'])->middleware('throttle:10,1')->name('ai-credits.buy');
         Route::post('subscription/quote', [SubscriptionController::class, 'quote'])->middleware('throttle:60,1')->name('subscription.quote');
         Route::post('subscription/checkout', [SubscriptionController::class, 'checkout'])->middleware('throttle:10,1')->name('subscription.checkout');

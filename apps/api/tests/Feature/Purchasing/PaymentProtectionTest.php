@@ -58,11 +58,16 @@ function invoiceIn(object $t, array $read, string $file): array
 {
     $t->reader->answer = [...['is_invoice' => true, 'supplier_name' => 'Rectron', 'supplier_vat_number' => '4987654321', 'invoice_number' => 'INV-77812', 'invoice_date' => '2026-12-20',
         'subtotal' => 1000, 'vat' => 150, 'total' => 1150], ...$read];
-    $to = collect(api('GET', 'purchasing/supplier-invoices')->json('data.addresses'))->firstWhere('company_id', $t->ekasi)['address'];
+    $list = api('GET', 'purchasing/supplier-invoices')->json('data');
+    $before = collect($list['invoices'])->pluck('id')->all();
+    $to = collect($list['addresses'])->firstWhere('company_id', $t->ekasi)['address'];
     fromEdge($to, mimeEmail(['from' => 'accounts@rectron.example', 'to' => $to, 'subject' => 'Invoice', 'id' => $file.'@rectron.example',
         'attachment' => ["{$file}.pdf", "%PDF-1.4\n%{$file}\n%%EOF"]]))->assertStatus(202);
 
-    return api('GET', 'purchasing/supplier-invoices/'.collect(api('GET', 'purchasing/supplier-invoices')->json('data.invoices'))->sortByDesc('received_at')->first()['id'])->json('data');
+    // The one that just arrived (several can arrive in the same second, so not by time).
+    $new = collect(api('GET', 'purchasing/supplier-invoices')->json('data.invoices'))->first(fn (array $i): bool => ! in_array($i['id'], $before, true));
+
+    return api('GET', 'purchasing/supplier-invoices/'.$new['id'])->json('data');
 }
 
 it('needs a second person to phone the supplier on the number on file before new bank details count', function (): void {

@@ -33,6 +33,20 @@ final readonly class ApprovalRules
             ->first();
     }
 
+    /** The rule for exactly this type (not "any type") that the amount reaches, if any (Sprint R3). */
+    public function matchExactly(string $companyId, string $subjectType, int $amount): ?ApprovalRule
+    {
+        $rule = $this->match($companyId, $subjectType, $amount);
+        if ($rule !== null && $rule->subject_type === $subjectType) {
+            return $rule;
+        }
+
+        return ApprovalRule::query()->where('active', true)->where('subject_type', $subjectType)
+            ->where(fn ($q) => $q->where('company_id', $companyId)->orWhereNull('company_id'))
+            ->where(fn ($q) => $q->whereNull('min_amount')->orWhere('min_amount', '<=', $amount))
+            ->orderByDesc('min_amount')->first();
+    }
+
     /** @return Collection<int, ApprovalRule> */
     public function list(): Collection
     {

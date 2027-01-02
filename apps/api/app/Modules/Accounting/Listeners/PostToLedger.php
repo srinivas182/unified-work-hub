@@ -14,6 +14,8 @@ use App\Modules\Expenses\Events\ExpensePaid;
 use App\Modules\Payroll\Events\PayRunFinalised;
 use App\Modules\Purchasing\Contracts\PurchaseDocuments;
 use App\Modules\Purchasing\Events\SupplierInvoiceConfirmed;
+use App\Modules\Purchasing\Events\SupplierInvoicePaid;
+use App\Modules\Purchasing\Events\SupplierPaymentRemoved;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 
 /** Posts what happens elsewhere to the books, once the work it comes from is saved (Sprint 32C). */
@@ -61,5 +63,18 @@ final readonly class PostToLedger implements ShouldHandleEventsAfterCommit
             'invoice_date' => $e->invoiceDate, 'net_minor' => $e->subtotalMinor, 'vat_minor' => $e->vatMinor, 'total_minor' => $e->totalMinor,
         ];
         $this->posting->supplierInvoice($e->companyId, $e->invoiceId, $doc);
+    }
+
+    public function supplierInvoicePaid(SupplierInvoicePaid $e): void
+    {
+        if ($e->source === 'bank') {
+            return; // the matched bank line already posted it
+        }
+        $this->posting->supplierPayment($e->companyId, $e->paymentId, $e->supplierId, $e->supplierName, $e->invoiceNumber, $e->amountMinor, $e->paidOn);
+    }
+
+    public function supplierPaymentRemoved(SupplierPaymentRemoved $e): void
+    {
+        $this->posting->supplierPaymentRemoved($e->companyId, $e->paymentId);
     }
 }

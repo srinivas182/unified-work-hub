@@ -5,6 +5,7 @@ import {
   FileSpreadsheet,
   BadgeCheck,
   Blocks,
+  Banknote,
   Boxes,
   Briefcase,
   Building,
@@ -56,6 +57,7 @@ import {
   Workflow,
   Settings,
   Wrench,
+  Sparkles,
 } from 'lucide-react';
 import { t } from '@uwh/i18n';
 
@@ -266,6 +268,15 @@ export const navGroups: NavGroup[] = [
         keywords: 'buy purchase request purchase order po supplier goods received delivery',
       },
       {
+        to: '/to-pay',
+        module: 'purchasing',
+        label: 'To pay',
+        icon: Banknote,
+        permission: 'purchasing.payment.view',
+        keywords:
+          'pay suppliers bills owe owed what we owe bank batch bulk payment file eft remittance overdue',
+      },
+      {
         to: '/stock',
         module: 'stock',
         label: 'Stock',
@@ -398,6 +409,12 @@ export const settingsGroups: NavGroup[] = [
         icon: Mail,
         permission: 'inbox.mailbox.manage',
         keywords: 'mailbox whatsapp connect',
+      },
+      {
+        to: '/settings/ai-credits',
+        label: 'AI credits',
+        icon: Sparkles,
+        keywords: 'ai credits buddy assistant usage buy',
       },
       {
         to: '/settings/test-emails',

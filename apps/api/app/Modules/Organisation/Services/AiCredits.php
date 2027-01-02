@@ -6,14 +6,19 @@ namespace App\Modules\Organisation\Services;
 
 use App\Modules\Organisation\Models\AiCredit;
 use App\Modules\Organisation\Models\AiCreditTopUp;
+use App\Modules\Organisation\Models\AiUsage;
 use App\Modules\Organisation\Models\Entitlement;
+use App\Modules\Staff\Contracts\StaffDirectory;
 use App\Support\Ai\AiAllowance;
 use App\Support\Http\ProblemException;
 use App\Support\Money\Vat;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 /**
  * A workspace's AI credits (R2, ADR-0168). One credit is one request to the
@@ -27,24 +32,61 @@ final readonly class AiCredits implements AiAllowance
 {
     public const TZ = 'Africa/Johannesburg';
 
-    public function __construct(private TenantContextManager $tenancy) {}
+    /** What each use was for, in plain words, by the route that used the AI (R2: transparent use). */
+    public const PURPOSES = [
+        'my_buddy' => 'Questions to My Buddy',
+        'my_buddy_voice' => 'Talking to My Buddy (voice)',
+        'workflows' => 'Building workflows',
+        'reading_invoices' => 'Reading supplier invoices and photos',
+        'quotes' => 'Writing quote lines',
+        'help_articles' => 'Writing help articles',
+        'inbox' => 'Sorting customer messages',
+        'summaries' => 'Summaries',
+        'set_up' => 'Setting up the hub',
+        'other' => 'Other',
+    ];
+
+    public function __construct(private TenantContextManager $tenancy, private StaffDirectory $staff) {}
+
+    /** What the AI is being used for right now, from the route. */
+    public static function purpose(?string $route): string
+    {
+        $r = (string) preg_replace('/^api\.v1\./', '', (string) $route);
+
+        return match (true) {
+            $r === 'buddy.voice' => 'my_buddy_voice',
+            str_starts_with($r, 'buddy.') => 'my_buddy',
+            str_starts_with($r, 'workflows.') => 'workflows',
+            str_starts_with($r, 'purchasing.') => 'reading_invoices',
+            $r === 'billing.quotes.write-lines' => 'quotes',
+            str_starts_with($r, 'desk.') => 'help_articles',
+            str_starts_with($r, 'inbox.') => 'inbox',
+            $r === 'home.summary' => 'summaries',
+            str_starts_with($r, 'setup.') => 'set_up',
+            default => 'other',
+        };
+    }
 
     public function spend(string $groupId): void
     {
         $this->inWorkspace($groupId, function (): void {
             $included = $this->included();
             if ($included === null) {
+                $this->record();
+
                 return;
             }
             DB::transaction(function () use ($included): void {
                 $row = $this->row(lock: true);
                 if ($row->used < $included) {
                     $row->forceFill(['used' => $row->used + 1])->save();
+                    $this->record();
 
                     return;
                 }
                 if ($row->bought > 0) {
                     $row->forceFill(['bought' => $row->bought - 1])->save();
+                    $this->record();
 
                     return;
                 }
@@ -72,6 +114,20 @@ final readonly class AiCredits implements AiAllowance
 
         return ['included' => $included, 'used' => $row->used, 'bought' => $row->bought, 'left' => $left,
             'resets_on' => Carbon::now(self::TZ)->startOfMonth()->addMonth()->toDateString(), 'packs' => $packs];
+    }
+
+    /** Notes who used a credit, in which company and department, and what for (no words from the request). */
+    private function record(): void
+    {
+        $context = $this->tenancy->current();
+        $userId = Auth::id();
+        $company = $context?->activeCompanyId() ?? (is_string(request()->input('company_id')) && Str::isUuid(request()->input('company_id')) ? request()->input('company_id') : null);
+        if ($company !== null && $context !== null && ! in_array($company, $context->companyIds, true)) {
+            $company = null;
+        }
+        $department = is_string($userId) ? $this->staff->forUser($userId, $company)?->department : null;
+        AiUsage::query()->create(['company_id' => $company, 'user_id' => is_string($userId) ? $userId : null, 'department' => $department,
+            'purpose' => self::purpose(Route::currentRouteName())]);
     }
 
     /** Adds a pack bought from HQ; the same invoice twice adds once. */

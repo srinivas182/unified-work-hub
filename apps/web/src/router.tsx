@@ -141,6 +141,11 @@ const AskToBuy = lazyPage(() => import('./pages/purchases/AskToBuy'), 'AskToBuy'
 const RequestPage = lazyPage(() => import('./pages/purchases/RequestPage'), 'RequestPage');
 const OrderPage = lazyPage(() => import('./pages/purchases/OrderPage'), 'OrderPage');
 const SupplierPage = lazyPage(() => import('./pages/purchases/SupplierPage'), 'SupplierPage');
+const ToPayPage = lazyPage(() => import('./pages/purchases/ToPayPage'), 'ToPayPage');
+const PaymentBatchPage = lazyPage(
+  () => import('./pages/purchases/PaymentBatchPage'),
+  'PaymentBatchPage',
+);
 const InvoiceCheckPage = lazyPage(
   () => import('./pages/purchases/InvoiceCheckPage'),
   'InvoiceCheckPage',
@@ -237,6 +242,7 @@ const SignPage = lazyPage(() => import('./pages/documents/SignPage'), 'SignPage'
 const TemplatesPage = lazyPage(() => import('./pages/documents/TemplatesPage'), 'TemplatesPage');
 const InboxPage = lazyPage(() => import('./pages/inbox/InboxPage'), 'InboxPage');
 const TestEmailsPage = lazyPage(() => import('./pages/settings/TestEmailsPage'), 'TestEmailsPage');
+const AiCreditsPage = lazyPage(() => import('./pages/settings/AiCreditsPage'), 'AiCreditsPage');
 const InboxSettingsPage = lazyPage(
   () => import('./pages/inbox/InboxSettingsPage'),
   'InboxSettingsPage',
@@ -368,6 +374,8 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'purchases/orders/:orderId', element: <OrderPage /> },
           { path: 'purchases/suppliers/:supplierId', element: <SupplierPage /> },
           { path: 'purchases/invoices/:invoiceId', element: <InvoiceCheckPage /> },
+          { path: 'to-pay', element: <ToPayPage /> },
+          { path: 'to-pay/batches/:batchId', element: <PaymentBatchPage /> },
           { path: 'settings/preferences', element: <PreferencesPage /> },
           { path: 'setup', element: <SetupPage /> },
           { path: 'ideas', element: <IdeasPage /> },
@@ -377,6 +385,7 @@ export const workspaceRoutes: RouteObject[] = [
           { path: 'inbox/:conversationId', element: <InboxPage /> },
           { path: 'settings/inbox', element: <InboxSettingsPage /> },
           { path: 'settings/test-emails', element: <TestEmailsPage /> },
+          { path: 'settings/ai-credits', element: <AiCreditsPage /> },
           { path: 'settings/integrations', element: <IntegrationsPage /> },
           { path: 'settings/developers', element: <DevelopersPage /> },
           { path: 'settings/billing', element: <BillingSettingsPage /> },

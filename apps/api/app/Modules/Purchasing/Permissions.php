@@ -26,4 +26,10 @@ final class Permissions
     public const SUPPLIERS = 'purchasing.supplier.manage';
 
     public const SETTINGS = 'purchasing.settings.manage';
+
+    /** See what we owe suppliers and what's to pay (Sprint R3). */
+    public const PAY_VIEW = 'purchasing.payment.view';
+
+    /** Get supplier invoices ready to pay, make bank batches and mark them paid (Sprint R3). */
+    public const PAY = 'purchasing.payment.manage';
 }

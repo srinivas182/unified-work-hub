@@ -45,7 +45,11 @@ export function PurchasesPage() {
   const receives = company ? canReceive.includes(company) || seesAll : false;
   const [params] = useSearchParams();
   const [tab, setTab] = useState<Tab | undefined>(() =>
-    params.get('tab') === 'suppliers' ? 'suppliers' : undefined,
+    params.get('tab') === 'suppliers'
+      ? 'suppliers'
+      : params.get('tab') === 'invoices'
+        ? 'invoices'
+        : undefined,
   );
   const current: Tab = tab ?? (buyer ? 'to_order' : 'mine');
   const requests = usePurchaseRequests(

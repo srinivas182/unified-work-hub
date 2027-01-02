@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getJson } from './jobs';
 import { newKey, sendForm, workOut, type VatCode } from './quotes';
+import type { SupplierBalance } from './payables';
 
 export type RequestStatus =
   'draft' | 'awaiting_approval' | 'approved' | 'declined' | 'ordered' | 'cancelled';
@@ -430,6 +431,8 @@ export interface SupplierDetail extends Omit<
   documents: SupplierDocument[];
   document_status: { bbbee: DocState; tax_clearance: DocState };
   bank?: BankDetails;
+  /** What we owe them (Sprint R3), for people who can see it. */
+  balance?: SupplierBalance | null;
   orders: {
     id: string;
     number: string;

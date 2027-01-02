@@ -8,6 +8,7 @@ export type SubjectType =
   | 'contract'
   | 'timesheet'
   | 'payroll'
+  | 'supplier_payment'
   | 'other';
 
 export interface ApprovalSummary {
@@ -90,6 +91,7 @@ export const subjectLabel: Record<SubjectType, string> = {
   contract: 'Contract',
   timesheet: 'Timesheet',
   payroll: 'Pay run',
+  supplier_payment: 'Supplier payment',
   other: 'Other',
 };
 
@@ -157,6 +159,8 @@ export function sourceLink(
   if (!source) return null;
   if (source.module === 'purchasing')
     return { to: `/purchases/requests/${source.id}`, label: 'Open the request and its photos' };
+  if (source.module === 'supplier_payment')
+    return { to: `/purchases/invoices/${source.id}`, label: 'Open the supplier invoice' };
   if (source.module === 'billing') return { to: `/quotes/${source.id}`, label: 'Open the quote' };
   if (source.module === 'expenses')
     return { to: `/expenses/${source.id}`, label: 'Open the claim and its slip' };
