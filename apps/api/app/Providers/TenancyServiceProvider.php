@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Support\Tenancy\QueuedFrom;
 use App\Support\Tenancy\TenantContextManager;
 use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -28,6 +30,7 @@ final class TenancyServiceProvider extends ServiceProvider
             TenantContextManager::class,
             fn (): TenantContextManager => new TenantContextManager(DB::connection()),
         );
+        $this->app->singleton(QueuedFrom::class);
     }
 
     public function boot(): void
@@ -35,17 +38,27 @@ final class TenancyServiceProvider extends ServiceProvider
         // Jobs start and end without a tenant context. A job run inline (the
         // sync queue: tests, local development) gets the same clean start, and
         // the request's context is put back afterwards so the request carries on.
+        // Each queued job is labelled with the workspace that dispatched it
+        // (QueuedFrom): a label for the job's output, not a tenant context.
+        Queue::createPayloadUsing(fn (): array => ['uwh_group' => $this->app->make(TenantContextManager::class)->current()?->groupId]);
         $saved = [];
-        Event::listen(JobProcessing::class, function (JobProcessing $event) use (&$saved): void {
+        $savedFrom = [];
+        Event::listen(JobProcessing::class, function (JobProcessing $event) use (&$saved, &$savedFrom): void {
             $tenancy = $this->app->make(TenantContextManager::class);
+            $from = $this->app->make(QueuedFrom::class);
             if ($event->connectionName === 'sync') {
                 $saved[] = $tenancy->current();
+                $savedFrom[] = $from->groupId();
             }
             $tenancy->clear();
+            $group = $event->job->payload()['uwh_group'] ?? null;
+            $from->set(is_string($group) && $group !== '' ? $group : null);
         });
-        $finish = function (JobProcessed|JobExceptionOccurred $event) use (&$saved): void {
+        $finish = function (JobProcessed|JobExceptionOccurred $event) use (&$saved, &$savedFrom): void {
             $tenancy = $this->app->make(TenantContextManager::class);
             $tenancy->clear();
+            $from = $this->app->make(QueuedFrom::class);
+            $from->set($event->connectionName === 'sync' && $savedFrom !== [] ? array_pop($savedFrom) : null);
             if ($event->connectionName === 'sync' && $saved !== []) {
                 $previous = array_pop($saved);
                 if ($previous !== null) {

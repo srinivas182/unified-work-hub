@@ -25,7 +25,7 @@ final readonly class TestMailController
         Gate::authorize('organisation.group.manage');
 
         return response()->json(['data' => TestMail::query()->latest()->limit(100)->get()->map(function (TestMail $m): array {
-            preg_match_all('#https?://[^\s)<>"]+#', $m->body, $links);
+            preg_match_all('#https?://[^\s()<>"\'\[\]]+#', $m->body, $links);
             preg_match_all('/\b\d{6}\b/', $m->body, $codes);
 
             return ['id' => $m->id, 'to' => $m->recipients, 'subject' => $m->subject, 'body' => $m->body,

@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Modules\Identity\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Tests\Support\Workspace;
 
 /* 2 Jan 2027: Settings → Test emails, on test servers only. */
@@ -45,4 +47,17 @@ it('keeps nothing and has no page when it isn’t a test server', function (): v
     actAs($this->ws, $this->ws->owner);
     api('GET', 'test-emails')->assertNotFound();
     expect(api('GET', 'me')->json('data.test_server'))->toBeFalse();
+});
+
+it('keeps background emails too, in the workspace that sent them', function (): void {
+    config(['uwh.identity.test_two_factor_code' => '123456']);
+    $this->ws->within(fn () => Notification::route('mail', 'bongani@example.invalid')
+        ->notify(new ResetPassword('https://gatsheni.uwh.test/reset-password?token=queued')));
+
+    actAs($this->ws, $this->ws->owner);
+    expect(api('GET', 'test-emails')->assertOk()->json('data.0.links'))->toBe(['https://gatsheni.uwh.test/reset-password?token=queued']);
+
+    $other = Workspace::create();
+    actAs($other, $other->owner);
+    $this->withHeader('Origin', 'http://'.$other->host())->getJson($other->url('test-emails'))->assertOk()->assertJsonCount(0, 'data');
 });
