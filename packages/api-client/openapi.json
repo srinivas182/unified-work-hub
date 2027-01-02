@@ -17019,6 +17019,13 @@
                             ],
                             "format": "uuid"
                         }
+                    },
+                    {
+                        "name": "archived",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
                     }
                 ],
                 "responses": {
@@ -17159,6 +17166,12 @@
                                                         "string",
                                                         "null"
                                                     ]
+                                                },
+                                                "archived_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -17169,7 +17182,8 @@
                                                 "home_company_id",
                                                 "company_ids",
                                                 "shared",
-                                                "last_contact_at"
+                                                "last_contact_at",
+                                                "archived_at"
                                             ]
                                         }
                                     },
@@ -17377,6 +17391,12 @@
                                                         "string",
                                                         "null"
                                                     ]
+                                                },
+                                                "archived_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -17387,7 +17407,8 @@
                                                 "home_company_id",
                                                 "company_ids",
                                                 "shared",
-                                                "last_contact_at"
+                                                "last_contact_at",
+                                                "archived_at"
                                             ]
                                         }
                                     },
@@ -17408,6 +17429,7 @@
             },
             "delete": {
                 "operationId": "v1.clients.destroy",
+                "summary": "\"Remove client\": archives it (refused while invoices or jobs are open)",
                 "tags": [
                     "Client"
                 ],
@@ -17512,6 +17534,106 @@
                                                 "timeline",
                                                 "stats",
                                                 "can_manage"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/clients/{client}/restore": {
+            "post": {
+                "operationId": "v1.clients.restore",
+                "summary": "Brings an archived client back",
+                "tags": [
+                    "Client"
+                ],
+                "parameters": [
+                    {
+                        "name": "client",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "emails": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "phones": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "home_company_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "company_ids": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "shared": {
+                                                    "type": "boolean"
+                                                },
+                                                "last_contact_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "archived_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "name",
+                                                "emails",
+                                                "phones",
+                                                "home_company_id",
+                                                "company_ids",
+                                                "shared",
+                                                "last_contact_at",
+                                                "archived_at"
                                             ]
                                         }
                                     },
@@ -58648,68 +58770,8 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "type": "object",
-                                            "properties": {
-                                                "pay_day": {
-                                                    "type": "integer"
-                                                },
-                                                "contact_phone": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "contact_email": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "sic7": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "street": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "suburb": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "city": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "postal_code": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "needs_approval": {
-                                                    "type": "boolean"
-                                                }
-                                            },
-                                            "required": [
-                                                "pay_day",
-                                                "contact_phone",
-                                                "contact_email",
-                                                "sic7",
-                                                "street",
-                                                "suburb",
-                                                "city",
-                                                "postal_code",
-                                                "needs_approval"
-                                            ]
+                                            "type": "array",
+                                            "items": {}
                                         }
                                     },
                                     "required": [
@@ -59323,6 +59385,12 @@
                                                 "status": {
                                                     "type": "string"
                                                 },
+                                                "last_day": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "pending_bank": {
                                                     "type": [
                                                         "object",
@@ -59410,6 +59478,7 @@
                                                 "bank_branch",
                                                 "bank_account_type",
                                                 "status",
+                                                "last_day",
                                                 "pending_bank",
                                                 "missing",
                                                 "has_home_address",
@@ -59550,6 +59619,12 @@
                                                 "status": {
                                                     "type": "string"
                                                 },
+                                                "last_day": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "pending_bank": {
                                                     "type": [
                                                         "object",
@@ -59637,6 +59712,7 @@
                                                 "bank_branch",
                                                 "bank_account_type",
                                                 "status",
+                                                "last_day",
                                                 "pending_bank",
                                                 "missing",
                                                 "has_home_address",
@@ -59772,6 +59848,12 @@
                                                 "status": {
                                                     "type": "string"
                                                 },
+                                                "last_day": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "pending_bank": {
                                                     "type": [
                                                         "object",
@@ -59859,6 +59941,7 @@
                                                 "bank_branch",
                                                 "bank_account_type",
                                                 "status",
+                                                "last_day",
                                                 "pending_bank",
                                                 "missing",
                                                 "has_home_address",
@@ -59997,6 +60080,12 @@
                                                 "status": {
                                                     "type": "string"
                                                 },
+                                                "last_day": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "pending_bank": {
                                                     "type": [
                                                         "object",
@@ -60084,6 +60173,7 @@
                                                 "bank_branch",
                                                 "bank_account_type",
                                                 "status",
+                                                "last_day",
                                                 "pending_bank",
                                                 "missing",
                                                 "has_home_address",
@@ -60221,6 +60311,12 @@
                                                 "status": {
                                                     "type": "string"
                                                 },
+                                                "last_day": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "pending_bank": {
                                                     "type": [
                                                         "object",
@@ -60308,6 +60404,7 @@
                                                 "bank_branch",
                                                 "bank_account_type",
                                                 "status",
+                                                "last_day",
                                                 "pending_bank",
                                                 "missing",
                                                 "has_home_address",
@@ -60605,6 +60702,12 @@
                                                 "status": {
                                                     "type": "string"
                                                 },
+                                                "last_day": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "pending_bank": {
                                                     "type": [
                                                         "object",
@@ -60692,6 +60795,7 @@
                                                 "bank_branch",
                                                 "bank_account_type",
                                                 "status",
+                                                "last_day",
                                                 "pending_bank",
                                                 "missing",
                                                 "has_home_address",

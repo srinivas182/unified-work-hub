@@ -13,6 +13,7 @@ use App\Modules\Billing\Contracts\InvoiceDrafts;
 use App\Modules\Billing\Contracts\SalesDocuments;
 use App\Modules\Billing\Insights\InvoiceInsight;
 use App\Modules\Billing\Insights\QuoteInsight;
+use App\Modules\Billing\Services\BillingClientOpenItems;
 use App\Modules\Billing\Services\BillingClientTimeline;
 use App\Modules\Billing\Services\BusinessLookup;
 use App\Modules\Billing\Services\InvoiceDraftsService;
@@ -22,6 +23,7 @@ use App\Modules\Billing\Services\SalesDocumentsService;
 use App\Modules\Billing\Summaries\ClientMoneySummary;
 use App\Modules\Billing\Summaries\InvoiceSummary;
 use App\Modules\Billing\Summaries\QuoteSummary;
+use App\Modules\Clients\Contracts\ClientOpenItems;
 use App\Modules\Clients\Contracts\ClientTimelineSource;
 use App\Modules\Inbox\Events\WhatsAppActionPressed;
 use App\Support\Insights\ModuleInsight;
@@ -34,6 +36,7 @@ final class BillingServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([BillingClientOpenItems::class], ClientOpenItems::TAG);
         $this->app->tag([ClientMoneySummary::class, QuoteSummary::class, InvoiceSummary::class], RecordSummary::TAG);
         $this->app->tag([QuoteInsight::class, InvoiceInsight::class], ModuleInsight::TAG);
         $this->app->tag([BillingClientTimeline::class], ClientTimelineSource::TAG);

@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Avatar, Button, Card, EmptyState, FieldError } from '../../components/ui';
 import { api, unwrap } from '../../lib/api';
+import { confirmAction } from '../../lib/confirm';
 import { useCompanies } from '../../lib/branding-context';
 import { field, useSubmit } from '../../lib/forms';
 import { emailListProblem, phoneListProblem, splitList } from '../../lib/validate';
@@ -20,6 +21,7 @@ export interface Client {
   phones: string[];
   home_company_id: string | null;
   company_ids: string[];
+  archived_at?: string | null;
 }
 
 /** One client list for the whole group, so every company recognises a client. */
@@ -28,13 +30,26 @@ export function ClientsPage() {
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState<Client | 'new' | null>(null);
   const [importing, setImporting] = useState(false);
+  const [archived, setArchived] = useState(false);
+  const queryClient = useQueryClient();
+  const restore = useSubmit();
   const list = useQuery({
-    queryKey: ['clients', q],
-    queryFn: () =>
-      getJson<{ data: Client[]; can_manage: boolean }>(
-        `clients${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`,
-      ),
+    queryKey: ['clients', q, archived],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (q.trim()) params.set('q', q.trim());
+      if (archived) params.set('archived', '1');
+      const query = params.toString();
+      return getJson<{ data: Client[]; can_manage: boolean }>(`clients${query ? `?${query}` : ''}`);
+    },
   });
+
+  async function bringBack(c: Client) {
+    const ok = await restore.run(async () =>
+      unwrap(await api.POST('/clients/{client}/restore', { params: { path: { client: c.id } } })),
+    );
+    if (ok !== undefined) void queryClient.invalidateQueries({ queryKey: ['clients'] });
+  }
   const names = Object.fromEntries((companies.data?.data ?? []).map((c) => [c.id, c.name]));
 
   return (
@@ -64,13 +79,29 @@ export function ClientsPage() {
         onChange={(e) => setQ(e.target.value)}
         placeholder="Search by name, email or cell number"
       />
+      <label className="flex items-center gap-2 self-start text-sm">
+        <input
+          type="checkbox"
+          checked={archived}
+          onChange={(e) => {
+            setArchived(e.target.checked);
+            setEditing(null);
+          }}
+        />
+        Show removed clients
+      </label>
+      <FormMessage message={restore.message} />
       {importing ? <ClientImport onDone={() => setImporting(false)} /> : null}
       {editing === 'new' ? <ClientForm onDone={() => setEditing(null)} /> : null}
       {list.data?.data.length === 0 ? (
         <EmptyState
           icon={ContactIcon}
-          title="No clients found"
-          message="Clients are added here, or when a request is sorted with “remember as a client”."
+          title={archived ? 'No removed clients' : 'No clients found'}
+          message={
+            archived
+              ? 'Clients you remove are kept here with their history, so you can bring them back.'
+              : 'Clients are added here, or when a request is sorted with “remember as a client”.'
+          }
         />
       ) : null}
       <ul className="flex flex-col gap-2">
@@ -107,7 +138,11 @@ export function ClientsPage() {
                   </span>
                 </span>
               </Link>
-              {list.data?.can_manage ? (
+              {list.data?.can_manage && c.archived_at ? (
+                <Button variant="ghost" loading={restore.busy} onClick={() => void bringBack(c)}>
+                  Bring back
+                </Button>
+              ) : list.data?.can_manage ? (
                 <Button variant="ghost" onClick={() => setEditing(c)}>
                   Change
                 </Button>
@@ -165,6 +200,10 @@ function ClientForm({ client, onDone }: { client?: Client; onDone: () => void })
 
   async function remove() {
     if (!client) return;
+    const sure = await confirmAction(
+      `Remove ${client.name}? Their jobs, quotes, invoices and history stay. You can bring them back from “Show removed clients”.`,
+    );
+    if (!sure) return;
     const ok = await form.run(async () =>
       unwrap(await api.DELETE('/clients/{client}', { params: { path: { client: client.id } } })),
     );

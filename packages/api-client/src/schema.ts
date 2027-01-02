@@ -2083,7 +2083,25 @@ export interface paths {
         get: operations["v1.clients.show"];
         put: operations["v1.clients.update"];
         post?: never;
+        /** "Remove client": archives it (refused while invoices or jobs are open) */
         delete: operations["v1.clients.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Brings an archived client back */
+        post: operations["v1.clients.restore"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -19794,6 +19812,7 @@ export interface operations {
             query?: {
                 q?: string | null;
                 company_id?: string | null;
+                archived?: boolean;
             };
             header?: never;
             path?: never;
@@ -19851,6 +19870,7 @@ export interface operations {
                             company_ids: string[];
                             shared: boolean;
                             last_contact_at: string | null;
+                            archived_at: string | null;
                         };
                     };
                 };
@@ -19986,6 +20006,7 @@ export interface operations {
                             company_ids: string[];
                             shared: boolean;
                             last_contact_at: string | null;
+                            archived_at: string | null;
                         };
                     };
                 };
@@ -20011,6 +20032,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.clients.restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            emails: string[];
+                            phones: string[];
+                            home_company_id: string | null;
+                            company_ids: string[];
+                            shared: boolean;
+                            last_contact_at: string | null;
+                            archived_at: string | null;
+                        };
+                    };
+                };
             };
             401: components["responses"]["AuthenticationException"];
         };
@@ -35918,17 +35973,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            pay_day: number;
-                            contact_phone: string | null;
-                            contact_email: string | null;
-                            sic7: string | null;
-                            street: string | null;
-                            suburb: string | null;
-                            city: string | null;
-                            postal_code: string | null;
-                            needs_approval: boolean;
-                        };
+                        data: unknown[];
                     };
                 };
             };
@@ -36158,6 +36203,7 @@ export interface operations {
                             bank_branch: string | null;
                             bank_account_type: string | null;
                             status: string;
+                            last_day: string | null;
                             /** @description Sprint 54C: a change to where they're paid, waiting for a second person. */
                             pending_bank: {
                                 bank_name: string | null;
@@ -36217,6 +36263,7 @@ export interface operations {
                             bank_branch: string | null;
                             bank_account_type: string | null;
                             status: string;
+                            last_day: string | null;
                             /** @description Sprint 54C: a change to where they're paid, waiting for a second person. */
                             pending_bank: {
                                 bank_name: string | null;
@@ -36275,6 +36322,7 @@ export interface operations {
                             bank_branch: string | null;
                             bank_account_type: string | null;
                             status: string;
+                            last_day: string | null;
                             /** @description Sprint 54C: a change to where they're paid, waiting for a second person. */
                             pending_bank: {
                                 bank_name: string | null;
@@ -36333,6 +36381,7 @@ export interface operations {
                             bank_branch: string | null;
                             bank_account_type: string | null;
                             status: string;
+                            last_day: string | null;
                             /** @description Sprint 54C: a change to where they're paid, waiting for a second person. */
                             pending_bank: {
                                 bank_name: string | null;
@@ -36391,6 +36440,7 @@ export interface operations {
                             bank_branch: string | null;
                             bank_account_type: string | null;
                             status: string;
+                            last_day: string | null;
                             /** @description Sprint 54C: a change to where they're paid, waiting for a second person. */
                             pending_bank: {
                                 bank_name: string | null;
@@ -36500,6 +36550,7 @@ export interface operations {
                             bank_branch: string | null;
                             bank_account_type: string | null;
                             status: string;
+                            last_day: string | null;
                             /** @description Sprint 54C: a change to where they're paid, waiting for a second person. */
                             pending_bank: {
                                 bank_name: string | null;

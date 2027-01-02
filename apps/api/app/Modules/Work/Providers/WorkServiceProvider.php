@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Work\Providers;
 
+use App\Modules\Clients\Contracts\ClientOpenItems;
 use App\Modules\Identity\Events\InvitationAccepted;
 use App\Modules\Inbox\Events\MessageReceived;
 use App\Modules\Work\Console\RunRecurringJobsCommand;
@@ -18,6 +19,7 @@ use App\Modules\Work\Listeners\AddMessageToJobHistory;
 use App\Modules\Work\Listeners\ShareJobsWithNewGuest;
 use App\Modules\Work\Listeners\TellWhoAskedForWorkOrder;
 use App\Modules\Work\Services\JobDirectory;
+use App\Modules\Work\Services\WorkClientOpenItems;
 use App\Modules\Work\Setup\JobTypeSetupSection;
 use App\Modules\Work\Summaries\ClientJobsSummary;
 use App\Modules\Work\Summaries\JobSummary;
@@ -35,6 +37,7 @@ final class WorkServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([WorkClientOpenItems::class], ClientOpenItems::TAG);
         $this->app->tag([JobSummary::class, ClientJobsSummary::class], RecordSummary::TAG);
         $this->app->tag([JobInsight::class, KeyDateInsight::class, ProjectInsight::class, MyWorkInsight::class], ModuleInsight::TAG);
         $this->app->tag([JobTypeSetupSection::class], SetupSection::TAG);
